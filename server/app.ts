@@ -12,7 +12,12 @@ import {
   prototypePollutionGuard,
   validateBody,
 } from './middleware/security.js';
-import { optionalAuth, requireAdmin, requireAuth } from './middleware/auth.js';
+import {
+  computeUsernameCooldown,
+  optionalAuth,
+  requireAdmin,
+  requireAuth,
+} from './middleware/auth.js';
 import {
   detectVerifiedMediaSignature,
   parseHttpByteRange,
@@ -29,11 +34,15 @@ import {
   adminSuspendUser,
   authenticateUserAccount,
   checkUsernameAvailability,
+  deactivateOwnAccount,
+  deleteOwnAccountPermanently,
   getLocalOnboardingProfile,
   listServerUsersSummary,
   logoutUserGlobally,
+  reactivateOwnAccount,
   registerUserAccount,
   saveUserOnboardingProfile,
+  updateUserProfileSecure,
 } from './services/authStore.service.js';
 import {
   adminFundSponsorAtomic,
@@ -75,6 +84,10 @@ import {
 import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed.js';
 import { UNIFIED_PLANS } from '../src/shared/constants/plans.config.js';
 import {
+  DEFAULT_AVATAR_PRESET_ID,
+  isValidAvatarPresetId,
+} from '../src/shared/constants/avatarPresets.js';
+import {
   isSafeEntityId,
   validateSafeExternalUrl,
 } from '../src/shared/utils/securitySanitizers.js';
@@ -115,6 +128,12 @@ const onboardingSchema = z
       .refine((v) => /^[a-z0-9_.]{3,24}$/.test(v), {
         message: 'Le pseudo doit contenir 3 à 24 caractères (a-z, 0-9, _ ou .).',
       }),
+    avatarUrl: z
+      .string()
+      .refine((v) => isValidAvatarPresetId(v), {
+        message: 'Avatar pré-enregistré invalide.',
+      })
+      .optional(),
     preferredGenres: z.array(z.string().trim().min(1).max(40)).min(2).max(10),
     favoriteArtists: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
     acousticEnergy: z.enum(['CALM', 'BALANCED', 'EXPLOSIVE']).default('BALANCED'),
@@ -122,6 +141,50 @@ const onboardingSchema = z
       .enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K'])
       .default('STANDARD_128K'),
     discoveryMode: z.enum(['LOCAL_SCENE', 'BALANCED', 'BLIND_DISCOVERY']).default('BALANCED'),
+  })
+  .strict();
+
+const updateProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(2, 'Nom trop court (2 caractères min.)').max(80).optional(),
+    username: z
+      .string()
+      .trim()
+      .transform((v) => v.toLowerCase().replace(/^@+/, ''))
+      .refine((v) => /^[a-z0-9_.]{3,24}$/.test(v), {
+        message: 'Le pseudo doit contenir 3 à 24 caractères (a-z, 0-9, _ ou .).',
+      })
+      .optional(),
+    avatarUrl: z
+      .string()
+      .refine((v) => isValidAvatarPresetId(v), {
+        message: 'Avatar pré-enregistré invalide.',
+      })
+      .optional(),
+    preferences: z
+      .object({
+        preferredGenres: z.array(z.string().trim().min(1).max(40)).min(2).max(10).optional(),
+        favoriteArtists: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
+        acousticEnergy: z.enum(['CALM', 'BALANCED', 'EXPLOSIVE']).optional(),
+        preferredAudioQuality: z
+          .enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K'])
+          .optional(),
+        discoveryMode: z.enum(['LOCAL_SCENE', 'BALANCED', 'BLIND_DISCOVERY']).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+const deactivateAccountSchema = z
+  .object({
+    reason: z.string().trim().max(240).optional(),
+  })
+  .strict();
+
+const deleteAccountSchema = z
+  .object({
+    confirmation: z.string().trim().min(3).max(40),
   })
   .strict();
 
@@ -458,13 +521,22 @@ export function createDropApiApp(): express.Express {
     const baseUser = req.authUser!;
     const localProfile = getLocalOnboardingProfile(baseUser.id);
     const user = localProfile
-      ? {
-          ...baseUser,
-          displayName: localProfile.displayName,
-          username: localProfile.username,
-          onboardingCompleted: localProfile.onboardingCompleted,
-          preferences: localProfile.preferences,
-        }
+      ? (() => {
+          const cooldown = computeUsernameCooldown(localProfile.usernameUpdatedAtIso);
+          return {
+            ...baseUser,
+            displayName: localProfile.displayName,
+            username: localProfile.username,
+            avatarUrl: localProfile.avatarUrl,
+            onboardingCompleted: localProfile.onboardingCompleted,
+            accountStatus: localProfile.accountStatus,
+            deactivatedAtIso: localProfile.deactivatedAtIso,
+            usernameUpdatedAtIso: localProfile.usernameUpdatedAtIso,
+            nextUsernameChangeAtIso: cooldown.nextUsernameChangeAtIso,
+            canChangeUsername: cooldown.canChangeUsername,
+            preferences: localProfile.preferences,
+          };
+        })()
       : baseUser;
     const activeSubscription = getUserActiveSubscription(user.id);
     const effectivePlanId = getUserEffectivePlanId(user.id);
@@ -493,7 +565,7 @@ export function createDropApiApp(): express.Express {
       const result = await saveUserOnboardingProfile({
         userId: authUser.id,
         email: authUser.email,
-        avatarUrl: authUser.avatarUrl,
+        avatarUrl: req.body.avatarUrl ?? DEFAULT_AVATAR_PRESET_ID,
         displayName: req.body.displayName,
         username: req.body.username,
         preferences: {
@@ -526,9 +598,193 @@ export function createDropApiApp(): express.Express {
           ...authUser,
           displayName: result.profile.displayName,
           username: result.profile.username,
+          avatarUrl: result.profile.avatarUrl,
           onboardingCompleted: true,
+          usernameUpdatedAtIso: result.profile.usernameUpdatedAtIso,
+          nextUsernameChangeAtIso: result.profile.nextUsernameChangeAtIso,
+          canChangeUsername: result.profile.canChangeUsername,
           preferences: result.profile.preferences,
         },
+      });
+    }
+  );
+
+  app.patch(
+    '/api/auth/profile',
+    requireAuth,
+    validateBody(updateProfileSchema),
+    async (req, res) => {
+      const authUser = req.authUser!;
+      const localProfile = getLocalOnboardingProfile(authUser.id);
+      const currentPrefs = localProfile?.preferences ??
+        authUser.preferences ?? {
+          preferredGenres: [],
+          favoriteArtists: [],
+          acousticEnergy: 'BALANCED' as const,
+          preferredAudioQuality: 'STANDARD_128K' as const,
+          discoveryMode: 'BALANCED' as const,
+        };
+
+      const result = await updateUserProfileSecure({
+        userId: authUser.id,
+        email: authUser.email,
+        currentDisplayName: localProfile?.displayName ?? authUser.displayName,
+        currentUsername: localProfile?.username ?? authUser.username ?? null,
+        currentAvatarUrl: localProfile?.avatarUrl ?? authUser.avatarUrl ?? null,
+        currentUsernameUpdatedAtIso:
+          localProfile?.usernameUpdatedAtIso ?? authUser.usernameUpdatedAtIso ?? null,
+        currentPreferences: currentPrefs,
+        displayName: req.body.displayName,
+        username: req.body.username,
+        avatarUrl: req.body.avatarUrl,
+        preferences: req.body.preferences,
+      });
+
+      if (!result.success) {
+        res.status(result.statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+          nextUsernameChangeAtIso: result.nextUsernameChangeAtIso,
+          daysRemaining: result.daysRemaining,
+        });
+        return;
+      }
+
+      recordSecurityAudit({
+        actorId: authUser.id,
+        actorRole: authUser.role,
+        action: 'AUTH_PROFILE_UPDATED',
+        targetResource: result.profile.username ?? authUser.id,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+
+      res.status(200).json({
+        status: 'ok',
+        user: {
+          ...authUser,
+          displayName: result.profile.displayName,
+          username: result.profile.username,
+          avatarUrl: result.profile.avatarUrl,
+          onboardingCompleted: true,
+          usernameUpdatedAtIso: result.profile.usernameUpdatedAtIso,
+          nextUsernameChangeAtIso: result.profile.nextUsernameChangeAtIso,
+          canChangeUsername: result.profile.canChangeUsername,
+          preferences: result.profile.preferences,
+        },
+      });
+    }
+  );
+
+  app.post(
+    '/api/auth/account/deactivate',
+    requireAuth,
+    validateBody(deactivateAccountSchema),
+    async (req, res) => {
+      const authUser = req.authUser!;
+      const result = await deactivateOwnAccount({
+        userId: authUser.id,
+        email: authUser.email,
+        displayName: authUser.displayName,
+      });
+      if (!result.success) {
+        res.status(result.statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: authUser.id,
+        actorRole: authUser.role,
+        action: 'AUTH_ACCOUNT_DEACTIVATED',
+        ip: req.ip,
+        outcome: 'ALLOW',
+        metadata: req.body.reason ? { hasReason: true } : undefined,
+      });
+      res.status(200).json({
+        status: 'ok',
+        accountStatus: 'DEACTIVATED',
+        deactivatedAtIso: result.deactivatedAtIso,
+      });
+    }
+  );
+
+  app.post(
+    '/api/auth/account/reactivate',
+    requireAuth,
+    validateBody(z.object({}).strict()),
+    async (req, res) => {
+      const authUser = req.authUser!;
+      const result = await reactivateOwnAccount({ userId: authUser.id });
+      if (!result.success) {
+        res.status(result.statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: authUser.id,
+        actorRole: authUser.role,
+        action: 'AUTH_ACCOUNT_REACTIVATED',
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(200).json({ status: 'ok', accountStatus: 'ACTIVE' });
+    }
+  );
+
+  app.delete(
+    '/api/auth/account',
+    requireAuth,
+    validateBody(deleteAccountSchema),
+    async (req, res) => {
+      const authUser = req.authUser!;
+      const localProfile = getLocalOnboardingProfile(authUser.id);
+      const effectiveUsername = localProfile?.username ?? authUser.username ?? null;
+      const provided = String(req.body.confirmation || '').trim();
+      const matchesKeyword = provided.toUpperCase() === 'SUPPRIMER';
+      const matchesHandle =
+        Boolean(effectiveUsername) &&
+        provided.toLowerCase() === `@${effectiveUsername!.toLowerCase()}`;
+
+      if (!matchesKeyword && !matchesHandle) {
+        res.status(400).json({
+          status: 'error',
+          code: 'CONFIRMATION_REQUIRED',
+          message: effectiveUsername
+            ? `Saisissez "SUPPRIMER" ou "@${effectiveUsername}" pour confirmer la suppression définitive.`
+            : 'Saisissez "SUPPRIMER" pour confirmer la suppression définitive.',
+        });
+        return;
+      }
+
+      const result = await deleteOwnAccountPermanently({ userId: authUser.id });
+      if (!result.success) {
+        res.status(result.statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+
+      recordSecurityAudit({
+        actorId: authUser.id,
+        actorRole: authUser.role,
+        action: 'AUTH_ACCOUNT_DELETED_PERMANENTLY',
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+
+      res.status(200).json({
+        status: 'ok',
+        deleted: true,
+        message: 'Votre compte et vos données personnelles ont été supprimés.',
       });
     }
   );

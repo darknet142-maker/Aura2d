@@ -27,6 +27,11 @@ export interface AuthSessionUser {
   username?: string | null;
   avatarUrl?: string | null;
   onboardingCompleted?: boolean;
+  accountStatus?: 'ACTIVE' | 'DEACTIVATED' | 'RESTRICTED' | 'SUSPENDED';
+  usernameUpdatedAtIso?: string | null;
+  nextUsernameChangeAtIso?: string | null;
+  canChangeUsername?: boolean;
+  deactivatedAtIso?: string | null;
   preferences?: UserPreferencesState;
   role: Exclude<ClientUserRole, 'GUEST'>;
 }
@@ -34,11 +39,25 @@ export interface AuthSessionUser {
 export interface CompleteOnboardingPayload {
   displayName: string;
   username: string;
+  avatarUrl: string;
   preferredGenres: string[];
   favoriteArtists: string[];
   acousticEnergy: AcousticEnergyChoice;
   preferredAudioQuality: AudioQualityChoice;
   discoveryMode: DiscoveryModeChoice;
+}
+
+export interface UpdateProfilePayload {
+  displayName?: string;
+  username?: string;
+  avatarUrl?: string;
+  preferences?: Partial<UserPreferencesState>;
+}
+
+export interface ProfileMutationResult {
+  ok: boolean;
+  error?: string;
+  code?: string;
 }
 
 export interface UsernameCheckResult {
@@ -61,6 +80,10 @@ interface AuthStoreState {
   signInWithGoogle: () => Promise<boolean>;
   checkUsernameAvailability: (username: string) => Promise<UsernameCheckResult>;
   completeOnboarding: (payload: CompleteOnboardingPayload) => Promise<boolean>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<ProfileMutationResult>;
+  deactivateAccount: (reason?: string) => Promise<ProfileMutationResult>;
+  reactivateAccount: () => Promise<ProfileMutationResult>;
+  deleteAccount: (confirmation: string) => Promise<ProfileMutationResult>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   clearError: () => void;
@@ -372,6 +395,184 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           errorMessage: 'Connexion serveur interrompue. Veuillez réessayer.',
         });
         return false;
+      }
+    },
+
+    updateProfile: async (payload) => {
+      const token = get().accessToken;
+      if (!token) {
+        return { ok: false, code: 'UNAUTHORIZED', error: 'Session expirée. Veuillez vous reconnecter.' };
+      }
+      set({ isSubmitting: true, errorMessage: null });
+      try {
+        const res = await fetch('/api/auth/profile', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          user?: AuthSessionUser;
+          code?: string;
+          message?: string;
+          issues?: { message: string }[];
+        };
+        if (!res.ok || !data.user) {
+          const errMsg =
+            data.issues?.[0]?.message ||
+            data.message ||
+            'Impossible de mettre à jour votre profil.';
+          set({ isSubmitting: false, errorMessage: errMsg });
+          return { ok: false, code: data.code, error: errMsg };
+        }
+        if (data.user.preferences) {
+          syncPreferencesToLocalTaste(data.user.preferences);
+        }
+        set({
+          status: 'authenticated',
+          user: data.user,
+          isSubmitting: false,
+          errorMessage: null,
+        });
+        return { ok: true };
+      } catch {
+        const msg = 'Connexion serveur interrompue. Veuillez réessayer.';
+        set({ isSubmitting: false, errorMessage: msg });
+        return { ok: false, error: msg };
+      }
+    },
+
+    deactivateAccount: async (reason) => {
+      const token = get().accessToken;
+      if (!token) {
+        return { ok: false, code: 'UNAUTHORIZED', error: 'Session expirée.' };
+      }
+      set({ isSubmitting: true, errorMessage: null });
+      try {
+        const res = await fetch('/api/auth/account/deactivate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(reason ? { reason } : {}),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          code?: string;
+          message?: string;
+        };
+        if (!res.ok) {
+          const msg = data.message || 'Impossible de désactiver le compte.';
+          set({ isSubmitting: false, errorMessage: msg });
+          return { ok: false, code: data.code, error: msg };
+        }
+        if (supabase) {
+          await supabase.auth.signOut().catch(() => {});
+        }
+        writeStoredToken(null);
+        set({
+          status: 'guest',
+          user: null,
+          accessToken: null,
+          effectivePlanId: 'FREE',
+          tokenBalance: 0,
+          isSubmitting: false,
+          errorMessage: null,
+        });
+        return { ok: true };
+      } catch {
+        const msg = 'Connexion serveur interrompue.';
+        set({ isSubmitting: false, errorMessage: msg });
+        return { ok: false, error: msg };
+      }
+    },
+
+    reactivateAccount: async () => {
+      const token = get().accessToken;
+      if (!token) {
+        return { ok: false, code: 'UNAUTHORIZED', error: 'Session expirée.' };
+      }
+      set({ isSubmitting: true, errorMessage: null });
+      try {
+        const res = await fetch('/api/auth/account/reactivate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({}),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          code?: string;
+          message?: string;
+        };
+        if (!res.ok) {
+          const msg = data.message || 'Impossible de réactiver ce compte.';
+          set({ isSubmitting: false, errorMessage: msg });
+          return { ok: false, code: data.code, error: msg };
+        }
+        await get().refreshProfile();
+        set({ isSubmitting: false, errorMessage: null });
+        return { ok: true };
+      } catch {
+        const msg = 'Connexion serveur interrompue.';
+        set({ isSubmitting: false, errorMessage: msg });
+        return { ok: false, error: msg };
+      }
+    },
+
+    deleteAccount: async (confirmation) => {
+      const token = get().accessToken;
+      if (!token) {
+        return { ok: false, code: 'UNAUTHORIZED', error: 'Session expirée.' };
+      }
+      set({ isSubmitting: true, errorMessage: null });
+      try {
+        const res = await fetch('/api/auth/account', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ confirmation }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          code?: string;
+          message?: string;
+        };
+        if (!res.ok) {
+          const msg = data.message || 'Impossible de supprimer le compte.';
+          set({ isSubmitting: false, errorMessage: msg });
+          return { ok: false, code: data.code, error: msg };
+        }
+        if (supabase) {
+          await supabase.auth.signOut().catch(() => {});
+        }
+        writeStoredToken(null);
+        try {
+          window.localStorage.removeItem('drop_user_library_state_v1');
+          window.localStorage.removeItem('drop_user_playlists_v1');
+          window.localStorage.removeItem(TASTE_PROFILE_STORAGE_KEY);
+          window.localStorage.removeItem(TASTE_STORAGE_KEY);
+        } catch {
+          // Ignore storage unavailability
+        }
+        set({
+          status: 'guest',
+          user: null,
+          accessToken: null,
+          effectivePlanId: 'FREE',
+          tokenBalance: 0,
+          isSubmitting: false,
+          errorMessage: null,
+        });
+        return { ok: true };
+      } catch {
+        const msg = 'Connexion serveur interrompue.';
+        set({ isSubmitting: false, errorMessage: msg });
+        return { ok: false, error: msg };
       }
     },
 

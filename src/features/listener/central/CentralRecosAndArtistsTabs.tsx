@@ -2,9 +2,7 @@ import React from 'react';
 import {
   CoverArtwork,
 } from '../../../components/CoverArtwork';
-import {
-  ReusableUserProfileSheet,
-} from '../../../components/ReusableAnalyticsSheets';
+import { ListenerProfileView } from '../profile/ListenerProfileView';
 import { SocialRecommendationsFeedView } from '../../social-feed';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
@@ -151,28 +149,12 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
         </div>
       )}
 
-      {/* ONGLET 6 : MON PROFIL & BIBLIOTHÈQUE PERSONNELLE */}
+      {/* ONGLET 6 : MON PROFIL ÉPURÉ (BIBLIOTHÈQUE • PROFIL & AVATAR • COMPTE) */}
       {hubTab === 'PROFIL' && currentUser && (
-        <ReusableUserProfileSheet
+        <ListenerProfileView
           user={currentUser}
-          userRank={Math.max(
-            1,
-            [...users]
-              .sort((a, b) => b.totalListenSeconds - a.totalListenSeconds)
-              .findIndex((u) => u.id === currentUser.id) + 1
-          )}
-          isOwnProfile={true}
-          userPlan={userPlan}
-          onToggleUserPlan={onToggleUserPlan}
-          subscriptionPass={subscriptionPass}
-          onChangeSubscriptionPass={onChangeSubscriptionPass}
-          networkOperator={networkOperator}
-          onChangeNetworkOperator={onChangeNetworkOperator}
-          lastEcgValidationMsg={lastEcgValidationMsg}
           allTracksFlat={allTracksFlat}
-          trackRankMap={trackRankMap}
           currentTrackId={currentTrack.id}
-          isPlaying={isPlaying}
           userPlaylists={playlists}
           onCreatePlaylist={handleCreatePlaylist}
           onDeletePlaylist={handleDeletePlaylist}
@@ -184,18 +166,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
           onOpenEntityProfile={(name, role) => openUserEntitySheet(name, role)}
           onSelectTrackDetail={(tId) => openUserTrackSheet(tId)}
           onPlayOrToggleTrack={handlePlayOrToggleSpecificTrack}
-          memberSocialStats={state.currentUserMemberStats}
-          maxProfileItems={socialFeedCtrl.maxProfileItems}
-          onDeleteOwnStatus={socialFeedCtrl.handleDeleteStatus}
-          onDeleteOwnPost={socialFeedCtrl.handleDeletePost}
-          onOpenSocialTarget={(target) => {
-            if (target.trackId) openUserTrackSheet(target.trackId);
-            else if (target.kind === 'ARTIST') openUserEntitySheet(target.entityName, 'ARTIST');
-          }}
-          onOpenScoutsLeaderboard={() => {
-            state.setHubRankDimension('ECLAIREURS');
-            state.setHubTab('RANGS');
-          }}
+          onToast={showToast}
         />
       )}
     </>

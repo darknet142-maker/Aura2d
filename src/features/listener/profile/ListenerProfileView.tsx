@@ -1,0 +1,1076 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  AtSign,
+  Check,
+  Coins,
+  Crown,
+  Heart,
+  ListMusic,
+  Loader2,
+  Lock,
+  LogIn,
+  LogOut,
+  PauseCircle,
+  Play,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  User,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { CoverArtwork } from '../../../components/CoverArtwork';
+import type {
+  AnalyticsAppUser,
+  AnalyticsTrackItem,
+  StudioEntityRole,
+  UserPlaylist,
+} from '../../../components/ReusableAnalyticsSheets';
+import {
+  AVATAR_PRESETS,
+  DEFAULT_AVATAR_PRESET_ID,
+  isValidAvatarPresetId,
+} from '../../../shared/constants/avatarPresets';
+import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import { DropAvatar } from '../../../shared/ui/DropAvatar';
+import {
+  useAuthStore,
+  type AcousticEnergyChoice,
+  type AudioQualityChoice,
+} from '../../auth/stores/useAuthStore';
+
+export interface ListenerProfileViewProps {
+  user: AnalyticsAppUser;
+  allTracksFlat: {
+    track: AnalyticsTrackItem;
+    albumIndex: number;
+    trackIndex: number;
+  }[];
+  currentTrackId: string;
+  userPlaylists: UserPlaylist[];
+  onCreatePlaylist: (name: string, colorTheme?: string, initialTrackId?: string) => void;
+  onDeletePlaylist: (playlistId: string) => void;
+  onToggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
+  likedTrackIds: Record<string, boolean>;
+  onToggleLike: (trackId: string) => void;
+  subscribedArtists: Record<string, boolean>;
+  onToggleSubscribeArtist?: (artistName: string) => void;
+  onOpenEntityProfile: (name: string, role: StudioEntityRole) => void;
+  onSelectTrackDetail: (trackId: string) => void;
+  onPlayOrToggleTrack: (albumIdx: number, trackIdx: number) => void;
+  onToast?: (msg: string, dotColor?: string) => void;
+}
+
+type ProfileMainTab = 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
+type LibraryFilter = 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
+
+function formatUnlockDateFr(iso?: string | null): string {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(iso));
+  } catch {
+    return '';
+  }
+}
+
+export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
+  user,
+  allTracksFlat,
+  currentTrackId,
+  userPlaylists,
+  onCreatePlaylist,
+  onDeletePlaylist,
+  likedTrackIds,
+  onToggleLike,
+  subscribedArtists,
+  onToggleSubscribeArtist,
+  onOpenEntityProfile,
+  onSelectTrackDetail,
+  onPlayOrToggleTrack,
+  onToast,
+}) => {
+  const navigate = useNavigate();
+  const {
+    status: authStatus,
+    user: authUser,
+    effectivePlanId,
+    tokenBalance,
+    isSubmitting,
+    checkUsernameAvailability,
+    updateProfile,
+    deactivateAccount,
+    deleteAccount,
+    logout,
+  } = useAuthStore();
+
+  const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
+
+  const [mainTab, setMainTab] = useState<ProfileMainTab>('BIBLIOTHEQUE');
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('FAVORIS');
+  const [newPlaylistName, setNewPlaylistName] = useState('');
+
+  // Champs édition Profil & Avatar
+  const [draftDisplayName, setDraftDisplayName] = useState(
+    authUser?.displayName || user?.name || ''
+  );
+  const [draftUsername, setDraftUsername] = useState(authUser?.username || '');
+  const [draftAvatarId, setDraftAvatarId] = useState<string>(
+    isValidAvatarPresetId(authUser?.avatarUrl)
+      ? authUser.avatarUrl
+      : DEFAULT_AVATAR_PRESET_ID
+  );
+  const [draftEnergy, setDraftEnergy] = useState<AcousticEnergyChoice>(
+    authUser?.preferences?.acousticEnergy ?? 'BALANCED'
+  );
+  const [draftQuality, setDraftQuality] = useState<AudioQualityChoice>(
+    authUser?.preferences?.preferredAudioQuality ?? 'STANDARD_128K'
+  );
+  const [usernameStatus, setUsernameStatus] = useState<
+    | { state: 'idle' }
+    | { state: 'checking' }
+    | { state: 'available'; normalized: string }
+    | { state: 'unavailable'; reason: string }
+  >({ state: 'idle' });
+  const [saveFeedback, setSaveFeedback] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Modales cycle de vie compte
+  const [showDeactivateModal, setShowDeactivateModal] = useState(false);
+  const [deactivateReason, setDeactivateReason] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
+
+  const displayNameInputId = useId();
+  const usernameInputId = useId();
+  const playlistInputId = useId();
+  const deleteInputId = useId();
+  const checkSeqRef = useRef(0);
+
+  // Synchroniser le formulaire quand authUser se met à jour
+  useEffect(() => {
+    if (authUser) {
+      setDraftDisplayName(authUser.displayName || '');
+      setDraftUsername(authUser.username || '');
+      setDraftAvatarId(
+        isValidAvatarPresetId(authUser.avatarUrl)
+          ? authUser.avatarUrl
+          : DEFAULT_AVATAR_PRESET_ID
+      );
+      setDraftEnergy(authUser.preferences?.acousticEnergy ?? 'BALANCED');
+      setDraftQuality(authUser.preferences?.preferredAudioQuality ?? 'STANDARD_128K');
+    }
+  }, [authUser]);
+
+  const canChangeUsername = authUser?.canChangeUsername !== false;
+  const unlockDateLabel = formatUnlockDateFr(authUser?.nextUsernameChangeAtIso);
+
+  // Vérification temps réel @pseudo uniquement si modifiable et différent de l'actuel
+  useEffect(() => {
+    if (!isAuthenticated || !canChangeUsername) {
+      setUsernameStatus({ state: 'idle' });
+      return;
+    }
+    const normalized = draftUsername.trim().toLowerCase().replace(/^@+/, '');
+    if (!normalized || normalized === (authUser?.username || '').toLowerCase()) {
+      setUsernameStatus({ state: 'idle' });
+      return;
+    }
+    if (!/^[a-z0-9_.]{3,24}$/.test(normalized)) {
+      setUsernameStatus({
+        state: 'unavailable',
+        reason: '3 à 24 caractères : minuscules, chiffres, points ou _.',
+      });
+      return;
+    }
+
+    const seq = ++checkSeqRef.current;
+    setUsernameStatus({ state: 'checking' });
+
+    const timer = window.setTimeout(async () => {
+      const res = await checkUsernameAvailability(normalized);
+      if (checkSeqRef.current !== seq) return;
+      if (res.valid && res.available) {
+        setUsernameStatus({ state: 'available', normalized: res.normalized });
+      } else {
+        setUsernameStatus({
+          state: 'unavailable',
+          reason: res.reason || 'Ce nom d’utilisateur est déjà utilisé.',
+        });
+      }
+    }, 280);
+
+    return () => window.clearTimeout(timer);
+  }, [draftUsername, isAuthenticated, canChangeUsername, authUser?.username, checkUsernameAvailability]);
+
+  const likedTracksList = useMemo(
+    () =>
+      (allTracksFlat || []).filter(
+        (item) =>
+          likedTrackIds[item.track.id] ||
+          Boolean(user?.trackStats?.[item.track.id]?.liked)
+      ),
+    [allTracksFlat, likedTrackIds, user?.trackStats]
+  );
+
+  const followedArtists = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          Object.entries(subscribedArtists)
+            .filter(([, isSub]) => isSub)
+            .map(([key]) => {
+              const matched = allTracksFlat.find(
+                (m) => m.track.artist.toLowerCase() === key.toLowerCase()
+              );
+              return matched ? matched.track.artist : key;
+            })
+        )
+      ),
+    [subscribedArtists, allTracksFlat]
+  );
+
+  const planSpec = UNIFIED_PLANS[effectivePlanId] ?? UNIFIED_PLANS.FREE;
+  const shownName = authUser?.displayName || user?.name || 'Auditeur DROP';
+  const shownHandle = authUser?.username ? `@${authUser.username}` : null;
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaveFeedback(null);
+
+    if (draftDisplayName.trim().length < 2) {
+      setSaveFeedback({
+        kind: 'error',
+        text: 'Votre nom affiché doit contenir au moins 2 caractères.',
+      });
+      return;
+    }
+
+    const normalizedDraftUsername = draftUsername.trim().toLowerCase().replace(/^@+/, '');
+    const usernameChanged =
+      canChangeUsername &&
+      normalizedDraftUsername.length > 0 &&
+      normalizedDraftUsername !== (authUser?.username || '').toLowerCase();
+
+    const res = await updateProfile({
+      displayName: draftDisplayName.trim(),
+      ...(usernameChanged ? { username: normalizedDraftUsername } : {}),
+      avatarUrl: draftAvatarId,
+      preferences: {
+        acousticEnergy: draftEnergy,
+        preferredAudioQuality: draftQuality,
+      },
+    });
+
+    if (res.ok) {
+      setSaveFeedback({ kind: 'success', text: 'Profil enregistré et synchronisé.' });
+      onToast?.('Profil et avatar mis à jour', '#10b981');
+    } else {
+      setSaveFeedback({
+        kind: 'error',
+        text: res.error || 'Impossible de sauvegarder vos modifications.',
+      });
+    }
+  };
+
+  const handleCreateQuickPlaylist = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newPlaylistName.trim();
+    if (!clean) return;
+    onCreatePlaylist(clean, '#DE1B34');
+    setNewPlaylistName('');
+    onToast?.(`Playlist « ${clean} » créée`, '#f59e0b');
+  };
+
+  const deleteConfirmMatches =
+    deleteConfirmInput.trim().toUpperCase() === 'SUPPRIMER' ||
+    (Boolean(authUser?.username) &&
+      deleteConfirmInput.trim().toLowerCase() === `@${authUser!.username!.toLowerCase()}`);
+
+  return (
+    <section
+      aria-label="Espace Profil Auditeur"
+      className="flex-1 w-full flex flex-col gap-4 overflow-y-auto pr-0.5"
+    >
+      {/* 1. BANDEAU IDENTITÉ COMPACT */}
+      <header className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <DropAvatar
+            avatarId={isAuthenticated ? draftAvatarId : null}
+            displayName={shownName}
+            size="lg"
+          />
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-[#F5F2EB] truncate">
+                {shownName}
+              </h2>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131824] border border-[#F59E0B]/35 text-[11px] font-semibold text-[#FBBF24]">
+                <Crown className="w-3 h-3" aria-hidden="true" />
+                {planSpec.shortLabel}
+              </span>
+            </div>
+            <p className="text-xs text-[#A3A9BA] truncate">
+              {shownHandle ? `${shownHandle} • ` : ''}
+              {isAuthenticated
+                ? authUser?.email
+                : 'Mode découverte invité (données locales)'}
+            </p>
+          </div>
+        </div>
+
+        {/* 3 Compteurs sobres alignés */}
+        <div className="flex items-center gap-4 text-center shrink-0">
+          <div>
+            <p className="text-sm font-bold text-[#F5F2EB] tabular-nums">
+              {likedTracksList.length}
+            </p>
+            <p className="text-[11px] text-[#8A93A8]">Favoris</p>
+          </div>
+          <div className="w-px h-7 bg-white/[0.08]" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-bold text-[#F5F2EB] tabular-nums">
+              {userPlaylists.length}
+            </p>
+            <p className="text-[11px] text-[#8A93A8]">Playlists</p>
+          </div>
+          <div className="w-px h-7 bg-white/[0.08]" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-bold text-[#F5F2EB] tabular-nums">
+              {followedArtists.length}
+            </p>
+            <p className="text-[11px] text-[#8A93A8]">Artistes</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Bannière discrète pour invité */}
+      {!isAuthenticated && (
+        <div className="rounded-2xl bg-[#131824] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-semibold text-[#F5F2EB]">
+              Connectez-vous avec Google
+            </p>
+            <p className="text-xs text-[#A3A9BA]">
+              Choisissez votre avatar DROP, votre @pseudo et synchronisez votre profil.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/auth')}
+            className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-xs font-bold text-[#F5F2EB] inline-flex items-center gap-2 transition shrink-0"
+          >
+            <LogIn className="w-4 h-4" aria-hidden="true" />
+            <span>Continuer avec Google</span>
+          </button>
+        </div>
+      )}
+
+      {/* 2. BARRE SEGMENTÉE 3 ONGLETS ÉPURÉS */}
+      <div
+        role="tablist"
+        aria-label="Sections de votre profil"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0D1017] border border-white/[0.08]"
+      >
+        {(
+          [
+            { id: 'BIBLIOTHEQUE', label: 'Bibliothèque', icon: ListMusic },
+            { id: 'PROFIL_AVATAR', label: 'Profil & Avatar', icon: User },
+            { id: 'COMPTE', label: 'Compte', icon: ShieldAlert },
+          ] as const
+        ).map(({ id, label, icon: Icon }) => {
+          const active = mainTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMainTab(id)}
+              className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                active
+                  ? 'bg-[#DE1B34] text-[#F5F2EB] shadow-sm'
+                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 3. CONTENU DES 3 ONGLETS */}
+      {mainTab === 'BIBLIOTHEQUE' && (
+        <div role="tabpanel" aria-label="Bibliothèque" className="space-y-3">
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { id: 'FAVORIS', label: `Favoris (${likedTracksList.length})` },
+                { id: 'PLAYLISTS', label: `Playlists (${userPlaylists.length})` },
+                { id: 'ARTISTES', label: `Artistes (${followedArtists.length})` },
+              ] as const
+            ).map((pill) => {
+              const active = libraryFilter === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setLibraryFilter(pill.id)}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold border transition ${
+                    active
+                      ? 'bg-[#171D2B] border-[#F59E0B] text-[#FCD34D]'
+                      : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {libraryFilter === 'FAVORIS' && (
+            <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] divide-y divide-white/[0.06]">
+              {likedTracksList.length === 0 ? (
+                <p className="p-6 text-center text-xs text-[#A3A9BA]">
+                  Aucun titre favori pour le moment. Touchez le cœur sur un morceau pour le retrouver ici.
+                </p>
+              ) : (
+                likedTracksList.map(({ track, albumIndex, trackIndex }) => {
+                  const isCurrent = track.id === currentTrackId;
+                  return (
+                    <div
+                      key={track.id}
+                      className="p-3 flex items-center justify-between gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onPlayOrToggleTrack(albumIndex, trackIndex)}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                      >
+                        <CoverArtwork
+                          coverUrl={track.cover}
+                          artworkType={track.artworkType}
+                          title={track.title}
+                          artist={track.artist}
+                          className="w-11 h-11 rounded-xl shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p
+                            className={`text-sm font-semibold truncate ${
+                              isCurrent ? 'text-[#F59E0B]' : 'text-[#F5F2EB]'
+                            }`}
+                          >
+                            {track.title}
+                          </p>
+                          <p className="text-xs text-[#A3A9BA] truncate">
+                            {track.artist}
+                          </p>
+                        </div>
+                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onSelectTrackDetail(track.id)}
+                          aria-label={`Détails de ${track.title}`}
+                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#131824] hover:bg-[#1B202E] text-[#CBD5E1] flex items-center justify-center transition"
+                        >
+                          <Play className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleLike(track.id)}
+                          aria-label={`Retirer ${track.title} des favoris`}
+                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#DE1B34]/15 text-[#DE1B34] hover:bg-[#DE1B34]/25 flex items-center justify-center transition"
+                        >
+                          <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {libraryFilter === 'PLAYLISTS' && (
+            <div className="space-y-3">
+              <form
+                onSubmit={handleCreateQuickPlaylist}
+                className="flex items-center gap-2"
+              >
+                <label htmlFor={playlistInputId} className="sr-only">
+                  Nom de la nouvelle playlist
+                </label>
+                <input
+                  id={playlistInputId}
+                  type="text"
+                  maxLength={60}
+                  value={newPlaylistName}
+                  onChange={(e) => setNewPlaylistName(e.target.value)}
+                  placeholder="Nouvelle playlist..."
+                  className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#0D1017] border border-white/[0.1] text-sm text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#F59E0B]"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-xs font-bold text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Créer</span>
+                </button>
+              </form>
+
+              <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] divide-y divide-white/[0.06]">
+                {userPlaylists.length === 0 ? (
+                  <p className="p-6 text-center text-xs text-[#A3A9BA]">
+                    Aucune playlist personnelle créée.
+                  </p>
+                ) : (
+                  userPlaylists.map((pl) => (
+                    <div
+                      key={pl.id}
+                      className="p-3.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#F5F2EB] truncate">
+                          {pl.name}
+                        </p>
+                        <p className="text-xs text-[#A3A9BA]">
+                          {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onDeletePlaylist(pl.id)}
+                        aria-label={`Supprimer la playlist ${pl.name}`}
+                        className="min-h-[44px] min-w-[44px] rounded-xl text-[#A3A9BA] hover:text-[#F43F5E] hover:bg-white/[0.05] flex items-center justify-center transition"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {libraryFilter === 'ARTISTES' && (
+            <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] divide-y divide-white/[0.06]">
+              {followedArtists.length === 0 ? (
+                <p className="p-6 text-center text-xs text-[#A3A9BA]">
+                  Vous ne suivez encore aucun artiste sur DROP.
+                </p>
+              ) : (
+                followedArtists.map((artistName) => (
+                  <div
+                    key={artistName}
+                    className="p-3.5 flex items-center justify-between gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenEntityProfile(artistName, 'ARTIST')}
+                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                    >
+                      <DropAvatar displayName={artistName} size="sm" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#F5F2EB] truncate">
+                          {artistName}
+                        </p>
+                        <p className="text-xs text-[#A3A9BA]">Voir le profil artiste</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleSubscribeArtist?.(artistName)}
+                      className="min-h-[40px] px-3 rounded-xl bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] hover:text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
+                    >
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                      <span>Suivi</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {mainTab === 'PROFIL_AVATAR' && (
+        <form
+          role="tabpanel"
+          aria-label="Profil et Avatar"
+          onSubmit={handleSaveProfile}
+          className="space-y-4"
+        >
+          {/* Galerie Avatars pré-enregistrés */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#F5F2EB]">
+                  Avatar pré-enregistré
+                </h3>
+                <p className="text-xs text-[#A3A9BA]">
+                  Vectoriels SVG • Chargement instantané 0 ms et 100 % hors-ligne
+                </p>
+              </div>
+              <DropAvatar avatarId={draftAvatarId} displayName={draftDisplayName} size="md" />
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Sélectionner un avatar pré-enregistré"
+              className="grid grid-cols-4 sm:grid-cols-6 gap-2.5"
+            >
+              {AVATAR_PRESETS.map((preset) => {
+                const selected = draftAvatarId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={preset.label}
+                    title={preset.label}
+                    disabled={!isAuthenticated}
+                    onClick={() => setDraftAvatarId(preset.id)}
+                    className={`min-h-[48px] p-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition disabled:opacity-50 ${
+                      selected
+                        ? 'bg-[#171D2B] border-[#F59E0B] ring-1 ring-[#F59E0B]/50'
+                        : 'bg-[#07090E] border-white/[0.08] hover:border-white/25'
+                    }`}
+                  >
+                    <DropAvatar avatarId={preset.id} displayName={preset.label} size="sm" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Identité & verrouillage strict 6 mois sur @username */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-4">
+            <div>
+              <label
+                htmlFor={displayNameInputId}
+                className="block text-xs font-semibold text-[#CBD5E1] mb-1.5"
+              >
+                Nom affiché
+              </label>
+              <input
+                id={displayNameInputId}
+                type="text"
+                maxLength={80}
+                disabled={!isAuthenticated}
+                value={draftDisplayName}
+                onChange={(e) => setDraftDisplayName(e.target.value)}
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#07090E] border border-white/[0.12] text-sm text-[#F5F2EB] focus:border-[#F59E0B] disabled:opacity-55"
+              />
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor={usernameInputId}
+                  className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5"
+                >
+                  <span>Nom d&apos;utilisateur (@pseudo)</span>
+                  {!canChangeUsername && (
+                    <Lock className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
+                  )}
+                </label>
+                {usernameStatus.state === 'checking' && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#A3A9BA]">
+                    <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    Vérification...
+                  </span>
+                )}
+                {usernameStatus.state === 'available' && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    @{usernameStatus.normalized} disponible
+                  </span>
+                )}
+                {usernameStatus.state === 'unavailable' && (
+                  <span className="text-[11px] font-medium text-[#F43F5E]">
+                    {usernameStatus.reason}
+                  </span>
+                )}
+              </div>
+
+              <div className="relative">
+                <AtSign
+                  className="w-4 h-4 text-[#F59E0B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id={usernameInputId}
+                  type="text"
+                  maxLength={24}
+                  disabled={!isAuthenticated || !canChangeUsername}
+                  value={draftUsername}
+                  onChange={(e) =>
+                    setDraftUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''))
+                  }
+                  className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-[#07090E] border border-white/[0.12] text-sm font-medium text-[#F5F2EB] focus:border-[#F59E0B] disabled:opacity-60 disabled:cursor-not-allowed"
+                />
+              </div>
+
+              {!canChangeUsername && (
+                <p className="mt-2 text-xs text-amber-300/90 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Verrouillé pendant 6 mois (180 jours)
+                    {unlockDateLabel ? ` — modifiable le ${unlockDateLabel}` : ''}.
+                  </span>
+                </p>
+              )}
+              {canChangeUsername && (
+                <p className="mt-2 text-[11px] text-[#8A93A8]">
+                  Une fois modifié, votre nom d&apos;utilisateur est verrouillé pendant 6 mois.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Signature audio rapide */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
+            <h3 className="text-sm font-bold text-[#F5F2EB]">Préférences audio</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'CALM', label: 'Calme' },
+                  { id: 'BALANCED', label: 'Équilibré' },
+                  { id: 'EXPLOSIVE', label: 'Club / Drop' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={!isAuthenticated}
+                  onClick={() => setDraftEnergy(opt.id)}
+                  aria-pressed={draftEnergy === opt.id}
+                  className={`min-h-[42px] px-2 rounded-xl border text-xs font-semibold transition ${
+                    draftEnergy === opt.id
+                      ? 'bg-[#DE1B34]/15 border-[#DE1B34] text-[#F5F2EB]'
+                      : 'bg-[#07090E] border-white/[0.08] text-[#A3A9BA]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'DATA_SAVER_64K', label: 'Éco 64k' },
+                  { id: 'STANDARD_128K', label: 'Std 128k' },
+                  { id: 'HIRES_256K', label: 'Studio 256k' },
+                ] as const
+              ).map((q) => (
+                <button
+                  key={q.id}
+                  type="button"
+                  disabled={!isAuthenticated}
+                  onClick={() => setDraftQuality(q.id)}
+                  aria-pressed={draftQuality === q.id}
+                  className={`min-h-[42px] px-2 rounded-xl border text-xs font-semibold transition ${
+                    draftQuality === q.id
+                      ? 'bg-[#171D2B] border-[#F59E0B] text-[#FCD34D]'
+                      : 'bg-[#07090E] border-white/[0.08] text-[#A3A9BA]'
+                  }`}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {saveFeedback && (
+            <div
+              role={saveFeedback.kind === 'error' ? 'alert' : 'status'}
+              aria-live="polite"
+              className={`p-3 rounded-xl border text-xs font-medium ${
+                saveFeedback.kind === 'success'
+                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
+                  : 'bg-[#DE1B34]/15 border-[#DE1B34]/45 text-[#F5F2EB]'
+              }`}
+            >
+              {saveFeedback.text}
+            </div>
+          )}
+
+          {isAuthenticated && (
+            <button
+              type="submit"
+              disabled={isSubmitting || usernameStatus.state === 'unavailable'}
+              className="w-full min-h-[48px] px-5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-55 text-sm font-bold text-[#F5F2EB] inline-flex items-center justify-center gap-2 transition"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>Enregistrement...</span>
+                </>
+              ) : (
+                <span>Enregistrer les modifications</span>
+              )}
+            </button>
+          )}
+        </form>
+      )}
+
+      {mainTab === 'COMPTE' && (
+        <div role="tabpanel" aria-label="Gestion du compte" className="space-y-3.5">
+          {/* Offre & Jetons */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-xs text-[#A3A9BA]">Abonnement actif</p>
+              <p className="text-sm font-bold text-[#F5F2EB] truncate">
+                {planSpec.label}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131824] border border-[#F59E0B]/30 shrink-0">
+              <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+              <span className="text-xs font-bold text-[#F5F2EB] tabular-nums">
+                {tokenBalance} jetons
+              </span>
+            </div>
+          </div>
+
+          {/* Session Google */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-sm font-semibold text-[#F5F2EB]">Session Google</p>
+              <p className="text-xs text-[#A3A9BA] truncate">
+                {isAuthenticated
+                  ? `Connecté avec ${authUser?.email}`
+                  : 'Aucune session active'}
+              </p>
+            </div>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  navigate('/');
+                }}
+                className="min-h-[44px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-xs font-semibold text-[#F5F2EB] inline-flex items-center gap-2 transition"
+              >
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+                <span>Se déconnecter</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/auth')}
+                className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-xs font-bold text-[#F5F2EB] inline-flex items-center gap-2 transition"
+              >
+                <Users className="w-4 h-4" aria-hidden="true" />
+                <span>Connexion Google</span>
+              </button>
+            )}
+          </div>
+
+          {isAuthenticated && (
+            <>
+              {/* Désactivation momentanée */}
+              <div className="rounded-2xl bg-[#0D1017] border border-amber-400/20 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0 flex-1">
+                  <h3 className="text-sm font-bold text-[#F5F2EB]">
+                    Désactiver momentanément le compte
+                  </h3>
+                  <p className="text-xs text-[#A3A9BA]">
+                    Met votre profil en pause. Vous pourrez le réactiver en 1 clic à votre prochaine connexion Google.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLifecycleError(null);
+                    setShowDeactivateModal(true);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-300 inline-flex items-center gap-2 transition shrink-0"
+                >
+                  <PauseCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Mettre en pause</span>
+                </button>
+              </div>
+
+              {/* Suppression définitive */}
+              <div className="rounded-2xl bg-[#0D1017] border border-[#DE1B34]/35 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0 flex-1">
+                  <h3 className="text-sm font-bold text-[#F5F2EB]">
+                    Supprimer définitivement mon compte
+                  </h3>
+                  <p className="text-xs text-[#A3A9BA]">
+                    Efface votre profil, vos playlists et votre historique. Action irréversible.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLifecycleError(null);
+                    setDeleteConfirmInput('');
+                    setShowDeleteModal(true);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/45 text-xs font-bold text-[#FF7A8A] inline-flex items-center gap-2 transition shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Supprimer le compte</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* MODALE : DÉSACTIVATION TEMPORAIRE */}
+      <AccessibleModal
+        isOpen={showDeactivateModal}
+        onClose={() => setShowDeactivateModal(false)}
+        title="Désactiver momentanément votre compte DROP"
+      >
+        <div className="p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
+              <PauseCircle className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-[#F5F2EB]">
+                Mettre votre compte en pause ?
+              </h2>
+              <p className="text-xs text-[#A3A9BA] leading-relaxed">
+                Votre profil sera masqué temporairement et vous serez déconnecté. Vos playlists, favoris et votre @pseudo restent réservés et réactivables à tout moment via Google.
+              </p>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            maxLength={240}
+            value={deactivateReason}
+            onChange={(e) => setDeactivateReason(e.target.value)}
+            placeholder="Raison (optionnel)"
+            aria-label="Raison de la désactivation temporaire"
+            className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#07090E] border border-white/[0.12] text-sm text-[#F5F2EB] placeholder:text-[#8A93A8]"
+          />
+
+          {lifecycleError && (
+            <p role="alert" className="text-xs text-[#F43F5E] font-medium">
+              {lifecycleError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowDeactivateModal(false)}
+              className="min-h-[44px] px-4 rounded-xl bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#F5F2EB]"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={async () => {
+                setLifecycleError(null);
+                const res = await deactivateAccount(deactivateReason.trim() || undefined);
+                if (!res.ok) {
+                  setLifecycleError(res.error || 'Échec de la mise en pause.');
+                  return;
+                }
+                setShowDeactivateModal(false);
+                navigate('/');
+              }}
+              className="min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-xs font-bold text-[#080A0F]"
+            >
+              Confirmer la pause
+            </button>
+          </div>
+        </div>
+      </AccessibleModal>
+
+      {/* MODALE : SUPPRESSION DÉFINITIVE (CONFIRMATION STRICTE) */}
+      <AccessibleModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Supprimer définitivement votre compte DROP"
+      >
+        <div className="p-6 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-[#DE1B34] flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-[#F5F2EB]">
+                Suppression définitive du compte
+              </h2>
+              <p className="text-xs text-[#A3A9BA] leading-relaxed">
+                Cette action supprime irréversiblement votre compte, votre profil et vos playlists. Pour confirmer, saisissez{' '}
+                <strong className="text-[#F5F2EB]">SUPPRIMER</strong>
+                {authUser?.username ? (
+                  <>
+                    {' '}
+                    ou <strong className="text-[#F5F2EB]">@{authUser.username}</strong>
+                  </>
+                ) : null}
+                .
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor={deleteInputId} className="sr-only">
+              Saisir SUPPRIMER pour confirmer
+            </label>
+            <input
+              id={deleteInputId}
+              type="text"
+              value={deleteConfirmInput}
+              onChange={(e) => setDeleteConfirmInput(e.target.value)}
+              placeholder="Saisissez SUPPRIMER"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#07090E] border border-[#DE1B34]/40 text-sm text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#DE1B34]"
+            />
+          </div>
+
+          {lifecycleError && (
+            <p role="alert" className="text-xs text-[#F43F5E] font-medium">
+              {lifecycleError}
+            </p>
+          )}
+
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(false)}
+              className="min-h-[44px] px-4 rounded-xl bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#F5F2EB]"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              disabled={!deleteConfirmMatches || isSubmitting}
+              onClick={async () => {
+                setLifecycleError(null);
+                const res = await deleteAccount(deleteConfirmInput.trim());
+                if (!res.ok) {
+                  setLifecycleError(res.error || 'Échec de la suppression.');
+                  return;
+                }
+                setShowDeleteModal(false);
+                onToast?.('Compte supprimé définitivement', '#de1b34');
+                navigate('/');
+              }}
+              className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold text-[#F5F2EB]"
+            >
+              Supprimer définitivement
+            </button>
+          </div>
+        </div>
+      </AccessibleModal>
+    </section>
+  );
+};

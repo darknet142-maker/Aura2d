@@ -25,6 +25,12 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { DropOfficialLogo } from '../../../components/CoverArtwork';
+import {
+  AVATAR_PRESETS,
+  DEFAULT_AVATAR_PRESET_ID,
+  isValidAvatarPresetId,
+} from '../../../shared/constants/avatarPresets';
+import { DropAvatar } from '../../../shared/ui/DropAvatar';
 import type { AlbumNode } from '../../../shared/types/domain.types';
 import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import {
@@ -141,6 +147,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [isDoneScreen, setIsDoneScreen] = useState(false);
 
   const [displayName, setDisplayName] = useState<string>(user.displayName || '');
+  const [avatarId, setAvatarId] = useState<string>(
+    isValidAvatarPresetId(user.avatarUrl) ? user.avatarUrl : DEFAULT_AVATAR_PRESET_ID
+  );
   const [username, setUsername] = useState<string>(
     user.username || slugifyUsername(user.displayName || user.email.split('@')[0] || 'auditeur')
   );
@@ -167,7 +176,6 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     user.preferences?.discoveryMode ?? 'BALANCED'
   );
   const [localError, setLocalError] = useState<string | null>(null);
-  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const { checkUsernameAvailability, completeOnboarding, isSubmitting, errorMessage, clearError } =
     useAuthStore();
@@ -297,6 +305,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     const payload: CompleteOnboardingPayload = {
       displayName: displayName.trim(),
       username: username.trim().toLowerCase().replace(/^@+/, ''),
+      avatarUrl: avatarId,
       preferredGenres: selectedGenres,
       favoriteArtists,
       acousticEnergy,
@@ -428,28 +437,56 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   </p>
                 </div>
 
-                {/* Carte identité Google vérifiée */}
+                {/* Carte identité Google vérifiée + Avatar instantané pré-enregistré */}
                 <div className="p-3.5 rounded-2xl bg-[#131824] border border-white/[0.08] flex items-center gap-3.5">
-                  {user.avatarUrl && !avatarFailed ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.displayName}
-                      onError={() => setAvatarFailed(true)}
-                      className="w-12 h-12 rounded-full object-cover ring-2 ring-[#F59E0B]/40 shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-full bg-[#DE1B34]/20 border border-[#DE1B34]/45 text-[#F5F2EB] font-bold text-sm flex items-center justify-center shrink-0">
-                      {getInitials(displayName || user.displayName)}
-                    </div>
-                  )}
+                  <DropAvatar
+                    avatarId={avatarId}
+                    displayName={displayName || user.displayName}
+                    size="lg"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-[#F5F2EB] truncate">
                       {user.email}
                     </p>
                     <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      Compte Google vérifié
+                      Compte Google vérifié • Avatar instantané hors-ligne
                     </span>
+                  </div>
+                </div>
+
+                {/* Galerie compacte des 12 avatars pré-enregistrés */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#CBD5E1]">
+                      Choisissez votre avatar DROP
+                    </span>
+                    <span className="text-[11px] text-[#8A93A8]">
+                      SVG local • 0 ms
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Avatars pré-enregistrés">
+                    {AVATAR_PRESETS.map((preset) => {
+                      const selected = avatarId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={preset.label}
+                          title={preset.label}
+                          onClick={() => setAvatarId(preset.id)}
+                          className={`min-h-[44px] p-1.5 rounded-xl border flex items-center justify-center transition ${
+                            selected
+                              ? 'bg-[#171D2B] border-[#F59E0B] ring-1 ring-[#F59E0B]/60 scale-[1.03]'
+                              : 'bg-[#07090E] border-white/[0.08] hover:border-white/25'
+                          }`}
+                        >
+                          <DropAvatar avatarId={preset.id} displayName={preset.label} size="sm" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -554,6 +591,9 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         </button>
                       ))}
                     </div>
+                    <p className="mt-2 text-[11px] text-[#8A93A8]">
+                      Le nom d&apos;utilisateur est ensuite verrouillé pendant 6 mois (modifiable tous les 180 jours).
+                    </p>
                   </div>
                 </div>
               </motion.section>

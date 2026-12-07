@@ -14,6 +14,40 @@ export interface UserOnboardingPreferences {
   discoveryMode: 'LOCAL_SCENE' | 'BALANCED' | 'BLIND_DISCOVERY';
 }
 
+export const USERNAME_COOLDOWN_DAYS = 180;
+const USERNAME_COOLDOWN_MS = USERNAME_COOLDOWN_DAYS * 86_400_000;
+
+export function computeUsernameCooldown(
+  usernameUpdatedAtIso: string | null | undefined,
+  nowMs = Date.now()
+): {
+  canChangeUsername: boolean;
+  nextUsernameChangeAtIso: string | null;
+  daysRemaining: number;
+} {
+  if (!usernameUpdatedAtIso) {
+    return { canChangeUsername: true, nextUsernameChangeAtIso: null, daysRemaining: 0 };
+  }
+  const updatedMs = Date.parse(usernameUpdatedAtIso);
+  if (Number.isNaN(updatedMs)) {
+    return { canChangeUsername: true, nextUsernameChangeAtIso: null, daysRemaining: 0 };
+  }
+  const unlockMs = updatedMs + USERNAME_COOLDOWN_MS;
+  if (nowMs >= unlockMs) {
+    return {
+      canChangeUsername: true,
+      nextUsernameChangeAtIso: new Date(unlockMs).toISOString(),
+      daysRemaining: 0,
+    };
+  }
+  const daysRemaining = Math.max(1, Math.ceil((unlockMs - nowMs) / 86_400_000));
+  return {
+    canChangeUsername: false,
+    nextUsernameChangeAtIso: new Date(unlockMs).toISOString(),
+    daysRemaining,
+  };
+}
+
 export interface AuthenticatedUser {
   id: string;
   email: string;
@@ -23,7 +57,11 @@ export interface AuthenticatedUser {
   onboardingCompleted?: boolean;
   preferences?: UserOnboardingPreferences;
   role: ServerUserRole;
-  accountStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED';
+  accountStatus: 'ACTIVE' | 'DEACTIVATED' | 'RESTRICTED' | 'SUSPENDED';
+  usernameUpdatedAtIso?: string | null;
+  nextUsernameChangeAtIso?: string | null;
+  canChangeUsername?: boolean;
+  deactivatedAtIso?: string | null;
   tokenIssuedAtSec: number;
 }
 
@@ -33,9 +71,11 @@ declare module 'express-serve-static-core' {
   }
 }
 
-// Registre serveur de révocation / suspension immédiate (invalide même les JWT non expirés)
+// Registre serveur de révocation / suspension immédiate / désactivation temporaire
 const suspendedUserIds = new Set<string>();
 const revokedBeforeSecByUser = new Map<string, number>();
+const deactivatedAtByUser = new Map<string, string>();
+const deletedUserIds = new Set<string>();
 
 export function suspendUserAccount(userId: string): void {
   suspendedUserIds.add(userId);
@@ -44,6 +84,29 @@ export function suspendUserAccount(userId: string): void {
 
 export function reactivateUserAccount(userId: string): void {
   suspendedUserIds.delete(userId);
+  deactivatedAtByUser.delete(userId);
+}
+
+export function setLocalAccountDeactivated(userId: string, deactivatedAtIso: string | null): void {
+  if (deactivatedAtIso) {
+    deactivatedAtByUser.set(userId, deactivatedAtIso);
+  } else {
+    deactivatedAtByUser.delete(userId);
+  }
+}
+
+export function getLocalDeactivatedAt(userId: string): string | null {
+  return deactivatedAtByUser.get(userId) ?? null;
+}
+
+export function markUserDeletedLocally(userId: string): void {
+  deletedUserIds.add(userId);
+  deactivatedAtByUser.delete(userId);
+  revokedBeforeSecByUser.set(userId, Math.floor(Date.now() / 1000) + 1);
+}
+
+export function isUserDeletedLocally(userId: string): boolean {
+  return deletedUserIds.has(userId);
 }
 
 export function revokeUserSessionsNow(userId: string): void {
@@ -57,6 +120,8 @@ export function isUserSuspended(userId: string): boolean {
 export function resetAuthRevocationsForTests(): void {
   suspendedUserIds.clear();
   revokedBeforeSecByUser.clear();
+  deactivatedAtByUser.clear();
+  deletedUserIds.clear();
 }
 
 /**
@@ -132,12 +197,20 @@ export function verifyServerSessionToken(token: string): AuthenticatedUser | nul
     const role: ServerUserRole =
       parsed.role === 'ADMIN' || parsed.role === 'ARTIST' ? parsed.role : 'LISTENER';
 
+    const localDeactivatedAt = deactivatedAtByUser.get(parsed.sub) ?? null;
+    const accountStatus: AuthenticatedUser['accountStatus'] = suspendedUserIds.has(parsed.sub)
+      ? 'SUSPENDED'
+      : localDeactivatedAt
+        ? 'DEACTIVATED'
+        : 'ACTIVE';
+
     return {
       id: parsed.sub,
       email: parsed.email,
       displayName: parsed.name || parsed.email.split('@')[0] || 'Auditeur',
       role,
-      accountStatus: suspendedUserIds.has(parsed.sub) ? 'SUSPENDED' : 'ACTIVE',
+      accountStatus,
+      deactivatedAtIso: localDeactivatedAt,
       tokenIssuedAtSec: parsed.iat ?? nowSec,
     };
   } catch {
@@ -155,7 +228,11 @@ function extractBearerToken(req: Request): string | null {
 async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUser | null> {
   // 1. Jeton signé serveur HMAC v1
   if (token.startsWith('v1.')) {
-    return verifyServerSessionToken(token);
+    const parsed = verifyServerSessionToken(token);
+    if (!parsed || deletedUserIds.has(parsed.id)) {
+      return null;
+    }
+    return parsed;
   }
 
   // 2. JWT Supabase Auth vérifié cryptographiquement côté serveur (jamais de decode non vérifié !)
@@ -164,20 +241,20 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
 
   try {
     const { data, error } = await sbAdmin.auth.getUser(token);
-    if (error || !data?.user) return null;
+    if (error || !data?.user || deletedUserIds.has(data.user.id)) return null;
     const u = data.user;
     // Lit EXCLUSIVEMENT app_metadata (signé serveur), JAMAIS user_metadata !
     const rawRole = String(u.app_metadata?.role || 'LISTENER').toUpperCase();
     const role: ServerUserRole =
       rawRole === 'ADMIN' || rawRole === 'ARTIST' ? (rawRole as ServerUserRole) : 'LISTENER';
 
-    let accountStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED' = suspendedUserIds.has(u.id)
+    let accountStatus: AuthenticatedUser['accountStatus'] = suspendedUserIds.has(u.id)
       ? 'SUSPENDED'
       : 'ACTIVE';
     const { data: profile } = await sbAdmin
       .from('user_profiles')
       .select(
-        'display_name, username, avatar_url, account_status, onboarding_completed, preferred_genres, favorite_artists, acoustic_energy, preferred_audio_quality, discovery_mode'
+        'display_name, username, avatar_url, account_status, onboarding_completed, preferred_genres, favorite_artists, acoustic_energy, preferred_audio_quality, discovery_mode, username_updated_at, deactivated_at'
       )
       .eq('id', u.id)
       .maybeSingle();
@@ -186,12 +263,18 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
       accountStatus = 'SUSPENDED';
     } else if (profile?.account_status === 'RESTRICTED') {
       accountStatus = 'RESTRICTED';
+    } else if (profile?.account_status === 'DEACTIVATED') {
+      accountStatus = 'DEACTIVATED';
     }
 
     const avatarUrl =
-      profile?.avatar_url ||
-      (typeof u.user_metadata?.avatar_url === 'string' ? u.user_metadata.avatar_url : null) ||
-      (typeof u.user_metadata?.picture === 'string' ? u.user_metadata.picture : null);
+      typeof profile?.avatar_url === 'string' && profile.avatar_url.startsWith('preset:')
+        ? profile.avatar_url
+        : null;
+
+    const usernameUpdatedAtIso =
+      typeof profile?.username_updated_at === 'string' ? profile.username_updated_at : null;
+    const cooldown = computeUsernameCooldown(usernameUpdatedAtIso);
 
     return {
       id: u.id,
@@ -231,6 +314,11 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
       },
       role,
       accountStatus,
+      usernameUpdatedAtIso,
+      nextUsernameChangeAtIso: cooldown.nextUsernameChangeAtIso,
+      canChangeUsername: cooldown.canChangeUsername,
+      deactivatedAtIso:
+        typeof profile?.deactivated_at === 'string' ? profile.deactivated_at : null,
       tokenIssuedAtSec: Math.floor(Date.now() / 1000),
     };
   } catch {
@@ -239,7 +327,11 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
 }
 
 function isTokenRevokedOrSuspended(user: AuthenticatedUser): boolean {
-  if (user.accountStatus === 'SUSPENDED' || suspendedUserIds.has(user.id)) {
+  if (
+    user.accountStatus === 'SUSPENDED' ||
+    suspendedUserIds.has(user.id) ||
+    deletedUserIds.has(user.id)
+  ) {
     return true;
   }
   const revokedBefore = revokedBeforeSecByUser.get(user.id);
@@ -249,6 +341,13 @@ function isTokenRevokedOrSuspended(user: AuthenticatedUser): boolean {
   return false;
 }
 
+const DEACTIVATED_ALLOWED_PATHS = new Set([
+  '/api/auth/me',
+  '/api/auth/logout',
+  '/api/auth/account/reactivate',
+  '/api/auth/account',
+]);
+
 export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
   const token = extractBearerToken(req);
   if (!token) {
@@ -256,7 +355,7 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
     return;
   }
   const user = await resolveAuthenticatedUser(token);
-  if (user && !isTokenRevokedOrSuspended(user)) {
+  if (user && !isTokenRevokedOrSuspended(user) && user.accountStatus !== 'DEACTIVATED') {
     req.authUser = user;
   }
   next();
@@ -308,6 +407,28 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       status: 'error',
       code: 'ACCOUNT_SUSPENDED_OR_REVOKED',
       message: 'Votre session a été révoquée ou votre compte est suspendu.',
+    });
+    return;
+  }
+
+  const normalizedPath = (req.originalUrl || req.path).split('?')[0];
+  if (
+    user.accountStatus === 'DEACTIVATED' &&
+    !DEACTIVATED_ALLOWED_PATHS.has(normalizedPath) &&
+    !DEACTIVATED_ALLOWED_PATHS.has(req.path)
+  ) {
+    recordSecurityAudit({
+      actorId: user.id,
+      actorRole: user.role,
+      action: 'AUTH_ACCOUNT_DEACTIVATED_BLOCKED',
+      targetResource: `${req.method} ${req.path}`,
+      ip: req.ip,
+      outcome: 'DENY',
+    });
+    res.status(403).json({
+      status: 'error',
+      code: 'ACCOUNT_DEACTIVATED',
+      message: 'Votre compte est temporairement désactivé. Réactivez-le pour continuer.',
     });
     return;
   }

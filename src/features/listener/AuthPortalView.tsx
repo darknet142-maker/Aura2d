@@ -3,7 +3,10 @@ import {
   CheckCircle2,
   Headphones,
   Loader2,
+  LogOut,
   Music,
+  PauseCircle,
+  PlayCircle,
   ShieldCheck,
   SlidersHorizontal,
   WifiOff,
@@ -11,6 +14,7 @@ import {
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../../components/CoverArtwork';
 import type { AlbumNode } from '../../shared/types/domain.types';
+import { DropAvatar } from '../../shared/ui/DropAvatar';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../shared/ui/springMotion';
 import { OnboardingWizard } from '../auth/components/OnboardingWizard';
 import {
@@ -72,13 +76,19 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     isSubmitting,
     errorMessage,
     signInWithGoogle,
+    reactivateAccount,
     logout,
     clearError,
   } = useAuthStore();
 
-  // Si l'utilisateur est déjà connecté et a terminé son onboarding → entrée directe
+  // Si l'utilisateur est déjà connecté, actif et a terminé son onboarding → entrée directe
   useEffect(() => {
-    if (status === 'authenticated' && user && user.onboardingCompleted) {
+    if (
+      status === 'authenticated' &&
+      user &&
+      user.onboardingCompleted &&
+      user.accountStatus !== 'DEACTIVATED'
+    ) {
       setAuthName(user.displayName);
       setAuthEmail(user.email);
       const isPro = effectivePlanId !== 'FREE';
@@ -129,7 +139,97 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     );
   }
 
-  // 2. Compte Google connecté mais finalisation du profil (@pseudo + préférences) requise
+  // 2. Compte temporairement désactivé → Écran de réactivation en 1 clic
+  if (status === 'authenticated' && user && user.accountStatus === 'DEACTIVATED') {
+    const formattedPausedDate = user.deactivatedAtIso
+      ? new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(
+          new Date(user.deactivatedAtIso)
+        )
+      : null;
+
+    return (
+      <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <motion.div
+          variants={SUBTLE_ENTRANCE_VARIANTS}
+          initial="hidden"
+          animate="visible"
+          className="w-full max-w-md rounded-3xl bg-[#0D1017]/95 border border-white/[0.1] p-6 sm:p-8 flex flex-col gap-5 text-center shadow-[0_24px_70px_rgba(6,8,14,0.94)]"
+        >
+          <div className="flex flex-col items-center gap-3">
+            <DropAvatar
+              avatarId={user.avatarUrl}
+              displayName={user.displayName}
+              size="xl"
+            />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-xs font-semibold text-amber-300">
+              <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              Compte en pause
+            </span>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F2EB]">
+              Votre compte DROP est en pause
+            </h1>
+            <p className="text-sm text-[#A3A9BA] leading-relaxed">
+              {user.username ? `@${user.username} • ` : ''}
+              {formattedPausedDate
+                ? `Désactivé le ${formattedPausedDate}. `
+                : ''}
+              Vos playlists, favoris et préférences vous attendent intacts.
+            </p>
+          </div>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            <motion.button
+              type="button"
+              disabled={isSubmitting}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_SNAPPY}
+              onClick={async () => {
+                clearError();
+                const res = await reactivateAccount();
+                if (res.ok) {
+                  onQuickEnter(user.role === 'ADMIN' ? 'ADMIN' : 'PLAYER', user.role === 'ADMIN' ? 'ADMIN' : 'USER');
+                }
+              }}
+              className="w-full min-h-[50px] px-5 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-60 text-sm font-bold text-[#F5F2EB] flex items-center justify-center gap-2 transition"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>Réactivation en cours...</span>
+                </>
+              ) : (
+                <>
+                  <PlayCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Réactiver mon compte</span>
+                </>
+              )}
+            </motion.button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void logout()}
+              className="w-full min-h-[46px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] flex items-center justify-center gap-2 transition"
+            >
+              <LogOut className="w-4 h-4" aria-hidden="true" />
+              <span>Se déconnecter</span>
+            </button>
+          </div>
+        </motion.div>
+      </main>
+    );
+  }
+
+  // 3. Compte Google connecté mais finalisation du profil (@pseudo + préférences) requise
   if (status === 'authenticated' && user && !user.onboardingCompleted) {
     return (
       <OnboardingWizard

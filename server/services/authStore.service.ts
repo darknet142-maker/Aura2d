@@ -1,14 +1,23 @@
 import crypto from 'node:crypto';
 import {
-  signServerSessionToken,
-  suspendUserAccount,
+  computeUsernameCooldown,
+  getLocalDeactivatedAt,
+  isUserSuspended,
+  markUserDeletedLocally,
   reactivateUserAccount,
   revokeUserSessionsNow,
-  isUserSuspended,
+  setLocalAccountDeactivated,
+  signServerSessionToken,
+  suspendUserAccount,
+  USERNAME_COOLDOWN_DAYS,
   type ServerUserRole,
   type UserOnboardingPreferences,
 } from '../middleware/auth.js';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
+import {
+  DEFAULT_AVATAR_PRESET_ID,
+  isValidAvatarPresetId,
+} from '../../src/shared/constants/avatarPresets.js';
 
 interface StoredLocalUser {
   id: string;
@@ -278,10 +287,14 @@ const RESERVED_USERNAMES = new Set([
 
 export const USERNAME_REGEX = /^[a-z0-9_.]{3,24}$/;
 
-interface StoredOnboardingRecord {
+export interface StoredOnboardingRecord {
   displayName: string;
   username: string;
+  avatarUrl: string;
   onboardingCompleted: boolean;
+  usernameUpdatedAtIso: string;
+  accountStatus: 'ACTIVE' | 'DEACTIVATED';
+  deactivatedAtIso: string | null;
   preferences: UserOnboardingPreferences;
 }
 
@@ -289,7 +302,14 @@ const localOnboardingByUserId = new Map<string, StoredOnboardingRecord>();
 const localUsernameToUserId = new Map<string, string>();
 
 export function getLocalOnboardingProfile(userId: string): StoredOnboardingRecord | null {
-  return localOnboardingByUserId.get(userId) ?? null;
+  const rec = localOnboardingByUserId.get(userId);
+  if (!rec) return null;
+  const deactivatedAt = getLocalDeactivatedAt(userId) ?? rec.deactivatedAtIso;
+  return {
+    ...rec,
+    accountStatus: deactivatedAt ? 'DEACTIVATED' : 'ACTIVE',
+    deactivatedAtIso: deactivatedAt,
+  };
 }
 
 export async function checkUsernameAvailability(
@@ -348,12 +368,25 @@ export async function saveUserOnboardingProfile(params: {
       profile: {
         displayName: string;
         username: string;
+        avatarUrl: string;
         onboardingCompleted: true;
+        usernameUpdatedAtIso: string;
+        nextUsernameChangeAtIso: string | null;
+        canChangeUsername: boolean;
         preferences: UserOnboardingPreferences;
       };
     }
   | { success: false; statusCode: number; code: string; error: string }
 > {
+  if (params.avatarUrl !== undefined && params.avatarUrl !== null && !isValidAvatarPresetId(params.avatarUrl)) {
+    return {
+      success: false,
+      statusCode: 400,
+      code: 'INVALID_AVATAR_PRESET',
+      error: 'Veuillez sélectionner un avatar pré-enregistré valide.',
+    };
+  }
+
   const availability = await checkUsernameAvailability(params.username, params.userId);
   if (!availability.valid) {
     return {
@@ -374,6 +407,11 @@ export async function saveUserOnboardingProfile(params: {
 
   const cleanDisplayName = params.displayName.trim();
   const normalizedUsername = availability.normalized;
+  const resolvedAvatarUrl =
+    params.avatarUrl && isValidAvatarPresetId(params.avatarUrl)
+      ? params.avatarUrl
+      : DEFAULT_AVATAR_PRESET_ID;
+  const nowIso = new Date().toISOString();
 
   const sbAdmin = getServerSupabaseAdmin();
   if (sbAdmin) {
@@ -383,14 +421,16 @@ export async function saveUserOnboardingProfile(params: {
         email: params.email,
         display_name: cleanDisplayName,
         username: normalizedUsername,
-        avatar_url: params.avatarUrl ?? null,
+        username_updated_at: nowIso,
+        avatar_url: resolvedAvatarUrl,
         onboarding_completed: true,
+        account_status: 'ACTIVE',
         preferred_genres: params.preferences.preferredGenres,
         favorite_artists: params.preferences.favoriteArtists,
         acoustic_energy: params.preferences.acousticEnergy,
         preferred_audio_quality: params.preferences.preferredAudioQuality,
         discovery_mode: params.preferences.discoveryMode,
-        updated_at: new Date().toISOString(),
+        updated_at: nowIso,
       },
       { onConflict: 'id' }
     );
@@ -418,10 +458,15 @@ export async function saveUserOnboardingProfile(params: {
     localUsernameToUserId.delete(previous.username);
   }
   localUsernameToUserId.set(normalizedUsername, params.userId);
+  setLocalAccountDeactivated(params.userId, null);
   localOnboardingByUserId.set(params.userId, {
     displayName: cleanDisplayName,
     username: normalizedUsername,
+    avatarUrl: resolvedAvatarUrl,
     onboardingCompleted: true,
+    usernameUpdatedAtIso: nowIso,
+    accountStatus: 'ACTIVE',
+    deactivatedAtIso: null,
     preferences: params.preferences,
   });
 
@@ -430,15 +475,365 @@ export async function saveUserOnboardingProfile(params: {
     localUser.displayName = cleanDisplayName;
   }
 
+  const cooldown = computeUsernameCooldown(nowIso);
+
   return {
     success: true,
     profile: {
       displayName: cleanDisplayName,
       username: normalizedUsername,
+      avatarUrl: resolvedAvatarUrl,
       onboardingCompleted: true,
+      usernameUpdatedAtIso: nowIso,
+      nextUsernameChangeAtIso: cooldown.nextUsernameChangeAtIso,
+      canChangeUsername: cooldown.canChangeUsername,
       preferences: params.preferences,
     },
   };
+}
+
+export async function updateUserProfileSecure(params: {
+  userId: string;
+  email: string;
+  currentDisplayName: string;
+  currentUsername: string | null;
+  currentAvatarUrl: string | null;
+  currentUsernameUpdatedAtIso: string | null;
+  currentPreferences: UserOnboardingPreferences;
+  displayName?: string;
+  username?: string;
+  avatarUrl?: string;
+  preferences?: Partial<UserOnboardingPreferences>;
+  nowMs?: number;
+}): Promise<
+  | {
+      success: true;
+      profile: {
+        displayName: string;
+        username: string | null;
+        avatarUrl: string;
+        onboardingCompleted: true;
+        usernameUpdatedAtIso: string | null;
+        nextUsernameChangeAtIso: string | null;
+        canChangeUsername: boolean;
+        preferences: UserOnboardingPreferences;
+      };
+    }
+  | {
+      success: false;
+      statusCode: number;
+      code: string;
+      error: string;
+      nextUsernameChangeAtIso?: string | null;
+      daysRemaining?: number;
+    }
+> {
+  if (params.avatarUrl !== undefined && !isValidAvatarPresetId(params.avatarUrl)) {
+    return {
+      success: false,
+      statusCode: 400,
+      code: 'INVALID_AVATAR_PRESET',
+      error: 'Veuillez choisir un avatar pré-enregistré valide.',
+    };
+  }
+
+  const localExisting = localOnboardingByUserId.get(params.userId);
+  const existingUsername = localExisting?.username ?? params.currentUsername;
+  const existingUsernameUpdatedAt =
+    localExisting?.usernameUpdatedAtIso ?? params.currentUsernameUpdatedAtIso;
+  const existingDisplayName = localExisting?.displayName ?? params.currentDisplayName;
+  const existingAvatarUrl =
+    localExisting?.avatarUrl ??
+    (params.currentAvatarUrl && isValidAvatarPresetId(params.currentAvatarUrl)
+      ? params.currentAvatarUrl
+      : DEFAULT_AVATAR_PRESET_ID);
+  const basePrefs = localExisting?.preferences ?? params.currentPreferences;
+
+  const nextDisplayName =
+    params.displayName !== undefined ? params.displayName.trim() : existingDisplayName;
+  const nextAvatarUrl =
+    params.avatarUrl !== undefined ? params.avatarUrl : existingAvatarUrl;
+  const nextPreferences: UserOnboardingPreferences = {
+    preferredGenres: params.preferences?.preferredGenres ?? basePrefs.preferredGenres,
+    favoriteArtists: params.preferences?.favoriteArtists ?? basePrefs.favoriteArtists,
+    acousticEnergy: params.preferences?.acousticEnergy ?? basePrefs.acousticEnergy,
+    preferredAudioQuality:
+      params.preferences?.preferredAudioQuality ?? basePrefs.preferredAudioQuality,
+    discoveryMode: params.preferences?.discoveryMode ?? basePrefs.discoveryMode,
+  };
+
+  let nextUsername = existingUsername;
+  let nextUsernameUpdatedAtIso = existingUsernameUpdatedAt;
+  const nowMs = params.nowMs ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  if (params.username !== undefined) {
+    const requested = params.username.trim().toLowerCase().replace(/^@+/, '');
+    if (requested !== (existingUsername ?? '').toLowerCase()) {
+      const cooldown = computeUsernameCooldown(existingUsernameUpdatedAt, nowMs);
+      if (existingUsername && !cooldown.canChangeUsername) {
+        return {
+          success: false,
+          statusCode: 429,
+          code: 'USERNAME_COOLDOWN_ACTIVE',
+          error: `Le nom d’utilisateur est verrouillé pendant ${USERNAME_COOLDOWN_DAYS} jours (6 mois). Prochaine modification possible dans ${cooldown.daysRemaining} jour${cooldown.daysRemaining > 1 ? 's' : ''}.`,
+          nextUsernameChangeAtIso: cooldown.nextUsernameChangeAtIso,
+          daysRemaining: cooldown.daysRemaining,
+        };
+      }
+
+      const availability = await checkUsernameAvailability(requested, params.userId);
+      if (!availability.valid) {
+        return {
+          success: false,
+          statusCode: 400,
+          code: 'INVALID_USERNAME',
+          error: availability.reason || 'Nom d’utilisateur invalide.',
+        };
+      }
+      if (!availability.available) {
+        return {
+          success: false,
+          statusCode: 409,
+          code: 'USERNAME_TAKEN',
+          error: 'Ce nom d’utilisateur est déjà pris.',
+        };
+      }
+      nextUsername = availability.normalized;
+      nextUsernameUpdatedAtIso = nowIso;
+    }
+  }
+
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { error } = await sbAdmin.from('user_profiles').upsert(
+      {
+        id: params.userId,
+        email: params.email,
+        display_name: nextDisplayName,
+        username: nextUsername,
+        username_updated_at: nextUsernameUpdatedAtIso,
+        avatar_url: nextAvatarUrl,
+        onboarding_completed: true,
+        preferred_genres: nextPreferences.preferredGenres,
+        favorite_artists: nextPreferences.favoriteArtists,
+        acoustic_energy: nextPreferences.acousticEnergy,
+        preferred_audio_quality: nextPreferences.preferredAudioQuality,
+        discovery_mode: nextPreferences.discoveryMode,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+
+    if (error) {
+      if (error.code === '23505') {
+        return {
+          success: false,
+          statusCode: 409,
+          code: 'USERNAME_TAKEN',
+          error: 'Ce nom d’utilisateur est déjà utilisé.',
+        };
+      }
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'PROFILE_UPDATE_FAILED',
+        error: 'Impossible de mettre à jour votre profil pour le moment.',
+      };
+    }
+  }
+
+  if (existingUsername && nextUsername && existingUsername !== nextUsername) {
+    localUsernameToUserId.delete(existingUsername);
+  }
+  if (nextUsername) {
+    localUsernameToUserId.set(nextUsername, params.userId);
+  }
+  localOnboardingByUserId.set(params.userId, {
+    displayName: nextDisplayName,
+    username: nextUsername || '',
+    avatarUrl: nextAvatarUrl,
+    onboardingCompleted: true,
+    usernameUpdatedAtIso: nextUsernameUpdatedAtIso || nowIso,
+    accountStatus: getLocalDeactivatedAt(params.userId) ? 'DEACTIVATED' : 'ACTIVE',
+    deactivatedAtIso: getLocalDeactivatedAt(params.userId),
+    preferences: nextPreferences,
+  });
+
+  const localUser = localUsersById.get(params.userId);
+  if (localUser) {
+    localUser.displayName = nextDisplayName;
+  }
+
+  const nextCooldown = computeUsernameCooldown(nextUsernameUpdatedAtIso, nowMs);
+  return {
+    success: true,
+    profile: {
+      displayName: nextDisplayName,
+      username: nextUsername,
+      avatarUrl: nextAvatarUrl,
+      onboardingCompleted: true,
+      usernameUpdatedAtIso: nextUsernameUpdatedAtIso,
+      nextUsernameChangeAtIso: nextCooldown.nextUsernameChangeAtIso,
+      canChangeUsername: nextCooldown.canChangeUsername,
+      preferences: nextPreferences,
+    },
+  };
+}
+
+export async function deactivateOwnAccount(params: {
+  userId: string;
+  email: string;
+  displayName: string;
+}): Promise<
+  | { success: true; deactivatedAtIso: string }
+  | { success: false; statusCode: number; code: string; error: string }
+> {
+  if (isUserSuspended(params.userId)) {
+    return {
+      success: false,
+      statusCode: 403,
+      code: 'FORBIDDEN_SUSPENDED',
+      error: 'Ce compte est suspendu par l’administration.',
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { error } = await sbAdmin.from('user_profiles').upsert(
+      {
+        id: params.userId,
+        email: params.email,
+        display_name: params.displayName || 'Auditeur DROP',
+        account_status: 'DEACTIVATED',
+        deactivated_at: nowIso,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+    if (error) {
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'DEACTIVATE_FAILED',
+        error: 'Impossible de désactiver le compte pour le moment.',
+      };
+    }
+  }
+
+  setLocalAccountDeactivated(params.userId, nowIso);
+  const existing = localOnboardingByUserId.get(params.userId);
+  if (existing) {
+    existing.accountStatus = 'DEACTIVATED';
+    existing.deactivatedAtIso = nowIso;
+  }
+
+  return { success: true, deactivatedAtIso: nowIso };
+}
+
+export async function reactivateOwnAccount(params: {
+  userId: string;
+}): Promise<
+  | { success: true }
+  | { success: false; statusCode: number; code: string; error: string }
+> {
+  if (isUserSuspended(params.userId)) {
+    return {
+      success: false,
+      statusCode: 403,
+      code: 'FORBIDDEN_ADMIN_SUSPENSION',
+      error: 'Une suspension administrative ne peut pas être levée par l’utilisateur.',
+    };
+  }
+
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { data: current } = await sbAdmin
+      .from('user_profiles')
+      .select('account_status')
+      .eq('id', params.userId)
+      .maybeSingle();
+
+    if (current?.account_status === 'SUSPENDED' || current?.account_status === 'RESTRICTED') {
+      return {
+        success: false,
+        statusCode: 403,
+        code: 'FORBIDDEN_ADMIN_SUSPENSION',
+        error: 'Une restriction administrative est active sur ce compte.',
+      };
+    }
+
+    const { error } = await sbAdmin
+      .from('user_profiles')
+      .update({
+        account_status: 'ACTIVE',
+        deactivated_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', params.userId);
+
+    if (error) {
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'REACTIVATE_FAILED',
+        error: 'Impossible de réactiver le compte pour le moment.',
+      };
+    }
+  }
+
+  setLocalAccountDeactivated(params.userId, null);
+  const existing = localOnboardingByUserId.get(params.userId);
+  if (existing) {
+    existing.accountStatus = 'ACTIVE';
+    existing.deactivatedAtIso = null;
+  }
+
+  return { success: true };
+}
+
+export async function deleteOwnAccountPermanently(params: {
+  userId: string;
+}): Promise<
+  | { success: true }
+  | { success: false; statusCode: number; code: string; error: string }
+> {
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    // Nettoyer d'abord les données personnelles de l'utilisateur
+    await sbAdmin.from('user_playlists').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_library_state').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_statuses').delete().eq('user_id', params.userId);
+    await sbAdmin.from('download_tickets').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_profiles').delete().eq('id', params.userId);
+
+    const { error } = await sbAdmin.auth.admin.deleteUser(params.userId);
+    if (error) {
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'DELETE_ACCOUNT_FAILED',
+        error: 'Impossible de supprimer définitivement le compte côté authentification.',
+      };
+    }
+  }
+
+  const localUser = localUsersById.get(params.userId);
+  if (localUser) {
+    localUsersByEmail.delete(localUser.email);
+    localUsersById.delete(params.userId);
+  }
+  const onboarding = localOnboardingByUserId.get(params.userId);
+  if (onboarding?.username) {
+    localUsernameToUserId.delete(onboarding.username);
+  }
+  localOnboardingByUserId.delete(params.userId);
+
+  revokeUserSessionsNow(params.userId);
+  markUserDeletedLocally(params.userId);
+
+  return { success: true };
 }
 
 export function resetAuthStoreForTests(): void {

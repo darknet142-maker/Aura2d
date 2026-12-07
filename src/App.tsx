@@ -66,6 +66,7 @@ export function App() {
 
   const isAdmin = authStatus === 'authenticated' && authUser?.role === 'ADMIN';
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
+  const isDeactivated = isAuthenticated && authUser?.accountStatus === 'DEACTIVATED';
   const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
   const lastDeepLinkRef = useRef<string | null>(null);
 
@@ -96,7 +97,7 @@ export function App() {
   useEffect(() => {
     const pathname = location.pathname;
 
-    if (needsOnboarding && !pathname.startsWith('/auth')) {
+    if ((needsOnboarding || isDeactivated) && !pathname.startsWith('/auth')) {
       if (ctrl.appView !== 'AUTH') ctrl.setAppView('AUTH');
       navigate('/auth', { replace: true });
       return;
@@ -150,7 +151,15 @@ export function App() {
         }
       }
     }
-  }, [location.pathname, isAdmin, isAuthenticated, needsOnboarding, authStatus, ctrl.catalogue.length]);
+  }, [
+    location.pathname,
+    isAdmin,
+    isAuthenticated,
+    isDeactivated,
+    needsOnboarding,
+    authStatus,
+    ctrl.catalogue.length,
+  ]);
 
   // Garde stricte : empêche tout passage vers ADMIN si la session serveur ne confirme pas role === ADMIN
   const handleGuardedSetAppView: React.Dispatch<React.SetStateAction<'AUTH' | 'PLAYER' | 'ADMIN'>> = (
