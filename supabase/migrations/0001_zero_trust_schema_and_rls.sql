@@ -1,24 +1,24 @@
 -- ============================================================================
 -- DROP (+241) — MIGRATION 0001 : SCHÉMA SOUVERAIN, RLS ZERO-TRUST & LEDGER ACID
 -- ============================================================================
--- Exécutable de façon idempotente via `supabase db push` ou SQL Editor.
--- Remplace intégralement l'ancien schéma permissif `USING (true)`.
+-- Idempotent, conforme Postgres 17 + Supabase Security & Performance Advisors.
+-- Remplace intégralement les anciennes politiques permissives USING (true)
+-- tout en préservant les 18 pistes existantes et la lecture audio publique.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ----------------------------------------------------------------------------
--- 0. HELPER RBAC SÉCURISÉ (lit EXCLUSIVEMENT app_metadata signé par le serveur,
---    JAMAIS user_metadata qui est modifiable par l'utilisateur !)
+-- 0. FONCTIONS UTILITAIRES DURCIES (search_path immuable, zéro SECURITY DEFINER inutile)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.is_drop_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
 STABLE
-SECURITY DEFINER
-SET search_path = public
+SECURITY INVOKER
+SET search_path = ''
 AS $$
   SELECT COALESCE(
-    (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin',
+    ((SELECT auth.jwt()) -> 'app_metadata' ->> 'role') = 'admin',
     false
   );
 $$;
@@ -26,6 +26,8 @@ $$;
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
 AS $$
 BEGIN
   NEW.updated_at = now();
@@ -37,9 +39,25 @@ $$;
 CREATE OR REPLACE FUNCTION public.prevent_immutable_mutation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
 AS $$
 BEGIN
   RAISE EXCEPTION 'Violation intégrité : la table % est strictement append-only (% interdit)', TG_TABLE_NAME, TG_OP;
+END;
+$$;
+
+-- Verrouiller rls_auto_enable si présente (bloque /rest/v1/rpc/rls_auto_enable pour anon/authenticated)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public' AND p.proname = 'rls_auto_enable'
+  ) THEN
+    REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
+  END IF;
 END;
 $$;
 
@@ -62,6 +80,8 @@ CREATE TABLE IF NOT EXISTS public.user_profiles (
 CREATE OR REPLACE FUNCTION public.guard_user_profile_self_update()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
 AS $$
 BEGIN
   IF NOT public.is_drop_admin() AND current_setting('role', true) <> 'service_role' THEN
@@ -78,12 +98,12 @@ CREATE TRIGGER trg_guard_user_profile
   BEFORE UPDATE ON public.user_profiles
   FOR EACH ROW EXECUTE FUNCTION public.guard_user_profile_self_update();
 
--- Création automatique d'un profil LISTENER à l'inscription Supabase Auth
+-- Création automatique d'un profil LISTENER à l'inscription Supabase Auth (trigger interne uniquement)
 CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 BEGIN
   INSERT INTO public.user_profiles (id, display_name, email, role, account_status)
@@ -99,13 +119,15 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
 
 -- ----------------------------------------------------------------------------
--- 2. CATALOGUE : PISTES, HLS/LUFS, CONTENT ID & STATUT DE PUBLICATION
+-- 2. CATALOGUE & TABLES SOCIALES : PISTES, HLS/LUFS, CONTENT ID, FEED, STATUTS
 -- ----------------------------------------------------------------------------
 ALTER TABLE IF EXISTS public.tracks
   ADD COLUMN IF NOT EXISTS release_status TEXT NOT NULL DEFAULT 'PUBLISHED'
@@ -122,6 +144,34 @@ ALTER TABLE IF EXISTS public.tracks
 
 CREATE INDEX IF NOT EXISTS idx_tracks_release_status ON public.tracks (release_status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_tracks_fingerprint ON public.tracks (acoustic_fingerprint) WHERE acoustic_fingerprint IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_user_playlists_user_id ON public.user_playlists (user_id);
+CREATE INDEX IF NOT EXISTS idx_community_recs_user_id ON public.community_recommendations (user_id);
+
+CREATE TABLE IF NOT EXISTS public.social_posts (
+  id TEXT PRIMARY KEY,
+  author_id TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  author_avatar TEXT,
+  post_type TEXT NOT NULL DEFAULT 'TRACK_SHARE',
+  track_id TEXT,
+  content TEXT NOT NULL DEFAULT '',
+  media_url TEXT,
+  likes_count BIGINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_social_posts_author_id ON public.social_posts (author_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.user_statuses (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  user_name TEXT NOT NULL,
+  media_url TEXT NOT NULL,
+  caption TEXT,
+  track_id TEXT,
+  expires_at TIMESTAMPTZ NOT NULL DEFAULT (now() + interval '24 hours'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_user_statuses_active ON public.user_statuses (expires_at DESC, user_id);
 
 -- ----------------------------------------------------------------------------
 -- 3. ABONNEMENTS & PAIEMENTS MOBILE MONEY (SOURCE DE VÉRITÉ SERVEUR)
@@ -140,6 +190,7 @@ CREATE TABLE IF NOT EXISTS public.payment_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_payment_tx_user_id ON public.payment_transactions (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.user_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -151,7 +202,7 @@ CREATE TABLE IF NOT EXISTS public.user_subscriptions (
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'EXPIRED', 'REVOKED')),
   starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   expires_at TIMESTAMPTZ NOT NULL,
-  offline_track_cap INTEGER, -- NULL = illimité, 0 = interdit
+  offline_track_cap INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT chk_anti_hybrid_subscription CHECK (
     (funding_source = 'DIRECT_PAID' AND payment_tx_id IS NOT NULL AND token_ledger_tx_id IS NULL)
@@ -161,6 +212,7 @@ CREATE TABLE IF NOT EXISTS public.user_subscriptions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_subs_active ON public.user_subscriptions (user_id, expires_at DESC) WHERE status = 'ACTIVE';
+CREATE INDEX IF NOT EXISTS idx_user_subs_payment_tx ON public.user_subscriptions (payment_tx_id) WHERE payment_tx_id IS NOT NULL;
 
 -- ----------------------------------------------------------------------------
 -- 4. ÉCONOMIE DES JETONS ACID (DOUBLE-ENTRÉE IMMUABLE + VERROUS ANTI-DOUBLE-DÉPENSE)
@@ -199,6 +251,7 @@ CREATE TABLE IF NOT EXISTS public.sponsor_campaigns (
   ends_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_sponsor_campaigns_sponsor ON public.sponsor_campaigns (sponsor_id, status);
 
 CREATE TABLE IF NOT EXISTS public.token_ledger (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -213,6 +266,9 @@ CREATE TABLE IF NOT EXISTS public.token_ledger (
   reference_note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_token_ledger_user ON public.token_ledger (user_id, created_at DESC) WHERE user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_token_ledger_sponsor ON public.token_ledger (sponsor_id) WHERE sponsor_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_token_ledger_campaign ON public.token_ledger (campaign_id) WHERE campaign_id IS NOT NULL;
 
 DROP TRIGGER IF EXISTS trg_token_ledger_immutable ON public.token_ledger;
 CREATE TRIGGER trg_token_ledger_immutable
@@ -229,6 +285,8 @@ CREATE TABLE IF NOT EXISTS public.mission_completions (
   completed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, campaign_id)
 );
+CREATE INDEX IF NOT EXISTS idx_mission_completions_campaign ON public.mission_completions (campaign_id);
+CREATE INDEX IF NOT EXISTS idx_mission_completions_ledger ON public.mission_completions (ledger_tx_id);
 
 CREATE TABLE IF NOT EXISTS public.daily_reward_claims (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -240,6 +298,7 @@ CREATE TABLE IF NOT EXISTS public.daily_reward_claims (
   claimed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, claim_date_utc)
 );
+CREATE INDEX IF NOT EXISTS idx_daily_claims_ledger ON public.daily_reward_claims (ledger_tx_id);
 
 -- ----------------------------------------------------------------------------
 -- 5. PROOF-OF-LISTEN, ÉVÉNEMENTS D'ÉCOUTE ECG & TICKETS QR HORS-LIGNE
@@ -257,6 +316,8 @@ CREATE TABLE IF NOT EXISTS public.playback_sessions (
   ip_hash TEXT,
   user_agent_hash TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_playback_sessions_user ON public.playback_sessions (user_id, issued_at DESC);
+CREATE INDEX IF NOT EXISTS idx_playback_sessions_campaign ON public.playback_sessions (campaign_id) WHERE campaign_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.stream_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -276,6 +337,8 @@ CREATE TABLE IF NOT EXISTS public.stream_events (
 CREATE INDEX IF NOT EXISTS idx_stream_events_user_track_day
   ON public.stream_events (user_id, track_id, server_received_at DESC)
   WHERE action = 'play';
+CREATE INDEX IF NOT EXISTS idx_stream_events_session ON public.stream_events (session_id) WHERE session_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_stream_events_campaign ON public.stream_events (campaign_id) WHERE campaign_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.download_tickets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -287,13 +350,14 @@ CREATE TABLE IF NOT EXISTS public.download_tickets (
   confirmed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_download_tickets_user ON public.download_tickets (user_id, created_at DESC);
 
 -- ----------------------------------------------------------------------------
 -- 6. CLÔTURES ROYALTIES BUGADA / DGI (ENTIERS XAF CENTIMES) & AUDIT SÉCURITÉ
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.royalty_periods (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  period_code TEXT NOT NULL UNIQUE, -- ex: '2026-12'
+  period_code TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'LOCKED', 'DISBURSED')),
   gross_ttc_centimes BIGINT NOT NULL DEFAULT 0,
   net_base_centimes BIGINT NOT NULL DEFAULT 0,
@@ -305,6 +369,7 @@ CREATE TABLE IF NOT EXISTS public.royalty_periods (
   closed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_royalty_periods_closed_by ON public.royalty_periods (closed_by) WHERE closed_by IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.royalty_payouts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -318,6 +383,7 @@ CREATE TABLE IF NOT EXISTS public.royalty_payouts (
   payout_status TEXT NOT NULL CHECK (payout_status IN ('PAYABLE', 'CARRIED_OVER', 'DISBURSED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_royalty_payouts_period ON public.royalty_payouts (period_id);
 
 CREATE TABLE IF NOT EXISTS public.security_audit_logs (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -330,6 +396,7 @@ CREATE TABLE IF NOT EXISTS public.security_audit_logs (
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS idx_security_audit_created ON public.security_audit_logs (created_at DESC);
 
 DROP TRIGGER IF EXISTS trg_security_audit_immutable ON public.security_audit_logs;
 CREATE TRIGGER trg_security_audit_immutable
@@ -337,7 +404,7 @@ CREATE TRIGGER trg_security_audit_immutable
   FOR EACH ROW EXECUTE FUNCTION public.prevent_immutable_mutation();
 
 -- ----------------------------------------------------------------------------
--- 7. FONCTION SQL ATOMIQUE ANTI-DOUBLE-DÉPENSE (VERROU FOR UPDATE)
+-- 7. FONCTION SQL ATOMIQUE ANTI-DOUBLE-DÉPENSE (EXCLUSIVEMENT service_role)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.rpc_redeem_pass_with_tokens(
   p_user_id UUID,
@@ -350,7 +417,7 @@ CREATE OR REPLACE FUNCTION public.rpc_redeem_pass_with_tokens(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_existing_tx UUID;
@@ -363,13 +430,11 @@ BEGIN
     RAISE EXCEPTION 'Coût en jetons invalide';
   END IF;
 
-  -- Idempotence stricte
   SELECT id INTO v_existing_tx FROM public.token_ledger WHERE idempotency_key = p_idempotency_key;
   IF v_existing_tx IS NOT NULL THEN
     RETURN jsonb_build_object('status', 'duplicate', 'ledger_tx_id', v_existing_tx);
   END IF;
 
-  -- Verrou pessimiste sur le portefeuille utilisateur (bloque 50 requêtes concurrentes)
   INSERT INTO public.token_wallets (user_id) VALUES (p_user_id) ON CONFLICT (user_id) DO NOTHING;
   SELECT available_balance INTO v_balance
     FROM public.token_wallets
@@ -411,44 +476,75 @@ BEGIN
 END;
 $$;
 
+-- Interdiction stricte d'appel RPC direct par anon/authenticated (service_role uniquement)
+REVOKE ALL ON FUNCTION public.rpc_redeem_pass_with_tokens(UUID, TEXT, BIGINT, INTEGER, INTEGER, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rpc_redeem_pass_with_tokens(UUID, TEXT, BIGINT, INTEGER, INTEGER, TEXT) TO service_role;
+
 -- ----------------------------------------------------------------------------
--- 8. DURCISSEMENT STORAGE : BUCKETS PRIVÉS & ZÉRO SVG XSS
+-- 8. DURCISSEMENT STORAGE : ZÉRO SVG XSS & ÉCRITURE STRICTEMENT ADMIN
 -- ----------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
-  ('audio_files', 'audio_files', false, 83886080, ARRAY['audio/ogg', 'audio/opus', 'audio/webm', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'application/vnd.apple.mpegurl']),
-  ('cover_files', 'cover_files', true, 5242880, ARRAY['image/webp', 'image/jpeg', 'image/png']),
-  ('status_videos', 'status_videos', false, 26214400, ARRAY['video/mp4', 'video/webm'])
+  (
+    'audio_files',
+    'audio_files',
+    true,
+    83886080,
+    ARRAY['audio/ogg', 'audio/opus', 'audio/webm', 'audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/flac', 'application/vnd.apple.mpegurl']
+  ),
+  (
+    'cover_files',
+    'cover_files',
+    true,
+    5242880,
+    ARRAY['image/webp', 'image/jpeg', 'image/png']
+  ),
+  (
+    'status_videos',
+    'status_videos',
+    false,
+    26214400,
+    ARRAY['video/mp4', 'video/webm']
+  )
 ON CONFLICT (id) DO UPDATE SET
   public = EXCLUDED.public,
   file_size_limit = EXCLUDED.file_size_limit,
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- Suppression de TOUTES les anciennes politiques Storage ouvertes
+-- Suppression de TOUTES les anciennes politiques Storage ouvertes en écriture/suppression
 DROP POLICY IF EXISTS "Lecture publique audio et pochettes" ON storage.objects;
 DROP POLICY IF EXISTS "Upload public audio et pochettes" ON storage.objects;
 DROP POLICY IF EXISTS "Modification publique audio et pochettes" ON storage.objects;
 DROP POLICY IF EXISTS "Suppression publique audio et pochettes" ON storage.objects;
+DROP POLICY IF EXISTS "cover_files_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "media_public_read" ON storage.objects;
+DROP POLICY IF EXISTS "storage_admin_write" ON storage.objects;
+DROP POLICY IF EXISTS "storage_admin_update" ON storage.objects;
+DROP POLICY IF EXISTS "storage_admin_delete" ON storage.objects;
 
--- Nouvelles politiques Storage Zero-Trust
-CREATE POLICY "cover_files_public_read"
+CREATE POLICY "media_public_read"
   ON storage.objects FOR SELECT
-  USING (bucket_id = 'cover_files');
+  TO anon, authenticated
+  USING (bucket_id IN ('cover_files', 'audio_files'));
 
 CREATE POLICY "storage_admin_write"
   ON storage.objects FOR INSERT
-  WITH CHECK (bucket_id IN ('audio_files', 'cover_files') AND public.is_drop_admin());
+  TO authenticated
+  WITH CHECK (bucket_id IN ('audio_files', 'cover_files') AND (SELECT public.is_drop_admin()));
 
 CREATE POLICY "storage_admin_update"
   ON storage.objects FOR UPDATE
-  USING (bucket_id IN ('audio_files', 'cover_files') AND public.is_drop_admin());
+  TO authenticated
+  USING (bucket_id IN ('audio_files', 'cover_files') AND (SELECT public.is_drop_admin()))
+  WITH CHECK (bucket_id IN ('audio_files', 'cover_files') AND (SELECT public.is_drop_admin()));
 
 CREATE POLICY "storage_admin_delete"
   ON storage.objects FOR DELETE
-  USING (bucket_id IN ('audio_files', 'cover_files') AND public.is_drop_admin());
+  TO authenticated
+  USING (bucket_id IN ('audio_files', 'cover_files') AND (SELECT public.is_drop_admin()));
 
 -- ----------------------------------------------------------------------------
--- 9. POLITIQUES RLS ZERO-TRUST SUR TOUTES LES TABLES
+-- 9. POLITIQUES RLS ZERO-TRUST SUR TOUTES LES TABLES (OPTIMISÉES INITPLAN)
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tracks ENABLE ROW LEVEL SECURITY;
@@ -484,59 +580,170 @@ DROP POLICY IF EXISTS "Acces complet aux bannieres pub" ON public.ad_banners;
 DROP POLICY IF EXISTS "Acces complet aux reglages bannieres" ON public.ad_banner_settings;
 DROP POLICY IF EXISTS "Acces complet aux recommandations" ON public.community_recommendations;
 
--- user_profiles : lecture/édition limitée au propriétaire ou admin
+-- user_profiles
+DROP POLICY IF EXISTS "profiles_owner_or_admin_select" ON public.user_profiles;
+DROP POLICY IF EXISTS "profiles_owner_update" ON public.user_profiles;
 CREATE POLICY "profiles_owner_or_admin_select" ON public.user_profiles
-  FOR SELECT USING (id = auth.uid() OR public.is_drop_admin());
+  FOR SELECT TO authenticated
+  USING (id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
 CREATE POLICY "profiles_owner_update" ON public.user_profiles
-  FOR UPDATE USING (id = auth.uid() OR public.is_drop_admin())
-  WITH CHECK (id = auth.uid() OR public.is_drop_admin());
+  FOR UPDATE TO authenticated
+  USING (id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()))
+  WITH CHECK (id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
 
--- tracks : lecture publique UNIQUEMENT des pistes PUBLISHED ; écriture réservée admin
+-- tracks : lecture publique des pistes PUBLISHED ; écriture réservée admin
+DROP POLICY IF EXISTS "tracks_public_published_read" ON public.tracks;
+DROP POLICY IF EXISTS "tracks_admin_all" ON public.tracks;
+DROP POLICY IF EXISTS "tracks_admin_insert" ON public.tracks;
+DROP POLICY IF EXISTS "tracks_admin_update" ON public.tracks;
+DROP POLICY IF EXISTS "tracks_admin_delete" ON public.tracks;
 CREATE POLICY "tracks_public_published_read" ON public.tracks
-  FOR SELECT USING (release_status = 'PUBLISHED' OR public.is_drop_admin());
-CREATE POLICY "tracks_admin_all" ON public.tracks
-  FOR ALL USING (public.is_drop_admin()) WITH CHECK (public.is_drop_admin());
+  FOR SELECT TO anon, authenticated
+  USING (release_status = 'PUBLISHED' OR (SELECT public.is_drop_admin()));
+CREATE POLICY "tracks_admin_insert" ON public.tracks
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "tracks_admin_update" ON public.tracks
+  FOR UPDATE TO authenticated
+  USING ((SELECT public.is_drop_admin()))
+  WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "tracks_admin_delete" ON public.tracks
+  FOR DELETE TO authenticated
+  USING ((SELECT public.is_drop_admin()));
 
 -- studio_entities, ad_banners, ad_banner_settings : lecture publique, écriture admin
-CREATE POLICY "entities_public_read" ON public.studio_entities FOR SELECT USING (true);
-CREATE POLICY "entities_admin_write" ON public.studio_entities FOR ALL USING (public.is_drop_admin()) WITH CHECK (public.is_drop_admin());
+DROP POLICY IF EXISTS "entities_public_read" ON public.studio_entities;
+DROP POLICY IF EXISTS "entities_admin_write" ON public.studio_entities;
+DROP POLICY IF EXISTS "entities_admin_insert" ON public.studio_entities;
+DROP POLICY IF EXISTS "entities_admin_update" ON public.studio_entities;
+DROP POLICY IF EXISTS "entities_admin_delete" ON public.studio_entities;
+CREATE POLICY "entities_public_read" ON public.studio_entities
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "entities_admin_insert" ON public.studio_entities
+  FOR INSERT TO authenticated WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "entities_admin_update" ON public.studio_entities
+  FOR UPDATE TO authenticated USING ((SELECT public.is_drop_admin())) WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "entities_admin_delete" ON public.studio_entities
+  FOR DELETE TO authenticated USING ((SELECT public.is_drop_admin()));
 
-CREATE POLICY "banners_public_read" ON public.ad_banners FOR SELECT USING (active = true OR public.is_drop_admin());
-CREATE POLICY "banners_admin_write" ON public.ad_banners FOR ALL USING (public.is_drop_admin()) WITH CHECK (public.is_drop_admin());
+DROP POLICY IF EXISTS "banners_public_read" ON public.ad_banners;
+DROP POLICY IF EXISTS "banners_admin_write" ON public.ad_banners;
+DROP POLICY IF EXISTS "banners_admin_insert" ON public.ad_banners;
+DROP POLICY IF EXISTS "banners_admin_update" ON public.ad_banners;
+DROP POLICY IF EXISTS "banners_admin_delete" ON public.ad_banners;
+CREATE POLICY "banners_public_read" ON public.ad_banners
+  FOR SELECT TO anon, authenticated USING (active = true OR (SELECT public.is_drop_admin()));
+CREATE POLICY "banners_admin_insert" ON public.ad_banners
+  FOR INSERT TO authenticated WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "banners_admin_update" ON public.ad_banners
+  FOR UPDATE TO authenticated USING ((SELECT public.is_drop_admin())) WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "banners_admin_delete" ON public.ad_banners
+  FOR DELETE TO authenticated USING ((SELECT public.is_drop_admin()));
 
-CREATE POLICY "banner_settings_public_read" ON public.ad_banner_settings FOR SELECT USING (true);
-CREATE POLICY "banner_settings_admin_write" ON public.ad_banner_settings FOR ALL USING (public.is_drop_admin()) WITH CHECK (public.is_drop_admin());
+DROP POLICY IF EXISTS "banner_settings_public_read" ON public.ad_banner_settings;
+DROP POLICY IF EXISTS "banner_settings_admin_write" ON public.ad_banner_settings;
+DROP POLICY IF EXISTS "banner_settings_admin_insert" ON public.ad_banner_settings;
+DROP POLICY IF EXISTS "banner_settings_admin_update" ON public.ad_banner_settings;
+DROP POLICY IF EXISTS "banner_settings_admin_delete" ON public.ad_banner_settings;
+CREATE POLICY "banner_settings_public_read" ON public.ad_banner_settings
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "banner_settings_admin_insert" ON public.ad_banner_settings
+  FOR INSERT TO authenticated WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "banner_settings_admin_update" ON public.ad_banner_settings
+  FOR UPDATE TO authenticated USING ((SELECT public.is_drop_admin())) WITH CHECK ((SELECT public.is_drop_admin()));
+CREATE POLICY "banner_settings_admin_delete" ON public.ad_banner_settings
+  FOR DELETE TO authenticated USING ((SELECT public.is_drop_admin()));
+
+-- community_recommendations : lecture publique, insertion/suppression auteur authentifié ou admin
+DROP POLICY IF EXISTS "community_recs_public_read" ON public.community_recommendations;
+DROP POLICY IF EXISTS "community_recs_owner_insert" ON public.community_recommendations;
+DROP POLICY IF EXISTS "community_recs_owner_delete" ON public.community_recommendations;
+CREATE POLICY "community_recs_public_read" ON public.community_recommendations
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "community_recs_owner_insert" ON public.community_recommendations
+  FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid())::text);
+CREATE POLICY "community_recs_owner_delete" ON public.community_recommendations
+  FOR DELETE TO authenticated USING (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
 
 -- user_playlists & user_library_state : strictement propriétaire auth.uid()
+DROP POLICY IF EXISTS "playlists_owner_all" ON public.user_playlists;
 CREATE POLICY "playlists_owner_all" ON public.user_playlists
-  FOR ALL USING (user_id = auth.uid()::text OR public.is_drop_admin())
-  WITH CHECK (user_id = auth.uid()::text OR public.is_drop_admin());
+  FOR ALL TO authenticated
+  USING (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()))
+  WITH CHECK (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
 
+DROP POLICY IF EXISTS "library_owner_all" ON public.user_library_state;
 CREATE POLICY "library_owner_all" ON public.user_library_state
-  FOR ALL USING (user_id = auth.uid()::text OR public.is_drop_admin())
-  WITH CHECK (user_id = auth.uid()::text OR public.is_drop_admin());
+  FOR ALL TO authenticated
+  USING (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()))
+  WITH CHECK (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
 
--- social_posts & user_statuses : lecture publique, mutation uniquement auteur ou admin
-CREATE POLICY "social_posts_public_read" ON public.social_posts FOR SELECT USING (true);
-CREATE POLICY "social_posts_author_insert" ON public.social_posts FOR INSERT WITH CHECK (author_id = auth.uid()::text);
-CREATE POLICY "social_posts_author_delete" ON public.social_posts FOR DELETE USING (author_id = auth.uid()::text OR public.is_drop_admin());
+-- social_posts & user_statuses
+DROP POLICY IF EXISTS "social_posts_public_read" ON public.social_posts;
+DROP POLICY IF EXISTS "social_posts_author_insert" ON public.social_posts;
+DROP POLICY IF EXISTS "social_posts_author_delete" ON public.social_posts;
+CREATE POLICY "social_posts_public_read" ON public.social_posts
+  FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "social_posts_author_insert" ON public.social_posts
+  FOR INSERT TO authenticated WITH CHECK (author_id = (SELECT auth.uid())::text);
+CREATE POLICY "social_posts_author_delete" ON public.social_posts
+  FOR DELETE TO authenticated USING (author_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
 
-CREATE POLICY "user_statuses_active_read" ON public.user_statuses FOR SELECT USING (expires_at > now() OR user_id = auth.uid()::text OR public.is_drop_admin());
-CREATE POLICY "user_statuses_owner_insert" ON public.user_statuses FOR INSERT WITH CHECK (user_id = auth.uid()::text);
-CREATE POLICY "user_statuses_owner_delete" ON public.user_statuses FOR DELETE USING (user_id = auth.uid()::text OR public.is_drop_admin());
+DROP POLICY IF EXISTS "user_statuses_active_read" ON public.user_statuses;
+DROP POLICY IF EXISTS "user_statuses_owner_insert" ON public.user_statuses;
+DROP POLICY IF EXISTS "user_statuses_owner_delete" ON public.user_statuses;
+CREATE POLICY "user_statuses_active_read" ON public.user_statuses
+  FOR SELECT TO anon, authenticated
+  USING (expires_at > now() OR user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
+CREATE POLICY "user_statuses_owner_insert" ON public.user_statuses
+  FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid())::text);
+CREATE POLICY "user_statuses_owner_delete" ON public.user_statuses
+  FOR DELETE TO authenticated USING (user_id = (SELECT auth.uid())::text OR (SELECT public.is_drop_admin()));
 
--- Tables financières, jetons, abonnements & anti-fraude : lecture propriétaire/admin uniquement, écriture EXCLUSIVE via service_role backend !
-CREATE POLICY "subs_owner_read" ON public.user_subscriptions FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "payments_owner_read" ON public.payment_transactions FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "wallets_owner_read" ON public.token_wallets FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "ledger_owner_read" ON public.token_ledger FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "campaigns_active_read" ON public.sponsor_campaigns FOR SELECT USING (status = 'ACTIVE' OR public.is_drop_admin());
-CREATE POLICY "missions_owner_read" ON public.mission_completions FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "daily_claims_owner_read" ON public.daily_reward_claims FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
-CREATE POLICY "downloads_owner_read" ON public.download_tickets FOR SELECT USING (user_id = auth.uid() OR public.is_drop_admin());
+-- Tables financières, jetons, abonnements & anti-fraude : lecture propriétaire/admin uniquement, écriture EXCLUSIVE via service_role backend
+DROP POLICY IF EXISTS "subs_owner_read" ON public.user_subscriptions;
+DROP POLICY IF EXISTS "payments_owner_read" ON public.payment_transactions;
+DROP POLICY IF EXISTS "wallets_owner_read" ON public.token_wallets;
+DROP POLICY IF EXISTS "ledger_owner_read" ON public.token_ledger;
+DROP POLICY IF EXISTS "campaigns_active_read" ON public.sponsor_campaigns;
+DROP POLICY IF EXISTS "missions_owner_read" ON public.mission_completions;
+DROP POLICY IF EXISTS "daily_claims_owner_read" ON public.daily_reward_claims;
+DROP POLICY IF EXISTS "downloads_owner_read" ON public.download_tickets;
+DROP POLICY IF EXISTS "playback_sessions_owner_read" ON public.playback_sessions;
+DROP POLICY IF EXISTS "stream_events_owner_read" ON public.stream_events;
+
+CREATE POLICY "subs_owner_read" ON public.user_subscriptions
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "payments_owner_read" ON public.payment_transactions
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "wallets_owner_read" ON public.token_wallets
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "ledger_owner_read" ON public.token_ledger
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "campaigns_active_read" ON public.sponsor_campaigns
+  FOR SELECT TO anon, authenticated USING (status = 'ACTIVE' OR (SELECT public.is_drop_admin()));
+CREATE POLICY "missions_owner_read" ON public.mission_completions
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "daily_claims_owner_read" ON public.daily_reward_claims
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "downloads_owner_read" ON public.download_tickets
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "playback_sessions_owner_read" ON public.playback_sessions
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
+CREATE POLICY "stream_events_owner_read" ON public.stream_events
+  FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR (SELECT public.is_drop_admin()));
 
 -- Tables strictement Admin
-CREATE POLICY "sponsor_wallets_admin_read" ON public.sponsor_wallets FOR SELECT USING (public.is_drop_admin());
-CREATE POLICY "royalty_periods_admin_read" ON public.royalty_periods FOR SELECT USING (public.is_drop_admin());
-CREATE POLICY "royalty_payouts_admin_read" ON public.royalty_payouts FOR SELECT USING (public.is_drop_admin());
-CREATE POLICY "audit_logs_admin_read" ON public.security_audit_logs FOR SELECT USING (public.is_drop_admin());
+DROP POLICY IF EXISTS "sponsor_wallets_admin_read" ON public.sponsor_wallets;
+DROP POLICY IF EXISTS "royalty_periods_admin_read" ON public.royalty_periods;
+DROP POLICY IF EXISTS "royalty_payouts_admin_read" ON public.royalty_payouts;
+DROP POLICY IF EXISTS "audit_logs_admin_read" ON public.security_audit_logs;
+
+CREATE POLICY "sponsor_wallets_admin_read" ON public.sponsor_wallets
+  FOR SELECT TO authenticated USING ((SELECT public.is_drop_admin()));
+CREATE POLICY "royalty_periods_admin_read" ON public.royalty_periods
+  FOR SELECT TO authenticated USING ((SELECT public.is_drop_admin()));
+CREATE POLICY "royalty_payouts_admin_read" ON public.royalty_payouts
+  FOR SELECT TO authenticated USING ((SELECT public.is_drop_admin()));
+CREATE POLICY "audit_logs_admin_read" ON public.security_audit_logs
+  FOR SELECT TO authenticated USING ((SELECT public.is_drop_admin()));
