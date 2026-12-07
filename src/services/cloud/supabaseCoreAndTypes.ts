@@ -7,30 +7,21 @@ import { broadcastLiveSync } from '../realtimeSync';
 import type { TrackAnalysis } from '../../features/music-intelligence/types/music-analysis.types';
 
 // ============================================================================
-// CONFIGURATION SUPABASE & FALLBACK HYBRIDE LOCAL PERSISTANT
+// CONFIGURATION SUPABASE ZERO-TRUST (100 % PILOTÉE PAR VARIABLES D'ENVIRONNEMENT)
 // ============================================================================
-
-// Identifiants Supabase par défaut pour déploiements Vercel & Environnements Cloud
-const DEFAULT_SUPABASE_URL = 'https://djjgozsaylesngxshxey.supabase.co';
-const DEFAULT_SUPABASE_ANON_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqamdvenNheWxlc25neHNoeGV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzMyODcsImV4cCI6MjEwOTE0OTI4N30.EBY4zazR4kkqnMBs7gV_dEFLSwiyYSVrpYfhP1ygni4';
 
 const rawEnvUrl =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_SUPABASE_URL || '';
+    ?.VITE_SUPABASE_URL?.trim() || '';
 const rawEnvKey =
   (import.meta as unknown as { env?: Record<string, string> }).env
-    ?.VITE_SUPABASE_ANON_KEY || '';
+    ?.VITE_SUPABASE_ANON_KEY?.trim() || '';
 
 const ENV_SUPABASE_URL =
-  rawEnvUrl && !rawEnvUrl.includes('VOTRE_PROJET')
-    ? rawEnvUrl
-    : DEFAULT_SUPABASE_URL;
+  rawEnvUrl && !rawEnvUrl.includes('VOTRE_PROJET') ? rawEnvUrl : '';
 
 const ENV_SUPABASE_ANON_KEY =
-  rawEnvKey && !rawEnvKey.includes('VOTRE_CLE_ANON')
-    ? rawEnvKey
-    : DEFAULT_SUPABASE_ANON_KEY;
+  rawEnvKey && !rawEnvKey.includes('VOTRE_CLE_ANON') ? rawEnvKey : '';
 
 export const LOCAL_STORAGE_TRACKS_KEY = 'drop_real_supabase_tracks_v3';
 export const LOCAL_STORAGE_CATALOGUE_SNAPSHOT_KEY = 'drop_real_catalogue_snapshot_v3';

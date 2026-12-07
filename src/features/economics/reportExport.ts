@@ -1,12 +1,13 @@
 import type { PayoutStatement } from './payoutEngine';
 import { RIGHTS_ROLE_LABELS, type RightsLine } from './rightsSplitEngine';
 import { TAX_STATUS_LABELS } from './economicConfig';
+import { sanitizeCsvCell } from '../../shared/utils/securitySanitizers';
 
 const SEPARATOR = ';';
 
 function escapeCsv(value: string | number): string {
-  const text = typeof value === 'number' ? value.toFixed(2).replace('.', ',') : value;
-  return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const formatted = typeof value === 'number' ? value.toFixed(2).replace('.', ',') : value;
+  return sanitizeCsvCell(formatted);
 }
 
 function toCsv(header: string[], rows: (string | number)[][]): string {

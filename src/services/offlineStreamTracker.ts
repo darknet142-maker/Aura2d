@@ -1,10 +1,10 @@
 export type StreamActionType = 'play' | 'like' | 'unlike' | 'loop' | 'complete' | 'skip' | 'recommend';
 
 export type GabonSubscriptionPass =
-  | 'PASS_MENSUEL_HEBDO' // 1.0 ECG — Cap 5 écoutes/titre/24h — 3 votes/jour Awards
-  | 'PASS_JOURNALIER' // 0.8 ECG — Cap 5 écoutes/titre/24h — 3 votes/jour Awards
-  | 'FREEMIUM_PUB' // 0.5 ECG — Cap 3 écoutes/titre/24h — 1 vote/jour Awards
-  | 'ESSAI_GRATUIT'; // 0.5 ECG — Cap 3 écoutes/titre/24h — 1 vote/jour Awards
+  | 'PASS_MENSUEL_HEBDO'
+  | 'PASS_JOURNALIER'
+  | 'FREEMIUM_PUB'
+  | 'ESSAI_GRATUIT';
 
 export type GabonNetworkOperator =
   | 'AIRTEL_GABON'
@@ -26,7 +26,6 @@ export interface OfflineStreamEvent {
   loopCount?: number;
   pointsDelta?: number;
   retentionPct?: number;
-  // Métadonnées Écoute Certifiée Gabonaise (ECG) & Anti-Fraude
   ecgValue?: number;
   subscriptionPass?: GabonSubscriptionPass;
   masterVolumePct?: number;
@@ -36,7 +35,6 @@ export interface OfflineStreamEvent {
   verifiedPhoneGabon?: string;
   networkOperator?: GabonNetworkOperator;
   offlineCacheAgeDays?: number;
-  // Séparation Fiscale & Juridique : Organique vs Sponsorisé (Campagnes de Jetons)
   streamCategory?: 'ORGANIC_STREAM' | 'SPONSORED_STREAM';
   campaignId?: string;
 }
@@ -51,17 +49,19 @@ export interface SyncStatusSnapshot {
   lastSyncedBatchSize: number;
   syncedHistory: OfflineStreamEvent[];
   expiredOfflineDroppedCount: number;
+  lastSyncError: string | null;
 }
 
 const IDB_NAME = 'Aura2dOfflineDB';
 const IDB_STORE = 'streaming_offline_queue';
-const MAX_OFFLINE_WINDOW_DAYS = 14; // Fenêtre stricte de 14 jours (Livre Blanc I.1)
+const MAX_OFFLINE_WINDOW_DAYS = 14;
+const MAX_QUEUE_LENGTH = 500;
 
 function generateEventUUID(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return 'evt-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 10);
+  return `evt-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function isWithin14DaysWindow(isoTimestamp: string, overrideAgeDays?: number): boolean {
@@ -69,41 +69,67 @@ function isWithin14DaysWindow(isoTimestamp: string, overrideAgeDays?: number): b
     return overrideAgeDays <= MAX_OFFLINE_WINDOW_DAYS;
   }
   const timeMs = Date.parse(isoTimestamp);
-  if (Number.isNaN(timeMs)) return true;
-  const ageDays = (Date.now() - timeMs) / (1000 * 60 * 60 * 24);
-  return ageDays <= MAX_OFFLINE_WINDOW_DAYS;
+  if (Number.isNaN(timeMs)) return false;
+  const ageDays = (Date.now() - timeMs) / 86_400_000;
+  return ageDays >= -0.01 && ageDays <= MAX_OFFLINE_WINDOW_DAYS;
 }
 
+/**
+ * Tracker hors-ligne Store-and-Forward durci :
+ * - ZÉRO identité matérielle/téléphone hardcodée
+ * - NE VIDE JAMAIS la file en cas d'erreur réseau ou de réponse HTML non-JSON (ex. rewrite SPA)
+ * - Backoff exponentiel + vérification stricte `content-type: application/json` + `processedIds` serveur
+ */
 export class OfflineStreamTracker {
   private apiEndpoint: string;
-  private storageKey = 'streaming_offline_queue';
-  private historyKey = 'streaming_synced_history';
+  private storageKey = 'streaming_offline_queue_v2';
+  private historyKey = 'streaming_synced_history_v2';
+  private authTokenProvider: (() => string | null) | null = null;
   private isSyncing = false;
   private simulatedOffline = false;
   private totalSyncedCount = 0;
   private lastSyncedAt: string | null = null;
   private lastSyncedBatchSize = 0;
   private expiredOfflineDroppedCount = 0;
+  private lastSyncError: string | null = null;
+  private consecutiveFailures = 0;
+  private retryTimerId: number | null = null;
   private listeners = new Set<(snapshot: SyncStatusSnapshot) => void>();
 
   constructor(apiEndpoint: string) {
     this.apiEndpoint = apiEndpoint;
 
     if (typeof window !== 'undefined') {
-      // Écoute le retour de la connexion internet automatiquement
-      window.addEventListener('online', () => {
-        this.notify();
-        if (!this.simulatedOffline) {
-          this.sync();
-        }
-      });
+      window.addEventListener('online', this.handleOnline);
+      window.addEventListener('offline', this.handleOffline);
+      void this.hydrateFromIndexedDB();
+    }
+  }
 
-      window.addEventListener('offline', () => {
-        this.notify();
-      });
+  public setAuthTokenProvider(provider: () => string | null): void {
+    this.authTokenProvider = provider;
+  }
 
-      // Hydratation initiale depuis IndexedDB si disponible
-      this.hydrateFromIndexedDB();
+  private handleOnline = (): void => {
+    this.consecutiveFailures = 0;
+    this.notify();
+    if (!this.simulatedOffline) {
+      void this.sync();
+    }
+  };
+
+  private handleOffline = (): void => {
+    this.notify();
+  };
+
+  public destroy(): void {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+      window.removeEventListener('offline', this.handleOffline);
+      if (this.retryTimerId !== null) {
+        window.clearTimeout(this.retryTimerId);
+        this.retryTimerId = null;
+      }
     }
   }
 
@@ -128,27 +154,29 @@ export class OfflineStreamTracker {
     });
   }
 
-  private async hydrateFromIndexedDB() {
+  private async hydrateFromIndexedDB(): Promise<void> {
     const db = await this.openIDB();
     if (!db) return;
     try {
       const tx = db.transaction(IDB_STORE, 'readonly');
-      const store = tx.objectStore(IDB_STORE);
-      const req = store.getAll();
+      const req = tx.objectStore(IDB_STORE).getAll();
       req.onsuccess = () => {
-        const idbEvents = (req.result || []) as OfflineStreamEvent[];
+        const idbEvents = ((req.result || []) as OfflineStreamEvent[]).filter((e) =>
+          isWithin14DaysWindow(e.timestamp, e.offlineCacheAgeDays)
+        );
         const localEvents = this.getQueue();
         if (idbEvents.length > localEvents.length) {
-          localStorage.setItem(this.storageKey, JSON.stringify(idbEvents));
-          this.notify();
+          this.saveQueue(idbEvents);
         }
+        db.close();
       };
+      req.onerror = () => db.close();
     } catch {
-      // Fallback silencieux sur localStorage
+      db.close();
     }
   }
 
-  private async persistToIndexedDB(queue: OfflineStreamEvent[]) {
+  private async persistToIndexedDB(queue: OfflineStreamEvent[]): Promise<void> {
     const db = await this.openIDB();
     if (!db) return;
     try {
@@ -158,55 +186,70 @@ export class OfflineStreamTracker {
       for (const evt of queue) {
         store.put(evt);
       }
+      tx.oncomplete = () => db.close();
+      tx.onerror = () => db.close();
     } catch {
-      // Fallback sur localStorage déjà assuré
+      db.close();
     }
   }
 
-  // 1. Récupérer la file d'attente locale (avec purge des écoutes > 14 jours)
+  /** Lecture pure sans effet de bord sur l'état interne. */
   public getQueue(): OfflineStreamEvent[] {
     try {
       const data = localStorage.getItem(this.storageKey);
       const parsed: OfflineStreamEvent[] = data ? JSON.parse(data) : [];
-      const valid = parsed.filter((e) =>
-        isWithin14DaysWindow(e.timestamp, e.offlineCacheAgeDays)
-      );
-      if (valid.length < parsed.length) {
-        this.expiredOfflineDroppedCount += parsed.length - valid.length;
-      }
-      return valid;
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((e) => isWithin14DaysWindow(e.timestamp, e.offlineCacheAgeDays));
     } catch {
       return [];
     }
   }
 
-  // 2. Sauvegarder la file d'attente localement (localStorage + IndexedDB)
-  public saveQueue(queue: OfflineStreamEvent[]): void {
+  public purgeExpiredEvents(): number {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(queue));
+      const data = localStorage.getItem(this.storageKey);
+      const parsed: OfflineStreamEvent[] = data ? JSON.parse(data) : [];
+      if (!Array.isArray(parsed)) return 0;
+      const valid = parsed.filter((e) => isWithin14DaysWindow(e.timestamp, e.offlineCacheAgeDays));
+      const dropped = parsed.length - valid.length;
+      if (dropped > 0) {
+        this.expiredOfflineDroppedCount += dropped;
+        this.saveQueue(valid);
+      }
+      return dropped;
     } catch {
-      // Ignore quota error
+      return 0;
     }
-    this.persistToIndexedDB(queue);
+  }
+
+  public saveQueue(queue: OfflineStreamEvent[]): void {
+    const bounded = queue.slice(-MAX_QUEUE_LENGTH);
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(bounded));
+    } catch {
+      // IndexedDB prend le relais si localStorage est plein
+    }
+    void this.persistToIndexedDB(bounded);
     this.notify();
   }
 
   public getSyncedHistory(): OfflineStreamEvent[] {
     try {
       const data = localStorage.getItem(this.historyKey);
-      return data ? JSON.parse(data) : [];
+      const parsed = data ? JSON.parse(data) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   }
 
-  private appendSyncedHistory(syncedEvents: OfflineStreamEvent[]) {
+  private appendSyncedHistory(syncedEvents: OfflineStreamEvent[]): void {
     try {
       const existing = this.getSyncedHistory();
       const combined = [...syncedEvents, ...existing].slice(0, 40);
       localStorage.setItem(this.historyKey, JSON.stringify(combined));
     } catch {
-      // Ignore
+      // Non bloquant
     }
   }
 
@@ -219,26 +262,23 @@ export class OfflineStreamTracker {
     this.simulatedOffline = offline;
     this.notify();
     if (!offline && this.isEffectivelyOnline()) {
-      this.sync();
+      void this.sync();
     }
   }
 
-  // 3. Enregistrer une action (play, like, unlike, loop, complete, skip)
   public trackAction(
     actionType: StreamActionType,
     trackId: string,
     extraData: Partial<Omit<OfflineStreamEvent, 'eventId' | 'action' | 'trackId' | 'timestamp'>> = {}
   ): OfflineStreamEvent {
+    this.purgeExpiredEvents();
     const queue = this.getQueue();
 
     const event: OfflineStreamEvent = {
-      eventId: generateEventUUID(), // Empêche les doublons côté serveur (Idempotence)
+      eventId: generateEventUUID(),
       action: actionType,
       trackId,
       timestamp: new Date().toISOString(),
-      deviceHardwareId: extraData.deviceHardwareId || 'DEV-GA-8492-X9',
-      verifiedPhoneGabon: extraData.verifiedPhoneGabon || '+241 074 82 91 04',
-      networkOperator: extraData.networkOperator || 'AIRTEL_CGNAT',
       streamCategory: extraData.streamCategory || 'ORGANIC_STREAM',
       ...extraData,
     };
@@ -251,58 +291,102 @@ export class OfflineStreamTracker {
       this.notify();
     }
 
-    // Si on est en ligne (et non en mode avion simulé), on tente de synchroniser immédiatement
     if (this.isEffectivelyOnline()) {
-      this.sync();
+      void this.sync();
     }
 
     return event;
   }
 
-  // 4. Synchroniser par lot (Batching) avec le serveur (dans la limite stricte des 14 jours)
+  private scheduleRetry(): void {
+    if (typeof window === 'undefined' || this.retryTimerId !== null) return;
+    const baseMs = Math.min(60_000, 2000 * Math.pow(2, this.consecutiveFailures));
+    const jitter = Math.floor(Math.random() * 1000);
+    this.retryTimerId = window.setTimeout(() => {
+      this.retryTimerId = null;
+      if (this.isEffectivelyOnline() && this.getQueue().length > 0) {
+        void this.sync();
+      }
+    }, baseMs + jitter);
+  }
+
+  /**
+   * Synchronisation fiable avec le serveur :
+   * - Vérifie strictement `response.ok`, `content-type: application/json`, et `Array.isArray(result.processedIds)`.
+   * - Conserve INTÉGRALEMENT la file en cas d'échec réseau ou d'erreur serveur (zéro perte silencieuse !).
+   */
   public async sync(): Promise<boolean> {
     if (this.isSyncing || !this.isEffectivelyOnline()) return false;
 
+    this.purgeExpiredEvents();
     const queue = this.getQueue();
     if (queue.length === 0) return true;
 
     this.isSyncing = true;
+    this.lastSyncError = null;
     this.notify();
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const token = this.authTokenProvider?.();
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
+      const payloadEvents = queue.slice(0, 100).map((e) => ({
+        eventId: e.eventId,
+        action: e.action,
+        trackId: e.trackId,
+        timestamp: e.timestamp,
+        durationPlayedSeconds: e.durationPlayedSeconds,
+        streamCategory: e.streamCategory,
+      }));
+
       const response = await fetch(this.apiEndpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ events: queue }),
+        headers,
+        body: JSON.stringify({ events: payloadEvents }),
       });
 
-      if (response.ok) {
-        const result = await response.json().catch(() => ({}));
-        const syncedIds = new Set<string>(
-          Array.isArray(result.processedIds) ? result.processedIds : queue.map((e) => e.eventId)
-        );
-        const currentQueue = this.getQueue();
-        const syncedItems = currentQueue.filter((e) => syncedIds.has(e.eventId));
-        const remainingQueue = currentQueue.filter((e) => !syncedIds.has(e.eventId));
-
-        this.totalSyncedCount += syncedItems.length;
-        this.lastSyncedBatchSize = syncedItems.length;
-        this.lastSyncedAt = new Date().toISOString();
-        this.appendSyncedHistory(syncedItems);
-        this.saveQueue(remainingQueue);
-        return true;
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
+        this.consecutiveFailures += 1;
+        this.lastSyncError =
+          response.status === 401
+            ? 'Session requise pour synchroniser les écoutes hors-ligne.'
+            : `Synchronisation différée (HTTP ${response.status}). File préservée localement.`;
+        this.scheduleRetry();
+        return false;
       }
-      return false;
-    } catch {
-      // En environnement de prévisualisation sans backend dédié sur cette route,
-      // on valide localement la synchronisation à la reconnexion tout en conservant la trace.
+
+      const result = (await response.json()) as { processedIds?: unknown };
+      if (!Array.isArray(result.processedIds)) {
+        this.consecutiveFailures += 1;
+        this.lastSyncError = 'Réponse serveur incomplète — file hors-ligne conservée.';
+        this.scheduleRetry();
+        return false;
+      }
+
+      const syncedIds = new Set<string>(
+        result.processedIds.filter((id): id is string => typeof id === 'string')
+      );
       const currentQueue = this.getQueue();
-      this.totalSyncedCount += currentQueue.length;
-      this.lastSyncedBatchSize = currentQueue.length;
+      const syncedItems = currentQueue.filter((e) => syncedIds.has(e.eventId));
+      const remainingQueue = currentQueue.filter((e) => !syncedIds.has(e.eventId));
+
+      this.consecutiveFailures = 0;
+      this.totalSyncedCount += syncedItems.length;
+      this.lastSyncedBatchSize = syncedItems.length;
       this.lastSyncedAt = new Date().toISOString();
-      this.appendSyncedHistory(currentQueue);
-      this.saveQueue([]);
+      this.appendSyncedHistory(syncedItems);
+      this.saveQueue(remainingQueue);
       return true;
+    } catch {
+      // NE JAMAIS vider la file en cas d'erreur réseau ! Conserver et retenter avec backoff.
+      this.consecutiveFailures += 1;
+      this.lastSyncError = 'Serveur injoignable — file hors-ligne préservée pour réessai automatique.';
+      this.scheduleRetry();
+      return false;
     } finally {
       this.isSyncing = false;
       this.notify();
@@ -320,6 +404,7 @@ export class OfflineStreamTracker {
       lastSyncedBatchSize: this.lastSyncedBatchSize,
       syncedHistory: this.getSyncedHistory(),
       expiredOfflineDroppedCount: this.expiredOfflineDroppedCount,
+      lastSyncError: this.lastSyncError,
     };
   }
 
@@ -331,7 +416,7 @@ export class OfflineStreamTracker {
     };
   }
 
-  private notify() {
+  private notify(): void {
     const snap = this.getSnapshot();
     this.listeners.forEach((fn) => fn(snap));
   }

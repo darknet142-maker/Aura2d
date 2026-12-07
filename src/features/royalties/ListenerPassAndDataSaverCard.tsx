@@ -137,11 +137,11 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
       <div className="bg-[#07080C] border border-emerald-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 block">
-              Tarification Officielle DROP × BUGADA
+            <span className="text-xs font-mono uppercase tracking-wider text-emerald-400 block">
+              Simulateur Tarifaire Officiel DROP × BUGADA
             </span>
-            <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
-              Choisissez votre formule Mobile Money &amp; Cache Hors-Ligne
+            <h4 className="text-sm font-bold text-[#F5F2EB]">
+              Comparer les formules Mobile Money &amp; Cache Hors-Ligne (activation via Checkout)
             </h4>
           </div>
           <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10.5px]">

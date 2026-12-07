@@ -70,50 +70,11 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowSqlEditorModal((prev) => !prev)}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#F5F2EB] transition"
-            >
-              {showSqlEditorModal ? 'Masquer le SQL' : 'Afficher le Script SQL'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(SUPABASE_SQL_SETUP_SCRIPT);
-                setSqlCopiedBanner(true);
-                pushNotification(
-                  'Script SQL Supabase copié !',
-                  'Collez-le directement dans le SQL Editor de votre projet Supabase.',
-                  'DATABASE'
-                );
-                window.setTimeout(() => setSqlCopiedBanner(false), 3500);
-              }}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080C] font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>
-                {sqlCopiedBanner
-                  ? 'Script SQL Copié !'
-                  : 'Copier le Script SQL Supabase'}
-              </span>
-            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-mono font-bold">
+              Migrations CLI : supabase/migrations/0001_zero_trust_schema_and_rls.sql
+            </span>
           </div>
         </div>
-
-        {showSqlEditorModal && (
-          <div className="flex flex-col gap-2 pt-2 border-t border-white/[0.08]">
-            <div className="flex items-center justify-between text-[11px] text-emerald-300 font-mono">
-              <span>
-                Prêt à coller dans Supabase Dashboard → SQL Editor → New Query
-              </span>
-              <span>Idempotent (exécutable plusieurs fois sans erreur)</span>
-            </div>
-            <pre className="w-full max-h-64 overflow-y-auto p-3 rounded-xl bg-[#07090E]/80 border border-white/10 text-[11px] font-mono text-emerald-300/95 select-all whitespace-pre-wrap">
-              {SUPABASE_SQL_SETUP_SCRIPT}
-            </pre>
-          </div>
-        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">

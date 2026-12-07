@@ -306,21 +306,22 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                               0
                             );
                             return (
-                              <div
+                              <button
                                 key={genre}
+                                type="button"
                                 onClick={() => {
                                   setHubGenreFilter(genre);
                                   setHubTab('EXPLORER');
                                 }}
-                                className="flex items-center justify-between p-3 rounded-2xl bg-[#07090E]/90 hover:bg-white/[0.08] border border-white/10 cursor-pointer transition"
+                                className="w-full text-left flex items-center justify-between p-3 rounded-2xl bg-[#080A0F]/90 hover:bg-white/[0.08] border border-white/10 cursor-pointer transition"
                               >
                                 <div className="flex items-center gap-3">
                                   <RankBadgeSvg rank={idx + 1} delta={0} />
                                   <div>
-                                    <p className="text-xs font-bold text-white">
+                                    <p className="text-xs font-bold text-[#F5F2EB]">
                                       {genre}
                                     </p>
-                                    <p className="text-[11px] text-[#A3A9BA]">
+                                    <p className="text-xs text-[#A3A9BA]">
                                       {tracksInGenre.length} titre(s) •{' '}
                                       {formatCompactPlays(totalPlays)} écoutes
                                     </p>
@@ -329,7 +330,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 <span className="text-xs text-amber-300 font-semibold">
                                   Explorer →
                                 </span>
-                              </div>
+                              </button>
                             );
                           })}
                         </div>
@@ -338,15 +339,16 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           {decoupledStudioRankings
                             .filter((ent) => ent.role === hubRankDimension)
                             .map((ent, idx) => (
-                              <div
+                              <button
                                 key={ent.key}
+                                type="button"
                                 onClick={() =>
                                   openUserEntitySheet(ent.name, ent.role)
                                 }
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#07090E]/90 hover:bg-white/[0.08] border border-white/10 cursor-pointer transition"
+                                className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-[#080A0F]/90 hover:bg-white/[0.08] border border-white/10 cursor-pointer transition"
                               >
                                 <div className="flex items-center gap-3 min-w-0">
-                                  <RankBadgeSvg rank={idx + 1} delta={1} />
+                                  <RankBadgeSvg rank={idx + 1} delta={0} />
                                   <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10">
                                     <CoverArtwork
                                       artworkType={ent.artworkType}
@@ -414,11 +416,11 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 </div>
 
                                 <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-white/10">
-                                  <span className="text-xs text-white font-semibold">
+                                  <span className="text-xs text-[#F5F2EB] font-semibold">
                                     Détails →
                                   </span>
                                 </div>
-                              </div>
+                              </button>
                             ))}
                         </div>
                       )}

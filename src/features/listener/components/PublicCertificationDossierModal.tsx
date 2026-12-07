@@ -31,7 +31,7 @@ export const PublicCertificationDossierModal: React.FC<PublicCertificationDossie
   const tierColors = {
     GOLD: { text: 'text-amber-300', bg: 'bg-amber-500/15 border-amber-400/40', badge: 'DISQUE D’OR OFFICIEL' },
     PLATINUM: { text: 'text-sky-300', bg: 'bg-sky-500/15 border-sky-400/40', badge: 'DISQUE DE PLATINE' },
-    DIAMOND: { text: 'text-fuchsia-300', bg: 'bg-fuchsia-500/15 border-fuchsia-400/40', badge: 'DISQUE DE DIAMANT' },
+    DIAMOND: { text: 'text-cyan-200', bg: 'bg-cyan-500/15 border-cyan-300/40', badge: 'DISQUE DE DIAMANT' },
     NONE: { text: 'text-amber-300', bg: 'bg-amber-500/15 border-amber-400/40', badge: 'CERTIFICATION DROP' },
   }[cert.level] || { text: 'text-amber-300', bg: 'bg-amber-500/15 border-amber-400/40', badge: 'DISQUE D’OR' };
 

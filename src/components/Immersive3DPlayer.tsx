@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Columns2, Maximize2, Minimize2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
@@ -7,13 +7,11 @@ import {
   ReusableArtistDetailSheet,
   ReusableUserProfileSheet,
 } from './ReusableAnalyticsSheets';
-import { DropTrendMagazineStudio } from './DropTrendMagazineStudio';
 import { PlayerHeader } from './player/PlayerHeader';
 import { PlayerCoverFlow } from './player/PlayerCoverFlow';
 import { PlayerLyricsPanel } from './player/PlayerLyricsPanel';
 import { PlayerMetadataBar } from './player/PlayerMetadataBar';
 import { PlayerPlaybackDock } from './player/PlayerPlaybackDock';
-import { EqualizerModal } from './player/modals/EqualizerModal';
 import { PlaylistModal } from './player/modals/PlaylistModal';
 import { QueueModal } from './player/modals/QueueModal';
 import { OptionsMenuModal } from './player/modals/OptionsMenuModal';
@@ -21,6 +19,15 @@ import { RecommendModal } from './player/modals/RecommendModal';
 import { FullscreenLyricsModal } from './player/modals/FullscreenLyricsModal';
 import { ProFeatureGateModal } from '../features/listener/components/ProFeatureGateModal';
 import { AssistiveFloatingMenu } from '../features/listener/components/AssistiveFloatingMenu';
+import { useMediaQuery } from '../shared/hooks/useMediaQuery';
+import { validateSafeExternalUrl } from '../shared/utils/securitySanitizers';
+
+const LazyDropTrendMagazineStudio = lazy(() =>
+  import('./DropTrendMagazineStudio').then((m) => ({ default: m.DropTrendMagazineStudio }))
+);
+const LazyEqualizerModal = lazy(() =>
+  import('./player/modals/EqualizerModal').then((m) => ({ default: m.EqualizerModal }))
+);
 import {
   formatTime,
   formatCompactPlays,
@@ -152,6 +159,14 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
   } = state;
 
   const [proGateFeature, setProGateFeature] = React.useState<{ title: string; reason?: string } | null>(null);
+  const isDesktopViewport = useMediaQuery('(min-width: 1024px)');
+  const isAdmin = Boolean(props.isAdmin);
+  const safeSponsoredCtaUrl = React.useMemo(() => {
+    const raw = currentTrack.sponsoredCampaign?.ctaUrl;
+    if (!raw) return null;
+    const check = validateSafeExternalUrl(raw);
+    return check.valid ? check.normalizedUrl ?? null : null;
+  }, [currentTrack.sponsoredCampaign?.ctaUrl]);
 
   const availableMissionsCount = React.useMemo(() => {
     return getSponsorCampaigns('ACTIVE').filter(
@@ -239,11 +254,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
         >
           {/* Notification Toast Interactive */}
           <div
-            className={`pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#0C0F17]/95 border border-white/20 text-[#F8FAFC] text-xs font-medium shadow-2xl flex items-center gap-2.5 transition-all duration-200 backdrop-blur-xl whitespace-nowrap ${
+            role="status"
+            aria-live="polite"
+            className={`pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#0D1017]/95 border border-white/20 text-[#F5F2EB] text-xs font-medium shadow-2xl flex items-center gap-2.5 transition-all duration-200 backdrop-blur-xl whitespace-nowrap ${
               toastMsg ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3'
             }`}
           >
-            <span className={`w-2 h-2 rounded-full shrink-0 ${toastDotColor}`} />
+            <span className={`w-2 h-2 rounded-full shrink-0 ${toastDotColor}`} aria-hidden="true" />
             <span>{toastMsg || 'Action effectuée'}</span>
           </div>
 
@@ -275,8 +292,9 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             onOpenActiveTrackSheet={() => openUserTrackSheet(currentTrack.id)}
             onToast={showToast}
           >
+            {/* Un seul composant de paroles actif à la fois : aperçu PRO-gate si !isPro, plein écran si isPro */}
             <PlayerLyricsPanel
-              isOpen={lyricsOpen}
+              isOpen={lyricsOpen && !isPro}
               isPro={isPro}
               currentTrack={currentTrack}
               currentTime={currentTime}
@@ -335,15 +353,21 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               </div>
 
               <div className="flex items-center gap-2 pt-1">
-                <a
-                  href={currentTrack.sponsoredCampaign?.ctaUrl || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white font-extrabold text-xs text-center flex items-center justify-center gap-2 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
-                >
-                  <span>{currentTrack.sponsoredCampaign?.ctaText || "Profiter de l'offre"}</span>
-                  <span>→</span>
-                </a>
+                {safeSponsoredCtaUrl ? (
+                  <a
+                    href={safeSponsoredCtaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-2 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
+                  >
+                    <span>{currentTrack.sponsoredCampaign?.ctaText || "Profiter de l'offre"}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                ) : (
+                  <span className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white/5 border border-white/10 text-[#A3A9BA] font-semibold text-xs flex items-center justify-center">
+                    Offre partenaire DROP
+                  </span>
+                )}
 
                 <button
                   type="button"
@@ -394,6 +418,9 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 isDropMode={isDropMode}
                 isShuffle={isShuffle}
                 repeatMode={repeatMode}
+                masterVolume={masterVolume}
+                onChangeMasterVolume={onChangeMasterVolume}
+                onPlayFullTrack={props.onPlayFullTrack}
                 onTogglePlay={onTogglePlay}
                 onNavigateTrack={onNavigateTrack}
                 onToggleShuffle={onToggleShuffle}
@@ -442,8 +469,8 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {/* 5. PIED DE PAGE STUDIO */}
-          <footer className="relative z-20 pb-2 pt-0.5 text-center shrink-0">
-            <p className="text-[9px] font-mono text-[#A3A9BA]/70 tracking-tight truncate px-4">
+          <footer className="relative z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0.5 text-center shrink-0">
+            <p className="text-xs font-mono text-[#A3A9BA] tracking-tight truncate px-4">
               {currentTrack.copyrightText ||
                 (currentTrack.labelName ? `© 2026 ${currentTrack.labelName}. Tous droits réservés.` : '© DROP. Tous droits réservés.')}
             </p>
@@ -502,39 +529,43 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             onCreatePlaylist={handleCreatePlaylist}
           />
 
-          <EqualizerModal
-            isOpen={activeModal === 'EQ'}
-            isPro={isPro}
-            isPlaying={isPlaying}
-            isDropMode={isDropMode}
-            eqGains={eqGains}
-            eqQFactors={props.eqQFactors}
-            eqBypassed={eqBypassed}
-            preampDb={preampDb}
-            effectivePreampDb={props.effectivePreampDb}
-            eqQFactor={eqQFactor}
-            autoHeadroom={props.autoHeadroom}
-            phaseInvert={props.phaseInvert}
-            spatialConfig={props.spatialConfig}
-            playbackPrefs={props.playbackPrefs}
-            masterVolume={masterVolume}
-            onClose={() => setActiveModal('NONE')}
-            onResetEq={onResetEq}
-            onApplyEqPreset={onApplyEqPreset}
-            onApplyPrecisionPreset={props.onApplyPrecisionPreset}
-            onChangeEqBand={onChangeEqBand}
-            onChangeBandQ={props.onChangeBandQ}
-            onToggleEqBypass={onToggleEqBypass}
-            onChangePreampDb={onChangePreampDb}
-            onChangeEqQFactor={onChangeEqQFactor}
-            onToggleAutoHeadroom={props.onToggleAutoHeadroom}
-            onTogglePhaseInvert={props.onTogglePhaseInvert}
-            onChangeSpatialConfig={props.onChangeSpatialConfig}
-            onChangePlaybackPrefs={props.onChangePlaybackPrefs}
-            onChangeMasterVolume={onChangeMasterVolume}
-            getAudioSpectrumData={getAudioSpectrumData}
-            onToast={showToast}
-          />
+          {activeModal === 'EQ' && (
+            <Suspense fallback={null}>
+              <LazyEqualizerModal
+                isOpen={true}
+                isPro={isPro}
+                isPlaying={isPlaying}
+                isDropMode={isDropMode}
+                eqGains={eqGains}
+                eqQFactors={props.eqQFactors}
+                eqBypassed={eqBypassed}
+                preampDb={preampDb}
+                effectivePreampDb={props.effectivePreampDb}
+                eqQFactor={eqQFactor}
+                autoHeadroom={props.autoHeadroom}
+                phaseInvert={props.phaseInvert}
+                spatialConfig={props.spatialConfig}
+                playbackPrefs={props.playbackPrefs}
+                masterVolume={masterVolume}
+                onClose={() => setActiveModal('NONE')}
+                onResetEq={onResetEq}
+                onApplyEqPreset={onApplyEqPreset}
+                onApplyPrecisionPreset={props.onApplyPrecisionPreset}
+                onChangeEqBand={onChangeEqBand}
+                onChangeBandQ={props.onChangeBandQ}
+                onToggleEqBypass={onToggleEqBypass}
+                onChangePreampDb={onChangePreampDb}
+                onChangeEqQFactor={onChangeEqQFactor}
+                onToggleAutoHeadroom={props.onToggleAutoHeadroom}
+                onTogglePhaseInvert={props.onTogglePhaseInvert}
+                onChangeSpatialConfig={props.onChangeSpatialConfig}
+                onChangePlaybackPrefs={props.onChangePlaybackPrefs}
+                onChangeMasterVolume={onChangeMasterVolume}
+                getAudioSpectrumData={getAudioSpectrumData}
+                onToast={showToast}
+              />
+            </Suspense>
+          )}
 
           <QueueModal
             isOpen={activeModal === 'QUEUE'}
@@ -553,6 +584,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           <OptionsMenuModal
             isOpen={activeModal === 'OPTIONS'}
             isPro={isPro}
+            isAdmin={isAdmin}
             masterVolume={masterVolume}
             currentTrackId={currentTrack.id}
             currentArtist={currentTrack.artist}
@@ -564,25 +596,20 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
             onOpenLyricistProfile={(lyr) => openUserEntitySheet(lyr, 'LYRICIST')}
             onOpenAdminStudio={onOpenAdminStudio}
+            onOpenAuth={props.onOpenAuth}
             onNotifyProRequired={notifyProRequired}
             onToast={showToast}
             onOpenMissions={() => {
               setActiveModal('MINI');
               setHubTab('MISSIONS');
             }}
-            availableMissionsCount={
-              getSponsorCampaigns('ACTIVE').filter(
-                (c) => !hasUserCompletedCampaign(currentUser?.id || 'usr-default', c.id)
-              ).length
-            }
+            availableMissionsCount={availableMissionsCount}
             onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
           />
 
-          {/* TIROIR CENTRAL SUR MOBILE / TABLETTE (OU DESKTOP HORS MODE SPLIT) */}
-          {activeModal === 'MINI' && (
-            <div className={desktopSplitMode ? 'lg:hidden' : ''}>
-              <CentralHubWorkspace state={state} isEmbeddedDesktopConsole={false} />
-            </div>
+          {/* TIROIR CENTRAL SUR MOBILE / TABLETTE (OU DESKTOP HORS MODE SPLIT) — Zéro double montage DOM */}
+          {activeModal === 'MINI' && !(desktopSplitMode && isDesktopViewport) && (
+            <CentralHubWorkspace state={state} isEmbeddedDesktopConsole={false} />
           )}
 
           {/* OVERLAY ANALYTIQUE DIRECT (SUR MOBILE OU HORS SPLIT DESKTOP) */}
@@ -745,93 +772,95 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
         </main>
 
-        {/* DECK DROIT (STATION STUDIO DESKTOP >= 1024px) : CONSOLE CENTRAL EN DIRECT */}
-        {desktopSplitMode && (
+        {/* DECK DROIT (STATION STUDIO DESKTOP >= 1024px) : CONSOLE CENTRAL EN DIRECT (Montage unique) */}
+        {desktopSplitMode && isDesktopViewport && (
           <aside
             aria-label="Console Central Studio"
-            className="hidden lg:flex flex-1 min-w-0 h-full"
+            className="flex flex-1 min-w-0 h-full"
           >
             <CentralHubWorkspace state={state} isEmbeddedDesktopConsole={true} />
           </aside>
         )}
       </div>
 
-      {/* STUDIO TREND VIDÉO 30S (1080×1920 FULL HD — SUR LE DROP OU AVIS MICRO SANS MUSIQUE) */}
-      {(() => {
+      {/* STUDIO TREND VIDÉO 30S — Chargé en lazy uniquement à l'ouverture */}
+      {showTrendStudioModal && (() => {
         const targetTrack =
           allTracksFlat.find((m) => m.track.id === trendStudioLaunchConfig.targetSubject?.trackId)?.track ||
           currentTrack;
         return (
-          <DropTrendMagazineStudio
-            track={{
-              id: targetTrack.id,
-              title: targetTrack.title,
-              artist: targetTrack.artist,
-              featuring: targetTrack.featuringArtists,
-              featuringSplitMode: targetTrack.featuringSplitMode,
-              album: targetTrack.album,
-              category: targetTrack.category,
-              labelName: targetTrack.labelName,
-              copyrightText: targetTrack.copyrightText,
-              beatmakerName: targetTrack.beatmakerName || 'Beatmaker',
-              soundEngineerName: targetTrack.soundEngineerName || 'Ingénieur du son',
-              lyricistName: targetTrack.lyricistName,
-              isInstrumental: targetTrack.isInstrumental,
-              audioCodec: targetTrack.audioCodec || 'OPUS',
-              audioUrl: targetTrack.audioUrl,
-              cover: targetTrack.cover,
-              artworkType: targetTrack.artworkType,
-              ambientPrimary: targetTrack.ambientPrimary || '#e11d38',
-              ambientSecondary: targetTrack.ambientSecondary || '#f59e0b',
-              duration: targetTrack.duration,
-              dropStart: targetTrack.dropStart,
-              dropDuration: targetTrack.dropDuration,
-              bpm: targetTrack.bpm || 124,
-              synthNotes: ('synthNotes' in targetTrack && targetTrack.synthNotes) || [110, 146.83, 164.81, 196, 220],
-              realPlays: targetTrack.realPlays,
-              lastActivityAgo: targetTrack.lastActivityAgo,
-              totalListenSeconds: targetTrack.totalListenSeconds || 0,
-              listenSessions: targetTrack.listenSessions || 0,
-              avgRetentionPct: targetTrack.avgRetentionPct || 85,
-              algoPoints: targetTrack.algoPoints || 0,
-              likesCount: targetTrack.likesCount || 0,
-              loopPlaysCount: targetTrack.loopPlaysCount || 0,
-              longevityDays: targetTrack.longevityDays || 1,
-              consecutiveLoops: targetTrack.consecutiveLoops || 0,
-              baselineRank: targetTrack.baselineRank || 1,
-            }}
-            isOpen={showTrendStudioModal}
-            initialCaptureMode={trendStudioLaunchConfig.captureMode}
-            initialTargetSubject={trendStudioLaunchConfig.targetSubject}
-            availableTargets={studioSelectableTargets}
-            catalogueAudioLookup={allTracksFlat.map((m) => ({
-              id: m.track.id,
-              title: m.track.title,
-              artist: m.track.artist,
-              audioUrl: m.track.audioUrl,
-              dropStart: m.track.dropStart,
-              dropDuration: m.track.dropDuration,
-              cover: m.track.cover,
-              notes: m.track.notes,
-              bpm: m.track.bpm,
-              baseFreq: m.track.baseFreq,
-            }))}
-            onPublishVideoToDrop={async (payload) => {
-              const success = await socialFeedCtrl.handlePublishStudioVideo(payload);
-              if (success) {
-                if (!desktopSplitMode) setActiveModal('MINI');
-                if (payload.publishToFeed) socialFeedCtrl.setActiveLens('FOR_YOU_VIRAL');
-                setHubTab('RECOS');
-                setShowTrendStudioModal(false);
-              }
-            }}
-            onClose={() => setShowTrendStudioModal(false)}
-            onPauseMainPlayer={() => {
-              if (isPlaying) {
-                onForceStopPlay ? onForceStopPlay() : onTogglePlay();
-              }
-            }}
-          />
+          <Suspense fallback={null}>
+            <LazyDropTrendMagazineStudio
+              track={{
+                id: targetTrack.id,
+                title: targetTrack.title,
+                artist: targetTrack.artist,
+                featuring: targetTrack.featuringArtists,
+                featuringSplitMode: targetTrack.featuringSplitMode,
+                album: targetTrack.album,
+                category: targetTrack.category,
+                labelName: targetTrack.labelName,
+                copyrightText: targetTrack.copyrightText,
+                beatmakerName: targetTrack.beatmakerName || 'Beatmaker',
+                soundEngineerName: targetTrack.soundEngineerName || 'Ingénieur du son',
+                lyricistName: targetTrack.lyricistName,
+                isInstrumental: targetTrack.isInstrumental,
+                audioCodec: targetTrack.audioCodec || 'OPUS',
+                audioUrl: targetTrack.audioUrl,
+                cover: targetTrack.cover,
+                artworkType: targetTrack.artworkType,
+                ambientPrimary: targetTrack.ambientPrimary || '#DE1B34',
+                ambientSecondary: targetTrack.ambientSecondary || '#f59e0b',
+                duration: targetTrack.duration,
+                dropStart: targetTrack.dropStart,
+                dropDuration: targetTrack.dropDuration,
+                bpm: targetTrack.bpm || 124,
+                synthNotes: ('synthNotes' in targetTrack && targetTrack.synthNotes) || [110, 146.83, 164.81, 196, 220],
+                realPlays: targetTrack.realPlays,
+                lastActivityAgo: targetTrack.lastActivityAgo,
+                totalListenSeconds: targetTrack.totalListenSeconds || 0,
+                listenSessions: targetTrack.listenSessions || 0,
+                avgRetentionPct: targetTrack.avgRetentionPct || 85,
+                algoPoints: targetTrack.algoPoints || 0,
+                likesCount: targetTrack.likesCount || 0,
+                loopPlaysCount: targetTrack.loopPlaysCount || 0,
+                longevityDays: targetTrack.longevityDays || 1,
+                consecutiveLoops: targetTrack.consecutiveLoops || 0,
+                baselineRank: targetTrack.baselineRank || 1,
+              }}
+              isOpen={true}
+              initialCaptureMode={trendStudioLaunchConfig.captureMode}
+              initialTargetSubject={trendStudioLaunchConfig.targetSubject}
+              availableTargets={studioSelectableTargets}
+              catalogueAudioLookup={allTracksFlat.map((m) => ({
+                id: m.track.id,
+                title: m.track.title,
+                artist: m.track.artist,
+                audioUrl: m.track.audioUrl,
+                dropStart: m.track.dropStart,
+                dropDuration: m.track.dropDuration,
+                cover: m.track.cover,
+                notes: m.track.notes,
+                bpm: m.track.bpm,
+                baseFreq: m.track.baseFreq,
+              }))}
+              onPublishVideoToDrop={async (payload) => {
+                const success = await socialFeedCtrl.handlePublishStudioVideo(payload);
+                if (success) {
+                  if (!desktopSplitMode) setActiveModal('MINI');
+                  if (payload.publishToFeed) socialFeedCtrl.setActiveLens('FOR_YOU_VIRAL');
+                  setHubTab('RECOS');
+                  setShowTrendStudioModal(false);
+                }
+              }}
+              onClose={() => setShowTrendStudioModal(false)}
+              onPauseMainPlayer={() => {
+                if (isPlaying) {
+                  onForceStopPlay ? onForceStopPlay() : onTogglePlay();
+                }
+              }}
+            />
+          </Suspense>
         );
       })()}
 
@@ -886,20 +915,21 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
         }}
       />
 
-      {/* Modal de conversion DROP PRO & frustration positive */}
+      {/* Modal de conversion DROP PRO — ouvre le vrai checkout serveur (zéro bypass gratuit) */}
       <ProFeatureGateModal
         isOpen={Boolean(proGateFeature)}
         featureTitle={proGateFeature?.title || 'Compte DROP PRO'}
         featureReason={proGateFeature?.reason}
         onClose={() => setProGateFeature(null)}
         onUpgradeSuccess={() => {
-          onToggleUserPlan();
-          showToast('Bienvenue sur DROP PRO ! Toutes les fonctionnalités sont débloquées.', 'bg-amber-400');
+          setProGateFeature(null);
+          onOpenSubscriptionCheckout?.();
         }}
       />
 
-      {/* Bouton Flottant Déplaçable AssistiveTouch (style iPhone) avec menu radial 8 options */}
+      {/* Bouton Flottant Déplaçable AssistiveTouch avec menu radial (Admin masqué si non-Admin) */}
       <AssistiveFloatingMenu
+        isAdmin={isAdmin}
         onNavigateCoverFlow={() => {
           setActiveModal('NONE');
           setLyricsOpen(false);
@@ -944,11 +974,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             notifyProRequired('Mastering Audio & Égaliseur');
           }
         }}
-        onOpenAdmin={() => {
-          if (onOpenAdminStudio) {
-            onOpenAdminStudio();
-          }
-        }}
+        onOpenAdmin={isAdmin ? () => onOpenAdminStudio?.() : undefined}
         isPlaying={isPlaying}
       />
     </div>

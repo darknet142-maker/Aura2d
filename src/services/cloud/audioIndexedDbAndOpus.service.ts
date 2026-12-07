@@ -30,10 +30,8 @@ export async function saveAudioBlobToIndexedDb(
   trackId: string,
   audioBlob: Blob
 ): Promise<string> {
-  const safeMime =
-    audioBlob.type && !audioBlob.type.includes('codecs=opus')
-      ? audioBlob.type
-      : 'audio/mpeg';
+  // Conserver strictement le type MIME d'origine (ne jamais renommer codecs=opus en audio/mpeg !)
+  const safeMime = audioBlob.type || 'audio/mpeg';
   const playableBlob =
     audioBlob.type === safeMime
       ? audioBlob
@@ -108,12 +106,14 @@ export async function convertAudioFileToOpus(audioFile: File): Promise<{
   const cleanName = sanitizeStorageFileName(audioFile.name);
   const nativeMimeType = audioFile.type || 'audio/mpeg';
 
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext: typeof AudioContext })
+      .webkitAudioContext;
+  let ctx: AudioContext | null = null;
+
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    const ctx = new AudioCtx();
+    ctx = new AudioCtx();
     const arrayBuffer = await audioFile.arrayBuffer();
     const decodedBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
     const durationSec = Math.max(15, Math.round(decodedBuffer.duration));
@@ -134,8 +134,6 @@ export async function convertAudioFileToOpus(audioFile: File): Promise<{
           )
         : -14.0;
 
-    await ctx.close();
-
     // Conserver le flux binaire et le MIME natif exact pour que <audio> le décode sans erreur
     const playableFile = new File([audioFile], cleanName, {
       type: nativeMimeType,
@@ -155,6 +153,10 @@ export async function convertAudioFileToOpus(audioFile: File): Promise<{
       durationSec: 180,
       lufsMasterLevel: -14.0,
     };
+  } finally {
+    if (ctx) {
+      await ctx.close().catch(() => {});
+    }
   }
 }
 

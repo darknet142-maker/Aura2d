@@ -7,46 +7,88 @@ export type AudioConsumerId =
   | 'STORY_STATUS_VIEWER'
   | 'ADMIN_UPLOAD_PREVIEW';
 
+interface RegisteredConsumer {
+  instanceKey: string;
+  consumerId: AudioConsumerId;
+  onForceStop: () => void;
+}
+
+/**
+ * Coordinateur audio global anti-collision :
+ * - Chaque instance montée reçoit un `instanceKey` unique (zéro écrasement entre 2 cartes/composants)
+ * - Chaque `claim()` incrémente un `generationToken` monotone que les hooks async vérifient APRÈS tout `await`
+ *   pour garantir qu'il est mathématiquement impossible d'avoir deux pistes audibles en même temps.
+ */
 class GlobalAudioCoordinator {
   private activeConsumer: AudioConsumerId | null = null;
-  private stopHandlers = new Map<AudioConsumerId, () => void>();
+  private activeInstanceKey: string | null = null;
+  private generation = 0;
+  private seq = 0;
+  private handlers = new Map<string, RegisteredConsumer>();
 
   register(id: AudioConsumerId, onForceStop: () => void): () => void {
-    this.stopHandlers.set(id, onForceStop);
+    const instanceKey = `${id}#${++this.seq}`;
+    this.handlers.set(instanceKey, { instanceKey, consumerId: id, onForceStop });
     return () => {
-      this.stopHandlers.delete(id);
-      if (this.activeConsumer === id) this.activeConsumer = null;
+      this.handlers.delete(instanceKey);
+      if (this.activeInstanceKey === instanceKey) {
+        this.activeInstanceKey = null;
+        this.activeConsumer = null;
+      }
     };
   }
 
-  claim(id: AudioConsumerId): void {
-    this.stopHandlers.forEach((stopFn, consumerId) => {
-      if (consumerId !== id) {
+  /**
+   * Réclame l'exclusivité audio et renvoie un jeton de génération monotone.
+   * Tout code asynchrone (ex. fetch / IndexedDB) DOIT vérifier `isGenerationActive(token)` avant `.play()`.
+   */
+  claim(id: AudioConsumerId, instanceKey?: string): number {
+    this.generation += 1;
+    const token = this.generation;
+
+    this.handlers.forEach((entry) => {
+      const isSelf = instanceKey
+        ? entry.instanceKey === instanceKey
+        : entry.consumerId === id;
+      if (!isSelf) {
         try {
-          stopFn();
+          entry.onForceStop();
         } catch {
-          // Ignore
+          // Ignore handler cleanup failure
         }
       }
     });
+
     this.activeConsumer = id;
+    this.activeInstanceKey = instanceKey ?? null;
+    return token;
   }
 
-  release(id: AudioConsumerId): void {
-    if (this.activeConsumer === id) {
+  isGenerationActive(token: number): boolean {
+    return this.generation === token;
+  }
+
+  release(id: AudioConsumerId, instanceKey?: string): void {
+    const matches = instanceKey
+      ? this.activeInstanceKey === instanceKey
+      : this.activeConsumer === id;
+    if (matches) {
       this.activeConsumer = null;
+      this.activeInstanceKey = null;
     }
   }
 
   forceStopAll(): void {
-    this.stopHandlers.forEach((stopFn) => {
+    this.generation += 1;
+    this.handlers.forEach((entry) => {
       try {
-        stopFn();
+        entry.onForceStop();
       } catch {
-        // Ignore
+        // Ignore handler cleanup failure
       }
     });
     this.activeConsumer = null;
+    this.activeInstanceKey = null;
   }
 
   getActiveConsumer(): AudioConsumerId | null {
@@ -55,4 +97,3 @@ class GlobalAudioCoordinator {
 }
 
 export const globalAudioCoordinator = new GlobalAudioCoordinator();
-

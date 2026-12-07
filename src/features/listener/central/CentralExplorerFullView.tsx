@@ -315,6 +315,39 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
           })}
         </div>
       )}
+      {/* 5. Tous les Artistes (Vue Cercles — corrige l'écran blanc ARTISTS_CIRCLES) */}
+      {centralFullPageView.type === 'ARTISTS_CIRCLES' && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          {decoupledStudioRankings
+            .filter((ent) => ent.role === 'ARTIST')
+            .map((artist) => (
+              <button
+                key={artist.key}
+                type="button"
+                onClick={() => openUserEntitySheet(artist.name, 'ARTIST')}
+                className="group flex flex-col items-center gap-2.5 p-3.5 rounded-2xl bg-[#0D1017] hover:bg-[#131824] border border-white/[0.08] hover:border-[#DE1B34]/40 transition text-center cursor-pointer"
+              >
+                <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-white/15 group-hover:border-[#DE1B34] transition shrink-0">
+                  <CoverArtwork
+                    artworkType={artist.artworkType}
+                    coverUrl={artist.cover}
+                    title={artist.name}
+                    artist={artist.name}
+                  />
+                </div>
+                <div className="min-w-0 w-full space-y-0.5">
+                  <p className="text-sm font-extrabold text-[#F5F2EB] truncate group-hover:text-amber-300 transition">
+                    {artist.name}
+                  </p>
+                  <p className="text-xs text-[#A3A9BA] truncate">
+                    {artist.tracksCount} titre{artist.tracksCount > 1 ? 's' : ''} •{' '}
+                    {artist.totalPlays.toLocaleString('fr-FR')} ECG
+                  </p>
+                </div>
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 };

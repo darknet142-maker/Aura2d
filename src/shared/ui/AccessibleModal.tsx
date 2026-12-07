@@ -1,0 +1,46 @@
+import React from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+
+interface AccessibleModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  overlayClassName?: string;
+  contentClassName?: string;
+  children: React.ReactNode;
+}
+
+/**
+ * Primitive de modale WCAG 2.2 AA basée sur Radix Dialog :
+ * - role="dialog" + aria-modal="true" + aria-labelledby
+ * - Focus trap automatique à l'ouverture & restauration du focus à la fermeture
+ * - Fermeture clavier via Escape et clic backdrop
+ */
+export const AccessibleModal: React.FC<AccessibleModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  description,
+  overlayClassName = 'fixed inset-0 z-50 bg-[#080A0F]/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4',
+  contentClassName = 'w-full max-w-lg bg-[#0D1017] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto focus:outline-none',
+  children,
+}) => {
+  return (
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className={overlayClassName} />
+        <Dialog.Content className={contentClassName} aria-describedby={description ? undefined : undefined}>
+          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          {description && <Dialog.Description className="sr-only">{description}</Dialog.Description>}
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};

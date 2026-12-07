@@ -1,29 +1,54 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Immersive3DPlayer } from '../../components/Immersive3DPlayer';
 import { streamTracker } from '../../services/offlineStreamTracker';
-import { QrDownloadModal } from '../downloads';
-import { SubscriptionCheckoutModal } from '../payments';
-import {
-  SponsoredMissionsModal,
-  UserTokenWalletModal,
-  getOrCreateUserWallet,
-} from '../tokens';
+import { getOrCreateUserWallet } from '../tokens';
+import { useAuthStore } from '../auth/stores/useAuthStore';
 import type { ReturnTypeUseDropPlatformController } from './hooks/useDropPlatformController';
 
-export const ImmersivePlayerScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformController }> = ({ ctrl }) => {
+const LazyQrDownloadModal = lazy(() =>
+  import('../downloads').then((m) => ({ default: m.QrDownloadModal }))
+);
+const LazySubscriptionCheckoutModal = lazy(() =>
+  import('../payments').then((m) => ({ default: m.SubscriptionCheckoutModal }))
+);
+const LazySponsoredMissionsModal = lazy(() =>
+  import('../tokens').then((m) => ({ default: m.SponsoredMissionsModal }))
+);
+const LazyUserTokenWalletModal = lazy(() =>
+  import('../tokens').then((m) => ({ default: m.UserTokenWalletModal }))
+);
+
+interface ImmersivePlayerScreenProps {
+  ctrl: ReturnTypeUseDropPlatformController;
+  isAdmin?: boolean;
+  onGuardedSetAppView?: React.Dispatch<React.SetStateAction<'AUTH' | 'PLAYER' | 'ADMIN'>>;
+}
+
+export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
+  ctrl,
+  isAdmin = false,
+  onGuardedSetAppView,
+}) => {
   const [isMissionsModalOpen, setIsMissionsModalOpen] = useState(false);
   const [isTokenWalletOpen, setIsTokenWalletOpen] = useState(false);
+
+  const authUser = useAuthStore((s) => s.user);
+  const serverTokenBalance = useAuthStore((s) => s.tokenBalance);
+  const refreshProfile = useAuthStore((s) => s.refreshProfile);
+
+  const navigateView = onGuardedSetAppView ?? ctrl.setAppView;
+
   const {
     catalogue, safeAlbumIdx, safeTrackIdx, currentTrack, isPlaying, isDropMode, currentTime,
     isShuffle, repeatMode, isCurrentLiked, likedTrackIds, recommendedTrackIds, subscribedArtists,
     artistSubscribers, communityRecommendations, currentRankInfo, trackRankMap, users, currentUser,
     categories, syncSnapshot, masterVolume, eqGains, eqQFactors, eqBypassed, preampDb, effectivePreampDb, eqQFactor,
     autoHeadroom, phaseInvert, spatialConfig, playbackPrefs,
-    userPlan, setUserPlan, navigateAlbum,
+    userPlan, navigateAlbum,
     handleSelectAlbumIndex, navigateTrack, handleSelectTrackIndex, handleCentralPlayToggle,
     setIsPlaying, handleSeekFromPlayer, setIsShuffle, setRepeatMode, toggleLike,
     handleRecommendTrack, handleToggleSubscribeArtist, handleRecordLyricsOpen,
-    handleToggleOfflineDownload, setAppView, unreadNotificationsCount, setShowNotificationsModal,
+    handleToggleOfflineDownload, unreadNotificationsCount, setShowNotificationsModal,
     markAllNotificationsRead, handleChangeMasterVolume, handleChangeEqBand, handleChangeBandQ,
     handleApplyEqPreset, handleApplyPrecisionPreset,
     handleResetEq, handleToggleEqBypass, handleChangePreampDb, handleChangeEqQFactor,
@@ -35,9 +60,29 @@ export const ImmersivePlayerScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
     isSubscriptionCheckoutOpen, setIsSubscriptionCheckoutOpen,
   } = ctrl;
 
-  if (!catalogue || catalogue.length === 0) {
+  const activeUserId = authUser?.id || currentUser?.id || 'usr-guest';
+  const effectiveTokenBalance =
+    authUser ? serverTokenBalance : getOrCreateUserWallet(activeUserId).availableBalanceTokens;
+
+  // Filtrer strictement les pistes PENDING/DRAFT hors des vues auditeurs
+  const publicCatalogue = React.useMemo(() => {
+    const filtered = (catalogue || [])
+      .map((alb) => ({
+        ...alb,
+        tracks: (alb.tracks || []).filter(
+          (t) => t.releaseStatus !== 'PENDING' && t.releaseStatus !== 'DRAFT'
+        ),
+      }))
+      .filter((alb) => alb.tracks.length > 0);
+    return filtered.length > 0 ? filtered : catalogue;
+  }, [catalogue]);
+
+  if (!publicCatalogue || publicCatalogue.length === 0) {
     return (
-      <main className="relative z-10 h-full w-full flex flex-col items-center justify-center bg-transparent text-[#F8FAFC] gap-3 font-mono">
+      <main
+        id="app-viewport"
+        className="relative z-10 h-full w-full flex flex-col items-center justify-center bg-transparent text-[#F5F2EB] gap-3 font-mono"
+      >
         <div className="w-10 h-10 rounded-full border-2 border-[#DE1B34] border-t-transparent animate-spin" />
         <p className="text-xs text-[#A3A9BA]">Initialisation du catalogue DROP...</p>
       </main>
@@ -45,117 +90,130 @@ export const ImmersivePlayerScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
   }
 
   return (
-        <main className="relative z-10 h-full w-full flex items-center justify-center bg-transparent overflow-hidden">
-          <Immersive3DPlayer
-            catalogue={catalogue}
-            albumIdx={safeAlbumIdx}
-            trackIdx={safeTrackIdx}
-            currentTrack={currentTrack}
-            isPlaying={isPlaying}
-            isDropMode={isDropMode}
-            currentTime={currentTime}
-            isShuffle={isShuffle}
-            repeatMode={repeatMode}
-            isCurrentLiked={isCurrentLiked}
-            likedTrackIds={likedTrackIds}
-            recommendedTrackIds={recommendedTrackIds}
-            subscribedArtists={subscribedArtists}
-            artistSubscribers={artistSubscribers}
-            communityRecommendations={communityRecommendations}
-            rankInfo={currentRankInfo}
-            currentRankInfo={currentRankInfo}
-            trackRankMap={trackRankMap}
-            users={users}
-            currentUser={currentUser}
-            categories={categories}
-            syncSnapshot={syncSnapshot}
-            masterVolume={masterVolume}
-            eqGains={eqGains}
-            userPlan={userPlan}
-            onToggleUserPlan={() =>
-              setUserPlan((prev) => (prev === 'PRO' ? 'BASIC' : 'PRO'))
-            }
-            onNavigateAlbum={navigateAlbum}
-            onSelectAlbumIndex={handleSelectAlbumIndex}
-            onNavigateTrack={navigateTrack}
-            onSelectTrackIndex={handleSelectTrackIndex}
-            onTogglePlay={handleCentralPlayToggle}
-            onForceStopPlay={() => setIsPlaying(false)}
-            onSeek={handleSeekFromPlayer}
-            onToggleShuffle={() => setIsShuffle(!isShuffle)}
-            onCycleRepeat={() => setRepeatMode((prev) => (prev + 1) % 3)}
-            onToggleLike={(trackId, e) => toggleLike(trackId, e)}
-            onRecommendTrack={handleRecommendTrack}
-            onApplySocialPoints={ctrl.handleApplySocialPointsDelta}
-            onToggleSubscribeArtist={handleToggleSubscribeArtist}
-            onRecordLyricsOpen={handleRecordLyricsOpen}
-            onToggleDownload={() => handleToggleOfflineDownload()}
-            onOpenSubscriptionCheckout={() => setIsSubscriptionCheckoutOpen(true)}
-            onOpenAdminStudio={() => setAppView('ADMIN')}
-            unreadNotificationsCount={unreadNotificationsCount}
-            onOpenNotifications={() => {
-              setShowNotificationsModal(true);
-              markAllNotificationsRead();
-            }}
-            onToggleOfflineSim={() =>
-              streamTracker.setSimulatedOffline(!syncSnapshot.simulatedOffline)
-            }
-            onChangeMasterVolume={handleChangeMasterVolume}
-            onChangeEqBand={handleChangeEqBand}
-            onChangeBandQ={handleChangeBandQ}
-            onApplyEqPreset={handleApplyEqPreset}
-            onApplyPrecisionPreset={handleApplyPrecisionPreset}
-            onResetEq={handleResetEq}
-            eqQFactors={eqQFactors}
-            eqBypassed={eqBypassed}
-            preampDb={preampDb}
-            effectivePreampDb={effectivePreampDb}
-            eqQFactor={eqQFactor}
-            autoHeadroom={autoHeadroom}
-            phaseInvert={phaseInvert}
-            spatialConfig={spatialConfig}
-            playbackPrefs={playbackPrefs}
-            onToggleEqBypass={handleToggleEqBypass}
-            onChangePreampDb={handleChangePreampDb}
-            onChangeEqQFactor={handleChangeEqQFactor}
-            onToggleAutoHeadroom={handleToggleAutoHeadroom}
-            onTogglePhaseInvert={handleTogglePhaseInvert}
-            onChangeSpatialConfig={handleChangeSpatialConfig}
-            onChangePlaybackPrefs={handleChangePlaybackPrefs}
-            getAudioSpectrumData={getAudioSpectrumData}
-            subscriptionPass={subscriptionPass}
-            onChangeSubscriptionPass={setSubscriptionPass}
-            networkOperator={networkOperator}
-            onChangeNetworkOperator={setNetworkOperator}
-            lastEcgValidationMsg={lastEcgValidationMsg}
-            onConfirmCreditHandshake={handleConfirmCreditHandshake}
-            onOpenCreditDispute={handleOpenCreditDispute}
-            onResolveCreditDispute={handleResolveCreditDispute}
-            adBanners={adBanners}
-            adBannerSettings={adBannerSettings}
-            enableAwardsCeremony={enableAwardsCeremony}
-            rightsLines={royaltyLedger.rightsLines}
-            payoutStatements={royaltyLedger.statements}
-            royaltySettings={royaltyLedgerState.settings}
-          />
+    <div className="relative z-10 h-full w-full flex items-center justify-center bg-transparent overflow-hidden">
+      <Immersive3DPlayer
+        catalogue={publicCatalogue}
+        albumIdx={safeAlbumIdx}
+        trackIdx={safeTrackIdx}
+        currentTrack={currentTrack}
+        isPlaying={isPlaying}
+        isDropMode={isDropMode}
+        currentTime={currentTime}
+        isShuffle={isShuffle}
+        repeatMode={repeatMode}
+        isCurrentLiked={isCurrentLiked}
+        likedTrackIds={likedTrackIds}
+        recommendedTrackIds={recommendedTrackIds}
+        subscribedArtists={subscribedArtists}
+        artistSubscribers={artistSubscribers}
+        communityRecommendations={communityRecommendations}
+        rankInfo={currentRankInfo}
+        currentRankInfo={currentRankInfo}
+        trackRankMap={trackRankMap}
+        users={users}
+        currentUser={currentUser}
+        categories={categories}
+        syncSnapshot={syncSnapshot}
+        masterVolume={masterVolume}
+        eqGains={eqGains}
+        userPlan={userPlan}
+        isAdmin={isAdmin}
+        onOpenAuth={() => navigateView('AUTH')}
+        onToggleUserPlan={() => setIsSubscriptionCheckoutOpen(true)}
+        onNavigateAlbum={navigateAlbum}
+        onSelectAlbumIndex={handleSelectAlbumIndex}
+        onNavigateTrack={navigateTrack}
+        onSelectTrackIndex={handleSelectTrackIndex}
+        onTogglePlay={handleCentralPlayToggle}
+        onPlayFullTrack={ctrl.handlePlayFullTrackFromStart}
+        onForceStopPlay={() => setIsPlaying(false)}
+        onSeek={handleSeekFromPlayer}
+        onToggleShuffle={() => setIsShuffle(!isShuffle)}
+        onCycleRepeat={() => setRepeatMode((prev) => (prev + 1) % 3)}
+        onToggleLike={(trackId, e) => toggleLike(trackId, e)}
+        onRecommendTrack={handleRecommendTrack}
+        onApplySocialPoints={ctrl.handleApplySocialPointsDelta}
+        onToggleSubscribeArtist={handleToggleSubscribeArtist}
+        onRecordLyricsOpen={handleRecordLyricsOpen}
+        onToggleDownload={() => handleToggleOfflineDownload()}
+        onOpenSubscriptionCheckout={() => setIsSubscriptionCheckoutOpen(true)}
+        onOpenAdminStudio={() => {
+          if (isAdmin) {
+            navigateView('ADMIN');
+          } else {
+            navigateView('AUTH');
+          }
+        }}
+        unreadNotificationsCount={unreadNotificationsCount}
+        onOpenNotifications={() => {
+          setShowNotificationsModal(true);
+          markAllNotificationsRead();
+        }}
+        onToggleOfflineSim={() =>
+          streamTracker.setSimulatedOffline(!syncSnapshot.simulatedOffline)
+        }
+        onChangeMasterVolume={handleChangeMasterVolume}
+        onChangeEqBand={handleChangeEqBand}
+        onChangeBandQ={handleChangeBandQ}
+        onApplyEqPreset={handleApplyEqPreset}
+        onApplyPrecisionPreset={handleApplyPrecisionPreset}
+        onResetEq={handleResetEq}
+        eqQFactors={eqQFactors}
+        eqBypassed={eqBypassed}
+        preampDb={preampDb}
+        effectivePreampDb={effectivePreampDb}
+        eqQFactor={eqQFactor}
+        autoHeadroom={autoHeadroom}
+        phaseInvert={phaseInvert}
+        spatialConfig={spatialConfig}
+        playbackPrefs={playbackPrefs}
+        onToggleEqBypass={handleToggleEqBypass}
+        onChangePreampDb={handleChangePreampDb}
+        onChangeEqQFactor={handleChangeEqQFactor}
+        onToggleAutoHeadroom={handleToggleAutoHeadroom}
+        onTogglePhaseInvert={handleTogglePhaseInvert}
+        onChangeSpatialConfig={handleChangeSpatialConfig}
+        onChangePlaybackPrefs={handleChangePlaybackPrefs}
+        getAudioSpectrumData={getAudioSpectrumData}
+        subscriptionPass={subscriptionPass}
+        onChangeSubscriptionPass={() => setIsSubscriptionCheckoutOpen(true)}
+        networkOperator={networkOperator}
+        onChangeNetworkOperator={setNetworkOperator}
+        lastEcgValidationMsg={lastEcgValidationMsg}
+        onConfirmCreditHandshake={handleConfirmCreditHandshake}
+        onOpenCreditDispute={handleOpenCreditDispute}
+        onResolveCreditDispute={handleResolveCreditDispute}
+        adBanners={adBanners}
+        adBannerSettings={adBannerSettings}
+        enableAwardsCeremony={enableAwardsCeremony}
+        rightsLines={royaltyLedger.rightsLines}
+        payoutStatements={royaltyLedger.statements}
+        royaltySettings={royaltyLedgerState.settings}
+      />
 
-          <QrDownloadModal
+      {ctrl.isQrDownloadModalOpen && (
+        <Suspense fallback={null}>
+          <LazyQrDownloadModal
             isOpen={ctrl.isQrDownloadModalOpen}
             onClose={() => ctrl.setIsQrDownloadModalOpen(false)}
             track={currentTrack}
-            currentUserId={currentUser?.id || 'usr-default'}
+            currentUserId={activeUserId}
             onDownloadConfirmed={(ticket) => {
               ctrl.handleDownloadConfirmedByQr(ticket);
               ctrl.setIsQrDownloadModalOpen(false);
             }}
             onToast={(msg, color) => {
-              ctrl.pushNotification('Téléchargement QR', msg, color?.includes('rose') ? 'COMMUNITY' : 'CERTIFICATION');
+              ctrl.pushNotification('Téléchargement Hors-Ligne', msg, color?.includes('rose') ? 'COMMUNITY' : 'CERTIFICATION');
             }}
           />
+        </Suspense>
+      )}
 
-          <SponsoredMissionsModal
+      {isMissionsModalOpen && (
+        <Suspense fallback={null}>
+          <LazySponsoredMissionsModal
             isOpen={isMissionsModalOpen}
-            userId={currentUser?.id || 'usr-default'}
+            userId={activeUserId}
             onClose={() => setIsMissionsModalOpen(false)}
             onPlayTrackById={(targetTrackId) => {
               if (!targetTrackId) return;
@@ -169,28 +227,40 @@ export const ImmersivePlayerScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
             }}
             onOpenWalletModal={() => setIsTokenWalletOpen(true)}
           />
+        </Suspense>
+      )}
 
-          <UserTokenWalletModal
+      {isTokenWalletOpen && (
+        <Suspense fallback={null}>
+          <LazyUserTokenWalletModal
             isOpen={isTokenWalletOpen}
-            userId={currentUser?.id || 'usr-default'}
+            userId={activeUserId}
             currentActivePass={subscriptionPass}
             onClose={() => setIsTokenWalletOpen(false)}
-            onPassRedeemed={(pass) => setSubscriptionPass(pass)}
+            onPassRedeemed={(pass) => {
+              setSubscriptionPass(pass);
+              void refreshProfile();
+            }}
             onToast={(msg, color) => {
               ctrl.pushNotification('Portefeuille Jetons', msg, color?.includes('rose') ? 'COMMUNITY' : 'CERTIFICATION');
             }}
           />
+        </Suspense>
+      )}
 
-          <SubscriptionCheckoutModal
+      {isSubscriptionCheckoutOpen && (
+        <Suspense fallback={null}>
+          <LazySubscriptionCheckoutModal
             isOpen={isSubscriptionCheckoutOpen}
             onClose={() => setIsSubscriptionCheckoutOpen(false)}
-            userBalance={getOrCreateUserWallet(currentUser?.id || 'usr-default').availableBalanceTokens}
+            userBalance={effectiveTokenBalance}
             onActivatePass={(tier, method, ref) => {
               const passToSet = tier === 'PREMIUM_MENSUEL' ? 'PASS_MENSUEL_HEBDO' : 'PASS_JOURNALIER';
               setSubscriptionPass(passToSet);
+              void refreshProfile();
               ctrl.pushNotification(
                 'Abonnement DROP Activé',
-                `${tier === 'PREMIUM_MENSUEL' ? 'Pass Mensuel Premium (1 500 FCFA)' : 'Pass Hebdo 7 Jours (500 FCFA)'} activé via ${method === 'DIRECT_PAID' ? 'Paiement Direct Mobile Money (+241)' : '100% Jetons Sponsorisés (Modèle A)'} (Réf : ${ref}).`,
+                `${tier === 'PREMIUM_MENSUEL' ? 'Pass Mensuel Premium (1 500 FCFA)' : tier === 'PASS_7J' ? 'Pass Hebdo 7 Jours (500 FCFA)' : 'Pass 24 Heures (150 FCFA)'} activé via ${method === 'DIRECT_PAID' ? 'Mobile Money (+241)' : '100% Jetons Sponsorisés'} (Réf : ${ref}).`,
                 'CERTIFICATION'
               );
             }}
@@ -198,6 +268,8 @@ export const ImmersivePlayerScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
               setIsMissionsModalOpen(true);
             }}
           />
-        </main>
+        </Suspense>
+      )}
+    </div>
   );
 };

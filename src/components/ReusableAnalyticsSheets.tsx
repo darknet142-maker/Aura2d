@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import QRCode from 'qrcode';
 import {
   Play,
   Pause,
@@ -254,7 +255,7 @@ export const AutoMarqueeText: React.FC<{
 
       {isOverflowing ? (
         <div
-          className="inline-flex items-center whitespace-nowrap will-change-transform"
+          className="drop-marquee-track inline-flex items-center whitespace-nowrap"
           style={{
             animation: `dropMarqueeLoop ${speedSec}s linear infinite`,
             maskImage: 'linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)',
@@ -262,76 +263,49 @@ export const AutoMarqueeText: React.FC<{
           }}
         >
           <span className="pr-8">{text}</span>
-          <span className="pr-8 text-zinc-500">•</span>
+          <span className="pr-8 text-[#A3A9BA]">•</span>
           <span className="pr-8">{text}</span>
-          <span className="pr-8 text-zinc-500">•</span>
+          <span className="pr-8 text-[#A3A9BA]">•</span>
         </div>
       ) : (
         <span className="block truncate">{text}</span>
       )}
-
-      <style>{`
-        @keyframes dropMarqueeLoop {
-          0%, 25% { transform: translateX(0%); }
-          75%, 100% { transform: translateX(-50%); }
-        }
-      `}</style>
     </div>
   );
 };
 
 /**
- * Générateur SVG de QR Code Officiel lié au Registre Public des Certifications
+ * QR Code scannable réel (bibliothèque `qrcode`) pointant vers l'URL de vérification du certificat DROP.
  */
 export const OfficialQrCodeSvg: React.FC<{
   hash: string;
   size?: number;
 }> = ({ hash, size = 84 }) => {
   const safeHash = hash || 'DROP-CERT-241';
-  const cells = 9;
-  const grid: boolean[][] = [];
-  for (let r = 0; r < cells; r++) {
-    const row: boolean[] = [];
-    for (let c = 0; c < cells; c++) {
-      const isCorner =
-        (r < 3 && c < 3) ||
-        (r < 3 && c >= cells - 3) ||
-        (r >= cells - 3 && c < 3);
-      if (isCorner) {
-        row.push(true);
-      } else {
-        const charCode =
-          safeHash.charCodeAt((r * cells + c) % safeHash.length) || 65;
-        row.push((charCode + r * 3 + c * 7) % 2 === 0);
-      }
-    }
-    grid.push(row);
-  }
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://drop.ga';
+    const verifyUrl = `${origin}/verify/${encodeURIComponent(safeHash)}`;
+    QRCode.toCanvas(canvasRef.current, verifyUrl, {
+      width: size,
+      margin: 1,
+      color: { dark: '#080A0F', light: '#FFFFFF' },
+    }).catch(() => {});
+  }, [safeHash, size]);
 
   return (
-    <svg
+    <canvas
+      ref={canvasRef}
       width={size}
       height={size}
-      viewBox={`0 0 ${cells + 2} ${cells + 2}`}
-      className="rounded-xl bg-white p-1.5 border border-amber-400/50 shadow-md shrink-0"
-    >
-      <rect width={cells + 2} height={cells + 2} fill="#ffffff" rx="1" />
-      {grid.map((row, rIdx) =>
-        row.map((filled, cIdx) =>
-          filled ? (
-            <rect
-              key={`${rIdx}-${cIdx}`}
-              x={cIdx + 1}
-              y={rIdx + 1}
-              width={0.92}
-              height={0.92}
-              fill="#07080C"
-              rx={0.12}
-            />
-          ) : null
-        )
-      )}
-    </svg>
+      aria-label={`QR Code de vérification du certificat ${safeHash}`}
+      className="rounded-xl bg-white p-1 border border-amber-400/50 shadow-md shrink-0"
+    />
   );
 };
 

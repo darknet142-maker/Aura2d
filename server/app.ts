@@ -1,0 +1,1221 @@
+import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
+import { z } from 'zod';
+import { getServerEnv } from './config/env';
+import {
+  createApiRateLimiters,
+  createCorsMiddleware,
+  createHelmetMiddleware,
+  permissionsPolicyMiddleware,
+  prototypePollutionGuard,
+  validateBody,
+} from './middleware/security';
+import { optionalAuth, requireAdmin, requireAuth } from './middleware/auth';
+import {
+  detectVerifiedMediaSignature,
+  parseHttpByteRange,
+  resolveSafeMediaPath,
+  type AllowedMediaKind,
+} from './security/fileValidation';
+import {
+  getRecentSecurityAuditLogs,
+  getSecurityAuditStats,
+  recordSecurityAudit,
+} from './security/auditLog';
+import {
+  adminReactivateUser,
+  adminSuspendUser,
+  authenticateUserAccount,
+  listServerUsersSummary,
+  logoutUserGlobally,
+  registerUserAccount,
+} from './services/authStore.service';
+import {
+  adminFundSponsorAtomic,
+  claimServerDailyReward,
+  completeServerSponsoredMission,
+  getAdminLedgerEntries,
+  getOrCreateServerUserWallet,
+  getUserActiveSubscription,
+  getUserEffectivePlanId,
+  getUserLedgerEntries,
+  getUserSubscriptionsList,
+  listActiveCampaigns,
+  redeemPassWithTokensAtomic,
+} from './services/acidTokenEconomy.service';
+import {
+  getUserPaymentTransactions,
+  initiateServerMobileMoneyPayment,
+  processVerifiedPaymentWebhook,
+} from './services/paymentGateway.service';
+import {
+  getServerStreamMetricsSnapshot,
+  issuePlaybackSession,
+  recordSessionHeartbeat,
+  registerOfflineBatchEventId,
+  validatePlaybackSession,
+} from './services/proofOfListen.service';
+import { computeExactIntegerRoyaltyPeriod } from './services/royaltyLedgerServer.service';
+import {
+  confirmSecureDownloadTicket,
+  createSecureDownloadTicket,
+} from './services/qrDownloadServer.service';
+import { isFfmpegAvailable } from './services/audioTranscoder.service';
+import {
+  deleteTrackFromSupabase,
+  fetchSupabaseTracks,
+  getServerSupabase,
+  upsertTrackToSupabase,
+} from '../src/services/cloud/serverSupabaseBridge';
+import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed';
+import { UNIFIED_PLANS } from '../src/shared/constants/plans.config';
+import {
+  isSafeEntityId,
+  validateSafeExternalUrl,
+} from '../src/shared/utils/securitySanitizers';
+import type { AlbumNode, Track } from '../src/shared/types/domain.types';
+
+// ============================================================================
+// SCHÉMAS ZOD STRICTS (.strict() BLOQUE TOUT MASS ASSIGNMENT)
+// ============================================================================
+
+const registerSchema = z
+  .object({
+    email: z.string().email('Adresse e-mail invalide').max(160),
+    password: z
+      .string()
+      .min(10, 'Mot de passe de 10 caractères minimum requis')
+      .max(128)
+      .regex(/[A-Z]/, 'Au moins une majuscule requise')
+      .regex(/[a-z]/, 'Au moins une minuscule requise')
+      .regex(/[0-9]/, 'Au moins un chiffre requis'),
+    displayName: z.string().min(2).max(80),
+  })
+  .strict();
+
+const loginSchema = z
+  .object({
+    email: z.string().email().max(160),
+    password: z.string().min(1).max(128),
+  })
+  .strict();
+
+const playbackSessionCreateSchema = z
+  .object({
+    trackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
+    trackDurationSec: z.number().int().min(10).max(7200),
+    campaignId: z.string().max(80).optional(),
+  })
+  .strict();
+
+const playbackHeartbeatSchema = z
+  .object({
+    sessionToken: z.string().min(16).max(256),
+  })
+  .strict();
+
+const playbackValidateSchema = z
+  .object({
+    sessionToken: z.string().min(16).max(256),
+    reportedSeconds: z.number().min(0).max(7200),
+    volumePct: z.number().min(0).max(100),
+    isHumanInteraction: z.boolean().optional(),
+  })
+  .strict();
+
+const missionCompleteSchema = z
+  .object({
+    campaignId: z.string().min(3).max(80),
+    playbackSessionId: z.string().uuid().optional(),
+    opinionText: z.string().max(1000).optional(),
+  })
+  .strict();
+
+const redeemTokensPassSchema = z
+  .object({
+    planId: z.enum(['PASS_24H', 'PASS_7J', 'PREMIUM_MENSUEL']),
+    idempotencyKey: z.string().min(6).max(120),
+    directAmountFcfa: z.number().min(0).optional(),
+  })
+  .strict();
+
+const initiatePaymentSchema = z
+  .object({
+    planId: z.enum(['PASS_24H', 'PASS_7J', 'PREMIUM_MENSUEL']),
+    operator: z.enum(['AIRTEL_MONEY', 'MOOV_MONEY', 'CARD']),
+    phone: z.string().max(32).optional(),
+    idempotencyKey: z.string().min(6).max(120),
+    tokensAmount: z.number().min(0).optional(),
+  })
+  .strict();
+
+const webhookPaymentSchema = z
+  .object({
+    providerTxnRef: z.string().min(4).max(120),
+    status: z.enum(['CONFIRMED', 'FAILED']),
+  })
+  .strict();
+
+const downloadTicketCreateSchema = z
+  .object({
+    trackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
+    quality: z.enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K']).optional(),
+  })
+  .strict();
+
+const adminTrackUpsertSchema = z
+  .object({
+    id: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
+    title: z.string().min(1).max(160),
+    artist: z.string().min(1).max(120),
+    album: z.string().min(1).max(160).default('Single'),
+    category: z.string().min(1).max(80).default('Ntcham'),
+    duration: z.number().int().min(10).max(7200).default(180),
+    dropStart: z.number().int().min(0).max(7000).default(30),
+    dropDuration: z.number().int().min(10).max(60).default(22),
+    audioUrl: z.string().max(2048).optional(),
+    cover: z.string().max(2048).optional(),
+    releaseStatus: z.enum(['PUBLISHED', 'SCHEDULED', 'PENDING', 'DRAFT']).default('PUBLISHED'),
+  })
+  .strict();
+
+const adminBannerCreateSchema = z
+  .object({
+    id: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
+    imageUrl: z.string().max(2048),
+    placement: z.enum(['TOP', 'BOTTOM', 'BOTH']),
+    redirectType: z.enum(['NONE', 'TRACK', 'ALBUM', 'EXTERNAL']),
+    externalUrl: z.string().max(2048).optional(),
+    active: z.boolean().default(true),
+  })
+  .strict();
+
+const adminFundSponsorSchema = z
+  .object({
+    amountTokens: z.number().int().min(1).max(10_000_000),
+    idempotencyKey: z.string().min(6).max(120),
+    note: z.string().max(240).optional(),
+  })
+  .strict();
+
+const offlineSyncBatchSchema = z
+  .object({
+    events: z
+      .array(
+        z
+          .object({
+            eventId: z.string().min(6).max(120),
+            action: z.enum(['play', 'like', 'unlike', 'loop', 'complete', 'skip', 'recommend']),
+            trackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
+            timestamp: z.string().max(64),
+            durationPlayedSeconds: z.number().min(0).max(7200).optional(),
+            streamCategory: z.enum(['ORGANIC_STREAM', 'SPONSORED_STREAM']).optional(),
+          })
+          .strict()
+      )
+      .max(100),
+  })
+  .strict();
+
+const adminCloseRoyaltySchema = z
+  .object({
+    periodCode: z.string().regex(/^\d{4}-\d{2}$/),
+    rightsPoolCentimes: z.number().int().min(0).max(1_000_000_000_000),
+    previousEscrowCarryOverCentimes: z.number().int().min(0).default(0),
+  })
+  .strict();
+
+// ============================================================================
+// ÉTAT CATALOGUE SERVEUR (HYDRATÉ DEPUIS SUPABASE + FILTRE STRICT PUBLISHED)
+// ============================================================================
+
+let catalogCache: AlbumNode[] = structuredClone(REAL_CATALOGUE_SEED);
+let catalogVersion = 1;
+const sseClients = new Set<Response>();
+
+function broadcastLightweightSse(type: string, entityId?: string) {
+  catalogVersion += 1;
+  // Diffusion ultra-légère : JAMAIS tout le catalogue dans un paquet SSE !
+  const payload = `data: ${JSON.stringify({
+    type,
+    entityId: entityId ?? null,
+    version: catalogVersion,
+    timestamp: new Date().toISOString(),
+  })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(payload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+function filterPublishedCatalog(albums: AlbumNode[]): AlbumNode[] {
+  return albums
+    .map((alb) => ({
+      ...alb,
+      tracks: alb.tracks.filter(
+        (t) => !t.releaseStatus || t.releaseStatus === 'PUBLISHED'
+      ),
+    }))
+    .filter((alb) => alb.tracks.length > 0);
+}
+
+export async function hydrateServerCatalogFromSupabase(): Promise<void> {
+  const rows = await fetchSupabaseTracks(true);
+  if (rows.length === 0) return;
+
+  const grouped = new Map<string, AlbumNode>();
+  for (const track of rows) {
+    const key = `${track.artist.toLowerCase()}::${(track.album || 'Single').toLowerCase()}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.tracks.push(track);
+    } else {
+      grouped.set(key, {
+        id: `alb-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 48)}`,
+        artist: track.artist,
+        albumTitle: track.album || 'Single',
+        category: track.category || 'Ntcham',
+        year: '2026',
+        tracks: [track],
+      });
+    }
+  }
+  catalogCache = Array.from(grouped.values());
+}
+
+// ============================================================================
+// FACTORY EXPRESS SÉCURISÉE ZERO-TRUST (TESTABLE PAR SUPERTEST)
+// ============================================================================
+
+export function createDropApiApp(): express.Express {
+  const env = getServerEnv();
+  const app = express();
+  const {
+    globalApiRateLimiter,
+    authRateLimiter,
+    financialRateLimiter,
+    uploadRateLimiter,
+  } = createApiRateLimiters();
+
+  fs.mkdirSync(env.storageRoot, { recursive: true });
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use(createHelmetMiddleware());
+  app.use(permissionsPolicyMiddleware);
+  app.use(createCorsMiddleware());
+
+  // Capture rawBody uniquement pour vérification HMAC-SHA256 des webhooks paiement
+  app.use(
+    express.json({
+      limit: '256kb',
+      verify(req, _res, buf) {
+        (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    })
+  );
+  app.use(prototypePollutionGuard);
+
+  // En-têtes anti-cache sur les API JSON (mais PAS sur /api/media/* qui gère son propre Cache-Control)
+  app.use('/api', (req, res, next) => {
+    if (!req.path.startsWith('/media/')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+    }
+    next();
+  });
+
+  app.use('/api', globalApiRateLimiter);
+
+  // --------------------------------------------------------------------------
+  // 1. SANTÉ & OBSERVABILITÉ RÉELLE
+  // --------------------------------------------------------------------------
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'drop-api',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.get('/api/plans', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      plans: Object.values(UNIFIED_PLANS),
+    });
+  });
+
+  app.get('/api/admin/telemetry', requireAuth, requireAdmin, async (_req, res) => {
+    const startMs = performance.now();
+    let supabaseReachable = false;
+    let supabaseLatencyMs: number | null = null;
+    const sb = getServerSupabase();
+    if (sb) {
+      try {
+        const { error } = await sb.from('tracks').select('id').limit(1);
+        supabaseReachable = !error;
+        supabaseLatencyMs = Math.round(performance.now() - startMs);
+      } catch {
+        supabaseReachable = false;
+      }
+    }
+
+    const mem = process.memoryUsage();
+    const ffmpegAvailable = await isFfmpegAvailable();
+
+    res.status(200).json({
+      status: 'ok',
+      measuredAtIso: new Date().toISOString(),
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryRssMb: Math.round(mem.rss / (1024 * 1024)),
+      memoryHeapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
+      supabaseConfigured: Boolean(sb),
+      supabaseReachable,
+      supabaseLatencyMs,
+      ffmpegAvailable,
+      sseConnectedClients: sseClients.size,
+      catalogVersion,
+      securityAudit: getSecurityAuditStats(),
+      recentAuditLogs: getRecentSecurityAuditLogs(25),
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 2. AUTHENTIFICATION & SESSIONS (RATE-LIMITED, ZÉRO MASS ASSIGNMENT)
+  // --------------------------------------------------------------------------
+  app.post('/api/auth/register', authRateLimiter, validateBody(registerSchema), async (req, res) => {
+    const result = await registerUserAccount(req.body);
+    if (!result.success) {
+      recordSecurityAudit({
+        action: 'AUTH_REGISTER_DENIED',
+        ip: req.ip,
+        outcome: 'DENY',
+        metadata: { reason: result.error },
+      });
+      res.status(result.statusCode).json({ status: 'error', message: result.error });
+      return;
+    }
+    recordSecurityAudit({
+      actorId: result.user.id,
+      actorRole: result.user.role,
+      action: 'AUTH_REGISTER_OK',
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    res.status(201).json({ status: 'ok', user: result.user, accessToken: result.accessToken });
+  });
+
+  app.post('/api/auth/login', authRateLimiter, validateBody(loginSchema), async (req, res) => {
+    const result = await authenticateUserAccount(req.body);
+    if (!result.success) {
+      recordSecurityAudit({
+        action: 'AUTH_LOGIN_FAILED',
+        ip: req.ip,
+        outcome: 'DENY',
+      });
+      res.status(result.statusCode).json({ status: 'error', message: result.error });
+      return;
+    }
+    recordSecurityAudit({
+      actorId: result.user.id,
+      actorRole: result.user.role,
+      action: 'AUTH_LOGIN_OK',
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    res.status(200).json({ status: 'ok', user: result.user, accessToken: result.accessToken });
+  });
+
+  app.get('/api/auth/me', requireAuth, (req, res) => {
+    const user = req.authUser!;
+    const activeSubscription = getUserActiveSubscription(user.id);
+    const effectivePlanId = getUserEffectivePlanId(user.id);
+    const wallet = getOrCreateServerUserWallet(user.id);
+    res.status(200).json({
+      status: 'ok',
+      user,
+      effectivePlanId,
+      activeSubscription,
+      wallet,
+    });
+  });
+
+  app.post('/api/auth/logout', requireAuth, (req, res) => {
+    logoutUserGlobally(req.authUser!.id);
+    recordSecurityAudit({
+      actorId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      action: 'AUTH_LOGOUT_GLOBAL',
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    res.status(200).json({ status: 'ok', message: 'Toutes les sessions ont été révoquées.' });
+  });
+
+  // --------------------------------------------------------------------------
+  // 3. CATALOGUE PAGINÉ & ÉVÉNEMENTS SSE LÉGERS
+  // --------------------------------------------------------------------------
+  app.get('/api/catalogue', optionalAuth, (req, res) => {
+    const isAdmin = req.authUser?.role === 'ADMIN';
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const visible = isAdmin ? catalogCache : filterPublishedCatalog(catalogCache);
+    const page = visible.slice(offset, offset + limit);
+
+    res.status(200).json({
+      status: 'ok',
+      version: catalogVersion,
+      totalAlbums: visible.length,
+      limit,
+      offset,
+      hasData: page.length > 0,
+      catalogue: page,
+    });
+  });
+
+  app.get('/api/catalogue/search', optionalAuth, (req, res) => {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
+    if (!q || q.length > 100) {
+      res.status(200).json({ status: 'ok', tracks: [] });
+      return;
+    }
+    const visible = req.authUser?.role === 'ADMIN' ? catalogCache : filterPublishedCatalog(catalogCache);
+    const matches: Track[] = [];
+    for (const alb of visible) {
+      for (const t of alb.tracks) {
+        if (
+          t.title.toLowerCase().includes(q) ||
+          t.artist.toLowerCase().includes(q) ||
+          t.album.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q)
+        ) {
+          matches.push(t);
+          if (matches.length >= limit) break;
+        }
+      }
+      if (matches.length >= limit) break;
+    }
+    res.status(200).json({ status: 'ok', count: matches.length, tracks: matches });
+  });
+
+  app.get('/api/live-events', (req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+    });
+    sseClients.add(res);
+    res.write(`data: ${JSON.stringify({ type: 'CONNECTED', version: catalogVersion })}\n\n`);
+
+    const ping = setInterval(() => {
+      try {
+        res.write(`data: ${JSON.stringify({ type: 'PING', timestamp: Date.now() })}\n\n`);
+      } catch {
+        clearInterval(ping);
+        sseClients.delete(res);
+      }
+    }, 25_000);
+
+    req.on('close', () => {
+      clearInterval(ping);
+      sseClients.delete(res);
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 4. MÉDIAS SÉCURISÉS (MULTIPART + MAGIC BYTES + CONFINEMENT + RANGE RFC 9110)
+  // --------------------------------------------------------------------------
+  const uploadMulter = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 25 * 1024 * 1024, files: 1 },
+  });
+
+  app.post(
+    '/api/media/upload',
+    requireAuth,
+    uploadRateLimiter,
+    uploadMulter.single('file'),
+    async (req, res) => {
+      const kindParam = String(req.body?.kind || 'cover') as AllowedMediaKind;
+      if (kindParam !== 'audio' && kindParam !== 'cover' && kindParam !== 'video') {
+        res.status(400).json({ status: 'error', message: 'Type média invalide (audio|cover|video).' });
+        return;
+      }
+      // Audio et pochettes catalogue réservés ADMIN ; vidéos courtes autorisées aux auditeurs authentifiés
+      if ((kindParam === 'audio' || kindParam === 'cover') && req.authUser!.role !== 'ADMIN') {
+        recordSecurityAudit({
+          actorId: req.authUser!.id,
+          actorRole: req.authUser!.role,
+          action: 'MEDIA_UPLOAD_FORBIDDEN',
+          ip: req.ip,
+          outcome: 'DENY',
+        });
+        res.status(403).json({ status: 'error', message: 'Upload réservé aux administrateurs.' });
+        return;
+      }
+
+      if (!req.file?.buffer) {
+        res.status(400).json({ status: 'error', message: 'Fichier binaire multipart requis.' });
+        return;
+      }
+
+      const verified = detectVerifiedMediaSignature(req.file.buffer, kindParam);
+      if (!verified) {
+        recordSecurityAudit({
+          actorId: req.authUser!.id,
+          actorRole: req.authUser!.role,
+          action: 'MEDIA_MAGIC_BYTES_REJECTED',
+          ip: req.ip,
+          outcome: 'DENY',
+          metadata: { declaredMime: req.file.mimetype, kind: kindParam },
+        });
+        res.status(400).json({
+          status: 'error',
+          code: 'UNSUPPORTED_OR_MALICIOUS_FILE',
+          message: 'Signature binaire non reconnue ou format interdit (SVG/HTML/JS refusés).',
+        });
+        return;
+      }
+
+      const safeTarget = resolveSafeMediaPath(env.storageRoot, verified.safeFilename);
+      if (!safeTarget.valid) {
+        res.status(400).json({ status: 'error', message: safeTarget.error });
+        return;
+      }
+
+      await fsPromises.writeFile(safeTarget.filePath, req.file.buffer, { flag: 'wx' });
+
+      res.status(201).json({
+        status: 'ok',
+        mediaId: verified.safeFilename,
+        mimeType: verified.mimeType,
+        url: `/api/media/${verified.safeFilename}`,
+      });
+    }
+  );
+
+  app.get('/api/media/:mediaId', (req, res) => {
+    const resolved = resolveSafeMediaPath(env.storageRoot, String(req.params.mediaId || ''));
+    if (!resolved.valid) {
+      recordSecurityAudit({
+        action: 'MEDIA_PATH_TRAVERSAL_BLOCKED',
+        targetResource: String(req.params.mediaId || '').slice(0, 120),
+        ip: req.ip,
+        outcome: 'DENY',
+      });
+      res.status(400).json({ status: 'error', message: resolved.error });
+      return;
+    }
+
+    if (!fs.existsSync(resolved.filePath)) {
+      res.status(404).json({ status: 'error', message: 'Média introuvable.' });
+      return;
+    }
+
+    const stat = fs.statSync(resolved.filePath);
+    const fileSize = stat.size;
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Accept-Ranges', 'bytes');
+
+    const rangeHeader = req.headers.range;
+    if (rangeHeader) {
+      const parsedRange = parseHttpByteRange(rangeHeader, fileSize);
+      if (!parsedRange.valid) {
+        res.setHeader('Content-Range', parsedRange.contentRange);
+        res.status(416).end();
+        return;
+      }
+      const { start, end } = parsedRange;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+        'Content-Length': end - start + 1,
+        'Content-Type': resolved.mimeType,
+      });
+      const stream = fs.createReadStream(resolved.filePath, { start, end });
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(500).end();
+        else res.end();
+      });
+      res.on('close', () => stream.destroy());
+      stream.pipe(res);
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Length': fileSize,
+      'Content-Type': resolved.mimeType,
+    });
+    const stream = fs.createReadStream(resolved.filePath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.status(500).end();
+      else res.end();
+    });
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  });
+
+  // --------------------------------------------------------------------------
+  // 5. PROOF-OF-LISTEN & SYNC HORS-LIGNE (AUTHENTIFIÉ + ANTI-FARM)
+  // --------------------------------------------------------------------------
+  app.post(
+    '/api/playback/sessions',
+    requireAuth,
+    validateBody(playbackSessionCreateSchema),
+    (req, res) => {
+      const userId = req.authUser!.id;
+      const planId = getUserEffectivePlanId(userId);
+      const session = issuePlaybackSession({
+        userId,
+        trackId: req.body.trackId,
+        trackDurationSec: req.body.trackDurationSec,
+        planId,
+        campaignId: req.body.campaignId,
+      });
+      res.status(201).json({
+        status: 'ok',
+        sessionId: session.sessionId,
+        sessionToken: session.sessionToken,
+        streamCategory: session.streamCategory,
+        issuedAtIso: new Date(session.issuedAtMs).toISOString(),
+      });
+    }
+  );
+
+  app.post(
+    '/api/playback/sessions/:sessionId/heartbeat',
+    requireAuth,
+    validateBody(playbackHeartbeatSchema),
+    (req, res) => {
+      const result = recordSessionHeartbeat({
+        sessionId: String(req.params.sessionId),
+        sessionToken: req.body.sessionToken,
+        userId: req.authUser!.id,
+      });
+      if (!result.ok) {
+        res.status(403).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', heartbeatCount: result.heartbeatCount });
+    }
+  );
+
+  app.post(
+    '/api/playback/sessions/:sessionId/validate',
+    requireAuth,
+    validateBody(playbackValidateSchema),
+    (req, res) => {
+      const result = validatePlaybackSession({
+        sessionId: String(req.params.sessionId),
+        sessionToken: req.body.sessionToken,
+        userId: req.authUser!.id,
+        reportedSeconds: req.body.reportedSeconds,
+        volumePct: req.body.volumePct,
+        isHumanInteraction: req.body.isHumanInteraction,
+      });
+      if (!result.valid) {
+        recordSecurityAudit({
+          actorId: req.authUser!.id,
+          actorRole: req.authUser!.role,
+          action: 'ECG_VALIDATION_REJECTED',
+          targetResource: String(req.params.sessionId),
+          ip: req.ip,
+          outcome: 'DENY',
+          metadata: { reason: result.rejectionReason },
+        });
+        res.status(400).json({ status: 'error', ...result });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/sync-metrics',
+    requireAuth,
+    validateBody(offlineSyncBatchSchema),
+    (req, res) => {
+      const processedIds: string[] = [];
+      let accepted = 0;
+      let rejectedExpired = 0;
+      const nowMs = Date.now();
+      const maxWindowMs = 14 * 86_400_000;
+
+      for (const evt of req.body.events) {
+        const tsMs = Date.parse(evt.timestamp);
+        if (!Number.isFinite(tsMs) || nowMs - tsMs > maxWindowMs || tsMs - nowMs > 300_000) {
+          rejectedExpired += 1;
+          continue;
+        }
+        if (registerOfflineBatchEventId(`${req.authUser!.id}:${evt.eventId}`)) {
+          accepted += 1;
+        }
+        processedIds.push(evt.eventId);
+      }
+
+      res.status(200).json({
+        status: 'ok',
+        processedIds,
+        accepted,
+        rejectedExpired,
+      });
+    }
+  );
+
+  // --------------------------------------------------------------------------
+  // 6. JETONS ACID, MISSIONS, ABONNEMENTS & PAIEMENTS MOBILE MONEY (ANTI-IDOR)
+  // --------------------------------------------------------------------------
+  app.get('/api/tokens/wallet', requireAuth, (req, res) => {
+    const userId = req.authUser!.id;
+    res.status(200).json({
+      status: 'ok',
+      wallet: getOrCreateServerUserWallet(userId),
+      history: getUserLedgerEntries(userId, 50),
+      activeSubscription: getUserActiveSubscription(userId),
+      subscriptions: getUserSubscriptionsList(userId),
+    });
+  });
+
+  app.get('/api/campaigns', (_req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      campaigns: listActiveCampaigns('ACTIVE'),
+    });
+  });
+
+  const emptyStrictBodySchema = z.object({}).strict();
+
+  app.post(
+    '/api/tokens/daily-claim',
+    requireAuth,
+    financialRateLimiter,
+    validateBody(emptyStrictBodySchema),
+    async (req, res) => {
+      const result = await claimServerDailyReward(req.authUser!.id);
+      if (!result.success) {
+        res.status(result.alreadyClaimed ? 409 : 400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/tokens/missions/complete',
+    requireAuth,
+    financialRateLimiter,
+    validateBody(missionCompleteSchema),
+    async (req, res) => {
+      const result = await completeServerSponsoredMission({
+        userId: req.authUser!.id,
+        campaignId: req.body.campaignId,
+        playbackSessionId: req.body.playbackSessionId,
+        opinionText: req.body.opinionText,
+      });
+      if (!result.success) {
+        res.status(result.alreadyRewarded ? 409 : 400).json({
+          status: 'error',
+          alreadyRewarded: Boolean(result.alreadyRewarded),
+          message: result.error,
+        });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/subscriptions/redeem-tokens',
+    requireAuth,
+    financialRateLimiter,
+    validateBody(redeemTokensPassSchema),
+    async (req, res) => {
+      const result = await redeemPassWithTokensAtomic({
+        userId: req.authUser!.id,
+        planId: req.body.planId,
+        idempotencyKey: req.body.idempotencyKey,
+        directAmountFcfa: req.body.directAmountFcfa,
+      });
+      if (!result.success) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/payments/initiate',
+    requireAuth,
+    financialRateLimiter,
+    validateBody(initiatePaymentSchema),
+    async (req, res) => {
+      const result = await initiateServerMobileMoneyPayment({
+        userId: req.authUser!.id,
+        planId: req.body.planId,
+        operator: req.body.operator,
+        phone: req.body.phone,
+        idempotencyKey: req.body.idempotencyKey,
+        tokensAmount: req.body.tokensAmount,
+      });
+      if (!result.success) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.get('/api/payments/history', requireAuth, (req, res) => {
+    res.status(200).json({
+      status: 'ok',
+      transactions: getUserPaymentTransactions(req.authUser!.id),
+    });
+  });
+
+  app.post(
+    '/api/payments/webhook/:provider',
+    validateBody(webhookPaymentSchema),
+    async (req, res) => {
+      const rawBody = (req as Request & { rawBody?: string }).rawBody ?? JSON.stringify(req.body);
+      const tsHeader = String(req.headers['x-drop-timestamp'] || '');
+      const sigHeader = String(req.headers['x-drop-signature'] || '');
+
+      const result = await processVerifiedPaymentWebhook({
+        timestampHeader: tsHeader,
+        signatureHeader: sigHeader,
+        rawBody,
+        providerTxnRef: req.body.providerTxnRef,
+        status: req.body.status,
+      });
+
+      if (!result.success) {
+        recordSecurityAudit({
+          action: 'PAYMENT_WEBHOOK_REJECTED',
+          targetResource: String(req.params.provider),
+          ip: req.ip,
+          outcome: 'DENY',
+          metadata: { reason: result.error },
+        });
+        res.status(result.statusCode).json({ status: 'error', message: result.error });
+        return;
+      }
+
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  // --------------------------------------------------------------------------
+  // 7. TÉLÉCHARGEMENT HORS-LIGNE SÉCURISÉ (TICKETS CRYPTOGRAPHIQUES)
+  // --------------------------------------------------------------------------
+  app.post(
+    '/api/downloads/tickets',
+    requireAuth,
+    validateBody(downloadTicketCreateSchema),
+    (req, res) => {
+      const result = createSecureDownloadTicket({
+        userId: req.authUser!.id,
+        trackId: req.body.trackId,
+        quality: req.body.quality,
+      });
+      if (!result.success) {
+        res.status(result.statusCode).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', ticket: result.ticket });
+    }
+  );
+
+  app.post('/api/downloads/tickets/:ticketId/confirm', requireAuth, async (req, res) => {
+    const result = await confirmSecureDownloadTicket({
+      ticketId: String(req.params.ticketId),
+      authenticatedUserId: req.authUser!.id,
+    });
+    if (!result.success) {
+      res.status(result.statusCode).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({
+      status: 'ok',
+      downloadAuthToken: result.downloadAuthToken,
+      ticket: result.ticket,
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // 8. ROUTES STRICTEMENT ADMINISTRATEUR (requireAuth + requireAdmin)
+  // --------------------------------------------------------------------------
+  app.post(
+    '/api/admin/catalogue/track',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminTrackUpsertSchema),
+    async (req, res) => {
+      const incoming = req.body;
+      if (incoming.cover && incoming.cover.startsWith('http')) {
+        const urlCheck = validateSafeExternalUrl(incoming.cover);
+        if (!urlCheck.valid) {
+          res.status(400).json({ status: 'error', message: urlCheck.error });
+          return;
+        }
+      }
+
+      const nextTrack: Track = {
+        id: incoming.id,
+        title: incoming.title,
+        artist: incoming.artist,
+        album: incoming.album,
+        category: incoming.category,
+        labelName: 'Indépendant',
+        beatmakerName: incoming.artist,
+        soundEngineerName: 'Ingénieur Studio',
+        lyricistName: incoming.artist,
+        cover: incoming.cover || '',
+        duration: incoming.duration,
+        dropStart: incoming.dropStart,
+        dropDuration: incoming.dropDuration,
+        baseFreq: 120,
+        bpm: 110,
+        audioUrl: incoming.audioUrl,
+        realPlays: 0,
+        lastActivityAgo: 'Synchronisé',
+        totalListenSeconds: 0,
+        listenSessions: 0,
+        avgRetentionPct: 0,
+        retention30sPct: 0,
+        algoPoints: 0,
+        likesCount: 0,
+        loopPlaysCount: 0,
+        recommendationsCount: 0,
+        lyricsOpensCount: 0,
+        lyricsSharesCount: 0,
+        longevityDays: 1,
+        consecutiveLoops: 0,
+        baselineRank: 0,
+        releaseStatus: incoming.releaseStatus,
+      };
+
+      const albumIdx = catalogCache.findIndex(
+        (a) =>
+          a.artist.toLowerCase() === nextTrack.artist.toLowerCase() &&
+          a.albumTitle.toLowerCase() === nextTrack.album.toLowerCase()
+      );
+      if (albumIdx >= 0) {
+        const tIdx = catalogCache[albumIdx].tracks.findIndex((t) => t.id === nextTrack.id);
+        if (tIdx >= 0) {
+          catalogCache[albumIdx].tracks[tIdx] = {
+            ...catalogCache[albumIdx].tracks[tIdx],
+            ...nextTrack,
+          };
+        } else {
+          catalogCache[albumIdx].tracks.unshift(nextTrack);
+        }
+      } else {
+        catalogCache.unshift({
+          id: `alb-${nextTrack.id}`,
+          artist: nextTrack.artist,
+          albumTitle: nextTrack.album,
+          category: nextTrack.category,
+          year: '2026',
+          tracks: [nextTrack],
+        });
+      }
+
+      await upsertTrackToSupabase(nextTrack);
+      broadcastLightweightSse('TRACK_SAVED', nextTrack.id);
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action: 'ADMIN_TRACK_UPSERT',
+        targetResource: nextTrack.id,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+
+      res.status(200).json({ status: 'ok', track: nextTrack });
+    }
+  );
+
+  app.delete('/api/admin/catalogue/track/:trackId', requireAuth, requireAdmin, async (req, res) => {
+    const trackId = String(req.params.trackId || '');
+    if (!isSafeEntityId(trackId)) {
+      res.status(400).json({ status: 'error', message: 'Identifiant de piste invalide.' });
+      return;
+    }
+
+    catalogCache = catalogCache
+      .map((alb) => ({ ...alb, tracks: alb.tracks.filter((t) => t.id !== trackId) }))
+      .filter((alb) => alb.tracks.length > 0);
+
+    await deleteTrackFromSupabase(trackId);
+    broadcastLightweightSse('TRACK_DELETED', trackId);
+    recordSecurityAudit({
+      actorId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      action: 'ADMIN_TRACK_DELETE',
+      targetResource: trackId,
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+
+    res.status(200).json({ status: 'ok', trackId });
+  });
+
+  app.post(
+    '/api/admin/banners',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminBannerCreateSchema),
+    (req, res) => {
+      if (req.body.redirectType === 'EXTERNAL') {
+        const check = validateSafeExternalUrl(req.body.externalUrl || '');
+        if (!check.valid) {
+          recordSecurityAudit({
+            actorId: req.authUser!.id,
+            actorRole: req.authUser!.role,
+            action: 'ADMIN_BANNER_SSRF_BLOCKED',
+            targetResource: req.body.externalUrl,
+            ip: req.ip,
+            outcome: 'DENY',
+          });
+          res.status(400).json({ status: 'error', message: check.error });
+          return;
+        }
+      }
+      res.status(201).json({ status: 'ok', banner: req.body });
+    }
+  );
+
+  app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
+    res.status(200).json({ status: 'ok', users: listServerUsersSummary() });
+  });
+
+  app.post('/api/admin/users/:userId/suspend', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.userId || '');
+    if (!isSafeEntityId(targetId)) {
+      res.status(400).json({ status: 'error', message: 'Identifiant utilisateur invalide.' });
+      return;
+    }
+    adminSuspendUser(targetId);
+    recordSecurityAudit({
+      actorId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      action: 'ADMIN_USER_SUSPEND',
+      targetResource: targetId,
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    res.status(200).json({ status: 'ok', userId: targetId, accountStatus: 'SUSPENDED' });
+  });
+
+  app.post('/api/admin/users/:userId/reactivate', requireAuth, requireAdmin, (req, res) => {
+    const targetId = String(req.params.userId || '');
+    if (!isSafeEntityId(targetId)) {
+      res.status(400).json({ status: 'error', message: 'Identifiant utilisateur invalide.' });
+      return;
+    }
+    adminReactivateUser(targetId);
+    res.status(200).json({ status: 'ok', userId: targetId, accountStatus: 'ACTIVE' });
+  });
+
+  app.get('/api/admin/audit-logs', requireAuth, requireAdmin, (req, res) => {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+    res.status(200).json({ status: 'ok', logs: getRecentSecurityAuditLogs(limit) });
+  });
+
+  app.get('/api/admin/tokens/ledger', requireAuth, requireAdmin, (req, res) => {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+    res.status(200).json({ status: 'ok', ledger: getAdminLedgerEntries(limit) });
+  });
+
+  app.post(
+    '/api/admin/sponsors/:sponsorId/fund',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminFundSponsorSchema),
+    async (req, res) => {
+      const result = await adminFundSponsorAtomic({
+        sponsorId: String(req.params.sponsorId),
+        amountTokens: req.body.amountTokens,
+        idempotencyKey: req.body.idempotencyKey,
+        note: req.body.note,
+      });
+      if (!result.success) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/admin/royalties/close-period',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminCloseRoyaltySchema),
+    (req, res) => {
+      const metrics = getServerStreamMetricsSnapshot();
+      const allTracks = catalogCache.flatMap((a) => a.tracks);
+      const summary = computeExactIntegerRoyaltyPeriod({
+        periodCode: req.body.periodCode,
+        rightsPoolCentimes: req.body.rightsPoolCentimes,
+        previousEscrowCarryOverCentimes: req.body.previousEscrowCarryOverCentimes,
+        organicTracks: allTracks.map((t) => {
+          const m = metrics.find((x) => x.trackId === t.id);
+          return {
+            trackId: t.id,
+            title: t.title,
+            artist: t.artist,
+            organicValidStreams: m?.organicPlays ?? 0,
+            sponsoredStreamsExcluded: m?.sponsoredPlays ?? 0,
+          };
+        }),
+      });
+      res.status(200).json({ status: 'ok', summary });
+    }
+  );
+
+  // Toute route /api/* inconnue renvoie un 404 JSON propre (jamais index.html !)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ status: 'error', code: 'API_NOT_FOUND', message: 'Endpoint introuvable.' });
+  });
+
+  // Gestionnaire d'erreurs global sécurisé (zéro stack trace exposée en production)
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+    const statusCode =
+      typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number'
+        ? err.status
+        : err instanceof Error && err.message.includes('CORS')
+          ? 403
+          : 500;
+    recordSecurityAudit({
+      actorId: req.authUser?.id ?? null,
+      action: 'UNHANDLED_API_ERROR',
+      targetResource: req.path,
+      ip: req.ip,
+      outcome: 'ERROR',
+      metadata: { statusCode },
+    });
+    res.status(statusCode).json({
+      status: 'error',
+      message:
+        statusCode === 403
+          ? 'Accès refusé.'
+          : statusCode === 413
+            ? 'Charge utile trop volumineuse.'
+            : env.isProduction
+              ? 'Une erreur interne est survenue.'
+              : err instanceof Error
+                ? err.message
+                : 'Erreur interne.',
+    });
+  });
+
+  return app;
+}

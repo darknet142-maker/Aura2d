@@ -27,6 +27,19 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
   categories,
   onSaveEditedTrack,
 }) => {
+  const [lyricsDraftText, setLyricsDraftText] = React.useState<string>(() =>
+    formatLyricsToRawText(editingTrack?.track.lyrics)
+  );
+  const lastDraftTrackIdRef = React.useRef<string | null>(editingTrack?.track.id ?? null);
+
+  React.useEffect(() => {
+    const nextId = editingTrack?.track.id ?? null;
+    if (nextId !== lastDraftTrackIdRef.current) {
+      lastDraftTrackIdRef.current = nextId;
+      setLyricsDraftText(formatLyricsToRawText(editingTrack?.track.lyrics));
+    }
+  }, [editingTrack?.track.id, editingTrack?.track.lyrics]);
+
   if (!editingTrack) return null;
 
   return (
@@ -633,6 +646,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                 type="button"
                 onClick={() => {
                   const template = generateStandardLyricsTemplate(editingTrack.track.title, editingTrack.track.artist);
+                  setLyricsDraftText(template);
                   const parsed = parseRawLyricsInput(template, editingTrack.track.duration);
                   setEditingTrack({
                     ...editingTrack,
@@ -643,16 +657,18 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     },
                   });
                 }}
-                className="text-[10px] font-bold text-sky-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-sky-400 hover:underline cursor-pointer"
               >
                 + Modèle structuré
               </button>
             </div>
             <textarea
-              rows={4}
-              value={formatLyricsToRawText(editingTrack.track.lyrics)}
+              rows={5}
+              value={lyricsDraftText}
               onChange={(e) => {
-                const parsed = parseRawLyricsInput(e.target.value, editingTrack.track.duration);
+                const rawValue = e.target.value;
+                setLyricsDraftText(rawValue);
+                const parsed = parseRawLyricsInput(rawValue, editingTrack.track.duration);
                 setEditingTrack({
                   ...editingTrack,
                   track: {

@@ -52,8 +52,8 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
           role="status"
           aria-live="polite"
           variants={SUBTLE_ENTRANCE_VARIANTS}
-          initial="initial"
-          animate="animate"
+          initial="hidden"
+          animate="visible"
           className="fixed top-14 right-4 z-[95] max-w-sm w-[calc(100%-2rem)] bg-[#0D1017]/96 backdrop-blur-2xl border border-emerald-500/40 rounded-2xl p-3.5 shadow-[0_16px_40px_-10px_rgba(6,8,14,0.92)] flex items-start justify-between gap-3"
         >
           <div className="flex items-start gap-2.5 min-w-0">

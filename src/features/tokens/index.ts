@@ -6,7 +6,6 @@ export * from './services/recurring-reward.service';
 export * from './components/UserPassRedemptionList';
 export * from './components/UserTokenHistoryList';
 export * from './components/UserTokenWalletModal';
-export * from './components/SponsoredTrackBanner';
 export * from './components/SponsoredMissionsModal';
 export * from './components/RecurringRewardModal';
 export * from './components/RecurringRewardTriggerBadge';

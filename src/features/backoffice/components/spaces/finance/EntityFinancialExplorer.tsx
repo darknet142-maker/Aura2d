@@ -35,7 +35,8 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
   const [selectedEntityName, setSelectedEntityName] = useState<string>(() => filteredEntities[0]?.name || '');
   const activeEntity = filteredEntities.find((e) => e.name === selectedEntityName) || filteredEntities[0];
 
-  const totalPlays = (activeEntity?.tracks || []).reduce((acc, t) => acc + (t.duration ? Math.round(t.duration * 1.8) : 210), 0);
+  // Calcul fondé exclusivement sur les écoutes certifiées réelles (zéro fabrication `duration * 1.8` !)
+  const totalPlays = (activeEntity?.tracks || []).reduce((acc, t) => acc + Math.max(0, Math.round(t.realPlays || 0)), 0);
   const grossRevenue = Math.round(totalPlays * 1.5);
   const masterShare = Math.round(grossRevenue * 0.48);
   const bugadaShare = Math.round(grossRevenue * 0.12);

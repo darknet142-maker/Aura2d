@@ -77,8 +77,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             {isRealtimeConnected ? 'Actif' : 'Local'}
           </span>
           {lastAdminSavedAt && (
-            <span className="text-[#A3A9BA]/60 ml-1">
-              ({new Date(lastAdminSavedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})
+            <span className="text-[#A3A9BA] ml-1">
+              ({/^\d{2}:\d{2}/.test(lastAdminSavedAt)
+                ? lastAdminSavedAt
+                : Number.isNaN(new Date(lastAdminSavedAt).getTime())
+                  ? lastAdminSavedAt
+                  : new Date(lastAdminSavedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })})
             </span>
           )}
         </div>

@@ -1,5 +1,6 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { CoverArtwork } from '../CoverArtwork';
+import { validateSafeExternalUrl } from '../../shared/utils/securitySanitizers';
 import { PlayerAlbumNode, PlayerTrackItem } from './types';
 
 export interface PlayerCoverFlowProps {
@@ -73,6 +74,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
   const dragMovedRef = useRef<boolean>(false);
   const rafIdRef = useRef<number | null>(null);
   const pendingDeltaRef = useRef<{ x: number; y: number } | null>(null);
+  const lastWheelNavTsRef = useRef<number>(0);
 
   // Clean up RAF on unmount
   useEffect(() => {
@@ -176,7 +178,11 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
   }, [dragAxis, dragDeltaX, dragDeltaY, allCards, activeIndex, onSelectAlbumIndex, onNavigateAlbum, onNavigateTrack, onToast]);
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
+    const now = Date.now();
+    if (now - lastWheelNavTsRef.current < 280) return;
+
     if (Math.abs(e.deltaX) > 28) {
+      lastWheelNavTsRef.current = now;
       if (allCards.length > 1) {
         const dir = e.deltaX > 0 ? 1 : -1;
         const targetIdx = (activeIndex + dir + allCards.length) % allCards.length;
@@ -186,21 +192,48 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
         onNavigateAlbum(e.deltaX > 0 ? 1 : -1);
       }
     } else if (Math.abs(e.deltaY) > 35) {
+      lastWheelNavTsRef.current = now;
       onNavigateTrack(e.deltaY > 0 ? 1 : -1);
     }
   }, [allCards, activeIndex, onSelectAlbumIndex, onNavigateAlbum, onNavigateTrack]);
 
+  const handleCarouselKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight' && allCards.length > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = allCards[(activeIndex + 1) % allCards.length];
+      onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+    } else if (e.key === 'ArrowLeft' && allCards.length > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = allCards[(activeIndex - 1 + allCards.length) % allCards.length];
+      onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      if ((e.target as HTMLElement).closest('button, a')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onOpenActiveTrackSheet?.();
+    }
+  }, [allCards, activeIndex, onSelectAlbumIndex, onOpenActiveTrackSheet]);
+
   const dragOffsetRatio = dragAxis === 'X' ? dragDeltaX / 220 : 0;
 
   return (
-    <section className="relative z-20 flex-1 min-h-0 flex flex-col justify-center">
+    <section
+      className="relative z-20 flex-1 min-h-0 flex flex-col justify-center"
+      aria-label="Carrousel des pochettes DROP"
+      aria-roledescription="carousel"
+    >
       <div
+        tabIndex={0}
+        onKeyDown={handleCarouselKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         onWheel={handleWheel}
-        className="carousel-stage touch-none"
+        aria-label={`Pochette active : ${currentTrack.title} par ${currentTrack.artist}. Utilisez les flèches gauche et droite pour parcourir.`}
+        className="carousel-stage touch-none focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-[-4px] rounded-2xl"
         style={{ touchAction: 'none' }}
       >
         {allCards.map((card, idx) => {
@@ -298,16 +331,29 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                         </p>
                       </div>
 
-                      <a
-                        href={displayedTrack.sponsoredCampaign?.ctaUrl || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="w-full py-2 px-3 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white font-extrabold text-xs text-center flex items-center justify-center gap-1.5 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
-                      >
-                        <span>{displayedTrack.sponsoredCampaign?.ctaText || 'Découvrir'}</span>
-                        <span>→</span>
-                      </a>
+                      {(() => {
+                        const rawCta = displayedTrack.sponsoredCampaign?.ctaUrl;
+                        const safeCheck = rawCta ? validateSafeExternalUrl(rawCta) : { valid: false };
+                        if (!safeCheck.valid || !safeCheck.normalizedUrl) {
+                          return (
+                            <span className="w-full py-2 px-3 rounded-xl bg-white/10 text-[#A3A9BA] font-semibold text-xs text-center block">
+                              Campagne partenaire DROP
+                            </span>
+                          );
+                        }
+                        return (
+                          <a
+                            href={safeCheck.normalizedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-1.5 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
+                          >
+                            <span>{displayedTrack.sponsoredCampaign?.ctaText || 'Découvrir'}</span>
+                            <span aria-hidden="true">→</span>
+                          </a>
+                        );
+                      })()}
                     </div>
                   </div>
                 ) : (
@@ -339,10 +385,10 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                   <div className="absolute inset-0 bg-[#07090E]/40 pointer-events-none transition-opacity duration-300" />
                 )}
 
-                {/* Track switcher indicator dots (min 44px tap zone) */}
+                {/* Track switcher indicator dots (zones tactiles >= 44px accessibles) */}
                 {isActiveCard && currentAlbum && currentAlbum.tracks.length > 1 && (
-                  currentAlbum.tracks.length <= 8 ? (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-1.5 py-2 px-1.5 rounded-full bg-[#07090E]/60 backdrop-blur-md border border-white/15">
+                  currentAlbum.tracks.length <= 6 ? (
+                    <div className="absolute right-2 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-0.5 py-1 px-0.5 rounded-full bg-[#080A0F]/70 backdrop-blur-md border border-white/15">
                       {currentAlbum.tracks.map((t, tIdx) => (
                         <button
                           key={t.id}
@@ -352,20 +398,21 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                             onSelectTrackIndex(tIdx);
                           }}
                           aria-label={`Piste ${tIdx + 1}: ${t.title}`}
-                          className={`min-w-[20px] min-h-[20px] flex items-center justify-center p-1 rounded-full transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400`}
+                          aria-current={tIdx === trackIdx ? 'true' : undefined}
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-all"
                         >
                           <span
                             className={`w-1.5 rounded-full transition-all ${
                               tIdx === trackIdx
                                 ? 'h-4 bg-amber-400 shadow-[0_0_8px_#fbbf24]'
-                                : 'h-1.5 bg-white/45 hover:bg-white/80'
+                                : 'h-1.5 bg-white/50 hover:bg-white/85'
                             }`}
                           />
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 z-20 px-2 py-1 rounded-full bg-[#07090E]/75 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold text-amber-300 shadow-md">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 z-20 px-2.5 py-1 rounded-full bg-[#080A0F]/80 backdrop-blur-md border border-white/15 text-xs font-mono font-bold text-amber-300 shadow-md">
                       {trackIdx + 1}/{currentAlbum.tracks.length}
                     </div>
                   )

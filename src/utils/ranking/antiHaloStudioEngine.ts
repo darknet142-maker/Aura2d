@@ -687,7 +687,40 @@ export function computeAllDecoupledStudioRankings(
     }
   }
 
-  return results.sort((a, b) => b.decoupledScore - a.decoupledScore);
+  // Pondération temporelle authentique selon la fenêtre demandée (7J / 30J / 365J)
+  const adjustedResults = results.map((entry) => {
+    const entityTracks =
+      roleGroups.get(entry.key)?.tracks ?? [];
+    const avgLongevity =
+      entityTracks.length > 0
+        ? entityTracks.reduce((s, t) => s + (t.longevityDays ?? 15), 0) / entityTracks.length
+        : 15;
+    const avgVelocity =
+      entityTracks.length > 0
+        ? entityTracks.reduce((s, t) => s + computeTrackExplosionScore(t).explosionScore, 0) /
+          entityTracks.length
+        : 0;
+
+    let timeMultiplier = 1;
+    if (timeframe === 'WEEKLY_7D') {
+      // Fenêtre 7 jours : favorise la vélocité récente et les sorties fraîches (<= 14 jours)
+      const freshnessBoost = avgLongevity <= 14 ? 1.15 : 0.92;
+      const velocityFactor = 1 + Math.min(0.35, avgVelocity / 200);
+      timeMultiplier = freshnessBoost * velocityFactor;
+    } else if (timeframe === 'ANNUAL_365D') {
+      // Fenêtre annuelle : valorise la constance catalogue et la longévité soutenue
+      const enduranceBoost = 0.88 + Math.min(0.32, avgLongevity / 120);
+      const catalogueBreadth = 1 + Math.min(0.2, entry.tracksCount * 0.04);
+      timeMultiplier = enduranceBoost * catalogueBreadth;
+    }
+
+    return {
+      ...entry,
+      decoupledScore: Math.round(entry.decoupledScore * timeMultiplier * 10) / 10,
+    };
+  });
+
+  return adjustedResults.sort((a, b) => b.decoupledScore - a.decoupledScore);
 }
 
 /**

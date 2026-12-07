@@ -1,23 +1,48 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Track } from '../../shared/types/domain.types';
+import { isSafeEntityId } from '../../shared/utils/securitySanitizers';
+import { getServerEnv } from '../../../server/config/env';
 
-const SUPABASE_URL = 'https://djjgozsaylesngxshxey.supabase.co';
-const SUPABASE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqamdvenNheWxlc25neHNoeGV5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1NzMyODcsImV4cCI6MjEwOTE0OTI4N30.EBY4zazR4kkqnMBs7gV_dEFLSwiyYSVrpYfhP1ygni4';
+let cachedAdminClient: SupabaseClient | null = null;
+let cachedPublicClient: SupabaseClient | null = null;
 
-let cachedClient: SupabaseClient | null = null;
-
-export function getServerSupabase(): SupabaseClient {
-  if (cachedClient) return cachedClient;
-  if (typeof (globalThis as any).__filename === 'undefined') (globalThis as any).__filename = '';
-  cachedClient = createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: false },
+/**
+ * Client Supabase côté serveur privilégié (service_role exclusivement depuis l'environnement).
+ * Retourne null si les variables d'environnement ne sont pas configurées.
+ */
+export function getServerSupabaseAdmin(): SupabaseClient | null {
+  if (cachedAdminClient) return cachedAdminClient;
+  const env = getServerEnv();
+  if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {
+    return null;
+  }
+  cachedAdminClient = createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: globalThis.fetch },
   });
-  return cachedClient;
+  return cachedAdminClient;
 }
 
-export function mapSupabaseRowToTrack(r: any): Track {
+/**
+ * Client Supabase côté serveur en lecture (anon ou service_role selon configuration env).
+ * Zéro clé hardcodée dans le code source.
+ */
+export function getServerSupabase(): SupabaseClient | null {
+  const admin = getServerSupabaseAdmin();
+  if (admin) return admin;
+  if (cachedPublicClient) return cachedPublicClient;
+  const env = getServerEnv();
+  if (!env.supabaseUrl || !env.supabaseAnonKey) {
+    return null;
+  }
+  cachedPublicClient = createClient(env.supabaseUrl, env.supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: globalThis.fetch },
+  });
+  return cachedPublicClient;
+}
+
+export function mapSupabaseRowToTrack(r: Record<string, unknown>): Track {
   const trackId = String(r.app_track_id || r.id);
   const dur = Number(r.duration || 180);
   const dStart = Number(r.drop_start ?? 30);
@@ -27,36 +52,42 @@ export function mapSupabaseRowToTrack(r: any): Track {
     id: trackId,
     title: String(r.title || 'Titre inconnu'),
     artist: String(r.artist || 'Artiste inconnu'),
-    featuringArtists: Array.isArray(r.featuring_artists) && r.featuring_artists.length > 0 ? r.featuring_artists : undefined,
-    featuringSplitMode: r.featuring_split_mode || '70_30',
+    featuringArtists:
+      Array.isArray(r.featuring_artists) && r.featuring_artists.length > 0
+        ? (r.featuring_artists as string[])
+        : undefined,
+    featuringSplitMode: (r.featuring_split_mode as '70_30' | '50_50') || '70_30',
     album: String(r.album || 'Single'),
     category: String(r.category || 'Ntcham'),
     labelName: String(r.label_name || 'Indépendant'),
-    copyrightText: String(r.copyright_text || `© 2026 ${r.label_name || 'DROP'}`),
+    copyrightText: String(r.copyright_text || `© 2026 ${String(r.label_name || 'DROP')}`),
     beatmakerName: String(r.beatmaker_name || r.artist || 'Beatmaker'),
-    soundEngineerName: String(r.sound_engineer_name || 'Maître Boussengui (Studio K)'),
-    recordingEngineerName: r.recording_engineer_name || undefined,
-    mixingEngineerName: r.mixing_engineer_name || r.sound_engineer_name || undefined,
-    masteringEngineerName: r.mastering_engineer_name || undefined,
+    soundEngineerName: String(r.sound_engineer_name || 'Ingénieur Studio'),
+    recordingEngineerName: r.recording_engineer_name ? String(r.recording_engineer_name) : undefined,
+    mixingEngineerName: r.mixing_engineer_name
+      ? String(r.mixing_engineer_name)
+      : r.sound_engineer_name
+        ? String(r.sound_engineer_name)
+        : undefined,
+    masteringEngineerName: r.mastering_engineer_name ? String(r.mastering_engineer_name) : undefined,
     lyricistName: String(r.lyricist_name || r.artist || 'Parolier'),
     isExternalLyricist: Boolean(r.is_external_lyricist),
     isInstrumental: Boolean(r.is_instrumental),
-    audioCodec: r.audio_codec || 'OPUS',
+    audioCodec: (r.audio_codec as 'OPUS' | 'AAC' | 'WAV') || 'OPUS',
     lufsMasterLevel: Number(r.lufs_master_level ?? -14.0),
     cover: String(r.cover_url || ''),
     artworkType: 'creative_yellow',
-    ambientPrimary: r.ambient_primary || '#f59e0b',
-    ambientSecondary: r.ambient_secondary || '#ef4444',
+    ambientPrimary: String(r.ambient_primary || '#f59e0b'),
+    ambientSecondary: String(r.ambient_secondary || '#ef4444'),
     duration: dur,
     dropStart: Math.min(dStart, Math.max(0, dur - 10)),
     dropDuration: Math.min(dDuration, Math.max(5, dur - dStart)),
     baseFreq: 120,
     bpm: r.bpm != null ? Number(r.bpm) : 100,
-    trackAnalysis: r.track_analysis ?? undefined,
-    audioUrl: r.stream_url || undefined,
-    externalStreamId: r.source_type === 'youtube' ? r.youtube_id || undefined : undefined,
+    trackAnalysis: (r.track_analysis as Track['trackAnalysis']) ?? undefined,
+    audioUrl: r.stream_url ? String(r.stream_url) : undefined,
     realPlays: Number(r.real_plays ?? 0),
-    lastActivityAgo: 'Synchronisé Supabase',
+    lastActivityAgo: 'Synchronisé Cloud',
     totalListenSeconds: Number(r.total_listen_seconds ?? 0),
     listenSessions: Number(r.listen_sessions ?? 0),
     avgRetentionPct: Number(r.avg_retention_pct ?? 0),
@@ -70,18 +101,26 @@ export function mapSupabaseRowToTrack(r: any): Track {
     longevityDays: 1,
     consecutiveLoops: 0,
     baselineRank: 0,
-    waveformPeaks: Array.isArray(r.waveform_peaks) && r.waveform_peaks.length > 0 ? r.waveform_peaks : [],
-    dropContentId: `CID-${trackId}`,
+    waveformPeaks: Array.isArray(r.waveform_peaks) ? (r.waveform_peaks as number[]) : [],
+    dropContentId: `DROP-CID-${trackId}`,
     isBeatDownloadable: Boolean(r.is_instrumental),
-    lyrics: Array.isArray(r.lyrics) ? r.lyrics : [],
+    lyrics: Array.isArray(r.lyrics) ? (r.lyrics as Track['lyrics']) : [],
+    releaseStatus: (r.release_status as Track['releaseStatus']) || 'PUBLISHED',
   };
 }
 
-export async function fetchSupabaseTracks(): Promise<Track[]> {
+export async function fetchSupabaseTracks(includeUnpublished = false): Promise<Track[]> {
   try {
     const sb = getServerSupabase();
-    const { data, error } = await sb.from('tracks').select('*').order('created_at', { ascending: false });
-    return (!error && data) ? data.map(mapSupabaseRowToTrack) : [];
+    if (!sb) return [];
+    let query = sb.from('tracks').select('*').order('created_at', { ascending: false }).limit(500);
+    if (!includeUnpublished) {
+      query = query.eq('release_status', 'PUBLISHED');
+    }
+    const { data, error } = await query;
+    return !error && Array.isArray(data)
+      ? data.map((row) => mapSupabaseRowToTrack(row as Record<string, unknown>))
+      : [];
   } catch {
     return [];
   }
@@ -89,7 +128,9 @@ export async function fetchSupabaseTracks(): Promise<Track[]> {
 
 export async function upsertTrackToSupabase(track: Track): Promise<boolean> {
   try {
-    const sb = getServerSupabase();
+    if (!isSafeEntityId(track.id)) return false;
+    const sb = getServerSupabaseAdmin();
+    if (!sb) return false;
     const payload = {
       app_track_id: track.id,
       title: track.title,
@@ -101,7 +142,7 @@ export async function upsertTrackToSupabase(track: Track): Promise<boolean> {
       label_name: track.labelName || 'Indépendant',
       copyright_text: track.copyrightText || `© 2026 ${track.labelName || 'DROP'}`,
       beatmaker_name: track.beatmakerName || track.artist,
-      sound_engineer_name: track.soundEngineerName || 'Maître Boussengui (Studio K)',
+      sound_engineer_name: track.soundEngineerName || 'Ingénieur Studio',
       recording_engineer_name: track.recordingEngineerName || null,
       mixing_engineer_name: track.mixingEngineerName || null,
       mastering_engineer_name: track.masteringEngineerName || null,
@@ -117,6 +158,7 @@ export async function upsertTrackToSupabase(track: Track): Promise<boolean> {
       bpm: track.bpm ?? null,
       waveform_peaks: track.waveformPeaks || [],
       lyrics: track.lyrics || [],
+      release_status: track.releaseStatus || 'PUBLISHED',
     };
     const { error } = await sb.from('tracks').upsert(payload, { onConflict: 'app_track_id' });
     return !error;
@@ -125,13 +167,17 @@ export async function upsertTrackToSupabase(track: Track): Promise<boolean> {
   }
 }
 
+/**
+ * Suppression paramétrée sécurisée — zéro interpolation dans .or() (immunité PostgREST Injection).
+ */
 export async function deleteTrackFromSupabase(trackId: string): Promise<boolean> {
   try {
-    const sb = getServerSupabase();
-    const { error } = await sb.from('tracks').delete().or(`app_track_id.eq.${trackId},id.eq.${trackId}`);
+    if (!isSafeEntityId(trackId)) return false;
+    const sb = getServerSupabaseAdmin();
+    if (!sb) return false;
+    const { error } = await sb.from('tracks').delete().eq('app_track_id', trackId);
     return !error;
   } catch {
     return false;
   }
 }
-

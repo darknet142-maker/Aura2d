@@ -16,6 +16,7 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
   const [maxSec, setMaxSec] = useState<number>(30);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const blobUrlToRevokeRef = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
   const dropStartRef = useRef<number>(0);
   const startWallMsRef = useRef<number>(0);
@@ -26,8 +27,13 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
     timerRef.current = null;
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = '';
+      audioRef.current.removeAttribute('src');
+      audioRef.current.load();
       audioRef.current = null;
+    }
+    if (blobUrlToRevokeRef.current) {
+      URL.revokeObjectURL(blobUrlToRevokeRef.current);
+      blobUrlToRevokeRef.current = null;
     }
     globalAudioCoordinator.release('SOCIAL_INLINE_PREVIEW');
     setActivePostId(null);
@@ -36,7 +42,10 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
 
   useEffect(() => {
     const unreg = globalAudioCoordinator.register('SOCIAL_INLINE_PREVIEW', () => stopInlinePreview());
-    return () => { unreg(); stopInlinePreview(); };
+    return () => {
+      unreg();
+      stopInlinePreview();
+    };
   }, [stopInlinePreview]);
 
   const toggleInlinePreview = useCallback(
@@ -46,7 +55,7 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
         return;
       }
       stopInlinePreview();
-      globalAudioCoordinator.claim('SOCIAL_INLINE_PREVIEW');
+      const generationToken = globalAudioCoordinator.claim('SOCIAL_INLINE_PREVIEW');
       onPauseMainPlayer();
       onFirstPlay?.();
 
@@ -59,17 +68,40 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
       setElapsedSec(0);
       setActivePostId(postId);
 
-      let resolvedUrl: string = '';
+      let resolvedUrl = '';
+      let isCreatedBlob = false;
       if (source.id) {
-        resolvedUrl = (await getPersistentAudioBlobUrl(source.id).catch(() => null)) || '';
+        const idbUrl = await getPersistentAudioBlobUrl(source.id).catch(() => null);
+        if (idbUrl) {
+          resolvedUrl = idbUrl;
+          isCreatedBlob = idbUrl.startsWith('blob:');
+        }
       }
+
+      // Vérification stricte anti-concurrence après await
+      if (!globalAudioCoordinator.isGenerationActive(generationToken)) {
+        if (isCreatedBlob && resolvedUrl) URL.revokeObjectURL(resolvedUrl);
+        return;
+      }
+
       if (!resolvedUrl) resolvedUrl = source.audioUrl || '';
       if (resolvedUrl) {
+        if (isCreatedBlob) blobUrlToRevokeRef.current = resolvedUrl;
         const audio = new Audio(resolvedUrl);
         audio.preload = 'auto';
         const seekAndPlay = () => {
-          try { audio.currentTime = dStart; } catch { /* wait metadata */ }
-          audio.play().catch(() => {});
+          if (!globalAudioCoordinator.isGenerationActive(generationToken)) {
+            audio.pause();
+            return;
+          }
+          try {
+            audio.currentTime = dStart;
+          } catch {
+            // Wait metadata
+          }
+          audio.play().catch(() => {
+            stopInlinePreview();
+          });
         };
         if (audio.readyState >= 1) seekAndPlay();
         else audio.addEventListener('loadedmetadata', seekAndPlay, { once: true });
@@ -91,13 +123,19 @@ export function useInlineDropPreviewAudio(onPauseMainPlayer: () => void) {
     [activePostId, onPauseMainPlayer, stopInlinePreview]
   );
 
-  const seekInlinePreview = useCallback((postId: string, ratio01: number) => {
-    if (activePostId !== postId) return;
-    const targetRel = Math.max(0, Math.min(0.99, ratio01)) * maxSec;
-    setElapsedSec(targetRel);
-    if (audioRef.current) audioRef.current.currentTime = dropStartRef.current + targetRel;
-    else { offsetSecRef.current = targetRel; startWallMsRef.current = performance.now(); }
-  }, [activePostId, maxSec]);
+  const seekInlinePreview = useCallback(
+    (postId: string, ratio01: number) => {
+      if (activePostId !== postId) return;
+      const targetRel = Math.max(0, Math.min(0.99, ratio01)) * maxSec;
+      setElapsedSec(targetRel);
+      if (audioRef.current) audioRef.current.currentTime = dropStartRef.current + targetRel;
+      else {
+        offsetSecRef.current = targetRel;
+        startWallMsRef.current = performance.now();
+      }
+    },
+    [activePostId, maxSec]
+  );
 
   return { activePostId, elapsedSec, maxSec, toggleInlinePreview, seekInlinePreview, stopInlinePreview };
 }

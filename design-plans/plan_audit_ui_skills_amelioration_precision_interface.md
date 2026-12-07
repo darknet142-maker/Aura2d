@@ -60,3 +60,4 @@ Le compteur de jetons est le centre d'attention immédiat de l'auditeur et du sy
 - [ ] Exécuter `node scripts/verify-taste-emil-impeccable.mjs`.
 - [ ] Exécuter `node ./node_modules/vite/bin/vite.js build`.
 - [ ] Commit Git & Push sur `origin/main`.
+

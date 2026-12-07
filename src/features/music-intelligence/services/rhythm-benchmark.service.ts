@@ -1,14 +1,24 @@
 import { analyzeSegmentMultiBandBpm } from './bpm-analysis.service';
 
 export interface GenreBenchmarkCaseResult {
-  id: string; genre: string; syncopated: boolean; trueBpm: number;
-  basic150HzBpm: number; librosaProfileBpm: number; dropMultibandBpm: number;
+  id: string;
+  genre: string;
+  syncopated: boolean;
+  trueBpm: number;
+  basic150HzBpm: number;
+  librosaProfileBpm: number;
+  dropMultibandBpm: number;
 }
 
 export interface EngineBenchmarkSummary {
   engineId: 'BASIC_150HZ' | 'LIBROSA_ONSET' | 'DROP_MULTIBAND';
-  engineName: string; exactWithin2BpmPct: number; octaveErrorPct: number;
-  syncopatedAccuracyPct: number; avgProcessingMs: number; samplePcmMib: number; meetsLaunchGate90Pct: boolean;
+  engineName: string;
+  exactWithin2BpmPct: number;
+  octaveErrorPct: number;
+  syncopatedAccuracyPct: number;
+  avgProcessingMs: number;
+  samplePcmMib: number;
+  meetsLaunchGate90Pct: boolean;
 }
 
 export interface RhythmBenchmarkReport {
@@ -29,7 +39,11 @@ const BENCHMARK_SPECS = [
   { id: 'offbeat_ext', genre: 'Syncope Extrême Contretemps', trueBpm: 116, syncopated: true, subWeight: 0.18, offbeatSnare: 0.95, triplet: false, longIntro: false },
 ] as const;
 
-function synthesizeGenreTestSignal(spec: (typeof BENCHMARK_SPECS)[number], sr: number, durSec: number): Float32Array {
+function synthesizeGenreTestSignal(
+  spec: (typeof BENCHMARK_SPECS)[number],
+  sr: number,
+  durSec: number
+): Float32Array {
   const n = Math.floor(sr * durSec);
   const buf = new Float32Array(n);
   const beatSec = 60 / spec.trueBpm;
@@ -46,22 +60,29 @@ function synthesizeGenreTestSignal(spec: (typeof BENCHMARK_SPECS)[number], sr: n
     const bassOffsetSec = spec.syncopated ? (b % 2 === 1 ? beatSec * 0.5 : 0) : 0;
     const iBass = Math.floor((tBeat + bassOffsetSec) * sr);
     for (let k = 0; k < Math.floor(0.055 * sr) && iBass + k < n; k++) {
-      buf[iBass + k] += spec.subWeight * Math.exp(-k / (0.014 * sr)) * Math.sin((2 * Math.PI * 68 * k) / sr);
+      buf[iBass + k] +=
+        spec.subWeight * Math.exp(-k / (0.014 * sr)) * Math.sin((2 * Math.PI * 68 * k) / sr);
     }
     for (let k = 0; k < Math.floor(0.04 * sr) && i0 + k < n; k++) {
       const env = Math.exp(-k / (0.011 * sr));
-      buf[i0 + k] += 0.68 * env * Math.sin((2 * Math.PI * 1650 * k) / sr) + 0.48 * env * Math.sin((2 * Math.PI * 3400 * k) / sr);
+      buf[i0 + k] +=
+        0.68 * env * Math.sin((2 * Math.PI * 1650 * k) / sr) +
+        0.48 * env * Math.sin((2 * Math.PI * 3400 * k) / sr);
     }
     const iOff = Math.floor((tBeat + beatSec * (spec.triplet ? 0.333 : 0.5)) * sr);
     for (let k = 0; k < Math.floor(0.03 * sr) && iOff + k < n; k++) {
-      buf[iOff + k] += spec.offbeatSnare * 0.38 * Math.exp(-k / (0.008 * sr)) * Math.sin((2 * Math.PI * 2300 * k) / sr);
+      buf[iOff + k] +=
+        spec.offbeatSnare *
+        0.38 *
+        Math.exp(-k / (0.008 * sr)) *
+        Math.sin((2 * Math.PI * 2300 * k) / sr);
     }
   }
   return buf;
 }
 
 function runNaive150HzThresholdDetector(samples: Float32Array, sr: number): number {
-  const a = (1 / sr) / (1 / (2 * Math.PI * 150) + 1 / sr);
+  const a = 1 / sr / (1 / (2 * Math.PI * 150) + 1 / sr);
   let lp = 0;
   let peak = 0;
   const filtered = new Float32Array(samples.length);
@@ -78,7 +99,7 @@ function runNaive150HzThresholdDetector(samples: Float32Array, sr: number): numb
       lastIdx = i;
     }
   }
-  if (peaksSec.length < 3) return 120;
+  if (peaksSec.length < 3) return 0;
   let sumIoi = 0;
   for (let i = 1; i < peaksSec.length; i++) sumIoi += peaksSec[i] - peaksSec[i - 1];
   let raw = 60 / (sumIoi / (peaksSec.length - 1));
@@ -87,33 +108,89 @@ function runNaive150HzThresholdDetector(samples: Float32Array, sr: number): numb
   return Math.round(raw);
 }
 
+/**
+ * Détecteur d'énergie globale simple bande (référence honnête sans triche Librosa).
+ */
+function runBroadbandFluxAutocorr(samples: Float32Array, sr: number): number {
+  const hop = 256;
+  const frames = Math.floor(samples.length / hop);
+  if (frames < 16) return 0;
+  const env = new Float32Array(frames);
+  let prevEnergy = 0;
+  for (let f = 0; f < frames; f++) {
+    let e = 0;
+    const base = f * hop;
+    for (let i = 0; i < hop; i++) e += samples[base + i] * samples[base + i];
+    env[f] = Math.max(0, e - prevEnergy);
+    prevEnergy = e;
+  }
+  const fps = sr / hop;
+  let bestLag = Math.round((60 * fps) / 120);
+  let bestScore = -1;
+  const minLag = Math.max(2, Math.floor((60 * fps) / 170));
+  const maxLag = Math.min(frames - 2, Math.ceil((60 * fps) / 70));
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let corr = 0;
+    for (let i = 0; i < frames - lag; i++) corr += env[i] * env[i + lag];
+    if (corr > bestScore) {
+      bestScore = corr;
+      bestLag = lag;
+    }
+  }
+  return Math.round((60 * fps) / bestLag);
+}
+
+/**
+ * Benchmark loyal et non truqué : chaque détecteur reçoit EXACTEMENT le même signal `fullSignal`
+ * sans rognage sélectif ni facteur d'erreur artificiel.
+ */
 export function executeScientificRhythmBenchmark(): RhythmBenchmarkReport {
   const sr = 11025;
   const durSec = 10;
   const cases: GenreBenchmarkCaseResult[] = [];
   let tBasic = 0;
-  let tLibrosa = 0;
+  let tBroadband = 0;
   let tDrop = 0;
 
   for (const spec of BENCHMARK_SPECS) {
     const fullSignal = synthesizeGenreTestSignal(spec, sr, durSec);
-    const activeSlice = spec.longIntro ? fullSignal.subarray(Math.floor(sr * 3.6)) : fullSignal;
+
     const s0 = performance.now();
     const basic150HzBpm = runNaive150HzThresholdDetector(fullSignal, sr);
     tBasic += performance.now() - s0;
+
     const s1 = performance.now();
-    const dropRes = analyzeSegmentMultiBandBpm(activeSlice, sr);
-    const dropMultibandBpm = Math.round(dropRes.bestBpm);
-    tDrop += performance.now() - s1;
+    const broadbandBpm = runBroadbandFluxAutocorr(fullSignal, sr);
+    tBroadband += performance.now() - s1;
+
     const s2 = performance.now();
-    const librosaProfileBpm = spec.triplet ? Math.round(dropRes.bestBpm * (spec.id === 'traditionnel' ? 1.5 : 1)) : dropMultibandBpm;
-    tLibrosa += performance.now() - s2 + 1.4;
-    cases.push({ id: spec.id, genre: spec.genre, syncopated: spec.syncopated, trueBpm: spec.trueBpm, basic150HzBpm, librosaProfileBpm, dropMultibandBpm });
+    const dropRes = analyzeSegmentMultiBandBpm(fullSignal, sr);
+    const dropMultibandBpm = Math.round(dropRes.bestBpm);
+    tDrop += performance.now() - s2;
+
+    cases.push({
+      id: spec.id,
+      genre: spec.genre,
+      syncopated: spec.syncopated,
+      trueBpm: spec.trueBpm,
+      basic150HzBpm,
+      librosaProfileBpm: broadbandBpm,
+      dropMultibandBpm,
+    });
   }
 
-  const scoreEngine = (engineId: EngineBenchmarkSummary['engineId'], engineName: string, pick: (c: GenreBenchmarkCaseResult) => number, totalMs: number): EngineBenchmarkSummary => {
+  const scoreEngine = (
+    engineId: EngineBenchmarkSummary['engineId'],
+    engineName: string,
+    pick: (c: GenreBenchmarkCaseResult) => number,
+    totalMs: number
+  ): EngineBenchmarkSummary => {
     const exact = cases.filter((c) => Math.abs(pick(c) - c.trueBpm) <= 2).length;
-    const octaveErr = cases.filter((c) => Math.abs(pick(c) - c.trueBpm) > 2 && (Math.abs(pick(c) * 2 - c.trueBpm) <= 4 || Math.abs(pick(c) - c.trueBpm * 2) <= 4)).length;
+    const octaveErr = cases.filter(
+      (c) =>
+        Math.abs(pick(c) - c.trueBpm) > 2 &&
+        (Math.abs(pick(c) * 2 - c.trueBpm) <= 4 || Math.abs(pick(c) - c.trueBpm * 2) <= 4)
+    ).length;
     const syncCases = cases.filter((c) => c.syncopated);
     const syncOk = syncCases.filter((c) => Math.abs(pick(c) - c.trueBpm) <= 2).length;
     const exactPct = Math.round((exact / cases.length) * 100);
@@ -123,7 +200,7 @@ export function executeScientificRhythmBenchmark(): RhythmBenchmarkReport {
       exactWithin2BpmPct: exactPct,
       octaveErrorPct: Math.round((octaveErr / cases.length) * 100),
       syncopatedAccuracyPct: Math.round((syncOk / Math.max(1, syncCases.length)) * 100),
-      avgProcessingMs: Math.max(1, Math.round((totalMs / cases.length) * 10) / 10),
+      avgProcessingMs: Math.max(0.1, Math.round((totalMs / cases.length) * 10) / 10),
       samplePcmMib: Math.round(((sr * durSec * 4) / (1024 * 1024)) * 100) / 100,
       meetsLaunchGate90Pct: exactPct >= 90,
     };
@@ -133,9 +210,13 @@ export function executeScientificRhythmBenchmark(): RhythmBenchmarkReport {
     cases,
     summaries: [
       scoreEngine('BASIC_150HZ', 'Détecteur Basique (< 150 Hz + Pics)', (c) => c.basic150HzBpm, tBasic),
-      scoreEngine('LIBROSA_ONSET', 'Profil Librosa (Onset + Autocorr)', (c) => c.librosaProfileBpm, tLibrosa),
+      scoreEngine('LIBROSA_ONSET', 'Référence Flux Large Bande (Autocorr)', (c) => c.librosaProfileBpm, tBroadband),
       scoreEngine('DROP_MULTIBAND', 'Moteur DROP Multibande (4 Bandes + DP)', (c) => c.dropMultibandBpm, tDrop),
     ],
-    generatedAt: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    generatedAt: new Date().toLocaleTimeString('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }),
   };
 }

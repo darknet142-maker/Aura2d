@@ -381,28 +381,44 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
 
                           {/* 2. RANGÉE RECTANGULAIRE PANORAMIQUE (16:9) : DROPS EN VEDETTE */}
                           <section className="space-y-2.5">
-                            <div className="flex items-center justify-between px-0.5">
-                              <h3 className="text-sm font-extrabold text-white tracking-tight text-balance">
-                                Drops en Vedette
-                              </h3>
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+                              <div className="flex items-center gap-2">
+                                <h3 className="text-sm font-extrabold text-[#F5F2EB] tracking-tight text-balance">
+                                  Drops en Vedette
+                                </h3>
+                                {hubGenreFilter && hubGenreFilter !== 'ALL' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setHubGenreFilter('ALL')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DE1B34]/20 border border-[#DE1B34]/45 text-xs font-bold text-[#F5F2EB] hover:bg-[#DE1B34]/35 transition cursor-pointer"
+                                    aria-label={`Réinitialiser le filtre de genre ${hubGenreFilter}`}
+                                  >
+                                    <span>{hubGenreFilter}</span>
+                                    <X className="w-3 h-3" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
                               <button
                                 type="button"
                                 onClick={() =>
                                   setCentralFullPageView({
                                     type: 'DROPS',
                                     title: 'Tous les Drops en Vedette',
-                                    accentColor: '#e11d38',
+                                    accentColor: '#DE1B34',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-zinc-300 hover:text-white transition"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-[#A3A9BA] hover:text-[#F5F2EB] transition"
                               >
                                 <span>Tout voir</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
+                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                               </button>
                             </div>
 
                             <div className="flex items-center gap-3.5 overflow-x-auto pb-1.5 no-scrollbar">
-                              {allTracksFlat.map(
+                              {(hubGenreFilter && hubGenreFilter !== 'ALL'
+                                ? allTracksFlat.filter(({ track }) => track.category === hubGenreFilter)
+                                : allTracksFlat
+                              ).map(
                                 ({ track: t, albumIndex, trackIndex }, idx) => {
                                   const isThisPlaying =
                                     currentTrack.id === t.id && isPlaying;
@@ -410,11 +426,11 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     t.realPlays
                                   );
                                   const accentColors = [
-                                    '#e11d38',
-                                    '#f59e0b',
-                                    '#8b5cf6',
-                                    '#10b981',
-                                    '#06b6d4',
+                                    '#DE1B34',
+                                    '#F59E0B',
+                                    '#38BDF8',
+                                    '#10B981',
+                                    '#06B6D4',
                                   ];
                                   const cardColor =
                                     t.ambientPrimary ||

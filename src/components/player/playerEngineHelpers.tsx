@@ -214,6 +214,7 @@ export interface Immersive3DPlayerProps {
   syncSnapshot: SyncStatusSnapshot;
   onToggleUserPlan: () => void;
   onTogglePlay: () => void;
+  onPlayFullTrack?: () => void;
   onForceStopPlay?: () => void;
   onNavigateAlbum: (dir: 1 | -1) => void;
   onSelectAlbumIndex: (
@@ -258,6 +259,8 @@ export interface Immersive3DPlayerProps {
   onOpenArtistProfile?: (artistName: string) => void;
   onOpenTrackDetail?: (trackId: string) => void;
   onOpenAdminStudio: () => void;
+  isAdmin?: boolean;
+  onOpenAuth?: () => void;
   onToggleOfflineSim: () => void;
   subscriptionPass?: GabonSubscriptionPass;
   onChangeSubscriptionPass?: (pass: GabonSubscriptionPass) => void;

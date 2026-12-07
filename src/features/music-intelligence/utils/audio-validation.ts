@@ -83,8 +83,53 @@ export function validateDecodedAudioBuffer(buffer: AudioBuffer): AudioValidation
 }
 
 /**
- * Extrait 3 segments représentatifs (20%, 48%, 74%) sous-échantillonnés en mono 11025 Hz
- * pour libérer immédiatement ~80.75 Mio de RAM PCM tout en couvrant tout le morceau.
+ * Filtre passe-bas Butterworth 2e ordre anti-repliement (anti-aliasing) avant décimation.
+ */
+function applyButterworthLowpass(
+  input: Float32Array,
+  sampleRate: number,
+  cutoffHz: number
+): Float32Array {
+  const nyquist = sampleRate * 0.5;
+  if (cutoffHz >= nyquist * 0.95) return input;
+  const omega = (2 * Math.PI * cutoffHz) / sampleRate;
+  const sinW = Math.sin(omega);
+  const cosW = Math.cos(omega);
+  const alpha = sinW / (2 * Math.SQRT1_2);
+
+  const b0 = (1 - cosW) / 2;
+  const b1 = 1 - cosW;
+  const b2 = (1 - cosW) / 2;
+  const a0 = 1 + alpha;
+  const a1 = -2 * cosW;
+  const a2 = 1 - alpha;
+
+  const nb0 = b0 / a0;
+  const nb1 = b1 / a0;
+  const nb2 = b2 / a0;
+  const na1 = a1 / a0;
+  const na2 = a2 / a0;
+
+  const out = new Float32Array(input.length);
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+
+  for (let i = 0; i < input.length; i++) {
+    const x0 = input[i];
+    const y0 = nb0 * x0 + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2;
+    out[i] = y0;
+    x2 = x1;
+    x1 = x0;
+    y2 = y1;
+    y1 = y0;
+  }
+  return out;
+}
+
+/**
+ * Extrait 3 segments représentatifs (20%, 48%, 74%) filtrés anti-aliasing puis sous-échantillonnés en mono 11025 Hz.
  */
 export function extractRepresentativeMonoSegments(
   buffer: AudioBuffer,
@@ -105,13 +150,31 @@ export function extractRepresentativeMonoSegments(
     const winSec = Math.min(segmentDurationSec, totalSec * 0.45);
     const startSec = Math.max(0, Math.min(totalSec - winSec, totalSec * r));
     const startSample = Math.floor(startSec * srcRate);
-    const outLen = Math.max(256, Math.floor(winSec * effectiveRate));
+    const srcLen = Math.min(ch0.length - startSample, Math.max(512, Math.floor(winSec * srcRate)));
+
+    // 1. Sommation mono pleine fréquence
+    const rawMono = new Float32Array(srcLen);
+    for (let i = 0; i < srcLen; i++) {
+      const idx = startSample + i;
+      const left = ch0[idx] || 0;
+      rawMono[i] = (left + (ch1 ? ch1[idx] || 0 : left)) * 0.5;
+    }
+
+    // 2. Filtre passe-bas anti-aliasing (< 0.45 * effectiveRate) avant décimation
+    const filtered =
+      ratio > 1.05 ? applyButterworthLowpass(rawMono, srcRate, effectiveRate * 0.45) : rawMono;
+
+    // 3. Décimation linéaire interpolée
+    const outLen = Math.max(256, Math.floor(srcLen / ratio));
     const mono = new Float32Array(outLen);
     for (let i = 0; i < outLen; i++) {
-      const srcIdx = Math.min(ch0.length - 1, Math.floor(startSample + i * ratio));
-      const left = ch0[srcIdx] || 0;
-      mono[i] = (left + (ch1 ? ch1[srcIdx] || 0 : left)) * 0.5;
+      const pos = i * ratio;
+      const idx0 = Math.min(filtered.length - 1, Math.floor(pos));
+      const idx1 = Math.min(filtered.length - 1, idx0 + 1);
+      const frac = pos - idx0;
+      mono[i] = filtered[idx0] * (1 - frac) + filtered[idx1] * frac;
     }
+
     segments.push(mono);
     offsetsSec.push(Math.round(startSec * 100) / 100);
   }

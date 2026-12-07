@@ -13,11 +13,13 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
   const [subTab, setSubTab] = useState<'DIRECTORY' | 'SUBSCRIPTIONS'>('DIRECTORY');
 
   const usersCount = ctrl.users.length;
-  const totalPlays = ctrl.users.reduce(
-    (acc: number, u: any) =>
-      acc + Object.values(u.trackStats).reduce((sum: number, st: any) => sum + (st.playsCount || 0), 0),
-    0
-  );
+  const totalPlays = ctrl.users.reduce((acc, u) => {
+    const userPlays = Object.values(u.trackStats || {}).reduce(
+      (sum, st) => sum + (st.playsCount || 0),
+      0
+    );
+    return acc + userPlays;
+  }, 0);
 
   return (
     <div className="flex flex-col gap-4 w-full font-mono text-xs">

@@ -82,7 +82,7 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = (props) => {
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Drop Console" onClick={onClose} className="absolute inset-0 z-40 bg-[#07090E]/90 backdrop-blur-xl flex flex-col justify-end p-2.5 sm:p-4">
-      <motion.div variants={SUBTLE_ENTRANCE_VARIANTS} initial="initial" animate="animate" onClick={(e) => e.stopPropagation()} className="w-full bg-[#0D1017] border border-white/[0.12] rounded-[26px] p-3.5 sm:p-5 space-y-3 shadow-[0_24px_70px_-12px_rgba(6,8,14,0.95)] max-h-[92dvh] overflow-y-auto">
+      <motion.div variants={SUBTLE_ENTRANCE_VARIANTS} initial="hidden" animate="visible" onClick={(e) => e.stopPropagation()} className="w-full bg-[#0D1017] border border-white/[0.12] rounded-[26px] p-3.5 sm:p-5 space-y-3 shadow-[0_24px_70px_-12px_rgba(6,8,14,0.95)] max-h-[92dvh] overflow-y-auto">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">

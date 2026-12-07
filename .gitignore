@@ -8,4 +8,8 @@ coverage/
 !.env.example
 
 out/
-server_storage/media/
+data/
+.vercel/
+server_storage/
+playwright-report/
+test-results/

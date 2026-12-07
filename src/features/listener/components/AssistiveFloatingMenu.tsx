@@ -19,7 +19,8 @@ export interface AssistiveFloatingMenuProps {
   onNavigateMissions: () => void;
   onOpenTrendStudio: () => void;
   onOpenEq: () => void;
-  onOpenAdmin: () => void;
+  onOpenAdmin?: () => void;
+  isAdmin?: boolean;
   isPlaying?: boolean;
 }
 
@@ -41,6 +42,7 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
   onOpenTrendStudio,
   onOpenEq,
   onOpenAdmin,
+  isAdmin = false,
   isPlaying = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -49,11 +51,10 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
 
-  // Les 8 menus principaux hautement pertinents
-  const menuOptions: MenuOptionItem[] = [
+  // Options rapides auditeur (accès Admin strictement masqué hors rôle ADMIN vérifié, zéro violet)
+  const baseOptions: Omit<MenuOptionItem, 'index'>[] = [
     {
       id: 'coverflow',
-      index: 1,
       label: 'Lecteur 3D',
       icon: <Disc3 className={`svg-icon ${isPlaying ? 'animate-spin' : ''}`} style={{ animationDuration: '4s' }} />,
       action: onNavigateCoverFlow,
@@ -61,7 +62,6 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
     },
     {
       id: 'central',
-      index: 2,
       label: 'DROP Central',
       icon: <Compass className="svg-icon" />,
       action: onNavigateCentral,
@@ -69,23 +69,20 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
     },
     {
       id: 'queue',
-      index: 3,
       label: "File d'attente",
       icon: <ListMusic className="svg-icon" />,
       action: onOpenQueue,
-      accentColor: '#06B6D4',
+      accentColor: '#38BDF8',
     },
     {
       id: 'lyrics',
-      index: 4,
-      label: 'Paroles Karaoké',
+      label: 'Paroles Synchronisées',
       icon: <Mic2 className="svg-icon" />,
       action: onOpenLyrics,
       accentColor: '#10B981',
     },
     {
       id: 'missions',
-      index: 5,
       label: 'Missions & Jetons',
       icon: <Coins className="svg-icon" />,
       action: onNavigateMissions,
@@ -93,7 +90,6 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
     },
     {
       id: 'trends',
-      index: 6,
       label: 'Trends Vidéo 30s',
       icon: <Flame className="svg-icon" />,
       action: onOpenTrendStudio,
@@ -101,21 +97,27 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
     },
     {
       id: 'eq',
-      index: 7,
       label: 'Mastering & EQ',
       icon: <Sliders className="svg-icon" />,
       action: onOpenEq,
-      accentColor: '#8B5CF6',
+      accentColor: '#38BDF8',
     },
-    {
-      id: 'admin',
-      index: 8,
-      label: 'Tour de Contrôle',
-      icon: <ShieldCheck className="svg-icon" />,
-      action: onOpenAdmin,
-      accentColor: '#EC4899',
-    },
+    ...(isAdmin && onOpenAdmin
+      ? [
+          {
+            id: 'admin',
+            label: 'Tour de Contrôle Admin',
+            icon: <ShieldCheck className="svg-icon" />,
+            action: onOpenAdmin,
+            accentColor: '#10B981',
+          },
+        ]
+      : []),
   ];
+  const menuOptions: MenuOptionItem[] = baseOptions.map((item, idx) => ({
+    ...item,
+    index: idx + 1,
+  }));
 
   // Fermeture via touche Escape
   useEffect(() => {
@@ -234,6 +236,7 @@ export const AssistiveFloatingMenu: React.FC<AssistiveFloatingMenuProps> = ({
                 key={opt.id}
                 type="button"
                 role="menuitem"
+                aria-label={opt.label}
                 onClick={handleOptionClick(opt.action)}
                 className="assistive-option"
                 style={

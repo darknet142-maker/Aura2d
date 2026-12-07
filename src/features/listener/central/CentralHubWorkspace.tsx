@@ -32,11 +32,11 @@ import {
   UserTokenWalletModal,
   RecurringRewardModal,
   RecurringRewardTriggerBadge,
-  getDailyStreakInfo,
   getOrCreateUserWallet,
   getSponsorCampaigns,
   hasUserCompletedCampaign,
 } from '../../tokens';
+import { useAuthStore } from '../../auth/stores/useAuthStore';
 
 export interface CentralHubWorkspaceProps {
   state: ReturnTypeUseImmersivePlayerState;
@@ -111,6 +111,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
   const [isTokenWalletOpen, setIsTokenWalletOpen] = useState(false);
   const [isRecurringRewardOpen, setIsRecurringRewardOpen] = useState(false);
   const [tokenBalanceRefreshKey, setTokenBalanceRefreshKey] = useState(0);
+  const authUser = useAuthStore((s) => s.user);
+  const isAdminSession = authUser?.role === 'ADMIN';
 
   useEffect(() => {
     const handleBalanceUpdate = () => {
@@ -120,20 +122,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     return () => window.removeEventListener('drop:token-balance-updated', handleBalanceUpdate);
   }, []);
 
-  // Déclenchement automatique bienveillant pour l'utilisateur récurrent
-  useEffect(() => {
-    const uid = currentUser?.id || 'usr-default';
-    const info = getDailyStreakInfo(uid);
-    const sessionKey = `drop_prompted_daily_drop_${uid}_${new Date().toDateString()}`;
-    if (info.canClaimToday && !sessionStorage.getItem(sessionKey)) {
-      sessionStorage.setItem(sessionKey, 'true');
-      const timer = setTimeout(() => {
-        setIsRecurringRewardOpen(true);
-      }, 900);
-      return () => clearTimeout(timer);
-    }
-  }, [currentUser?.id]);
-
   const activeCampaigns = getSponsorCampaigns('ACTIVE');
   const availableMissionsCount = activeCampaigns.filter(
     (c) => !hasUserCompletedCampaign(currentUser?.id || 'usr-default', c.id)
@@ -142,12 +130,12 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
   return (
     <motion.div
       variants={SUBTLE_ENTRANCE_VARIANTS}
-      initial="initial"
-      animate="animate"
+      initial="hidden"
+      animate="visible"
       className={
         isEmbeddedDesktopConsole
-          ? 'w-full h-full rounded-[28px] bg-[#090C15]/45 border border-white/[0.09] shadow-[0_28px_70px_-20px_rgba(4,6,12,0.92),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-sm flex flex-col justify-between p-4 sm:p-5 overflow-hidden'
-          : 'absolute inset-0 z-40 bg-[#090C15]/45 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-5 overflow-hidden'
+          ? 'w-full h-full rounded-[28px] bg-[#080A0F]/85 border border-white/[0.09] shadow-[0_28px_70px_-20px_rgba(4,6,12,0.92),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md flex flex-col justify-between p-4 sm:p-5 overflow-hidden'
+          : 'absolute inset-0 z-40 bg-[#080A0F]/95 backdrop-blur-md flex flex-col justify-between p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-5 overflow-hidden'
       }
     >
       {/* En-tête de la Console "Central" */}
@@ -200,21 +188,24 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
           />
 
 
-          <motion.button
-            type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.95 }}
-            transition={SPRING_SNAPPY}
-            onClick={() => {
-              setActiveModal('NONE');
-              onOpenAdminStudio();
-            }}
-            className="px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1.5"
-            title="Ouvrir l'espace Studio Admin & BUGADA"
-          >
-            <Shield className="w-3.5 h-3.5 shrink-0" />
-            <span>Studio Admin</span>
-          </motion.button>
+          {/* Bouton Studio Admin strictement réservé aux sessions serveur authentifiées ADMIN */}
+          {isAdminSession && (
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => {
+                setActiveModal('NONE');
+                onOpenAdminStudio();
+              }}
+              className="min-h-[40px] px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center gap-1.5"
+              title="Ouvrir l'espace Studio Admin & BUGADA"
+            >
+              <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Admin</span>
+            </motion.button>
+          )}
 
           {!isEmbeddedDesktopConsole && (
             <motion.button

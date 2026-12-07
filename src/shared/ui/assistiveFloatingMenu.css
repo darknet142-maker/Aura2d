@@ -327,11 +327,11 @@
 .assistive-menu-container:has(.assistive-option:nth-child(7):hover) { --selected: 7; }
 .assistive-menu-container:has(.assistive-option:nth-child(8):hover) { --selected: 8; }
 
-/* Backdrop invisible pour capturer le clic extérieur et fermer le menu */
+/* Backdrop invisible placé STRICTEMENT SOUS le menu (z-index: 185 < 190) */
 .assistive-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9998;
+  z-index: 185;
   background: transparent;
 }
 

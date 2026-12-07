@@ -20,6 +20,7 @@ import { CertificationInfo } from '../../utils/rankingEngine';
 import { triggerBeatAudioDownload } from '../../services/musicService';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
 import { ensureTrackSurgicalAnalysis } from '../../features/music-intelligence';
+import { formatDurationAccessibleText } from '../../shared/utils/formatters';
 import { PlayerTrackItem } from './types';
 
 export interface PlayerMetadataBarProps {
@@ -117,6 +118,21 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
 
   const handleScrubberPointerUp = () => {
     setIsScrubbing(false);
+  };
+
+  const handleScrubberKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    let nextSec: number | null = null;
+    if (e.key === 'ArrowRight') nextSec = Math.min(duration, currentTime + 5);
+    else if (e.key === 'ArrowLeft') nextSec = Math.max(0, currentTime - 5);
+    else if (e.key === 'PageUp') nextSec = Math.min(duration, currentTime + 15);
+    else if (e.key === 'PageDown') nextSec = Math.max(0, currentTime - 15);
+    else if (e.key === 'Home') nextSec = 0;
+    else if (e.key === 'End') nextSec = duration;
+    if (nextSec !== null) {
+      e.preventDefault();
+      e.stopPropagation();
+      onSeek(nextSec);
+    }
   };
 
   return (
@@ -253,7 +269,9 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
               {(() => {
                 const ta = ensureTrackSurgicalAnalysis(currentTrack);
                 const effBpm = ta.confirmedBpm ?? ta.detectedBpm ?? currentTrack.bpm;
-                return `${effBpm ? `${effBpm} BPM` : 'BPM —'} • ${ta.camelotKey || '8A'}`;
+                if (effBpm && ta.camelotKey) return `${effBpm} BPM • ${ta.camelotKey}`;
+                if (effBpm) return `${effBpm} BPM`;
+                return 'Analyse DSP';
               })()}
             </button>
             <button
@@ -332,8 +350,9 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
                 !isCurrentLiked ? 'bg-rose-500' : 'bg-zinc-400'
               );
             }}
-            className="w-9 h-9 rounded-full bg-[#0C0F17]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center relative shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-            aria-label="Ajouter aux favoris"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center relative shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            aria-label={isCurrentLiked ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            aria-pressed={isCurrentLiked}
           >
             <Heart
               key={heartAnimKey}
@@ -423,20 +442,23 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
         </div>
       </div>
 
-      {/* 3. Barre de Progression Interactive avec Segment Drop Ambré */}
+      {/* 3. Barre de Progression Interactive WCAG 2.2 AA avec Segment Drop Ambré */}
       <div className="mt-1.5 sm:mt-2">
         <div
           ref={scrubberRef}
+          tabIndex={0}
+          onKeyDown={handleScrubberKeyDown}
           onPointerDown={handleScrubberPointerDown}
           onPointerMove={handleScrubberPointerMove}
           onPointerUp={handleScrubberPointerUp}
           onPointerCancel={handleScrubberPointerUp}
-          className={`scrubber-container ${isScrubbing ? 'dragging' : ''}`}
+          className={`scrubber-container ${isScrubbing ? 'dragging' : ''} focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2 rounded-full`}
           role="slider"
           aria-label="Progression du titre et zone de Drop"
           aria-valuenow={Math.round(currentTime)}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
+          aria-valuetext={formatDurationAccessibleText(currentTime, duration)}
         >
           <div className="scrubber-track">
             {/* Segment Drop */}

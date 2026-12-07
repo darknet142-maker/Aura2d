@@ -136,6 +136,23 @@ import {
   type NotificationPrefs,
 } from '../../notifications/notificationGovernance';
 import type { QrDownloadTicket } from '../../downloads';
+import { openDecryptedOfflineTrackUrl } from '../../downloads/services/offlineAudioVault.service';
+import { usePlaybackClockStore } from '../../player/stores/usePlaybackStores';
+
+function resolveComparableMediaUrl(rawUrl: string): string {
+  try {
+    return new URL(rawUrl, window.location.origin).href;
+  } catch {
+    return rawUrl;
+  }
+}
+
+function inferArtworkMimeType(url: string): string {
+  const lower = url.toLowerCase();
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.png')) return 'image/png';
+  return 'image/jpeg';
+}
 
 export function useDropPlatformController() {
   // --- Navigation & Auth State ---
@@ -197,14 +214,18 @@ export function useDropPlatformController() {
 
   // --- Gabon Mobile Money Pass & Anti-Fraud Shield State ---
   const [subscriptionPass, setSubscriptionPass] = useState<GabonSubscriptionPass>(
-    'PASS_MENSUEL_HEBDO'
+    'FREEMIUM_PUB'
   );
   const [networkOperator, setNetworkOperator] =
     useState<GabonNetworkOperator>('AIRTEL_GABON');
   const [lastEcgValidationMsg, setLastEcgValidationMsg] = useState<string>(
-    'Bouclier ECG Gabon (+241) actif • Seuil 30s • Anti-Mute 0% • Plafond 5/24h (Airtel/Moov 1.0 ECG)'
+    'Bouclier ECG Gabon (+241) actif • Seuil 30s • Anti-Mute 0% • Validation Serveur HMAC'
   );
   const dailyUserTrackPlaysRef = useRef<Record<string, number>>({});
+  const pendingSeekSecRef = useRef<number | null>(null);
+  const activeOfflineRevokeRef = useRef<(() => void) | null>(null);
+  const deepLinkAppliedRef = useRef<boolean>(false);
+  const mutedPrevVolumeRef = useRef<number>(85);
 
   // --- Offline-First Stream Tracker Snapshot ---
   const [syncSnapshot, setSyncSnapshot] = useState<SyncStatusSnapshot>(() =>
@@ -228,12 +249,16 @@ export function useDropPlatformController() {
   );
   const [currentTime, setCurrentTime] = useState<number>(0);
 
-  // Redirection directe vers une chanson via le QR Code du filigrane Trend (?track=<id>)
+  // Redirection directe unique vers une chanson via ?track=<id> (ne ré-écrase plus la vue après mutation catalogue)
   useEffect(() => {
+    if (deepLinkAppliedRef.current || catalogue.length === 0) return;
     try {
       const params = new URLSearchParams(window.location.search);
       const targetTrackId = params.get('track');
-      if (!targetTrackId) return;
+      if (!targetTrackId) {
+        deepLinkAppliedRef.current = true;
+        return;
+      }
       for (let aIdx = 0; aIdx < catalogue.length; aIdx++) {
         const tIdx = catalogue[aIdx].tracks.findIndex(
           (t) =>
@@ -241,6 +266,7 @@ export function useDropPlatformController() {
             t.title.toLowerCase() === targetTrackId.toLowerCase()
         );
         if (tIdx !== -1) {
+          deepLinkAppliedRef.current = true;
           setAlbumIdx(aIdx);
           setTrackIdx(tIdx);
           setCurrentTime(catalogue[aIdx].tracks[tIdx].dropStart || 0);
@@ -249,7 +275,7 @@ export function useDropPlatformController() {
         }
       }
     } catch {
-      // Ignore URL parsing errors
+      deepLinkAppliedRef.current = true;
     }
   }, [catalogue]);
   const [likedTrackIds, setLikedTrackIds] = useState<Record<string, boolean>>(
@@ -320,9 +346,10 @@ export function useDropPlatformController() {
 
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<number>(0); // 0: Off, 1: All, 2: One
-  const isRepeat = repeatMode > 0;
+  const isRepeatOne = repeatMode === 2;
+  const isRepeatAll = repeatMode === 1;
   const [masterVolume, setMasterVolume] = useState<number>(85);
-  const [userPlan, setUserPlan] = useState<'BASIC' | 'PRO'>('PRO');
+  const [userPlan, setUserPlan] = useState<'BASIC' | 'PRO'>('BASIC');
 
   // --- Silent Real Play & Retention Session Tracking ---
   const manualSessionRef = useRef<{
@@ -620,9 +647,9 @@ export function useDropPlatformController() {
     deleteStudioEntityFromCloud(role, nameToRemove).catch(() => { });
   }, []);
 
-  // Synchronisation automatique du Répertoire des Métiers avec Supabase + Cache Local (sans boucle infinie)
+  // Synchronisation du Répertoire des Métiers avec Supabase UNIQUEMENT depuis une session Admin active
   useEffect(() => {
-    if (isRemoteSyncInProgressRef.current) return;
+    if (isRemoteSyncInProgressRef.current || appViewRef.current !== 'ADMIN') return;
     syncStudioEntities(entityDb).catch(() => { });
   }, [entityDb]);
 
@@ -1059,9 +1086,9 @@ export function useDropPlatformController() {
     ]
   );
 
-  // Synchronisation automatique en tâche de fond des paramètres Admin globaux lorsqu'ils changent
+  // Synchronisation des paramètres Admin globaux UNIQUEMENT lorsque l'administrateur édite en vue ADMIN
   useEffect(() => {
-    if (isRemoteSyncInProgressRef.current) return;
+    if (isRemoteSyncInProgressRef.current || appViewRef.current !== 'ADMIN') return;
     syncAdminGlobalConfigToCloud({
       enableAwardsCeremony,
       categories,
@@ -1200,21 +1227,29 @@ export function useDropPlatformController() {
       }
     });
 
-    // 5. Réveil instantané lors du déverrouillage du téléphone ou retour sur l'onglet
+    // 5. Réveil instantané lors du déverrouillage du téléphone ou retour sur l'onglet (attaché sur document !)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         refreshAllCloudData();
+        const ctx = audioCtxRef.current;
+        if (ctx && (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') && isPlayingRef.current) {
+          ctx.resume().catch(() => { });
+        }
       }
     };
-    window.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('focus', handleVisibilityChange);
 
     return () => {
       mounted = false;
       unsubscribe();
       unsubscribeSse();
-      window.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleVisibilityChange);
+      if (activeOfflineRevokeRef.current) {
+        activeOfflineRevokeRef.current();
+        activeOfflineRevokeRef.current = null;
+      }
     };
   }, []);
 
@@ -1232,21 +1267,19 @@ export function useDropPlatformController() {
   const allTracksFlat = useMemo(() => catalogue.flatMap((a) => a.tracks), [catalogue]);
 
   const royaltyLedger = useMemo(() => {
-    const mappedListeners = users.map((u, idx) => ({
-      id: u.id,
-      name: u.name,
-      billing: {
-        plan:
-          idx === 0
-            ? ('PREMIUM_MENSUEL' as const)
-            : idx === 1
-              ? ('PASS_7J' as const)
-              : ('PREMIUM_MENSUEL' as const),
-        channel: 'MOBILE_MONEY' as const,
-        passesPurchased: 2,
-      },
-      trackStats: u.trackStats,
-    }));
+    const mappedListeners = users.map((u) => {
+      const isPaidPro = u.plan === 'PRO';
+      return {
+        id: u.id,
+        name: u.name,
+        billing: {
+          plan: isPaidPro ? ('PREMIUM_MENSUEL' as const) : ('FREE' as const),
+          channel: 'MOBILE_MONEY' as const,
+          passesPurchased: isPaidPro ? 1 : 0,
+        },
+        trackStats: u.trackStats,
+      };
+    });
     return buildRoyaltyLedger({
       tracks: allTracksFlat.map((t) => ({
         id: t.id,
@@ -1285,21 +1318,7 @@ export function useDropPlatformController() {
     return map;
   }, [allTracksFlat]);
 
-  // --- MediaSession API for Native Background Audio Continuity ---
-  useEffect(() => {
-    if ('mediaSession' in navigator && currentTrack) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: currentTrack.title,
-        artist: `${currentTrack.artist} • ${currentTrack.labelName}`,
-        album: currentTrack.album,
-        artwork: currentTrack.cover
-          ? [{ src: currentTrack.cover, sizes: '512x512', type: 'image/jpeg' }]
-          : [],
-      });
-      navigator.mediaSession.setActionHandler('play', () => setIsPlaying(true));
-      navigator.mediaSession.setActionHandler('pause', () => setIsPlaying(false));
-    }
-  }, [currentTrack]);
+  // MediaSession API gérée de manière complète plus bas (play/pause/prev/next/seek/positionState)
 
   // --- Silent Background Recording of User & Track Metrics (Calibrated in ECG) ---
   const recordUserAndTrackStats = useCallback(
@@ -1482,21 +1501,7 @@ export function useDropPlatformController() {
     masterVolume,
   ]);
 
-  // --- Load External Audio Stream API ---
-  useEffect(() => {
-    if ((window as any).YT && (window as any).YT.Player) {
-      externalApiReadyRef.current = true;
-      return;
-    }
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    const firstScriptTag = document.getElementsByTagName('script')[0];
-    firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag);
-
-    (window as any).onYouTubeIframeAPIReady = () => {
-      externalApiReadyRef.current = true;
-    };
-  }, []);
+  // --- Suppression de l'injection YouTube iframe cachée (non conforme CGU & CSP) ---
 
   // --- Web Audio API Synthesizer + 5-Band EQ + -14.0 LUFS Uniform Loudness Normalizer ---
   const computeTrackLoudnessGain = useCallback((lufsLevel?: number): number => {
@@ -1554,58 +1559,91 @@ export function useDropPlatformController() {
     handleChangePlaybackPrefs,
   } = dsp;
 
+  // Refs stables pour initAudioContext (zéro reconstruction ou rechargement sur glissement Volume/EQ)
+  const audioInitSnapshotRef = useRef({
+    masterVolume,
+    eqGains,
+    eqQFactors,
+    eqBypassed,
+    effectivePreampDb,
+    phaseInvert,
+    spatialConfig,
+    lufsMasterLevel: currentTrack.lufsMasterLevel,
+  });
+  audioInitSnapshotRef.current = {
+    masterVolume,
+    eqGains,
+    eqQFactors,
+    eqBypassed,
+    effectivePreampDb,
+    phaseInvert,
+    spatialConfig,
+    lufsMasterLevel: currentTrack.lufsMasterLevel,
+  };
+
   const initAudioContext = useCallback(() => {
+    const snap = audioInitSnapshotRef.current;
     if (!audioCtxRef.current) {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx: AudioContext = new AudioCtx();
       audioCtxRef.current = ctx;
 
-      // 0. Analyseur Spectral Mastering Haute Résolution (FFT 4096 -> 2048 bins dBFS dès 20 Hz)
+      ctx.onstatechange = () => {
+        if ((ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') && isPlayingRef.current) {
+          ctx.resume().catch(() => { });
+        }
+      };
+
+      // 1. Nœud Master Volume contrôlé par l'utilisateur (connecté en bout de chaîne vers destination)
+      const master = ctx.createGain();
+      master.gain.value = snap.masterVolume / 100;
+      master.connect(ctx.destination);
+      masterGainRef.current = master;
+
+      // 2. Analyseur Spectral Mastering placé AVANT MasterGain (vumètres Broadcast indépendants du volume)
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 4096;
       analyser.minDecibels = -90;
       analyser.maxDecibels = -6;
       analyser.smoothingTimeConstant = 0.78;
-      analyser.connect(ctx.destination);
+      analyser.connect(master);
       analyserNodeRef.current = analyser;
       fftBinsRef.current = new Uint8Array(analyser.frequencyBinCount);
       floatFreqBinsRef.current = new Float32Array(analyser.frequencyBinCount);
       timeDomainBinsRef.current = new Uint8Array(analyser.fftSize);
 
-      // 1. Nœud Master Volume contrôlé par l'utilisateur (0% à 100%)
-      const master = ctx.createGain();
-      master.gain.value = masterVolume / 100;
-      master.connect(analyser);
-      masterGainRef.current = master;
+      // 3. Limiteur Transparent True-Peak de sécurité à -1.0 dBTP (zéro écrasement à -16 dB !)
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -1.0;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.001;
+      limiter.release.value = 0.08;
+      limiter.connect(analyser);
+      loudnessCompressorRef.current = limiter;
 
-      // 2. Compresseur / Limiteur Broadcast (-14.0 LUFS Constant Leveler)
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 10;
-      compressor.ratio.value = 4.2;
-      compressor.attack.value = 0.003;
-      compressor.release.value = 0.16;
-      compressor.connect(master);
-      loudnessCompressorRef.current = compressor;
-
-      // 3. Nœud d'Auto-Gain de Normalisation LUFS par piste (Cible : -14.0 LUFS)
+      // 4. Nœud d'Auto-Gain de Normalisation LUFS par piste (Cible : -14.0 LUFS)
       const loudnessNorm = ctx.createGain();
-      loudnessNorm.gain.value = computeTrackLoudnessGain(currentTrack.lufsMasterLevel);
-      loudnessNorm.connect(compressor);
+      loudnessNorm.gain.value = computeTrackLoudnessGain(snap.lufsMasterLevel);
+      loudnessNorm.connect(limiter);
       loudnessNormGainRef.current = loudnessNorm;
 
-      // 4. Étage de Spatialisation Stéréo Mid/Side + Haas + Salle Studio
-      const spatialGraph = createSpatialDspGraph(ctx, spatialConfig);
+      // 5. Étage de Spatialisation LR4 Stéréo avec bypass sec bit-transparent par défaut
+      const spatialGraph = createSpatialDspGraph(ctx, snap.spatialConfig);
       spatialGraph.output.connect(loudnessNorm);
       spatialNodesRef.current = spatialGraph;
 
-      // 5. Égaliseur Paramétrique Studio 5 bandes (60Hz, 250Hz, 1kHz, 4kHz, 12kHz) avec Q indépendant
+      // 6. Égaliseur Paramétrique Studio 5 bandes (Q appliqué uniquement aux filtres peaking)
       const filters = DSP_BANDS_SPEC.map((spec, i) => {
         const filter = ctx.createBiquadFilter();
         filter.type = spec.filterType;
         filter.frequency.value = spec.freqHz;
-        filter.Q.value = eqQFactors[i] ?? spec.defaultQ;
-        filter.gain.value = eqBypassed ? 0 : (eqGains[i] ?? 0);
+        if (spec.filterType === 'peaking') {
+          filter.Q.value = snap.eqQFactors[i] ?? spec.defaultQ;
+        }
+        filter.gain.value = snap.eqBypassed ? 0 : (snap.eqGains[i] ?? 0);
         return filter;
       });
 
@@ -1615,15 +1653,14 @@ export function useDropPlatformController() {
       filters[filters.length - 1].connect(spatialGraph.input);
       eqFiltersRef.current = filters;
 
-      // 6. Pré-amplificateur Mastering (0.1 dB + Auto-Headroom + Polarité Ø 180°)
+      // 7. Pré-amplificateur Mastering (0.1 dB + Auto-Headroom + Polarité Ø 180°)
       const preamp = ctx.createGain();
       preamp.gain.value =
-        (phaseInvert ? -1 : 1) * Math.pow(10, (eqBypassed ? 0 : effectivePreampDb) / 20);
+        (snap.phaseInvert ? -1 : 1) * Math.pow(10, (snap.eqBypassed ? 0 : snap.effectivePreampDb) / 20);
       preamp.connect(filters[0]);
       preampGainRef.current = preamp;
     }
 
-    // 7. Routage universel des lecteurs HTML5 <audio> à travers la chaîne DSP
     const ctx = audioCtxRef.current;
     const entryNode =
       preampGainRef.current ||
@@ -1638,7 +1675,7 @@ export function useDropPlatformController() {
         srcNode.connect(entryNode);
         mediaSourceRef.current = srcNode;
       } catch {
-        // Ignore if already connected or restricted
+        // Fallback transparent sans Web Audio si CORS tiers restrictif
       }
     }
 
@@ -1653,21 +1690,10 @@ export function useDropPlatformController() {
       }
     }
 
-    if (audioCtxRef.current.state === 'suspended') {
+    if (audioCtxRef.current.state === 'suspended' || (audioCtxRef.current.state as string) === 'interrupted') {
       audioCtxRef.current.resume().catch(() => { });
     }
-  }, [
-    masterVolume,
-    eqGains,
-    eqQFactors,
-    eqBypassed,
-    effectivePreampDb,
-    phaseInvert,
-    spatialConfig,
-    spatialNodesRef,
-    computeTrackLoudnessGain,
-    currentTrack.lufsMasterLevel,
-  ]);
+  }, [computeTrackLoudnessGain, spatialNodesRef]);
   ensureAudioGraphRef.current = initAudioContext;
 
   // --- Ajustement automatique du gain de normalisation (-14.0 LUFS) à chaque changement de chanson ---
@@ -1836,226 +1862,211 @@ export function useDropPlatformController() {
     []
   );
 
-  // --- Synchronize Active Audio Engine (Strict -14.0 LUFS Level Matching & 5-Band EQ Routing) ---
+  // --- Synchronize Active Audio Engine (URL normalisée, zéro reload au changement volume/EQ, zéro synthé 8-bit) ---
   useEffect(() => {
-    const hasAudioFile = Boolean(currentTrack.audioUrl);
-    const hasExternalStream = Boolean(currentTrack.externalStreamId);
+    const audio = htmlAudioRef.current;
+    if (!audio) return;
 
-    if (synthIntervalRef.current) {
-      window.clearInterval(synthIntervalRef.current);
-      synthIntervalRef.current = null;
+    const targetUrl = currentTrack.audioUrl;
+    if (!targetUrl) {
+      audio.pause();
+      return;
     }
 
-    if (hasAudioFile && htmlAudioRef.current) {
-      if (externalPlayerRef.current?.pauseVideo) {
-        externalPlayerRef.current.pauseVideo();
-      }
-      const audio = htmlAudioRef.current;
-      if (audio.src !== currentTrack.audioUrl) {
-        audio.src = currentTrack.audioUrl!;
-        try {
+    const desiredHref = resolveComparableMediaUrl(targetUrl);
+    if (audio.src !== desiredHref) {
+      pendingSeekSecRef.current = currentTime;
+      audio.src = targetUrl;
+      try {
+        if (audio.readyState >= 1) {
           audio.currentTime = currentTime;
-        } catch {
-          // Wait for metadata if needed
+          pendingSeekSecRef.current = null;
         }
+      } catch {
+        // Appliqué dans loadedmetadata via pendingSeekSecRef
       }
-      if (isPlaying && !isPreviewingUploadDropRef.current) {
-        initAudioContext();
-        audio.volume = mediaSourceRef.current
-          ? 1
-          : Math.max(
-            0,
-            Math.min(
-              1,
-              (masterVolume / 100) *
-              Math.min(
-                1.15,
-                Math.max(0.45, computeTrackLoudnessGain(currentTrack.lufsMasterLevel))
-              )
-            )
-          );
-        audio.play().catch(async () => {
-          // Si l'URL blob: d'une session précédente a expiré, on tente de la réhydrater depuis IndexedDB
-          const freshUrl = await getPersistentAudioBlobUrl(currentTrack.id);
-          if (freshUrl && htmlAudioRef.current) {
-            htmlAudioRef.current.src = freshUrl;
-            htmlAudioRef.current.currentTime = currentTime;
-            htmlAudioRef.current.play().catch(() => { });
-          } else {
-            // Si le binaire n'est plus présent (ex: uploadé avant la mise à jour IndexedDB), basculer sur le synthé pour garantir du son
-            initAudioContext();
-            if (!synthIntervalRef.current) {
-              const stepMs = Math.round((60 / (currentTrack.bpm || 120)) * 500);
-              synthIntervalRef.current = window.setInterval(() => {
-                if (!isPlayingRef.current) return;
-                stepCounterRef.current += 1;
-                triggerSynthNote(
-                  currentTrack.baseFreq || 120,
-                  stepCounterRef.current,
-                  isDropMode,
-                  currentTrack.notes,
-                  currentTrack.bpm
-                );
-              }, stepMs);
-            }
-          }
-        });
-      } else {
-        audio.pause();
-      }
-      return;
-    } else if (htmlAudioRef.current) {
-      htmlAudioRef.current.pause();
-    }
-
-    // --- Calibrage Chirurgical Matériel : Synchronisation exacte de la durée et du temps réel ---
-    const activeAudioEl = htmlAudioRef.current;
-    if (activeAudioEl && currentTrack.audioUrl) {
-      const syncMetadata = () => {
-        const rawDuration = activeAudioEl.duration;
-        if (Number.isFinite(rawDuration) && rawDuration > 0) {
-          const exactDuration = Math.round(rawDuration);
-          const safeDropStart = Math.min(
-            currentTrack.dropStart,
-            Math.max(0, exactDuration - 10)
-          );
-          const safeDropDuration = Math.min(
-            currentTrack.dropDuration,
-            Math.max(5, exactDuration - safeDropStart)
-          );
-
-          if (
-            currentTrack.duration !== exactDuration ||
-            currentTrack.dropStart !== safeDropStart ||
-            currentTrack.dropDuration !== safeDropDuration
-          ) {
-            setCatalogue((prev) =>
-              prev.map((alb, aIdx) =>
-                aIdx === safeAlbumIdx
-                  ? {
-                    ...alb,
-                    tracks: alb.tracks.map((t, tIdx) =>
-                      tIdx === safeTrackIdx
-                        ? {
-                          ...t,
-                          duration: exactDuration,
-                          dropStart: safeDropStart,
-                          dropDuration: safeDropDuration,
-                        }
-                        : t
-                    ),
-                  }
-                  : alb
-              )
-            );
-          }
-        }
-      };
-
-      const handleEnded = () => {
-        if (isRepeat) {
-          const targetStart = isDropMode ? currentTrack.dropStart : 0;
-          activeAudioEl.currentTime = targetStart;
-          setCurrentTime(targetStart);
-          activeAudioEl.play().catch(() => { });
-        } else {
-          navigateTrack(1);
-        }
-      };
-
-      activeAudioEl.addEventListener('loadedmetadata', syncMetadata);
-      activeAudioEl.addEventListener('durationchange', syncMetadata);
-      activeAudioEl.addEventListener('ended', handleEnded);
-
-      // Cleanup
-      return () => {
-        activeAudioEl.removeEventListener('loadedmetadata', syncMetadata);
-        activeAudioEl.removeEventListener('durationchange', syncMetadata);
-        activeAudioEl.removeEventListener('ended', handleEnded);
-      };
-    }
-
-    if (hasExternalStream) {
-      const streamId = currentTrack.externalStreamId!;
-      const normFactor = Math.min(
-        1.0,
-        computeTrackLoudnessGain(currentTrack.lufsMasterLevel)
-      );
-      const normalizedExtVolume = Math.round(masterVolume * normFactor);
-      if (!externalPlayerRef.current && (window as any).YT && (window as any).YT.Player) {
-        externalPlayerRef.current = new (window as any).YT.Player('hidden-external-audio-stream', {
-          height: '1',
-          width: '1',
-          videoId: streamId,
-          playerVars: {
-            autoplay: isPlaying ? 1 : 0,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            modestbranding: 1,
-            playsinline: 1,
-            start: Math.floor(currentTime),
-          },
-          events: {
-            onReady: (event: any) => {
-              event.target.setVolume(normalizedExtVolume);
-              event.target.seekTo(currentTime, true);
-              if (isPlayingRef.current) {
-                event.target.playVideo();
-              }
-            },
-          },
-        });
-      } else if (externalPlayerRef.current && externalPlayerRef.current.loadVideoById) {
-        const loadedUrl = externalPlayerRef.current.getVideoUrl?.() || '';
-        if (!loadedUrl.includes(streamId)) {
-          externalPlayerRef.current.loadVideoById({
-            videoId: streamId,
-            startSeconds: Math.floor(currentTime),
-          });
-        }
-        externalPlayerRef.current.setVolume?.(normalizedExtVolume);
-        if (isPlaying && !isPreviewingUploadDropRef.current) {
-          externalPlayerRef.current.playVideo?.();
-        } else {
-          externalPlayerRef.current.pauseVideo?.();
-        }
-      }
-      return;
-    } else if (externalPlayerRef.current?.pauseVideo) {
-      externalPlayerRef.current.pauseVideo();
     }
 
     if (isPlaying && !isPreviewingUploadDropRef.current) {
       initAudioContext();
-      const stepMs = Math.round((60 / currentTrack.bpm) * 500);
-      synthIntervalRef.current = window.setInterval(() => {
-        if (!isPlayingRef.current) return;
-        stepCounterRef.current += 1;
-        triggerSynthNote(
-          currentTrack.baseFreq,
-          stepCounterRef.current,
-          isDropMode,
-          currentTrack.notes,
-          currentTrack.bpm
-        );
-      }, stepMs);
-    }
+      const targetNormGain = computeTrackLoudnessGain(currentTrack.lufsMasterLevel);
+      audio.volume = mediaSourceRef.current
+        ? 1
+        : Math.max(0, Math.min(1, (masterVolume / 100) * Math.min(1.15, Math.max(0.45, targetNormGain))));
 
-    return () => {
-      if (synthIntervalRef.current) {
-        window.clearInterval(synthIntervalRef.current);
-      }
-    };
+      audio.play().catch(async (err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+
+        // 1. Tenter le coffre hors-ligne chiffré AES-256-GCM
+        try {
+          const decrypted = await openDecryptedOfflineTrackUrl(currentTrack.id);
+          if (decrypted && htmlAudioRef.current) {
+            if (activeOfflineRevokeRef.current) {
+              activeOfflineRevokeRef.current();
+            }
+            activeOfflineRevokeRef.current = decrypted.revoke;
+            htmlAudioRef.current.src = decrypted.blobUrl;
+            pendingSeekSecRef.current = currentTime;
+            await htmlAudioRef.current.play();
+            return;
+          }
+        } catch {
+          // Coffre hors-ligne indisponible ou expiré
+        }
+
+        // 2. Fallback blob IndexedDB local (uploads locaux)
+        const freshUrl = await getPersistentAudioBlobUrl(currentTrack.id);
+        if (freshUrl && htmlAudioRef.current) {
+          htmlAudioRef.current.src = freshUrl;
+          pendingSeekSecRef.current = currentTime;
+          htmlAudioRef.current.play().catch(() => {
+            setIsPlaying(false);
+          });
+          return;
+        }
+
+        // 3. Erreur réseau transparente (fin des bips synthétiques 8-bit !)
+        setIsPlaying(false);
+        pushNotification(
+          'Source audio indisponible',
+          `Impossible de lire « ${currentTrack.title} ». Vérifiez votre connexion ou réessayez.`,
+          'COMMUNITY',
+          currentTrack.id
+        );
+      });
+    } else {
+      audio.pause();
+    }
   }, [
     isPlaying,
-    currentTrack,
-    isDropMode,
-    masterVolume,
-    isPreviewingUploadDropRef.current,
+    currentTrack.id,
+    currentTrack.audioUrl,
+    currentTrack.title,
+    currentTrack.lufsMasterLevel,
     initAudioContext,
-    triggerSynthNote,
     computeTrackLoudnessGain,
+    pushNotification,
+  ]);
+
+  // --- Écouteurs natifs <audio> toujours actifs (loadedmetadata, durationchange, ended, timeupdate) ---
+  useEffect(() => {
+    const activeAudioEl = htmlAudioRef.current;
+    if (!activeAudioEl || !currentTrack.audioUrl) return;
+
+    const syncMetadata = () => {
+      if (pendingSeekSecRef.current !== null && Number.isFinite(activeAudioEl.duration) && activeAudioEl.duration > 0) {
+        const clampedSeek = Math.max(0, Math.min(activeAudioEl.duration - 0.25, pendingSeekSecRef.current));
+        try {
+          activeAudioEl.currentTime = clampedSeek;
+        } catch {
+          // Ignore seek error
+        }
+        pendingSeekSecRef.current = null;
+      }
+
+      const rawDuration = activeAudioEl.duration;
+      if (Number.isFinite(rawDuration) && rawDuration > 0) {
+        const exactDuration = Math.round(rawDuration);
+        const safeDropStart = Math.min(
+          currentTrack.dropStart,
+          Math.max(0, exactDuration - 10)
+        );
+        const safeDropDuration = Math.min(
+          currentTrack.dropDuration,
+          Math.max(5, exactDuration - safeDropStart)
+        );
+
+        usePlaybackClockStore.getState().setClock(activeAudioEl.currentTime || 0, rawDuration);
+
+        if (
+          currentTrack.duration !== exactDuration ||
+          currentTrack.dropStart !== safeDropStart ||
+          currentTrack.dropDuration !== safeDropDuration
+        ) {
+          setCatalogue((prev) =>
+            prev.map((alb, aIdx) =>
+              aIdx === safeAlbumIdx
+                ? {
+                  ...alb,
+                  tracks: alb.tracks.map((t, tIdx) =>
+                    tIdx === safeTrackIdx
+                      ? {
+                        ...t,
+                        duration: exactDuration,
+                        dropStart: safeDropStart,
+                        dropDuration: safeDropDuration,
+                      }
+                      : t
+                  ),
+                }
+                : alb
+            )
+          );
+        }
+      }
+    };
+
+    const handleEnded = () => {
+      if (isRepeatOne) {
+        const targetStart = isDropMode ? currentTrack.dropStart : 0;
+        activeAudioEl.currentTime = targetStart;
+        setCurrentTime(targetStart);
+        activeAudioEl.play().catch(() => { });
+        return;
+      }
+      const tracksLen = currentAlbum?.tracks?.length || 1;
+      const isLastTrackInAlbum = safeTrackIdx + 1 >= tracksLen;
+      if (!isRepeatAll && !isShuffle && isLastTrackInAlbum && playbackPrefs.chainingMode === 'STOP_AT_END') {
+        setIsPlaying(false);
+        setCurrentTime(0);
+        return;
+      }
+      if (!isRepeatAll && !isShuffle && isLastTrackInAlbum && catalogue.length <= 1) {
+        setIsPlaying(false);
+        setCurrentTime(0);
+        return;
+      }
+      navigateTrack(1);
+    };
+
+    const handleNativeTimeUpdate = () => {
+      if (Number.isFinite(activeAudioEl.currentTime) && Number.isFinite(activeAudioEl.duration)) {
+        let bufferedEnd = 0;
+        if (activeAudioEl.buffered.length > 0) {
+          bufferedEnd = activeAudioEl.buffered.end(activeAudioEl.buffered.length - 1);
+        }
+        usePlaybackClockStore
+          .getState()
+          .setClock(activeAudioEl.currentTime, activeAudioEl.duration, bufferedEnd);
+      }
+    };
+
+    activeAudioEl.addEventListener('loadedmetadata', syncMetadata);
+    activeAudioEl.addEventListener('durationchange', syncMetadata);
+    activeAudioEl.addEventListener('ended', handleEnded);
+    activeAudioEl.addEventListener('timeupdate', handleNativeTimeUpdate);
+
+    return () => {
+      activeAudioEl.removeEventListener('loadedmetadata', syncMetadata);
+      activeAudioEl.removeEventListener('durationchange', syncMetadata);
+      activeAudioEl.removeEventListener('ended', handleEnded);
+      activeAudioEl.removeEventListener('timeupdate', handleNativeTimeUpdate);
+    };
+  }, [
+    currentTrack.id,
+    currentTrack.audioUrl,
+    currentTrack.duration,
+    currentTrack.dropStart,
+    currentTrack.dropDuration,
+    safeAlbumIdx,
+    safeTrackIdx,
+    currentAlbum?.tracks?.length,
+    catalogue.length,
+    isRepeatOne,
+    isRepeatAll,
+    isDropMode,
+    isShuffle,
+    playbackPrefs.chainingMode,
   ]);
 
   // Exclusion mutuelle audio stricte : coupe net le lecteur principal si un autre son démarre
@@ -2080,15 +2091,19 @@ export function useDropPlatformController() {
 
   const seekAllEngines = useCallback(
     (targetTime: number) => {
-      setCurrentTime(targetTime);
+      const clamped = Math.max(0, Number.isFinite(targetTime) ? targetTime : 0);
+      setCurrentTime(clamped);
+      usePlaybackClockStore.getState().setClock(clamped, currentTrack.duration || 0);
       if (currentTrack.audioUrl && htmlAudioRef.current) {
-        htmlAudioRef.current.currentTime = targetTime;
-      }
-      if (currentTrack.externalStreamId && externalPlayerRef.current?.seekTo) {
-        externalPlayerRef.current.seekTo(targetTime, true);
+        if (htmlAudioRef.current.readyState >= 1) {
+          htmlAudioRef.current.currentTime = clamped;
+          pendingSeekSecRef.current = null;
+        } else {
+          pendingSeekSecRef.current = clamped;
+        }
       }
     },
-    [currentTrack]
+    [currentTrack.audioUrl, currentTrack.duration]
   );
 
   const applySmoothCrossfadeRamp = useCallback(
@@ -2143,14 +2158,13 @@ export function useDropPlatformController() {
       };
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
-        htmlAudioRef.current.src = targetTrack.audioUrl;
-        htmlAudioRef.current.currentTime = startSec;
-      }
-      if (targetTrack.externalStreamId && externalPlayerRef.current?.loadVideoById) {
-        externalPlayerRef.current.loadVideoById({
-          videoId: targetTrack.externalStreamId,
-          startSeconds: startSec,
-        });
+        const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
+        if (htmlAudioRef.current.src !== desiredHref) {
+          pendingSeekSecRef.current = startSec;
+          htmlAudioRef.current.src = targetTrack.audioUrl;
+        } else {
+          htmlAudioRef.current.currentTime = startSec;
+        }
       }
       setIsPlaying(true);
     },
@@ -2204,14 +2218,13 @@ export function useDropPlatformController() {
       };
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
-        htmlAudioRef.current.src = targetTrack.audioUrl;
-        htmlAudioRef.current.currentTime = startSec;
-      }
-      if (targetTrack.externalStreamId && externalPlayerRef.current?.loadVideoById) {
-        externalPlayerRef.current.loadVideoById({
-          videoId: targetTrack.externalStreamId,
-          startSeconds: startSec,
-        });
+        const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
+        if (htmlAudioRef.current.src !== desiredHref) {
+          pendingSeekSecRef.current = startSec;
+          htmlAudioRef.current.src = targetTrack.audioUrl;
+        } else {
+          htmlAudioRef.current.currentTime = startSec;
+        }
       }
       setIsPlaying(true);
     },
@@ -2225,11 +2238,21 @@ export function useDropPlatformController() {
     ]
   );
 
-  // --- Navigate Track (Axe Y : Swipe Vertical Haut/Bas ET Boutons Suivant/Précédent dans l'album actif en boucle) ---
+  // --- Navigate Track (Règle Spotify > 3s sur Précédent + Shuffle sans répétition immédiate) ---
   const navigateTrack = useCallback(
     (dir: 1 | -1) => {
       const tracksLen = currentAlbum?.tracks?.length || 0;
       if (tracksLen === 0) return;
+
+      // Règle standard Spotify : "Précédent" au-delà de 3s ramène au début du morceau en cours
+      const activeAudioCur =
+        htmlAudioRef.current && Number.isFinite(htmlAudioRef.current.currentTime)
+          ? htmlAudioRef.current.currentTime
+          : currentTime;
+      if (dir === -1 && !isDropMode && activeAudioCur > 3) {
+        seekAllEngines(0);
+        return;
+      }
 
       if (tracksLen === 1) {
         const albumsLen = catalogue.length;
@@ -2258,6 +2281,9 @@ export function useDropPlatformController() {
       safeAlbumIdx,
       safeTrackIdx,
       isShuffle,
+      isDropMode,
+      currentTime,
+      seekAllEngines,
       handleSelectAlbumIndex,
       handleSelectTrackIndex,
     ]
@@ -2279,16 +2305,28 @@ export function useDropPlatformController() {
     [catalogue, safeAlbumIdx, isShuffle, handleSelectAlbumIndex]
   );
 
-  // --- Silent Playback Timer, 30s ECG Validation & Anti-Fraud Shield ---
+  // --- Silent Playback Timer, 30s ECG Validation & Anti-Fraud Shield (Zéro effet de bord dans setState !) ---
   useEffect(() => {
     if (!isPlaying || isPreviewingUploadDropRef.current) return;
     const timer = window.setInterval(() => {
+      const audio = htmlAudioRef.current;
+      const hasActiveAudio = Boolean(currentTrack.audioUrl && audio);
+      const actualCur =
+        hasActiveAudio && audio && Number.isFinite(audio.currentTime)
+          ? audio.currentTime
+          : usePlaybackClockStore.getState().currentTime + 1;
+      const actualDur =
+        hasActiveAudio && audio && Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : currentTrack.duration;
+
       if (!isDropMode && manualSessionRef.current.active) {
         manualSessionRef.current.listenedSeconds += 1;
         const listenedSec = manualSessionRef.current.listenedSeconds;
+        // Seuil unifié client/serveur pour pistes courtes < 60s
         const requiredSec =
           currentTrack.duration < 60
-            ? Math.ceil(currentTrack.duration * 0.75)
+            ? Math.max(10, Math.round(currentTrack.duration * 0.75))
             : 30;
 
         if (listenedSec < requiredSec && !manualSessionRef.current.ecgValidatedAt30Sec) {
@@ -2299,7 +2337,7 @@ export function useDropPlatformController() {
           } else {
             const activePass =
               GABON_PASS_SPECS[subscriptionPass] ||
-              GABON_PASS_SPECS.PASS_MENSUEL_HEBDO;
+              GABON_PASS_SPECS.FREEMIUM_PUB;
             setLastEcgValidationMsg(
               `Audit ECG en cours : ${listenedSec}s / ${requiredSec}s consécutives (${activePass.shortLabel})`
             );
@@ -2314,7 +2352,7 @@ export function useDropPlatformController() {
           manualSessionRef.current.playCountedAtOneSec = true;
           const trackId = currentTrack.id;
 
-          // ⚡ VÉRIFICATION DE MISSION SPONSORISÉE PAR UN LABEL & RÉCOMPENSE EN JETONS
+          // Vérification mission sponsorisée & séparation stricte SPONSORED_STREAM vs ORGANIC_STREAM
           const activeCampaigns = getSponsorCampaigns('ACTIVE');
           const targetCampaign = activeCampaigns.find(
             (c) =>
@@ -2323,10 +2361,11 @@ export function useDropPlatformController() {
                 c.targetArtistName.toLowerCase() === currentTrack.artist.toLowerCase())
           );
 
-          if (
-            targetCampaign &&
-            !hasUserCompletedCampaign(currentUser.id, targetCampaign.id)
-          ) {
+          const isSponsoredPlay = Boolean(
+            targetCampaign && !hasUserCompletedCampaign(currentUser.id, targetCampaign.id)
+          );
+
+          if (isSponsoredPlay && targetCampaign) {
             const rewardResult = validateAndRewardMission({
               userId: currentUser.id,
               campaignId: targetCampaign.id,
@@ -2336,25 +2375,15 @@ export function useDropPlatformController() {
 
             if (rewardResult.success) {
               pushNotification(
-                '⚡ Mission Sponsorisée Validée',
-                `+${targetCampaign.rewardPerMission} Jetons offerts par ${targetCampaign.targetArtistName || 'le Label'} crédités ! Débloquez vos Pass 100% Jetons dès maintenant.`,
+                'Mission Sponsorisée Validée',
+                `+${targetCampaign.rewardPerMission} Jetons offerts par ${targetCampaign.targetArtistName || 'le Label'} crédités !`,
                 'CERTIFICATION',
                 trackId
               );
-              void fetch('/api/tokens/validate-mission', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  userId: currentUser.id,
-                  campaignId: targetCampaign.id,
-                  trackId,
-                  durationPlayedSeconds: listenedSec,
-                }),
-              }).catch(() => { });
             }
           }
-          const prevDailyCount = dailyUserTrackPlaysRef.current[trackId] || 0;
 
+          const prevDailyCount = dailyUserTrackPlaysRef.current[trackId] || 0;
           const ecgAudit = evaluateEcgStreamValidation({
             trackDurationSec: currentTrack.duration,
             consecutiveListenedSec: listenedSec,
@@ -2365,9 +2394,13 @@ export function useDropPlatformController() {
             offlineCacheAgeDays: 0,
           });
 
-          setLastEcgValidationMsg(ecgAudit.statusMessage);
+          setLastEcgValidationMsg(
+            isSponsoredPlay
+              ? `${ecgAudit.statusMessage} • Tag SPONSORED_STREAM (hors pool organique BUGADA)`
+              : ecgAudit.statusMessage
+          );
 
-          if (ecgAudit.countedInChartsAndCerts && ecgAudit.ecgEarned > 0) {
+          if (!isSponsoredPlay && ecgAudit.countedInChartsAndCerts && ecgAudit.ecgEarned > 0) {
             dailyUserTrackPlaysRef.current[trackId] = prevDailyCount + 1;
 
             streamTracker.trackAction('play', trackId, {
@@ -2388,142 +2421,129 @@ export function useDropPlatformController() {
         }
       }
 
-      setCurrentTime((prev) => {
-        const audio = htmlAudioRef.current;
-        const hasActiveAudio = Boolean(currentTrack.audioUrl && audio);
-        const actualCur = audio && currentTrack.audioUrl && Number.isFinite(audio.currentTime) ? audio.currentTime : prev;
-        const actualDur = audio && currentTrack.audioUrl && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : currentTrack.duration;
+      const dropEnd = Math.min(actualDur, currentTrack.dropStart + currentTrack.dropDuration);
+      if (isDropMode && actualCur >= dropEnd) {
+        seekAllEngines(currentTrack.dropStart);
+        return;
+      }
 
-        const dropEnd = Math.min(
-          actualDur,
-          currentTrack.dropStart + currentTrack.dropDuration
-        );
-        if (isDropMode && (actualCur >= dropEnd || prev + 1 >= dropEnd)) {
-          seekAllEngines(currentTrack.dropStart);
-          return currentTrack.dropStart;
+      // Transition fin de piste (hors updater setState pur !)
+      if ((audio && currentTrack.audioUrl && audio.ended) || (!hasActiveAudio && actualCur >= actualDur)) {
+        const trackId = currentTrack.id;
+        const session = manualSessionRef.current;
+
+        if (isRepeatOne) {
+          const loopNum = currentTrack.consecutiveLoops + 1;
+          let loopPointsDelta = 0;
+          if (loopNum === 13) loopPointsDelta = -0.5;
+          else if (loopNum <= 12) {
+            let rawEarned = 0.5;
+            if (loopNum === 10) rawEarned += 0.25;
+            const remainingCap = Math.max(0, 4 - session.sessionPointsEarned);
+            loopPointsDelta = Math.min(rawEarned, remainingCap);
+            session.sessionPointsEarned += loopPointsDelta;
+          }
+
+          streamTracker.trackAction('loop', trackId, {
+            userId: currentUser.id,
+            loopCount: 1,
+            durationPlayedSeconds: currentTrack.duration,
+            pointsDelta: loopPointsDelta,
+            retentionPct: 100,
+            subscriptionPass,
+            networkOperator,
+            masterVolumePct: masterVolume,
+          });
+
+          recordUserAndTrackStats(trackId, {
+            addListenSeconds: currentTrack.duration,
+            addLoop: true,
+            currentConsecutiveLoop: loopNum,
+            pointsDelta: loopPointsDelta,
+            newRetentionSessionPct: 100,
+          });
+
+          manualSessionRef.current = {
+            trackId,
+            active: true,
+            listenedSeconds: 0,
+            playCountedAtOneSec: false,
+            ecgValidatedAt30Sec: false,
+            sessionPointsEarned: session.sessionPointsEarned,
+          };
+          seekAllEngines(0);
+          return;
         }
 
-        const effectiveDuration =
-          playbackPrefs.autoTrimSilence && actualDur > 15
-            ? actualDur - 1
-            : actualDur;
+        if (!isDropMode && session.active) {
+          const remainingCap = Math.max(0, 4 - session.sessionPointsEarned);
+          const earn = Math.min(0.25, remainingCap);
+          session.sessionPointsEarned += earn;
+
+          streamTracker.trackAction('complete', trackId, {
+            userId: currentUser.id,
+            durationPlayedSeconds: currentTrack.duration,
+            pointsDelta: earn,
+            retentionPct: 100,
+            subscriptionPass,
+            networkOperator,
+            masterVolumePct: masterVolume,
+          });
+
+          recordUserAndTrackStats(trackId, {
+            addListenSeconds: currentTrack.duration,
+            pointsDelta: earn,
+            newRetentionSessionPct: 100,
+          });
+          manualSessionRef.current.active = false;
+          manualSessionRef.current.listenedSeconds = 0;
+        }
+
+        const isLastTrack = safeTrackIdx + 1 >= (currentAlbum?.tracks?.length || 1);
+        if (playbackPrefs.chainingMode === 'STOP_AT_END' && !isRepeatAll) {
+          setIsPlaying(false);
+          setCurrentTime(0);
+          return;
+        }
 
         if (
-          (audio && currentTrack.audioUrl && (audio.ended || actualCur >= effectiveDuration)) ||
-          (!hasActiveAudio && prev + 1 >= effectiveDuration)
+          playbackPrefs.chainingMode === 'CATALOGUE_NONSTOP' &&
+          !isShuffle &&
+          isLastTrack &&
+          catalogue.length > 1
         ) {
-          const trackId = currentTrack.id;
-          const session = manualSessionRef.current;
-
-          if (isRepeat) {
-            const loopNum = currentTrack.consecutiveLoops + 1;
-            let loopPointsDelta = 0;
-
-            if (loopNum === 13) {
-              loopPointsDelta = -0.5;
-            } else if (loopNum > 13) {
-              loopPointsDelta = 0;
-            } else {
-              let rawEarned = 0.25 + 0.25;
-              if (loopNum === 10) {
-                rawEarned += 0.25;
-              }
-              const remainingCap = Math.max(0, 4 - session.sessionPointsEarned);
-              loopPointsDelta = Math.min(rawEarned, remainingCap);
-              session.sessionPointsEarned += loopPointsDelta;
-            }
-
-            streamTracker.trackAction('loop', trackId, {
-              userId: currentUser.id,
-              loopCount: 1,
-              durationPlayedSeconds: currentTrack.duration,
-              pointsDelta: loopPointsDelta,
-              retentionPct: 100,
-              subscriptionPass,
-              networkOperator,
-              masterVolumePct: masterVolume,
-            });
-
-            recordUserAndTrackStats(trackId, {
-              addListenSeconds: currentTrack.duration,
-              addLoop: true,
-              currentConsecutiveLoop: loopNum,
-              pointsDelta: loopPointsDelta,
-              newRetentionSessionPct: 100,
-            });
-
-            manualSessionRef.current = {
-              trackId,
-              active: true,
-              listenedSeconds: 0,
-              playCountedAtOneSec: false,
-              ecgValidatedAt30Sec: false,
-              sessionPointsEarned: session.sessionPointsEarned,
-            };
-            seekAllEngines(0);
-            return 0;
-          }
-
-          if (!isDropMode && session.active) {
-            const remainingCap = Math.max(0, 4 - session.sessionPointsEarned);
-            const earn = Math.min(0.25, remainingCap);
-            session.sessionPointsEarned += earn;
-
-            streamTracker.trackAction('complete', trackId, {
-              userId: currentUser.id,
-              durationPlayedSeconds: currentTrack.duration,
-              pointsDelta: earn,
-              retentionPct: 100,
-              subscriptionPass,
-              networkOperator,
-              masterVolumePct: masterVolume,
-            });
-
-            recordUserAndTrackStats(trackId, {
-              addListenSeconds: currentTrack.duration,
-              pointsDelta: earn,
-              newRetentionSessionPct: 100,
-            });
-            manualSessionRef.current.active = false;
-            manualSessionRef.current.listenedSeconds = 0;
-          }
-
-          if (playbackPrefs.chainingMode === 'STOP_AT_END') {
-            setIsPlaying(false);
-            return 0;
-          }
-
-          if (
-            playbackPrefs.chainingMode === 'CATALOGUE_NONSTOP' &&
-            !isShuffle &&
-            safeTrackIdx + 1 >= (currentAlbum?.tracks?.length || 0) &&
-            catalogue.length > 1
-          ) {
-            handleSelectAlbumIndex((safeAlbumIdx + 1) % catalogue.length, 0, true);
-            return 0;
-          }
-
-          navigateTrack(1);
-          return 0;
+          handleSelectAlbumIndex((safeAlbumIdx + 1) % catalogue.length, 0, true);
+          return;
         }
-        return hasActiveAudio ? Math.floor(actualCur) : prev + 1;
-      });
+
+        if (!isRepeatAll && !isShuffle && isLastTrack) {
+          setIsPlaying(false);
+          setCurrentTime(0);
+          return;
+        }
+
+        navigateTrack(1);
+        return;
+      }
+
+      const nextDisplayTime = Math.floor(actualCur);
+      usePlaybackClockStore.getState().setClock(actualCur, actualDur);
+      setCurrentTime(nextDisplayTime);
     }, 1000);
     return () => clearInterval(timer);
   }, [
     isPlaying,
     isDropMode,
-    isRepeat,
+    isRepeatOne,
+    isRepeatAll,
     isShuffle,
     safeAlbumIdx,
     safeTrackIdx,
-    (currentAlbum?.tracks?.length || 0),
+    currentAlbum?.tracks?.length,
     catalogue.length,
-    playbackPrefs.autoTrimSilence,
     playbackPrefs.chainingMode,
     currentTrack,
     currentUser.id,
-    isPreviewingUploadDropRef.current,
     masterVolume,
     subscriptionPass,
     networkOperator,
@@ -2531,68 +2551,208 @@ export function useDropPlatformController() {
     navigateTrack,
     handleSelectAlbumIndex,
     recordUserAndTrackStats,
+    pushNotification,
   ]);
 
-  // Démarrage automatique au premier geste : respecte le mode Lecture Intégrale Non-Stop (Drop OFF) ou Aperçu Drop 30s
+  // --- Raccourcis Clavier Globaux (Niveau Spotify/Deezer — jamais déclenchés dans un champ texte ; fin du hijack keydown !) ---
   useEffect(() => {
-    const startAutoDropPreview = () => {
-      initAudioContext();
-      if (!isPlayingRef.current && !isPreviewingUploadDropRef.current) {
-        const fullNonStop = playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
-        const startSec = fullNonStop ? 0 : currentTrack.dropStart;
-        setIsDropMode(!fullNonStop);
-        setCurrentTime(startSec);
-        if (fullNonStop) {
-          manualSessionRef.current = {
-            trackId: currentTrack.id,
-            active: true,
-            listenedSeconds: 0,
-            playCountedAtOneSec: false,
-            ecgValidatedAt30Sec: false,
-            sessionPointsEarned: 0,
-          };
-        }
-        setIsPlaying(true);
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if (appViewRef.current !== 'PLAYER') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
       }
-      window.removeEventListener('pointerdown', startAutoDropPreview);
-      window.removeEventListener('keydown', startAutoDropPreview);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      switch (e.code) {
+        case 'Space': {
+          // Ne pas intercepter si le focus est déjà sur un bouton ou lien cliquable
+          if (target && (target.tagName === 'BUTTON' || target.tagName === 'A')) return;
+          e.preventDefault();
+          handleCentralPlayToggle();
+          break;
+        }
+        case 'ArrowRight': {
+          if (e.shiftKey) {
+            e.preventDefault();
+            navigateTrack(1);
+          } else {
+            e.preventDefault();
+            seekAllEngines(Math.min(currentTrack.duration || 0, currentTime + 5));
+          }
+          break;
+        }
+        case 'ArrowLeft': {
+          if (e.shiftKey) {
+            e.preventDefault();
+            navigateTrack(-1);
+          } else {
+            e.preventDefault();
+            seekAllEngines(Math.max(0, currentTime - 5));
+          }
+          break;
+        }
+        case 'ArrowUp': {
+          e.preventDefault();
+          handleChangeMasterVolume(Math.min(100, masterVolume + 5));
+          break;
+        }
+        case 'ArrowDown': {
+          e.preventDefault();
+          handleChangeMasterVolume(Math.max(0, masterVolume - 5));
+          break;
+        }
+        case 'KeyM': {
+          e.preventDefault();
+          if (masterVolume > 0) {
+            mutedPrevVolumeRef.current = masterVolume;
+            handleChangeMasterVolume(0);
+          } else {
+            handleChangeMasterVolume(mutedPrevVolumeRef.current || 85);
+          }
+          break;
+        }
+        case 'KeyS': {
+          e.preventDefault();
+          setIsShuffle((prev) => !prev);
+          break;
+        }
+        case 'KeyR': {
+          e.preventDefault();
+          setRepeatMode((prev) => (prev + 1) % 3);
+          break;
+        }
+        default:
+          break;
+      }
     };
-    window.addEventListener('pointerdown', startAutoDropPreview, { once: true });
-    window.addEventListener('keydown', startAutoDropPreview, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', startAutoDropPreview);
-      window.removeEventListener('keydown', startAutoDropPreview);
-    };
+
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
   }, [
-    initAudioContext,
-    currentTrack.id,
-    currentTrack.dropStart,
-    playbackPrefs.defaultStartMode,
-    isPreviewingUploadDropRef.current,
+    currentTime,
+    currentTrack.duration,
+    masterVolume,
+    navigateTrack,
+    seekAllEngines,
+    handleChangeMasterVolume,
   ]);
+
+  // --- MediaSession API Complète (Écran verrouillé, écouteurs Bluetooth, CarPlay/Android Auto) ---
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentTrack?.id) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.labelName
+          ? `${currentTrack.artist} • ${currentTrack.labelName}`
+          : currentTrack.artist,
+        album: currentTrack.album,
+        artwork: currentTrack.cover
+          ? [
+              {
+                src: currentTrack.cover,
+                sizes: '512x512',
+                type: inferArtworkMimeType(currentTrack.cover),
+              },
+            ]
+          : [],
+      });
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+
+      const setSafeHandler = (
+        action: MediaSessionAction,
+        handler: MediaSessionActionHandler | null
+      ) => {
+        try {
+          navigator.mediaSession.setActionHandler(action, handler);
+        } catch {
+          // Action non supportée sur ce navigateur
+        }
+      };
+
+      setSafeHandler('play', () => setIsPlaying(true));
+      setSafeHandler('pause', () => setIsPlaying(false));
+      setSafeHandler('stop', () => {
+        setIsPlaying(false);
+        seekAllEngines(0);
+      });
+      setSafeHandler('previoustrack', () => navigateTrack(-1));
+      setSafeHandler('nexttrack', () => navigateTrack(1));
+      setSafeHandler('seekbackward', (details) => {
+        const offset = details.seekOffset ?? 10;
+        seekAllEngines(Math.max(0, currentTime - offset));
+      });
+      setSafeHandler('seekforward', (details) => {
+        const offset = details.seekOffset ?? 10;
+        seekAllEngines(Math.min(currentTrack.duration || 0, currentTime + offset));
+      });
+      setSafeHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') {
+          seekAllEngines(details.seekTime);
+        }
+      });
+
+      if (
+        typeof navigator.mediaSession.setPositionState === 'function' &&
+        Number.isFinite(currentTrack.duration) &&
+        currentTrack.duration > 0
+      ) {
+        navigator.mediaSession.setPositionState({
+          duration: currentTrack.duration,
+          playbackRate: 1,
+          position: Math.max(0, Math.min(currentTrack.duration, currentTime)),
+        });
+      }
+    } catch {
+      // Ignore MediaSession browser quirk
+    }
+  }, [
+    currentTrack.id,
+    currentTrack.title,
+    currentTrack.artist,
+    currentTrack.labelName,
+    currentTrack.album,
+    currentTrack.cover,
+    currentTrack.duration,
+    isPlaying,
+    currentTime,
+    navigateTrack,
+    seekAllEngines,
+  ]);
+
+  const handlePlayFullTrackFromStart = useCallback(() => {
+    initAudioContext();
+    setIsDropMode(false);
+    seekAllEngines(0);
+    manualSessionRef.current = {
+      trackId: currentTrack.id,
+      active: true,
+      listenedSeconds: 0,
+      playCountedAtOneSec: false,
+      ecgValidatedAt30Sec: false,
+      sessionPointsEarned: 0,
+    };
+    setIsPlaying(true);
+  }, [initAudioContext, seekAllEngines, currentTrack.id]);
 
   const handleCentralPlayToggle = () => {
     initAudioContext();
 
-    // Si le lecteur est en mode aperçu Drop automatique, un clic explicite sur Play
-    // lance la lecture complète depuis 0:00 et démarre le comptage/vérification de l'algorithme.
-    if (isDropMode) {
-      setIsDropMode(false);
-      seekAllEngines(0);
-      manualSessionRef.current = {
-        trackId: currentTrack.id,
-        active: true,
-        listenedSeconds: 0,
-        playCountedAtOneSec: false,
-        ecgValidatedAt30Sec: false,
-        sessionPointsEarned: 0,
-      };
-      setIsPlaying(true);
+    // Toujours mettre en pause immédiatement si l'audio est en lecture (y compris en mode Drop !)
+    if (isPlaying) {
+      setIsPlaying(false);
       return;
     }
 
-    if (isPlaying) {
-      setIsPlaying(false);
+    if (isDropMode) {
+      handlePlayFullTrackFromStart();
       return;
     }
 
@@ -3199,7 +3359,7 @@ export function useDropPlatformController() {
     getAudioSpectrumData,
     seekAllEngines,
     handleSelectTrackIndex, handleSelectAlbumIndex, navigateTrack, navigateAlbum,
-    handleCentralPlayToggle, toggleLike, handleToggleOfflineDownload,
+    handleCentralPlayToggle, handlePlayFullTrackFromStart, toggleLike, handleToggleOfflineDownload,
     isQrDownloadModalOpen, setIsQrDownloadModalOpen, handleDownloadConfirmedByQr,
     isSubscriptionCheckoutOpen, setIsSubscriptionCheckoutOpen,
     handleRecommendTrack, handleApplySocialPointsDelta, handleToggleSubscribeArtist, handleRecordLyricsOpen,

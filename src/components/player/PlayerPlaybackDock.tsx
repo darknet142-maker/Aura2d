@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Shuffle,
   SkipBack,
@@ -7,6 +7,9 @@ import {
   SkipForward,
   Repeat,
   Repeat1,
+  Volume2,
+  VolumeX,
+  Disc3,
 } from 'lucide-react';
 import { PlayerUtilityDock, PlayerUtilityDockProps } from './PlayerUtilityDock';
 
@@ -15,6 +18,9 @@ export interface PlayerPlaybackDockProps extends PlayerUtilityDockProps {
   isDropMode: boolean;
   isShuffle: boolean;
   repeatMode: number; // 0: Off, 1: All, 2: One
+  masterVolume?: number;
+  onChangeMasterVolume?: (val: number) => void;
+  onPlayFullTrack?: () => void;
   onTogglePlay: () => void;
   onNavigateTrack: (dir: 1 | -1) => void;
   onToggleShuffle: () => void;
@@ -27,6 +33,9 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   isDropMode,
   isShuffle,
   repeatMode,
+  masterVolume = 85,
+  onChangeMasterVolume,
+  onPlayFullTrack,
   onTogglePlay,
   onNavigateTrack,
   onToggleShuffle,
@@ -34,102 +43,157 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   onToast,
   ...utilityProps
 }) => {
+  const prevVolRef = useRef(85);
+  const isMuted = masterVolume <= 0;
+
   return (
-    <section className="relative z-20 px-4 sm:px-6 pb-2 shrink-0">
-      <div className="glass-dock px-4 py-3 sm:px-5 sm:py-4">
-        {/* Rangée 1 : Contrôles de flux principaux (Ergonomie tactile mobile) */}
+    <section className="relative z-20 px-4 sm:px-6 pb-2 shrink-0" aria-label="Commandes de lecture">
+      <div className="glass-dock px-4 py-3 sm:px-5 sm:py-3.5 space-y-2.5">
+        {/* Bandeau explicite Mode Drop : permet de basculer en lecture complète sans ambiguïté sur Pause */}
+        {isDropMode && onPlayFullTrack && (
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-400/12 border border-amber-400/30">
+            <span className="text-xs font-mono text-amber-200 flex items-center gap-1.5 truncate">
+              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+              <span>Aperçu Drop actif</span>
+            </span>
+            <button
+              type="button"
+              onClick={onPlayFullTrack}
+              className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold shrink-0 transition cursor-pointer"
+            >
+              Écouter en entier
+            </button>
+          </div>
+        )}
+
+        {/* Rangée 1 : Contrôles de transport principaux */}
         <div className="relative z-10 flex items-center justify-between px-1">
-          {/* Lecture aléatoire */}
           <button
             type="button"
             onClick={() => {
               onToggleShuffle();
               onToast(!isShuffle ? 'Lecture aléatoire activée' : 'Lecture aléatoire désactivée');
             }}
-            className={`relative w-11 h-11 rounded-full flex items-center justify-center hover:text-white active:scale-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-              isShuffle ? 'text-amber-400' : 'text-white/90'
+            aria-pressed={isShuffle}
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#F5F2EB] active:scale-90 transition ${
+              isShuffle ? 'text-amber-400' : 'text-[#F5F2EB]/85'
             }`}
             aria-label="Lecture aléatoire"
           >
-            <Shuffle className="w-5 h-5 stroke-[2]" />
+            <Shuffle className="w-5 h-5 stroke-[2]" aria-hidden="true" />
             {isShuffle && (
               <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
             )}
           </button>
 
-          {/* Titre précédent */}
           <button
             type="button"
             onClick={() => onNavigateTrack(-1)}
-            className="w-12 h-12 rounded-full flex items-center justify-center text-white hover:text-amber-200 active:scale-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#F5F2EB] hover:text-amber-200 active:scale-90 transition"
             aria-label="Titre précédent"
           >
-            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 fill-current" />
+            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 fill-current" aria-hidden="true" />
           </button>
 
-          {/* Bouton Play/Pause Principal (Crimson Glow Premium) */}
+          {/* Bouton Play/Pause principal : affiche TOUJOURS Pause dès que l'audio joue */}
           <button
             type="button"
             onClick={onTogglePlay}
-            className="play-btn-main focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-400"
-            aria-label={
-              isPlaying && !isDropMode
-                ? 'Mettre en pause'
-                : 'Lancer la lecture complète depuis 0:00'
-            }
-            title={
-              isPlaying && !isDropMode
-                ? 'Mettre en pause'
-                : 'Lancer la lecture complète depuis 0:00'
-            }
+            className="play-btn-main"
+            aria-label={isPlaying ? 'Mettre en pause' : 'Lancer la lecture'}
+            title={isPlaying ? 'Mettre en pause (Espace)' : 'Lancer la lecture (Espace)'}
           >
-            {isPlaying && !isDropMode ? (
-              <Pause className="w-7 h-7 sm:w-8 sm:h-8 fill-current" />
+            {isPlaying ? (
+              <Pause className="w-7 h-7 sm:w-8 sm:h-8 fill-current" aria-hidden="true" />
             ) : (
-              <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-0.5" />
+              <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-0.5" aria-hidden="true" />
             )}
           </button>
 
-          {/* Titre suivant */}
           <button
             type="button"
             onClick={() => onNavigateTrack(1)}
-            className="w-12 h-12 rounded-full flex items-center justify-center text-white hover:text-amber-200 active:scale-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#F5F2EB] hover:text-amber-200 active:scale-90 transition"
             aria-label="Titre suivant"
           >
-            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 fill-current" />
+            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 fill-current" aria-hidden="true" />
           </button>
 
-          {/* Mode répétition */}
           <button
             type="button"
             onClick={() => {
               const nextMode = (repeatMode + 1) % 3;
               onCycleRepeat();
               if (nextMode === 0) onToast('Répétition désactivée');
-              else if (nextMode === 1) onToast('Répéter toute la sélection');
+              else if (nextMode === 1) onToast('Répéter tout le projet');
               else onToast('Répéter ce titre en boucle');
             }}
-            className={`relative w-11 h-11 rounded-full flex items-center justify-center hover:text-white active:scale-90 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-              repeatMode > 0 ? 'text-amber-400' : 'text-white/90'
+            aria-pressed={repeatMode > 0}
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#F5F2EB] active:scale-90 transition ${
+              repeatMode > 0 ? 'text-amber-400' : 'text-[#F5F2EB]/85'
             }`}
-            aria-label="Mode répétition"
+            aria-label={
+              repeatMode === 0
+                ? 'Activer la répétition'
+                : repeatMode === 1
+                  ? 'Répétition projet active — passer en répétition titre'
+                  : 'Répétition titre active — désactiver'
+            }
           >
             {repeatMode === 2 ? (
-              <Repeat1 className="w-5 h-5 stroke-[2]" />
+              <Repeat1 className="w-5 h-5 stroke-[2]" aria-hidden="true" />
             ) : (
-              <Repeat className="w-5 h-5 stroke-[2]" />
+              <Repeat className="w-5 h-5 stroke-[2]" aria-hidden="true" />
             )}
             {repeatMode > 0 && (
-              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]" />
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
             )}
           </button>
         </div>
 
-        {/* Rangée 2 : 5 Boutons Utilitaires (avec Bouton REC Rouge 30s) */}
+        {/* Contrôle Volume + Mute direct sur Desktop (fini le volume caché dans un sous-menu) */}
+        {onChangeMasterVolume && (
+          <div className="hidden sm:flex items-center gap-2.5 px-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (isMuted) {
+                  onChangeMasterVolume(prevVolRef.current || 85);
+                } else {
+                  prevVolRef.current = masterVolume;
+                  onChangeMasterVolume(0);
+                }
+              }}
+              aria-pressed={isMuted}
+              aria-label={isMuted ? 'Réactiver le son' : 'Couper le son'}
+              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A3A9BA] hover:text-[#F5F2EB] hover:bg-white/[0.06] transition"
+            >
+              {isMuted ? (
+                <VolumeX className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={Math.round(masterVolume)}
+              onChange={(e) => onChangeMasterVolume(Number(e.target.value))}
+              aria-label="Volume principal"
+              aria-valuetext={`${Math.round(masterVolume)} pour cent`}
+              className="flex-1 h-1.5 accent-[#DE1B34] cursor-pointer"
+            />
+            <span className="w-9 text-right text-xs font-mono text-[#A3A9BA] tabular-nums">
+              {Math.round(masterVolume)}%
+            </span>
+          </div>
+        )}
+
+        {/* Rangée 2 : Boutons Utilitaires */}
         <PlayerUtilityDock {...utilityProps} />
       </div>
     </section>
   );
 };
-

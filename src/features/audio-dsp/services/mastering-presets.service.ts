@@ -46,10 +46,10 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackEnginePrefs = {
 };
 
 export const DEFAULT_SPATIAL_CONFIG: SpatialAudioConfig = {
-  enabled: true,
+  enabled: false,
   presetId: 'studio_nearfield',
   stereoWidthPct: 100,
-  roomAmbiencePct: 6,
+  roomAmbiencePct: 0,
 };
 
 export function loadSavedPlaybackPrefs(): PlaybackEnginePrefs {

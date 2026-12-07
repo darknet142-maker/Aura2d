@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, Bell, Ellipsis, Compass } from 'lucide-react';
+import { Bell, ChevronDown, Compass, Ellipsis, ListMusic } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../CoverArtwork';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
@@ -25,54 +25,59 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
   onOpenNotifications,
   unreadNotificationsCount = 0,
   availableMissionsCount = 0,
-  albumIdx = 0,
-  albumsTotal = 1,
-  trackIdx = 0,
-  tracksTotal = 1,
-  lufsLevel = -14.0,
 }) => {
-  const pad2 = (n: number) => String(Math.max(1, n)).padStart(2, '0');
-
   return (
-    <header className="relative z-20 w-full px-4 sm:px-5 pt-2.5 sm:pt-3.5 pb-1 shrink-0 flex flex-col gap-1.5">
-      {/* Rangée 1 : Barre de commande symétrique Studio */}
-      <div className="relative w-full flex items-center justify-between">
-        {/* 1. Bloc gauche : Bouton d'accès à Central */}
-        <div className="flex items-center justify-start z-10 w-28">
+    <header className="relative z-20 w-full px-3 sm:px-5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1 shrink-0 flex flex-col gap-1.5">
+      <div className="relative w-full flex items-center justify-between gap-2">
+        {/* 1. Bloc gauche : Accès Central + File d'attente dédiée */}
+        <div className="flex items-center justify-start gap-1.5 z-10">
           <motion.button
             type="button"
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="h-9 px-2.5 rounded-full bg-[#0C0F17]/85 hover:bg-[#131824] border border-white/[0.1] flex items-center gap-1.5 text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            aria-label="Ouvrir l'explorateur Central"
-            title="Ouvrir Central (Catalogue, Classements & Profil)"
+            className="min-h-[44px] px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center gap-1.5 text-[#F5F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+            aria-label="Ouvrir l'accueil et l'explorateur Central"
+            title="Accueil Central (Explorer, Recherche, Bibliothèque & Classements)"
           >
-            <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-[11px] font-bold tracking-tight">Central</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#A3A9BA] shrink-0 lg:hidden" />
+            <Compass className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-bold tracking-tight">Central</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#A3A9BA] shrink-0 lg:hidden" aria-hidden="true" />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_SNAPPY}
+            onClick={onOpenQueue}
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+            aria-label="Ouvrir la file d'attente"
+            title="File d'attente"
+          >
+            <ListMusic className="w-4 h-4" aria-hidden="true" />
           </motion.button>
         </div>
 
-        {/* 2. Bloc central STRICTEMENT SYMÉTRIQUE : Logo DROP centré au pixel près */}
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+        {/* 2. Bloc central : Logo DROP renvoie naturellement vers Accueil / Explorer */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <motion.button
             type="button"
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             transition={SPRING_SNAPPY}
-            onClick={onOpenQueue}
-            className="pointer-events-auto flex items-center justify-center px-3.5 py-1.5 rounded-full hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
-            aria-label="DROP — Ouvrir la file de lecture"
-            title="File de lecture DROP"
+            onClick={onOpenCentral}
+            className="pointer-events-auto min-h-[44px] flex items-center justify-center px-3 rounded-full hover:bg-white/[0.06]"
+            aria-label="DROP — Retour à l'accueil"
+            title="DROP — Accueil"
           >
-            <DropOfficialLogo className="h-[19px] sm:h-[21px] w-auto max-w-[124px]" />
+            <DropOfficialLogo className="h-[19px] sm:h-[21px] w-auto max-w-[116px]" />
           </motion.button>
         </div>
 
-        {/* 3. Bloc droit : Cloche de Notifications + Menu Options (•••) */}
-        <div className="flex items-center justify-end gap-1.5 z-10 w-28">
+        {/* 3. Bloc droit : Notifications + Options */}
+        <div className="flex items-center justify-end gap-1.5 z-10">
           {onOpenNotifications && (
             <motion.button
               type="button"
@@ -80,13 +85,13 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
               whileTap={{ scale: 0.92 }}
               transition={SPRING_SNAPPY}
               onClick={onOpenNotifications}
-              className="relative w-9 h-9 rounded-full bg-[#0C0F17]/85 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-              aria-label="Notifications"
+              className="relative min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+              aria-label={`Notifications (${unreadNotificationsCount} non lues)`}
               title="Notifications"
             >
-              <Bell className="w-4 h-4 stroke-[2]" />
+              <Bell className="w-4 h-4 stroke-[2]" aria-hidden="true" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DE1B34] text-white text-[9px] font-mono font-bold flex items-center justify-center shadow">
+                <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DE1B34] text-[#F5F2EB] text-[10px] font-mono font-bold flex items-center justify-center shadow">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -98,19 +103,17 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
             whileTap={{ scale: 0.92 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenOptions}
-            className="relative w-9 h-9 rounded-full bg-[#0C0F17]/85 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-            aria-label="Options et Paramètres"
+            className="relative min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+            aria-label="Options audio et compte"
             title={
               availableMissionsCount > 0
-                ? `Options et Paramètres (${availableMissionsCount} mission${
-                    availableMissionsCount > 1 ? 's' : ''
-                  } sponsorisée${availableMissionsCount > 1 ? 's' : ''})`
-                : 'Options et Paramètres'
+                ? `Options et Compte (${availableMissionsCount} mission${availableMissionsCount > 1 ? 's' : ''})`
+                : 'Options et Compte'
             }
           >
-            <Ellipsis className="w-4 h-4" />
+            <Ellipsis className="w-4 h-4" aria-hidden="true" />
             {availableMissionsCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 border border-[#0C0F17] shadow-sm" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 border border-[#0D1017]" />
             )}
           </motion.button>
         </div>

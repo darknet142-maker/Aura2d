@@ -79,7 +79,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
           whileTap={{ scale: 0.96 }}
           transition={SPRING_SNAPPY}
           onClick={() => (ownRing ? onOpenViewerForUser(currentUserId) : onOpenStudioCapture('VOICE_OPINION_NO_MUSIC'))}
-          className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer focus-visible:outline-none"
+          className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2"
         >
           <div className="relative w-14 h-14 flex items-center justify-center">
             {ownRing ? (
@@ -107,7 +107,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
             <motion.button
               key={ring.userId} type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY}
               onClick={() => onOpenViewerForUser(ring.userId)}
-              className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer focus-visible:outline-none"
+              className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2"
             >
               <div className="relative w-14 h-14 flex items-center justify-center">
                 <SegmentedRingSvg total={ring.statuses.length} unseenCount={unseenCount} />

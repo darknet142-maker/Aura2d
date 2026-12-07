@@ -37,6 +37,28 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
   onNavigateToSpace,
   onSelectTrack,
 }) => {
+  const [measuredPingMs, setMeasuredPingMs] = React.useState<number | null>(null);
+  const [apiReachable, setApiReachable] = React.useState<boolean>(true);
+
+  React.useEffect(() => {
+    let active = true;
+    const t0 = performance.now();
+    fetch('/api/health')
+      .then((res) => {
+        if (!active) return;
+        setApiReachable(res.ok);
+        setMeasuredPingMs(Math.round(performance.now() - t0));
+      })
+      .catch(() => {
+        if (!active) return;
+        setApiReachable(false);
+        setMeasuredPingMs(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const ledgerEntries = getLedgerHistory(100);
   const totalDistributedTokens = ledgerEntries
     .filter((e) => e.reason === 'MISSION_REWARD')
@@ -63,9 +85,24 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#07090E] border border-emerald-500/20 text-emerald-400 text-[10.5px] font-bold">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Connecté (12 ms)</span>
+          <div
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#080A0F] border text-xs font-bold ${
+              apiReachable
+                ? 'border-emerald-500/25 text-emerald-400'
+                : 'border-amber-500/30 text-amber-300'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${apiReachable ? 'bg-emerald-400' : 'bg-amber-400'}`}
+              aria-hidden="true"
+            />
+            <span>
+              {apiReachable
+                ? measuredPingMs !== null
+                  ? `API en ligne (${measuredPingMs} ms)`
+                  : 'API en ligne'
+                : 'API hors-ligne'}
+            </span>
           </div>
           <button
             type="button"

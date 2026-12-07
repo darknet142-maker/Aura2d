@@ -4,12 +4,13 @@ const STORAGE_USERS_KEY = 'drop_real_users_v2';
 const STORAGE_CURRENT_USER_KEY = 'drop_real_current_user_v2';
 
 export const DEFAULT_BETA_USER: AppUser = {
-  id: 'usr-beta-1',
-  name: 'Auditeur DROP Beta',
-  email: 'auditeur@drop.ga',
-  role: 'ADMIN',
-  joinedAt: 'Beta 2026',
-  avatar: 'AB',
+  id: 'usr-guest',
+  name: 'Auditeur Découverte',
+  email: '',
+  role: 'USER',
+  plan: 'FREE',
+  joinedAt: '2026',
+  avatar: 'AD',
   totalLikes: 0,
   totalListenSeconds: 0,
   totalValidatedPlays: 0,
