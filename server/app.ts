@@ -28,9 +28,12 @@ import {
   adminReactivateUser,
   adminSuspendUser,
   authenticateUserAccount,
+  checkUsernameAvailability,
+  getLocalOnboardingProfile,
   listServerUsersSummary,
   logoutUserGlobally,
   registerUserAccount,
+  saveUserOnboardingProfile,
 } from './services/authStore.service.js';
 import {
   adminFundSponsorAtomic,
@@ -99,6 +102,26 @@ const loginSchema = z
   .object({
     email: z.string().email().max(160),
     password: z.string().min(1).max(128),
+  })
+  .strict();
+
+const onboardingSchema = z
+  .object({
+    displayName: z.string().trim().min(2, 'Nom trop court (2 caractères min.)').max(80),
+    username: z
+      .string()
+      .trim()
+      .transform((v) => v.toLowerCase().replace(/^@+/, ''))
+      .refine((v) => /^[a-z0-9_.]{3,24}$/.test(v), {
+        message: 'Le pseudo doit contenir 3 à 24 caractères (a-z, 0-9, _ ou .).',
+      }),
+    preferredGenres: z.array(z.string().trim().min(1).max(40)).min(2).max(10),
+    favoriteArtists: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+    acousticEnergy: z.enum(['CALM', 'BALANCED', 'EXPLOSIVE']).default('BALANCED'),
+    preferredAudioQuality: z
+      .enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K'])
+      .default('STANDARD_128K'),
+    discoveryMode: z.enum(['LOCAL_SCENE', 'BALANCED', 'BLIND_DISCOVERY']).default('BALANCED'),
   })
   .strict();
 
@@ -432,7 +455,17 @@ export function createDropApiApp(): express.Express {
   });
 
   app.get('/api/auth/me', requireAuth, (req, res) => {
-    const user = req.authUser!;
+    const baseUser = req.authUser!;
+    const localProfile = getLocalOnboardingProfile(baseUser.id);
+    const user = localProfile
+      ? {
+          ...baseUser,
+          displayName: localProfile.displayName,
+          username: localProfile.username,
+          onboardingCompleted: localProfile.onboardingCompleted,
+          preferences: localProfile.preferences,
+        }
+      : baseUser;
     const activeSubscription = getUserActiveSubscription(user.id);
     const effectivePlanId = getUserEffectivePlanId(user.id);
     const wallet = getOrCreateServerUserWallet(user.id);
@@ -444,6 +477,61 @@ export function createDropApiApp(): express.Express {
       wallet,
     });
   });
+
+  app.get('/api/auth/username-available', requireAuth, async (req, res) => {
+    const raw = String(req.query.username || '');
+    const result = await checkUsernameAvailability(raw, req.authUser!.id);
+    res.status(200).json({ status: 'ok', ...result });
+  });
+
+  app.post(
+    '/api/auth/onboarding',
+    requireAuth,
+    validateBody(onboardingSchema),
+    async (req, res) => {
+      const authUser = req.authUser!;
+      const result = await saveUserOnboardingProfile({
+        userId: authUser.id,
+        email: authUser.email,
+        avatarUrl: authUser.avatarUrl,
+        displayName: req.body.displayName,
+        username: req.body.username,
+        preferences: {
+          preferredGenres: req.body.preferredGenres,
+          favoriteArtists: req.body.favoriteArtists,
+          acousticEnergy: req.body.acousticEnergy,
+          preferredAudioQuality: req.body.preferredAudioQuality,
+          discoveryMode: req.body.discoveryMode,
+        },
+      });
+      if (!result.success) {
+        res.status(result.statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: authUser.id,
+        actorRole: authUser.role,
+        action: 'AUTH_ONBOARDING_COMPLETED',
+        targetResource: result.profile.username,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(200).json({
+        status: 'ok',
+        user: {
+          ...authUser,
+          displayName: result.profile.displayName,
+          username: result.profile.username,
+          onboardingCompleted: true,
+          preferences: result.profile.preferences,
+        },
+      });
+    }
+  );
 
   app.post('/api/auth/logout', requireAuth, (req, res) => {
     logoutUserGlobally(req.authUser!.id);

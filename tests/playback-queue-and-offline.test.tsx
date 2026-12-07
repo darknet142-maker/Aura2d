@@ -157,8 +157,8 @@ describe('Intégrité Catalogue & Pondération Temporelle Classements', () => {
   });
 });
 
-describe('Portail d’Authentification Sécurisé (Zero Bypass PRO/Admin)', () => {
-  it('affiche un vrai formulaire email/mot de passe et AUCUN bouton bypass Admin ou PRO', () => {
+describe('Portail d’Authentification Sécurisé (Google-Only & Zero Bypass PRO/Admin)', () => {
+  it('affiche exclusivement la connexion Google et AUCUN bouton bypass Admin ou PRO', () => {
     const view = render(
       <AuthPortalView
         authMode="REGISTER"
@@ -172,24 +172,9 @@ describe('Portail d’Authentification Sécurisé (Zero Bypass PRO/Admin)', () =
       />
     );
 
-    expect(view.getByLabelText(/^adresse e-mail$/i)).toBeTruthy();
-    const pwdInput = view.getByLabelText(/^mot de passe$/i) as HTMLInputElement;
-    expect(pwdInput).toBeTruthy();
+    expect(view.getByRole('button', { name: /continuer avec google/i })).toBeTruthy();
+    expect(view.queryByLabelText(/^mot de passe$/i)).toBeNull();
     expect(view.queryByText(/studio admin/i)).toBeNull();
     expect(view.queryByText(/drop pro/i)).toBeNull();
-
-    const form = pwdInput.closest('form')!;
-    expect(form).toBeTruthy();
-
-    // Soumission avec mot de passe trop court -> alerte accessible (React 19 controlled input setter)
-    const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    act(() => {
-      nativeSetter?.call(pwdInput, '12345');
-      pwdInput.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    act(() => {
-      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    });
-    expect(view.getByRole('alert').textContent).toMatch(/10 caractères/i);
   });
 });

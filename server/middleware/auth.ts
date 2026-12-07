@@ -6,10 +6,22 @@ import { recordSecurityAudit } from '../security/auditLog.js';
 
 export type ServerUserRole = 'LISTENER' | 'ARTIST' | 'ADMIN';
 
+export interface UserOnboardingPreferences {
+  preferredGenres: string[];
+  favoriteArtists: string[];
+  acousticEnergy: 'CALM' | 'BALANCED' | 'EXPLOSIVE';
+  preferredAudioQuality: 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
+  discoveryMode: 'LOCAL_SCENE' | 'BALANCED' | 'BLIND_DISCOVERY';
+}
+
 export interface AuthenticatedUser {
   id: string;
   email: string;
   displayName: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  onboardingCompleted?: boolean;
+  preferences?: UserOnboardingPreferences;
   role: ServerUserRole;
   accountStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED';
   tokenIssuedAtSec: number;
@@ -164,7 +176,9 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
       : 'ACTIVE';
     const { data: profile } = await sbAdmin
       .from('user_profiles')
-      .select('display_name, account_status')
+      .select(
+        'display_name, username, avatar_url, account_status, onboarding_completed, preferred_genres, favorite_artists, acoustic_energy, preferred_audio_quality, discovery_mode'
+      )
       .eq('id', u.id)
       .maybeSingle();
 
@@ -174,12 +188,47 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
       accountStatus = 'RESTRICTED';
     }
 
+    const avatarUrl =
+      profile?.avatar_url ||
+      (typeof u.user_metadata?.avatar_url === 'string' ? u.user_metadata.avatar_url : null) ||
+      (typeof u.user_metadata?.picture === 'string' ? u.user_metadata.picture : null);
+
     return {
       id: u.id,
       email: u.email || '',
       displayName: String(
-        profile?.display_name || u.user_metadata?.display_name || u.email?.split('@')[0] || 'Auditeur'
+        profile?.display_name ||
+          u.user_metadata?.full_name ||
+          u.user_metadata?.display_name ||
+          u.user_metadata?.name ||
+          u.email?.split('@')[0] ||
+          'Auditeur'
       ),
+      username: typeof profile?.username === 'string' ? profile.username : null,
+      avatarUrl,
+      onboardingCompleted: Boolean(profile?.onboarding_completed),
+      preferences: {
+        preferredGenres: Array.isArray(profile?.preferred_genres)
+          ? (profile.preferred_genres as string[])
+          : [],
+        favoriteArtists: Array.isArray(profile?.favorite_artists)
+          ? (profile.favorite_artists as string[])
+          : [],
+        acousticEnergy:
+          profile?.acoustic_energy === 'CALM' || profile?.acoustic_energy === 'EXPLOSIVE'
+            ? profile.acoustic_energy
+            : 'BALANCED',
+        preferredAudioQuality:
+          profile?.preferred_audio_quality === 'DATA_SAVER_64K' ||
+          profile?.preferred_audio_quality === 'HIRES_256K'
+            ? profile.preferred_audio_quality
+            : 'STANDARD_128K',
+        discoveryMode:
+          profile?.discovery_mode === 'LOCAL_SCENE' ||
+          profile?.discovery_mode === 'BLIND_DISCOVERY'
+            ? profile.discovery_mode
+            : 'BALANCED',
+      },
       role,
       accountStatus,
       tokenIssuedAtSec: Math.floor(Date.now() / 1000),

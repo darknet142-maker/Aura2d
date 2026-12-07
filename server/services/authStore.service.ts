@@ -6,6 +6,7 @@ import {
   revokeUserSessionsNow,
   isUserSuspended,
   type ServerUserRole,
+  type UserOnboardingPreferences,
 } from '../middleware/auth.js';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 
@@ -257,7 +258,192 @@ export function listServerUsersSummary(): {
   }));
 }
 
+const RESERVED_USERNAMES = new Set([
+  'admin',
+  'administrator',
+  'drop',
+  'dropmusic',
+  'support',
+  'help',
+  'system',
+  'root',
+  'staff',
+  'moderator',
+  'official',
+  'security',
+  'billing',
+  'api',
+  'auth',
+]);
+
+export const USERNAME_REGEX = /^[a-z0-9_.]{3,24}$/;
+
+interface StoredOnboardingRecord {
+  displayName: string;
+  username: string;
+  onboardingCompleted: boolean;
+  preferences: UserOnboardingPreferences;
+}
+
+const localOnboardingByUserId = new Map<string, StoredOnboardingRecord>();
+const localUsernameToUserId = new Map<string, string>();
+
+export function getLocalOnboardingProfile(userId: string): StoredOnboardingRecord | null {
+  return localOnboardingByUserId.get(userId) ?? null;
+}
+
+export async function checkUsernameAvailability(
+  rawUsername: string,
+  excludeUserId?: string
+): Promise<{ valid: boolean; available: boolean; normalized: string; reason?: string }> {
+  const normalized = rawUsername.trim().toLowerCase().replace(/^@+/, '');
+  if (!USERNAME_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      available: false,
+      normalized,
+      reason: '3 à 24 caractères : lettres minuscules, chiffres, points ou underscores.',
+    };
+  }
+  if (RESERVED_USERNAMES.has(normalized)) {
+    return {
+      valid: false,
+      available: false,
+      normalized,
+      reason: 'Ce nom d’utilisateur est réservé par DROP.',
+    };
+  }
+
+  const localOwner = localUsernameToUserId.get(normalized);
+  if (localOwner && localOwner !== excludeUserId) {
+    return { valid: true, available: false, normalized, reason: 'Ce pseudo est déjà pris.' };
+  }
+
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { data, error } = await sbAdmin
+      .from('user_profiles')
+      .select('id')
+      .ilike('username', normalized)
+      .maybeSingle();
+
+    if (!error && data && data.id !== excludeUserId) {
+      return { valid: true, available: false, normalized, reason: 'Ce pseudo est déjà pris.' };
+    }
+  }
+
+  return { valid: true, available: true, normalized };
+}
+
+export async function saveUserOnboardingProfile(params: {
+  userId: string;
+  email: string;
+  avatarUrl?: string | null;
+  displayName: string;
+  username: string;
+  preferences: UserOnboardingPreferences;
+}): Promise<
+  | {
+      success: true;
+      profile: {
+        displayName: string;
+        username: string;
+        onboardingCompleted: true;
+        preferences: UserOnboardingPreferences;
+      };
+    }
+  | { success: false; statusCode: number; code: string; error: string }
+> {
+  const availability = await checkUsernameAvailability(params.username, params.userId);
+  if (!availability.valid) {
+    return {
+      success: false,
+      statusCode: 400,
+      code: 'INVALID_USERNAME',
+      error: availability.reason || 'Nom d’utilisateur invalide.',
+    };
+  }
+  if (!availability.available) {
+    return {
+      success: false,
+      statusCode: 409,
+      code: 'USERNAME_TAKEN',
+      error: 'Ce nom d’utilisateur est déjà pris. Essayez une autre variante.',
+    };
+  }
+
+  const cleanDisplayName = params.displayName.trim();
+  const normalizedUsername = availability.normalized;
+
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { error } = await sbAdmin.from('user_profiles').upsert(
+      {
+        id: params.userId,
+        email: params.email,
+        display_name: cleanDisplayName,
+        username: normalizedUsername,
+        avatar_url: params.avatarUrl ?? null,
+        onboarding_completed: true,
+        preferred_genres: params.preferences.preferredGenres,
+        favorite_artists: params.preferences.favoriteArtists,
+        acoustic_energy: params.preferences.acousticEnergy,
+        preferred_audio_quality: params.preferences.preferredAudioQuality,
+        discovery_mode: params.preferences.discoveryMode,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+
+    if (error) {
+      if (error.code === '23505') {
+        return {
+          success: false,
+          statusCode: 409,
+          code: 'USERNAME_TAKEN',
+          error: 'Ce nom d’utilisateur est déjà utilisé.',
+        };
+      }
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'PROFILE_SAVE_FAILED',
+        error: 'Impossible d’enregistrer votre profil pour le moment.',
+      };
+    }
+  }
+
+  const previous = localOnboardingByUserId.get(params.userId);
+  if (previous && previous.username !== normalizedUsername) {
+    localUsernameToUserId.delete(previous.username);
+  }
+  localUsernameToUserId.set(normalizedUsername, params.userId);
+  localOnboardingByUserId.set(params.userId, {
+    displayName: cleanDisplayName,
+    username: normalizedUsername,
+    onboardingCompleted: true,
+    preferences: params.preferences,
+  });
+
+  const localUser = localUsersById.get(params.userId);
+  if (localUser) {
+    localUser.displayName = cleanDisplayName;
+  }
+
+  return {
+    success: true,
+    profile: {
+      displayName: cleanDisplayName,
+      username: normalizedUsername,
+      onboardingCompleted: true,
+      preferences: params.preferences,
+    },
+  };
+}
+
 export function resetAuthStoreForTests(): void {
   localUsersByEmail.clear();
   localUsersById.clear();
+  localOnboardingByUserId.clear();
+  localUsernameToUserId.clear();
 }

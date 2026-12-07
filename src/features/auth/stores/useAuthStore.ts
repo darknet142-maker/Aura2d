@@ -1,14 +1,51 @@
 import { create } from 'zustand';
 import type { UnifiedPlanId } from '../../../shared/constants/plans.config';
 import { streamTracker } from '../../../services/offlineStreamTracker';
+import { supabase } from '../../../services/cloud/supabaseCoreAndTypes';
+import {
+  TASTE_PROFILE_STORAGE_KEY,
+  TASTE_STORAGE_KEY,
+} from '../../social-feed/components/TasteOnboardingVibesModal';
 
 export type ClientUserRole = 'GUEST' | 'LISTENER' | 'ARTIST' | 'ADMIN';
+export type AcousticEnergyChoice = 'CALM' | 'BALANCED' | 'EXPLOSIVE';
+export type AudioQualityChoice = 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
+export type DiscoveryModeChoice = 'LOCAL_SCENE' | 'BALANCED' | 'BLIND_DISCOVERY';
+
+export interface UserPreferencesState {
+  preferredGenres: string[];
+  favoriteArtists: string[];
+  acousticEnergy: AcousticEnergyChoice;
+  preferredAudioQuality: AudioQualityChoice;
+  discoveryMode: DiscoveryModeChoice;
+}
 
 export interface AuthSessionUser {
   id: string;
   email: string;
   displayName: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  onboardingCompleted?: boolean;
+  preferences?: UserPreferencesState;
   role: Exclude<ClientUserRole, 'GUEST'>;
+}
+
+export interface CompleteOnboardingPayload {
+  displayName: string;
+  username: string;
+  preferredGenres: string[];
+  favoriteArtists: string[];
+  acousticEnergy: AcousticEnergyChoice;
+  preferredAudioQuality: AudioQualityChoice;
+  discoveryMode: DiscoveryModeChoice;
+}
+
+export interface UsernameCheckResult {
+  valid: boolean;
+  available: boolean;
+  normalized: string;
+  reason?: string;
 }
 
 interface AuthStoreState {
@@ -21,14 +58,16 @@ interface AuthStoreState {
   isSubmitting: boolean;
 
   hydrateSession: () => Promise<void>;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (displayName: string, email: string, password: string) => Promise<boolean>;
+  signInWithGoogle: () => Promise<boolean>;
+  checkUsernameAvailability: (username: string) => Promise<UsernameCheckResult>;
+  completeOnboarding: (payload: CompleteOnboardingPayload) => Promise<boolean>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   clearError: () => void;
 }
 
 const SESSION_TOKEN_KEY = 'drop_session_token_v1';
+let authListenerBound = false;
 
 function readStoredToken(): string | null {
   try {
@@ -47,6 +86,46 @@ function writeStoredToken(token: string | null): void {
   }
 }
 
+function syncPreferencesToLocalTaste(prefs: UserPreferencesState): void {
+  try {
+    window.localStorage.setItem(TASTE_STORAGE_KEY, JSON.stringify(prefs.preferredGenres));
+    window.localStorage.setItem(
+      TASTE_PROFILE_STORAGE_KEY,
+      JSON.stringify({
+        selectedStyles: prefs.preferredGenres,
+        acousticEnergy: prefs.acousticEnergy,
+        blindDiscoveryBoost: prefs.discoveryMode === 'BLIND_DISCOVERY',
+      })
+    );
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+function extractOAuthErrorFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const rawError =
+      searchParams.get('error_description') ||
+      hashParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error');
+    if (!rawError) return null;
+
+    const cleanUrl = `${window.location.pathname}`;
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    if (/access_denied|cancel/i.test(rawError)) {
+      return 'Connexion Google annulée. Vous pouvez réessayer à tout moment.';
+    }
+    return `Authentification Google interrompue : ${decodeURIComponent(rawError.replace(/\+/g, ' '))}`;
+  } catch {
+    return null;
+  }
+}
+
 export const useAuthStore = create<AuthStoreState>((set, get) => {
   streamTracker.setAuthTokenProvider(() => get().accessToken);
 
@@ -62,11 +141,63 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
     clearError: () => set({ errorMessage: null }),
 
     hydrateSession: async () => {
-      const token = readStoredToken();
+      const oauthUrlError = extractOAuthErrorFromUrl();
+      if (oauthUrlError) {
+        set({ errorMessage: oauthUrlError });
+      }
+
+      if (supabase && !authListenerBound) {
+        authListenerBound = true;
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_OUT') {
+            writeStoredToken(null);
+            set({
+              status: 'guest',
+              user: null,
+              accessToken: null,
+              effectivePlanId: 'FREE',
+              tokenBalance: 0,
+              isSubmitting: false,
+            });
+            return;
+          }
+          if (session?.access_token) {
+            writeStoredToken(session.access_token);
+            set({ accessToken: session.access_token, isSubmitting: false });
+            if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+              void get().refreshProfile();
+            }
+          }
+        });
+      }
+
+      let token = readStoredToken();
+
+      if (supabase) {
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data.session?.access_token) {
+            token = data.session.access_token;
+            writeStoredToken(token);
+            // Nettoyer le paramètre PKCE ?code= ou le hash OAuth de la barre d'adresse
+            if (
+              typeof window !== 'undefined' &&
+              (window.location.search.includes('code=') ||
+                window.location.hash.includes('access_token='))
+            ) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          }
+        } catch {
+          // Fallback silencieux si Supabase est momentanément injoignable
+        }
+      }
+
       if (!token) {
         set({ status: 'guest', user: null, accessToken: null, effectivePlanId: 'FREE' });
         return;
       }
+
       set({ status: 'loading', accessToken: token });
       await get().refreshProfile();
     },
@@ -82,8 +213,23 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!res.ok) {
-          writeStoredToken(null);
-          set({ status: 'guest', user: null, accessToken: null, effectivePlanId: 'FREE', tokenBalance: 0 });
+          if (res.status === 401 || res.status === 403) {
+            writeStoredToken(null);
+            if (supabase) {
+              await supabase.auth.signOut().catch(() => {});
+            }
+            set({
+              status: 'guest',
+              user: null,
+              accessToken: null,
+              effectivePlanId: 'FREE',
+              tokenBalance: 0,
+              errorMessage:
+                res.status === 403
+                  ? 'Votre compte est actuellement suspendu par l’administration.'
+                  : null,
+            });
+          }
           return;
         }
         const data = (await res.json()) as {
@@ -91,90 +237,131 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           effectivePlanId: UnifiedPlanId;
           wallet?: { availableBalanceTokens?: number };
         };
+        if (data.user.preferences && data.user.onboardingCompleted) {
+          syncPreferencesToLocalTaste(data.user.preferences);
+        }
         set({
           status: 'authenticated',
           user: data.user,
           effectivePlanId: data.effectivePlanId ?? 'FREE',
           tokenBalance: data.wallet?.availableBalanceTokens ?? 0,
           errorMessage: null,
+          isSubmitting: false,
         });
       } catch {
-        // Hors-ligne : ne pas déconnecter brutalement l'utilisateur
-        set((prev) => ({ status: prev.user ? 'authenticated' : 'guest' }));
+        set((prev) => ({
+          status: prev.user ? 'authenticated' : 'guest',
+          isSubmitting: false,
+        }));
       }
     },
 
-    login: async (email, password) => {
+    signInWithGoogle: async () => {
+      if (!supabase) {
+        set({
+          errorMessage:
+            'La connexion Google nécessite la configuration Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).',
+        });
+        return false;
+      }
+
       set({ isSubmitting: true, errorMessage: null });
       try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: email.trim(), password }),
+        const redirectTo = `${window.location.origin}/auth`;
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo,
+            queryParams: {
+              prompt: 'select_account',
+            },
+          },
         });
-        const data = (await res.json().catch(() => ({}))) as {
-          user?: AuthSessionUser;
-          accessToken?: string;
-          message?: string;
-        };
-        if (!res.ok || !data.accessToken || !data.user) {
+        if (error) {
           set({
             isSubmitting: false,
-            errorMessage: data.message || 'Identifiants invalides.',
+            errorMessage: /provider is not enabled|unsupported provider/i.test(error.message)
+              ? 'Le fournisseur Google OAuth n’est pas encore activé dans Supabase Auth (Authentication → Providers → Google).'
+              : error.message || 'Impossible de lancer la connexion Google.',
           });
           return false;
         }
-        writeStoredToken(data.accessToken);
-        set({
-          status: 'authenticated',
-          user: data.user,
-          accessToken: data.accessToken,
-          isSubmitting: false,
-          errorMessage: null,
-        });
-        await get().refreshProfile();
         return true;
       } catch {
         set({
           isSubmitting: false,
-          errorMessage: 'Serveur d’authentification inaccessible. Vérifiez votre connexion.',
+          errorMessage: 'Connexion Google temporairement indisponible. Vérifiez votre connexion réseau.',
         });
         return false;
       }
     },
 
-    register: async (displayName, email, password) => {
+    checkUsernameAvailability: async (username) => {
+      const normalized = username.trim().toLowerCase().replace(/^@+/, '');
+      if (!/^[a-z0-9_.]{3,24}$/.test(normalized)) {
+        return {
+          valid: false,
+          available: false,
+          normalized,
+          reason: '3 à 24 caractères (lettres minuscules, chiffres, points ou _).',
+        };
+      }
+      const token = get().accessToken;
+      if (!token) {
+        return { valid: true, available: true, normalized };
+      }
+      try {
+        const res = await fetch(
+          `/api/auth/username-available?username=${encodeURIComponent(normalized)}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!res.ok) {
+          return { valid: true, available: true, normalized };
+        }
+        const data = (await res.json()) as UsernameCheckResult;
+        return data;
+      } catch {
+        return { valid: true, available: true, normalized };
+      }
+    },
+
+    completeOnboarding: async (payload) => {
+      const token = get().accessToken;
+      if (!token) {
+        set({ errorMessage: 'Session expirée. Veuillez vous reconnecter avec Google.' });
+        return false;
+      }
       set({ isSubmitting: true, errorMessage: null });
       try {
-        const res = await fetch('/api/auth/register', {
+        const res = await fetch('/api/auth/onboarding', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            displayName: displayName.trim(),
-            email: email.trim(),
-            password,
-          }),
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
         });
         const data = (await res.json().catch(() => ({}))) as {
           user?: AuthSessionUser;
-          accessToken?: string;
           message?: string;
           issues?: { message: string }[];
         };
-        if (!res.ok || !data.accessToken || !data.user) {
+        if (!res.ok || !data.user) {
           set({
             isSubmitting: false,
             errorMessage:
-              data.issues?.[0]?.message || data.message || 'Impossible de créer le compte.',
+              data.issues?.[0]?.message ||
+              data.message ||
+              'Impossible de finaliser votre profil pour le moment.',
           });
           return false;
         }
-        writeStoredToken(data.accessToken);
+        if (data.user.preferences) {
+          syncPreferencesToLocalTaste(data.user.preferences);
+        }
         set({
           status: 'authenticated',
           user: data.user,
-          accessToken: data.accessToken,
-          effectivePlanId: 'FREE',
           isSubmitting: false,
           errorMessage: null,
         });
@@ -182,7 +369,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       } catch {
         set({
           isSubmitting: false,
-          errorMessage: 'Serveur d’inscription inaccessible. Vérifiez votre connexion.',
+          errorMessage: 'Connexion serveur interrompue. Veuillez réessayer.',
         });
         return false;
       }
@@ -194,9 +381,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         await fetch('/api/auth/logout', {
           method: 'POST',
           headers: { Authorization: `Bearer ${token}` },
-        }).catch(() => {
-          // Révocation locale garantie même hors-ligne
-        });
+        }).catch(() => {});
+      }
+      if (supabase) {
+        await supabase.auth.signOut().catch(() => {});
       }
       writeStoredToken(null);
       set({
@@ -206,6 +394,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         effectivePlanId: 'FREE',
         tokenBalance: 0,
         errorMessage: null,
+        isSubmitting: false,
       });
     },
   };

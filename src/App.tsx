@@ -66,6 +66,7 @@ export function App() {
 
   const isAdmin = authStatus === 'authenticated' && authUser?.role === 'ADMIN';
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
+  const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
   const lastDeepLinkRef = useRef<string | null>(null);
 
   // Hydratation de la session serveur au montage
@@ -94,6 +95,12 @@ export function App() {
   // Synchronisation URL -> Vue active + Deep Links (/track/:id, /album/:id, /auth, /admin)
   useEffect(() => {
     const pathname = location.pathname;
+
+    if (needsOnboarding && !pathname.startsWith('/auth')) {
+      if (ctrl.appView !== 'AUTH') ctrl.setAppView('AUTH');
+      navigate('/auth', { replace: true });
+      return;
+    }
 
     if (pathname.startsWith('/admin')) {
       if (authStatus === 'loading') return;
@@ -143,7 +150,7 @@ export function App() {
         }
       }
     }
-  }, [location.pathname, isAdmin, isAuthenticated, authStatus, ctrl.catalogue.length]);
+  }, [location.pathname, isAdmin, isAuthenticated, needsOnboarding, authStatus, ctrl.catalogue.length]);
 
   // Garde stricte : empêche tout passage vers ADMIN si la session serveur ne confirme pas role === ADMIN
   const handleGuardedSetAppView: React.Dispatch<React.SetStateAction<'AUTH' | 'PLAYER' | 'ADMIN'>> = (
@@ -234,6 +241,19 @@ export function App() {
               authEmail={ctrl.authEmail}
               setAuthEmail={ctrl.setAuthEmail}
               setUserPlan={ctrl.setUserPlan}
+              catalogue={ctrl.catalogue}
+              onOnboardingCompleted={(payload) => {
+                payload.favoriteArtists.forEach((artistName) => {
+                  if (!ctrl.subscribedArtists?.[artistName]) {
+                    ctrl.handleToggleSubscribeArtist(artistName);
+                  }
+                });
+                ctrl.pushNotification(
+                  `Bienvenue @${payload.username}`,
+                  `Votre studio DROP est calibré (${payload.preferredGenres.length} genres).`,
+                  'COMMUNITY'
+                );
+              }}
               onQuickEnter={(targetView, role) => {
                 if (targetView === 'ADMIN' && role === 'ADMIN' && isAdmin) {
                   handleGuardedSetAppView('ADMIN');

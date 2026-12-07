@@ -1,9 +1,22 @@
-import React, { useId, useState } from 'react';
-import { Eye, EyeOff, Loader2, Lock, Mail, Music, User } from 'lucide-react';
+import React, { useEffect, useMemo } from 'react';
+import {
+  CheckCircle2,
+  Headphones,
+  Loader2,
+  Music,
+  ShieldCheck,
+  SlidersHorizontal,
+  WifiOff,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../../components/CoverArtwork';
+import type { AlbumNode } from '../../shared/types/domain.types';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../shared/ui/springMotion';
-import { useAuthStore } from '../auth/stores/useAuthStore';
+import { OnboardingWizard } from '../auth/components/OnboardingWizard';
+import {
+  useAuthStore,
+  type CompleteOnboardingPayload,
+} from '../auth/stores/useAuthStore';
 
 export interface AuthPortalViewProps {
   authMode: 'LOGIN' | 'REGISTER';
@@ -13,261 +26,273 @@ export interface AuthPortalViewProps {
   authEmail: string;
   setAuthEmail: React.Dispatch<React.SetStateAction<string>>;
   setUserPlan: React.Dispatch<React.SetStateAction<'BASIC' | 'PRO'>>;
+  catalogue?: AlbumNode[];
+  onOnboardingCompleted?: (payload: CompleteOnboardingPayload) => void;
   onQuickEnter: (targetView: 'PLAYER' | 'ADMIN', role: 'USER' | 'ADMIN') => void;
 }
 
+const GoogleBrandIcon: React.FC = () => (
+  <svg
+    className="w-5 h-5 shrink-0"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3a7.17 7.17 0 0 1-10.67-3.77H1.4v3.09A12 12 0 0 0 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.39 14.33a7.21 7.21 0 0 1 0-4.66V6.58H1.4a12 12 0 0 0 0 10.84l3.99-3.09Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.4 6.58l3.99 3.09A7.16 7.16 0 0 1 12 4.75Z"
+    />
+  </svg>
+);
+
 export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
-  authMode,
-  setAuthMode,
-  authName,
   setAuthName,
-  authEmail,
   setAuthEmail,
   setUserPlan,
+  catalogue = [],
+  onOnboardingCompleted,
   onQuickEnter,
 }) => {
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const {
+    status,
+    user,
+    effectivePlanId,
+    isSubmitting,
+    errorMessage,
+    signInWithGoogle,
+    logout,
+    clearError,
+  } = useAuthStore();
 
-  const { login, register, isSubmitting, errorMessage, clearError } = useAuthStore();
-
-  const nameId = useId();
-  const emailId = useId();
-  const passwordId = useId();
-
-  const combinedError = localError || errorMessage;
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setLocalError(null);
-    clearError();
-
-    const cleanEmail = authEmail.trim();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setLocalError('Veuillez saisir une adresse e-mail valide.');
-      return;
-    }
-
-    if (authMode === 'REGISTER') {
-      if (authName.trim().length < 2) {
-        setLocalError('Votre nom doit contenir au moins 2 caractères.');
-        return;
-      }
-      if (password.length < 10 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
-        setLocalError(
-          'Mot de passe requis : 10 caractères minimum avec 1 majuscule, 1 minuscule et 1 chiffre.'
-        );
-        return;
-      }
-      const ok = await register(authName.trim(), cleanEmail, password);
-      if (ok) {
-        setUserPlan('BASIC');
-        onQuickEnter('PLAYER', 'USER');
-      }
-      return;
-    }
-
-    if (!password) {
-      setLocalError('Veuillez saisir votre mot de passe.');
-      return;
-    }
-
-    const ok = await login(cleanEmail, password);
-    if (ok) {
-      const state = useAuthStore.getState();
-      const isPro = state.effectivePlanId !== 'FREE';
-      const isAdmin = state.user?.role === 'ADMIN';
+  // Si l'utilisateur est déjà connecté et a terminé son onboarding → entrée directe
+  useEffect(() => {
+    if (status === 'authenticated' && user && user.onboardingCompleted) {
+      setAuthName(user.displayName);
+      setAuthEmail(user.email);
+      const isPro = effectivePlanId !== 'FREE';
+      const isAdmin = user.role === 'ADMIN';
       setUserPlan(isPro || isAdmin ? 'PRO' : 'BASIC');
       onQuickEnter(isAdmin ? 'ADMIN' : 'PLAYER', isAdmin ? 'ADMIN' : 'USER');
     }
-  };
+  }, [status, user, effectivePlanId, setAuthName, setAuthEmail, setUserPlan, onQuickEnter]);
 
+  // 4 vraies pochettes du catalogue pour la scène éditoriale gauche (desktop)
+  const showcaseCovers = useMemo(() => {
+    const items: { id: string; cover: string; title: string; artist: string }[] = [];
+    for (const album of catalogue) {
+      const track = album.tracks?.[0];
+      if (track?.cover) {
+        items.push({
+          id: track.id,
+          cover: track.cover,
+          title: track.title,
+          artist: track.artist,
+        });
+      }
+      if (items.length >= 4) break;
+    }
+    return items;
+  }, [catalogue]);
+
+  // 1. État de chargement (retour OAuth Google en cours de vérification)
+  if (status === 'loading') {
+    return (
+      <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="w-full max-w-sm rounded-3xl bg-[#0D1017] border border-white/[0.08] p-8 flex flex-col items-center gap-4 text-center shadow-[0_20px_54px_rgba(6,8,14,0.9)]"
+        >
+          <div className="w-11 h-11 rounded-full border-2 border-[#DE1B34] border-t-transparent animate-spin" />
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-[#F5F2EB]">
+              Vérification de votre session Google...
+            </p>
+            <p className="text-xs text-[#A3A9BA]">
+              Synchronisation sécurisée de votre profil DROP
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // 2. Compte Google connecté mais finalisation du profil (@pseudo + préférences) requise
+  if (status === 'authenticated' && user && !user.onboardingCompleted) {
+    return (
+      <OnboardingWizard
+        user={user}
+        catalogue={catalogue}
+        onCompleted={(payload) => {
+          setAuthName(payload.displayName);
+          setAuthEmail(user.email);
+          onOnboardingCompleted?.(payload);
+          const isPro = effectivePlanId !== 'FREE';
+          const isAdmin = user.role === 'ADMIN';
+          setUserPlan(isPro || isAdmin ? 'PRO' : 'BASIC');
+          onQuickEnter(isAdmin ? 'ADMIN' : 'PLAYER', isAdmin ? 'ADMIN' : 'USER');
+        }}
+        onSwitchAccount={logout}
+      />
+    );
+  }
+
+  // 3. Porte d'entrée exclusive Google
   return (
-    <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 overflow-y-auto">
+    <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-md bg-[#0D1017] border border-white/[0.08] rounded-2xl p-6 flex flex-col gap-5 shadow-[0_18px_44px_-12px_rgba(6,8,14,0.9)]"
+        className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl bg-[#0D1017]/95 border border-white/[0.09] shadow-[0_24px_70px_rgba(6,8,14,0.94)] backdrop-blur-xl overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <DropOfficialLogo className="h-[22px] w-auto max-w-[125px] mb-2" />
-            <h1 className="text-xl font-bold tracking-tight text-[#F5F2EB] truncate">
-              {authMode === 'LOGIN' ? 'Connexion à DROP' : 'Créer un compte DROP'}
-            </h1>
-            <p className="text-xs text-[#A3A9BA] mt-0.5">
-              Session chiffrée • Accès streaming haute fidélité
-            </p>
+        {/* Panneau éditorial gauche (Desktop) */}
+        <div className="hidden md:flex md:col-span-6 p-8 bg-[#0A0D14] border-r border-white/[0.07] flex-col justify-between gap-6">
+          <div className="space-y-4">
+            <DropOfficialLogo className="h-[24px] w-auto max-w-[132px]" />
+            <div className="space-y-2">
+              <h2 className="text-2xl font-bold tracking-tight text-[#F5F2EB] leading-tight">
+                Votre studio musical, calibré à votre image.
+              </h2>
+              <p className="text-sm text-[#A3A9BA] leading-relaxed">
+                Retrouvez vos titres, vos Drops favoris et vos préférences acoustiques synchronisés sur tous vos appareils.
+              </p>
+            </div>
           </div>
-          <div
-            role="tablist"
-            aria-label="Mode d’authentification"
-            className="flex bg-[#07090E] p-1 rounded-xl border border-white/[0.08] text-xs shrink-0"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === 'LOGIN'}
-              onClick={() => {
-                setAuthMode('LOGIN');
-                setLocalError(null);
-                clearError();
-              }}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition ${
-                authMode === 'LOGIN'
-                  ? 'bg-[#DE1B34] text-[#F5F2EB]'
-                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
-              }`}
-            >
-              Connexion
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={authMode === 'REGISTER'}
-              onClick={() => {
-                setAuthMode('REGISTER');
-                setLocalError(null);
-                clearError();
-              }}
-              className={`min-h-[36px] px-3 py-1.5 rounded-lg font-semibold transition ${
-                authMode === 'REGISTER'
-                  ? 'bg-[#DE1B34] text-[#F5F2EB]'
-                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
-              }`}
-            >
-              Inscription
-            </button>
-          </div>
-        </div>
 
-        {combinedError && (
-          <div
-            role="alert"
-            className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium"
-          >
-            {combinedError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-          {authMode === 'REGISTER' && (
-            <div>
-              <label
-                htmlFor={nameId}
-                className="block text-xs font-semibold text-[#A3A9BA] mb-1.5"
-              >
-                Nom d’auditeur ou d’artiste
-              </label>
-              <div className="relative">
-                <User
-                  className="w-4 h-4 text-[#A3A9BA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  id={nameId}
-                  type="text"
-                  autoComplete="name"
-                  required
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  placeholder="Ex. Kévin Mba"
-                  className="w-full min-h-[44px] bg-[#07090E] border border-white/[0.12] rounded-xl pl-9 pr-3 py-2 text-sm text-[#F5F2EB] placeholder:text-[#A3A9BA]/70 focus:border-[#DE1B34]"
-                />
-              </div>
+          {showcaseCovers.length > 0 && (
+            <div className="grid grid-cols-2 gap-3" aria-hidden="true">
+              {showcaseCovers.map((item) => (
+                <div
+                  key={item.id}
+                  className="group relative aspect-square rounded-2xl overflow-hidden border border-white/[0.08] bg-[#131824]"
+                >
+                  <img
+                    src={item.cover}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#080A0F]/95 via-[#080A0F]/65 to-transparent">
+                    <p className="text-xs font-bold text-[#F5F2EB] truncate">{item.title}</p>
+                    <p className="text-[11px] text-[#CBD5E1] truncate">{item.artist}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor={emailId}
-              className="block text-xs font-semibold text-[#A3A9BA] mb-1.5"
+          <ul className="space-y-2.5 text-xs text-[#CBD5E1]">
+            <li className="flex items-center gap-2.5">
+              <SlidersHorizontal className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+              <span>Égaliseur paramétrique studio &amp; normalisation -14 LUFS</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <WifiOff className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+              <span>Coffre-fort hors-ligne chiffré AES-256-GCM</span>
+            </li>
+            <li className="flex items-center gap-2.5">
+              <Headphones className="w-4 h-4 text-[#DE1B34] shrink-0" aria-hidden="true" />
+              <span>Découverte instantanée par Drop &amp; scène +241</span>
+            </li>
+          </ul>
+        </div>
+
+        {/* Panneau d'accès Google droite */}
+        <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-center gap-6">
+          <div className="space-y-2">
+            <div className="md:hidden mb-3">
+              <DropOfficialLogo className="h-[22px] w-auto max-w-[125px]" />
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#131824] border border-white/[0.09] text-[11px] font-medium text-[#CBD5E1]">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              Accès instantané sans mot de passe
+            </span>
+            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#F5F2EB]">
+              Bienvenue sur DROP
+            </h1>
+            <p className="text-sm text-[#A3A9BA] leading-relaxed">
+              Connectez-vous ou créez votre compte exclusivement avec Google, puis choisissez votre <span className="text-[#F5F2EB] font-medium">@pseudo</span> et vos genres favoris.
+            </p>
+          </div>
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium leading-relaxed"
             >
-              Adresse e-mail
-            </label>
-            <div className="relative">
-              <Mail
-                className="w-4 h-4 text-[#A3A9BA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id={emailId}
-                type="email"
-                autoComplete="email"
-                required
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                placeholder="nom@domaine.ga"
-                className="w-full min-h-[44px] bg-[#07090E] border border-white/[0.12] rounded-xl pl-9 pr-3 py-2 text-sm text-[#F5F2EB] placeholder:text-[#A3A9BA]/70 focus:border-[#DE1B34]"
-              />
+              {errorMessage}
+            </div>
+          )}
+
+          {/* Bouton unique d'authentification Google */}
+          <div className="space-y-3">
+            <motion.button
+              type="button"
+              disabled={isSubmitting}
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_SNAPPY}
+              onClick={() => {
+                clearError();
+                void signInWithGoogle();
+              }}
+              className="w-full min-h-[54px] px-5 py-3 rounded-2xl bg-[#F5F2EB] hover:bg-white disabled:opacity-65 text-[#080A0F] text-sm font-bold flex items-center justify-center gap-3 shadow-[0_12px_30px_-10px_rgba(245,242,235,0.28)] transition-colors"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin text-[#080A0F]" aria-hidden="true" />
+                  <span>Redirection sécurisée vers Google...</span>
+                </>
+              ) : (
+                <>
+                  <GoogleBrandIcon />
+                  <span>Continuer avec Google</span>
+                </>
+              )}
+            </motion.button>
+
+            {/* Repères rassurants du parcours en 2 étapes */}
+            <div className="p-3.5 rounded-2xl bg-[#111520] border border-white/[0.07] space-y-2">
+              <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong className="text-[#F5F2EB]">1. Connexion Google</strong> — identité protégée OAuth 2.0
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
+                <span>
+                  <strong className="text-[#F5F2EB]">2. Profil &amp; préférences</strong> — @pseudo, genres et artistes (20 s)
+                </span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor={passwordId}
-              className="block text-xs font-semibold text-[#A3A9BA] mb-1.5"
+          <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setUserPlan('BASIC');
+                onQuickEnter('PLAYER', 'USER');
+              }}
+              className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#07090E] hover:bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] hover:text-[#F5F2EB] flex items-center justify-center gap-2 transition-colors"
             >
-              Mot de passe
-            </label>
-            <div className="relative">
-              <Lock
-                className="w-4 h-4 text-[#A3A9BA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id={passwordId}
-                type={showPassword ? 'text' : 'password'}
-                autoComplete={authMode === 'LOGIN' ? 'current-password' : 'new-password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={authMode === 'REGISTER' ? '10+ car., 1 Maj, 1 min, 1 chiffre' : '••••••••••'}
-                className="w-full min-h-[44px] bg-[#07090E] border border-white/[0.12] rounded-xl pl-9 pr-11 py-2 text-sm text-[#F5F2EB] placeholder:text-[#A3A9BA]/70 focus:border-[#DE1B34]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#A3A9BA] hover:text-[#F5F2EB] rounded-lg"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
+              <Music className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+              <span>Continuer en découverte sans compte</span>
+            </button>
           </div>
-
-          <motion.button
-            type="submit"
-            disabled={isSubmitting}
-            whileTap={{ scale: 0.98 }}
-            transition={SPRING_SNAPPY}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-60 text-[#F5F2EB] text-sm font-bold flex items-center justify-center gap-2 transition"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Vérification en cours...</span>
-              </>
-            ) : (
-              <span>{authMode === 'LOGIN' ? 'Se connecter' : 'Créer mon compte gratuit'}</span>
-            )}
-          </motion.button>
-        </form>
-
-        <div className="pt-3 border-t border-white/[0.08] flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setUserPlan('BASIC');
-              onQuickEnter('PLAYER', 'USER');
-            }}
-            className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#07090E] hover:bg-[#131824] border border-white/[0.12] text-xs font-semibold text-[#F5F2EB] flex items-center justify-center gap-2 transition"
-          >
-            <Music className="w-4 h-4 text-amber-400" aria-hidden="true" />
-            <span>Continuer en découverte (Accès Gratuit limité)</span>
-          </button>
         </div>
       </motion.div>
     </main>
