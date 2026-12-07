@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pause, Play } from 'lucide-react';
+import { ArrowUpRight, Compass, ListMusic, Pause, Play, Sparkles } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
 import {
@@ -23,14 +23,31 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
     setCentralFullPageView,
     hubSearchQuery,
     setHubSearchQuery,
-    showToast,
     openUserTrackSheet,
     openUserEntitySheet,
     handlePlayOrToggleSpecificTrack,
     instantSearchResults,
+    playlists,
+    navigateToProfileSection,
+    executeUniversalAction,
   } = state;
 
   if (!instantSearchResults) return null;
+
+  const normalizedQ = hubSearchQuery
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  const matchingPlaylists = playlists.filter((pl) =>
+    pl.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .includes(normalizedQ)
+  );
+  const totalWithPlaylists = instantSearchResults.totalCount + matchingPlaylists.length;
 
   return (
     <div className="space-y-3.5 animate-fade-in">
@@ -41,8 +58,8 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
 
       <div className="flex items-center justify-between px-1">
         <span className="text-xs font-bold text-amber-300">
-          Recherche « {hubSearchQuery} » ({instantSearchResults.totalCount} résultat
-          {instantSearchResults.totalCount > 1 ? 's' : ''})
+          Recherche universelle « {hubSearchQuery} » ({totalWithPlaylists} résultat
+          {totalWithPlaylists > 1 ? 's' : ''})
         </span>
         <button
           type="button"
@@ -53,13 +70,13 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
         </button>
       </div>
 
-      {instantSearchResults.totalCount === 0 && (
+      {totalWithPlaylists === 0 && (
         <div className="p-6 rounded-2xl bg-[#07090E] border border-white/[0.08] text-center space-y-2">
           <p className="text-xs font-bold text-[#F8FAFC]">
             Aucune correspondance pour « {hubSearchQuery} »
           </p>
           <p className="text-[11px] text-[#A3A9BA]">
-            Essayez un titre, un artiste, un beatmaker ou un genre musical.
+            Essayez un titre, un artiste, « favoris », « avatar », « égaliseur », « missions » ou « PRO ».
           </p>
           <button
             type="button"
@@ -68,6 +85,79 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
           >
             Afficher tout le catalogue
           </button>
+        </div>
+      )}
+
+      {/* Fonctionnalités, Pages & Actions Instantanées DROP (Spotlight) */}
+      {instantSearchResults.actions.length > 0 && (
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 px-1 flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>Fonctionnalités &amp; Accès Directs ({instantSearchResults.actions.length})</span>
+          </span>
+          <div className="grid grid-cols-1 gap-1.5">
+            {instantSearchResults.actions.map(({ action }) => (
+              <motion.button
+                key={action.id}
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.99 }}
+                transition={SPRING_SNAPPY}
+                onClick={() => executeUniversalAction(action.id)}
+                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#0D1017] hover:bg-[#141926] border border-amber-400/25 hover:border-amber-400/55 text-left transition cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-9 h-9 rounded-xl bg-amber-400/12 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                    <Compass className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs sm:text-sm font-bold text-[#F8FAFC] truncate">
+                        {highlightMatchedText(action.title, hubSearchQuery)}
+                      </span>
+                      {action.badge && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-white/[0.08] text-[9.5px] font-mono font-bold text-amber-300 shrink-0">
+                          {action.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-[#A3A9BA] truncate">{action.subtitle}</p>
+                  </div>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Playlists personnelles correspondantes */}
+      {matchingPlaylists.length > 0 && (
+        <div className="space-y-1.5">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#A3A9BA] px-1 flex items-center gap-1.5">
+            <ListMusic className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>Mes Playlists ({matchingPlaylists.length})</span>
+          </span>
+          <div className="grid grid-cols-1 gap-1.5">
+            {matchingPlaylists.map((pl) => (
+              <button
+                key={pl.id}
+                type="button"
+                onClick={() => navigateToProfileSection('BIBLIOTHEQUE', 'PLAYLISTS')}
+                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#07090E] hover:bg-[#131824] border border-white/[0.08] text-left transition cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-[#F8FAFC] truncate">
+                    {highlightMatchedText(pl.name, hubSearchQuery)}
+                  </p>
+                  <p className="text-[11px] text-[#A3A9BA]">
+                    {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''} • Mon Profil → Playlists
+                  </p>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-[#A3A9BA] shrink-0" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

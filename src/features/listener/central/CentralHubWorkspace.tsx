@@ -398,7 +398,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
           />
         )}
 
-        {/* Barre de Recherche Instantanée */}
+        {/* Barre de Recherche Universelle (Titres, Artistes, Fonctionnalités, Profil, Réglages) */}
         <div className="relative flex items-center">
           <Search className="w-4 h-4 text-amber-400 absolute left-3.5 pointer-events-none stroke-[2.4]" />
           <input
@@ -411,9 +411,21 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
               }
               setHubSearchQuery(e.target.value);
             }}
-            placeholder="Rechercher un titre, artiste, genre, label, beatmaker..."
-            className="w-full pl-10 pr-20 py-2.5 rounded-2xl bg-[#07090E] hover:bg-[#0D1017] focus:bg-[#07090E] border border-white/15 focus:border-amber-400 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#A3A9BA]/75 focus:outline-none shadow-lg transition"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && instantSearchResults?.actions?.[0]) {
+                e.preventDefault();
+                state.executeUniversalAction(instantSearchResults.actions[0].action.id);
+              }
+            }}
+            placeholder="Tout rechercher : titres, artistes, favoris, avatar, égaliseur, PRO..."
+            aria-label="Recherche universelle DROP"
+            className="w-full pl-10 pr-24 py-2.5 rounded-2xl bg-[#07090E] hover:bg-[#0D1017] focus:bg-[#07090E] border border-white/15 focus:border-amber-400 text-xs sm:text-sm text-[#F8FAFC] placeholder-[#A3A9BA]/75 focus:outline-none shadow-lg transition"
           />
+          {hubSearchQuery.trim().length === 0 && (
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 absolute right-3 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[10px] font-mono text-[#A3A9BA] pointer-events-none">
+              Ctrl K
+            </kbd>
+          )}
           {hubSearchQuery.trim().length > 0 && (
             <div className="absolute right-2.5 flex items-center gap-1.5">
               <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-mono font-bold">

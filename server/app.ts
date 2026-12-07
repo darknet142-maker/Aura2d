@@ -13,11 +13,24 @@ import {
   validateBody,
 } from './middleware/security.js';
 import {
+  SUPER_ADMIN_GOD_EMAIL,
   computeUsernameCooldown,
+  isIpBanned,
+  isSuperAdminGodUser,
   optionalAuth,
   requireAdmin,
   requireAuth,
 } from './middleware/auth.js';
+import {
+  configureGuardiansAndRotateKey,
+  confirmTotpForGod,
+  createAdminPromotionChallenge,
+  enrollTotpForGod,
+  getMyGuardianShard,
+  getSuperAdminVaultOverview,
+  triggerGodTrapAndAutoBan,
+  verifyAndPromoteNewAdmin,
+} from './services/superAdminGod.service.js';
 import {
   detectVerifiedMediaSignature,
   parseHttpByteRange,
@@ -304,6 +317,48 @@ const offlineSyncBatchSchema = z
       .max(100),
   })
   .strict();
+
+const superAdminGuardiansSchema = z
+  .object({
+    guardians: z
+      .array(
+        z
+          .object({
+            email: z.string().trim().email().max(180),
+            label: z.string().trim().max(48).optional(),
+          })
+          .strict()
+      )
+      .length(4),
+  })
+  .strict();
+
+const superAdminTotpVerifySchema = z
+  .object({
+    code: z.string().trim().regex(/^\d{6}$/, 'Code TOTP à 6 chiffres requis.'),
+  })
+  .strict();
+
+const superAdminChallengeSchema = z
+  .object({
+    targetEmail: z.string().trim().email().max(180),
+  })
+  .strict();
+
+const superAdminPromoteConfirmSchema = z
+  .object({
+    targetEmail: z.string().trim().email().max(180),
+    challengeId: z.string().trim().min(8).max(128).optional(),
+    twoFactorCode: z.string().trim().regex(/^\d{6}$/, 'Code 2FA à 6 chiffres requis.'),
+    masterKey32: z.string().trim().min(32).max(48),
+  })
+  .strict();
+
+const SUPER_ADMIN_GOD_USER_ID = '5e9403ba-0aac-48e1-adf4-1ee26f500af0';
+const SERVER_BOOT_BUILD_ID =
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.VERCEL_DEPLOYMENT_ID ||
+  `drop-boot-${Date.now()}`;
 
 const adminCloseRoyaltySchema = z
   .object({
@@ -1474,12 +1529,34 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', users: listServerUsersSummary() });
   });
 
-  app.post('/api/admin/users/:userId/suspend', requireAuth, requireAdmin, (req, res) => {
+  app.post('/api/admin/users/:userId/suspend', requireAuth, requireAdmin, async (req, res) => {
     const targetId = String(req.params.userId || '');
     if (!isSafeEntityId(targetId)) {
       res.status(400).json({ status: 'error', message: 'Identifiant utilisateur invalide.' });
       return;
     }
+
+    // Piège anti-détournement : toute tentative de suspendre le compte Super Admin God bannit automatiquement l'attaquant !
+    if (
+      targetId === SUPER_ADMIN_GOD_USER_ID ||
+      targetId.toLowerCase() === SUPER_ADMIN_GOD_EMAIL
+    ) {
+      await triggerGodTrapAndAutoBan({
+        attackerUser: req.authUser,
+        ip: req.ip,
+        userAgent: String(req.headers['user-agent'] || ''),
+        trapCode: 'GOD_ACCOUNT_SUSPEND_ATTEMPT',
+        routePath: req.path,
+        details: { targetId },
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'ACCOUNT_BANNED_HONEYPOT',
+        message: 'Violation critique détectée : compte attaquant automatiquement banni.',
+      });
+      return;
+    }
+
     adminSuspendUser(targetId);
     recordSecurityAudit({
       actorId: req.authUser!.id,
@@ -1556,6 +1633,184 @@ export function createDropApiApp(): express.Express {
         }),
       });
       res.status(200).json({ status: 'ok', summary });
+    }
+  );
+
+  // ============================================================================
+  // VERSION LIVE (MISE À JOUR AUTOMATIQUE SANS RAFRAÎCHIR MANUELLEMENT)
+  // ============================================================================
+  app.get('/api/version', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.status(200).json({
+      status: 'ok',
+      buildId: SERVER_BOOT_BUILD_ID,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // ============================================================================
+  // SUPER ADMIN GOD — PIÈGES HONEYPOT (AUTO-BAN) & COFFRE 4-FRAGMENTS 32 CHARS
+  // ============================================================================
+  const HONEYPOT_TRAP_ROUTES = [
+    '/api/admin/god/override',
+    '/api/admin/god/export-shards',
+    '/api/admin/super/impersonate',
+    '/api/auth/promote-admin',
+    '/api/admin/bypass-2fa',
+  ];
+
+  for (const trapRoute of HONEYPOT_TRAP_ROUTES) {
+    app.all(trapRoute, optionalAuth, async (req, res) => {
+      await triggerGodTrapAndAutoBan({
+        attackerUser: req.authUser,
+        ip: req.ip,
+        userAgent: String(req.headers['user-agent'] || ''),
+        trapCode: 'HONEYPOT_ROUTE_TRIGGERED',
+        routePath: trapRoute,
+        details: { method: req.method },
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'ACCOUNT_BANNED_HONEYPOT',
+        message: 'Activité malveillante détectée par la sentinelle DROP. Accès révoqué et banni.',
+      });
+    });
+  }
+
+  // Middleware Super Admin God strict : toute tentative d'accès par un non-God déclenche un auto-ban immédiat !
+  const requireSuperAdminGodOrTrap = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    if (isIpBanned(req.ip) && !isSuperAdminGodUser(req.authUser)) {
+      res.status(403).json({
+        status: 'error',
+        code: 'IP_BANNED_HONEYPOT',
+        message: 'Adresse bannie par la sentinelle Super Admin God.',
+      });
+      return;
+    }
+    if (!isSuperAdminGodUser(req.authUser)) {
+      await triggerGodTrapAndAutoBan({
+        attackerUser: req.authUser,
+        ip: req.ip,
+        userAgent: String(req.headers['user-agent'] || ''),
+        trapCode: 'UNAUTHORIZED_GOD_VAULT_ACCESS',
+        routePath: req.path,
+        details: { method: req.method },
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'ACCOUNT_BANNED_HONEYPOT',
+        message:
+          'Tentative d’accès non autorisé au noyau Super Admin God : compte automatiquement banni.',
+      });
+      return;
+    }
+    next();
+  };
+
+  // Espace personnel d'un sous-compte gardien : récupère UNIQUEMENT son propre morceau (8 chars + position)
+  app.get('/api/super-admin/my-shard', requireAuth, async (req, res) => {
+    const authUser = req.authUser!;
+    const result = await getMyGuardianShard({ id: authUser.id, email: authUser.email });
+    res.status(200).json({ status: 'ok', ...result });
+  });
+
+  app.get('/api/super-admin/vault', requireAuth, requireSuperAdminGodOrTrap, async (_req, res) => {
+    const overview = await getSuperAdminVaultOverview();
+    res.status(200).json({ status: 'ok', vault: overview });
+  });
+
+  app.post(
+    '/api/super-admin/guardians',
+    requireAuth,
+    requireSuperAdminGodOrTrap,
+    validateBody(superAdminGuardiansSchema),
+    async (req, res) => {
+      const result = await configureGuardiansAndRotateKey({ guardians: req.body.guardians });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', code: result.code, message: result.message });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/super-admin/totp/setup',
+    requireAuth,
+    requireSuperAdminGodOrTrap,
+    async (_req, res) => {
+      const setup = await enrollTotpForGod();
+      res.status(200).json({ status: 'ok', ...setup });
+    }
+  );
+
+  app.post(
+    '/api/super-admin/totp/verify',
+    requireAuth,
+    requireSuperAdminGodOrTrap,
+    validateBody(superAdminTotpVerifySchema),
+    async (req, res) => {
+      const result = await confirmTotpForGod(req.body.code);
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.message });
+        return;
+      }
+      res.status(200).json({ status: 'ok', message: result.message });
+    }
+  );
+
+  app.post(
+    '/api/super-admin/admin-promotion/challenge',
+    requireAuth,
+    requireSuperAdminGodOrTrap,
+    validateBody(superAdminChallengeSchema),
+    async (req, res) => {
+      const result = await createAdminPromotionChallenge(req.body.targetEmail);
+      if (!result.ok) {
+        res.status(result.status).json({
+          status: 'error',
+          code: result.code,
+          message: result.message,
+          lockedUntilIso: result.lockedUntilIso,
+          lockoutStage: result.lockoutStage,
+          remainingSeconds: result.remainingSeconds,
+        });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/super-admin/admin-promotion/confirm',
+    requireAuth,
+    requireSuperAdminGodOrTrap,
+    validateBody(superAdminPromoteConfirmSchema),
+    async (req, res) => {
+      const result = await verifyAndPromoteNewAdmin({
+        targetEmail: req.body.targetEmail,
+        challengeId: req.body.challengeId,
+        twoFactorCode: req.body.twoFactorCode,
+        masterKey32: req.body.masterKey32,
+      });
+      if (!result.ok) {
+        res.status(result.status).json({
+          status: 'error',
+          code: result.code,
+          message: result.message,
+          attemptsRemaining: result.attemptsRemaining,
+          lockoutStage: result.lockoutStage,
+          lockoutLabel: result.lockoutLabel,
+          lockedUntilIso: result.lockedUntilIso,
+          remainingSeconds: result.remainingSeconds,
+        });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
     }
   );
 

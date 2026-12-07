@@ -35,6 +35,11 @@ import {
   parseMusicIntelligenceNaturalQuery,
 } from '../../music-intelligence';
 import {
+  searchUniversalActions,
+  type UniversalActionId,
+} from '../../search/universalSearchRegistry';
+import { useAuthStore } from '../../auth/stores/useAuthStore';
+import {
   buildCommunityLeaderboardAndProfiles,
   buildComposerOptionsFromCatalogue,
   useSocialFeedController,
@@ -154,6 +159,13 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   const [hubTab, setHubTab] = useState<
     'EXPLORER' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
   >('EXPLORER');
+  const [profileDeepLink, setProfileDeepLink] = useState<{
+    tab: 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
+    libraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
+    nonce: number;
+  }>({ tab: 'BIBLIOTHEQUE', libraryFilter: 'FAVORIS', nonce: 0 });
+  const authUserRole = useAuthStore((s) => s.user?.role);
+  const isAdminSession = Boolean(props.isAdmin || authUserRole === 'ADMIN');
 
   useEffect(() => {
     if (!enableAwardsCeremony && hubTab === 'AWARDS') {
@@ -772,12 +784,21 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
       .filter((ent) => ent.score > 0)
       .sort((a, b) => b.score - a.score || b.decoupledScore - a.decoupledScore);
 
+    const matchingActions = searchUniversalActions({
+      query: hubSearchQuery,
+      isAdmin: isAdminSession,
+      enableAwardsCeremony: Boolean(enableAwardsCeremony),
+      limit: 8,
+    });
+
     return {
+      actions: matchingActions,
       genres: matchingGenres,
       beats: matchingBeats,
       tracks: matchingTracks,
       entities: matchingEntities,
       totalCount:
+        matchingActions.length +
         matchingGenres.length +
         matchingBeats.length +
         matchingTracks.length +
@@ -788,7 +809,142 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     availableGenres,
     allTracksFlat,
     decoupledStudioRankings,
+    isAdminSession,
+    enableAwardsCeremony,
   ]);
+
+  const navigateToProfileSection = (
+    tab: 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE',
+    libraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES'
+  ) => {
+    closeAllAnalyticsSheets();
+    setCentralFullPageView(null);
+    setHubSearchQuery('');
+    setHubTab('PROFIL');
+    setProfileDeepLink((prev) => ({
+      tab,
+      libraryFilter: libraryFilter ?? prev.libraryFilter,
+      nonce: prev.nonce + 1,
+    }));
+  };
+
+  const executeUniversalAction = (actionId: UniversalActionId) => {
+    setHubSearchQuery('');
+    switch (actionId) {
+      case 'OPEN_PROFILE_FAVORITES':
+        navigateToProfileSection('BIBLIOTHEQUE', 'FAVORIS');
+        break;
+      case 'OPEN_PROFILE_PLAYLISTS':
+        navigateToProfileSection('BIBLIOTHEQUE', 'PLAYLISTS');
+        break;
+      case 'OPEN_PROFILE_ARTISTS':
+        navigateToProfileSection('BIBLIOTHEQUE', 'ARTISTES');
+        break;
+      case 'OPEN_PROFILE_AVATAR':
+        navigateToProfileSection('PROFIL_AVATAR');
+        break;
+      case 'OPEN_PROFILE_ACCOUNT':
+        navigateToProfileSection('COMPTE');
+        break;
+      case 'OPEN_ADD_TO_PLAYLIST':
+        setActiveModal('PLAYLIST');
+        break;
+      case 'OPEN_QUEUE':
+        setActiveModal('QUEUE');
+        break;
+      case 'OPEN_EQUALIZER':
+        setActiveModal('EQ');
+        break;
+      case 'OPEN_OPTIONS':
+        setActiveModal('OPTIONS');
+        break;
+      case 'OPEN_LYRICS':
+        if (isPro) {
+          setLyricsOpen(true);
+          onRecordLyricsOpen?.(currentTrack.id);
+        } else {
+          notifyProRequired('Paroles Synchronisées');
+          onOpenSubscriptionCheckout?.();
+        }
+        break;
+      case 'OPEN_TREND_STUDIO':
+        openTrendStudioWithConfig('DROP_MUSIC_30S');
+        break;
+      case 'OPEN_OFFLINE_VAULT':
+        if (isPro) {
+          onToggleDownload(currentTrack.id);
+        } else {
+          notifyProRequired('Coffre Hors-Ligne Chiffré DRP2');
+          onOpenSubscriptionCheckout?.();
+        }
+        break;
+      case 'OPEN_SUBSCRIPTION_PRO':
+        onOpenSubscriptionCheckout?.();
+        break;
+      case 'OPEN_MISSIONS':
+        closeAllAnalyticsSheets();
+        setCentralFullPageView(null);
+        setHubTab('MISSIONS');
+        break;
+      case 'OPEN_RANKINGS':
+        closeAllAnalyticsSheets();
+        setCentralFullPageView(null);
+        setHubTab('RANGS');
+        break;
+      case 'OPEN_EXPLORER':
+        closeAllAnalyticsSheets();
+        setCentralFullPageView(null);
+        setHubTab('EXPLORER');
+        break;
+      case 'OPEN_FEED_RECOS':
+        closeAllAnalyticsSheets();
+        setCentralFullPageView(null);
+        setHubTab('RECOS');
+        break;
+      case 'OPEN_AWARDS':
+        closeAllAnalyticsSheets();
+        setCentralFullPageView(null);
+        setHubTab('AWARDS');
+        break;
+      case 'OPEN_NOTIFICATIONS':
+        onOpenNotifications?.();
+        break;
+      case 'OPEN_ACTIVE_TRACK_SHEET':
+        openUserTrackSheet(currentTrack.id);
+        break;
+      case 'OPEN_RECOMMEND_MODAL':
+        setActiveModal('RECOMMEND');
+        break;
+      case 'RETURN_TO_PLAYER':
+        closeAllAnalyticsSheets();
+        setActiveModal('NONE');
+        break;
+      case 'ACTION_TOGGLE_PLAY':
+        onTogglePlay();
+        showToast(isPlaying ? 'Lecture mise en pause' : 'Lecture lancée', 'bg-[#DE1B34]');
+        break;
+      case 'ACTION_JUMP_DROP':
+        onSeek(currentTrack.dropStart);
+        showToast('Saut direct sur le Drop du titre', 'bg-amber-400');
+        break;
+      case 'ACTION_TOGGLE_SHUFFLE':
+        onToggleShuffle();
+        showToast(isShuffle ? 'Mode aléatoire désactivé' : 'Mode aléatoire activé', 'bg-amber-400');
+        break;
+      case 'ACTION_CYCLE_REPEAT':
+        onCycleRepeat();
+        showToast('Mode répétition modifié', 'bg-amber-400');
+        break;
+      case 'OPEN_ADMIN_STUDIO':
+        if (isAdminSession) {
+          setActiveModal('NONE');
+          onOpenAdminStudio();
+        }
+        break;
+      default:
+        break;
+    }
+  };
 
   // Heart pop animation trigger
   const [heartAnimKey, setHeartAnimKey] = useState(0);
@@ -1290,6 +1446,9 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     communityLeaderboard,
     currentUserMemberStats,
     instantSearchResults,
+    profileDeepLink,
+    navigateToProfileSection,
+    executeUniversalAction,
     heartAnimKey,
     setHeartAnimKey,
     playlists,

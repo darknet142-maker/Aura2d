@@ -2,13 +2,41 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig(() => {
+function dropVersionManifestPlugin(buildId: string): Plugin {
   return {
-    plugins: [react(), tailwindcss()],
+    name: 'drop-version-manifest',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify(
+          {
+            buildId,
+            builtAt: new Date().toISOString(),
+          },
+          null,
+          2
+        ),
+      });
+    },
+  };
+}
+
+export default defineConfig(() => {
+  const buildId =
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.VERCEL_DEPLOYMENT_ID ||
+    `drop-build-${Date.now()}`;
+
+  return {
+    define: {
+      __DROP_BUILD_ID__: JSON.stringify(buildId),
+    },
+    plugins: [react(), tailwindcss(), dropVersionManifestPlugin(buildId)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -4,8 +4,12 @@ import {
   AtSign,
   Check,
   Coins,
+  Copy,
   Crown,
+  Eye,
+  EyeOff,
   Heart,
+  KeyRound,
   ListMusic,
   Loader2,
   Lock,
@@ -62,6 +66,9 @@ export interface ListenerProfileViewProps {
   onSelectTrackDetail: (trackId: string) => void;
   onPlayOrToggleTrack: (albumIdx: number, trackIdx: number) => void;
   onToast?: (msg: string, dotColor?: string) => void;
+  requestedTab?: 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
+  requestedLibraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
+  navigationNonce?: number;
 }
 
 type ProfileMainTab = 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
@@ -91,11 +98,15 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   onSelectTrackDetail,
   onPlayOrToggleTrack,
   onToast,
+  requestedTab,
+  requestedLibraryFilter,
+  navigationNonce,
 }) => {
   const navigate = useNavigate();
   const {
     status: authStatus,
     user: authUser,
+    accessToken,
     effectivePlanId,
     tokenBalance,
     isSubmitting,
@@ -108,9 +119,58 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
 
-  const [mainTab, setMainTab] = useState<ProfileMainTab>('BIBLIOTHEQUE');
-  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>('FAVORIS');
+  const [mainTab, setMainTab] = useState<ProfileMainTab>(requestedTab ?? 'BIBLIOTHEQUE');
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>(
+    requestedLibraryFilter ?? 'FAVORIS'
+  );
   const [newPlaylistName, setNewPlaylistName] = useState('');
+
+  // Fragment gardien furtif (visible UNIQUEMENT si ce compte est l'un des 4 sous-comptes gardiens)
+  const [guardianShard, setGuardianShard] = useState<{
+    orderPosition: number;
+    totalShards: number;
+    shardValue: string;
+    keyVersion: number;
+    deliveredAtIso: string;
+  } | null>(null);
+  const [showGuardianShard, setShowGuardianShard] = useState(false);
+
+  useEffect(() => {
+    if (requestedTab) setMainTab(requestedTab);
+    if (requestedLibraryFilter) setLibraryFilter(requestedLibraryFilter);
+  }, [requestedTab, requestedLibraryFilter, navigationNonce]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !accessToken) {
+      setGuardianShard(null);
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/super-admin/my-shard', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.isGuardian && typeof data.shardValue === 'string') {
+          setGuardianShard({
+            orderPosition: Number(data.orderPosition),
+            totalShards: Number(data.totalShards || 4),
+            shardValue: data.shardValue,
+            keyVersion: Number(data.keyVersion || 1),
+            deliveredAtIso: String(data.deliveredAtIso || ''),
+          });
+        } else {
+          setGuardianShard(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setGuardianShard(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, accessToken]);
 
   // Champs édition Profil & Avatar
   const [draftDisplayName, setDraftDisplayName] = useState(
@@ -824,6 +884,60 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
       {mainTab === 'COMPTE' && (
         <div role="tabpanel" aria-label="Gestion du compte" className="space-y-3.5">
+          {/* Coffre Fragment Gardien furtif : affiché UNIQUEMENT aux 4 sous-comptes dépositaires */}
+          {guardianShard && (
+            <div className="rounded-2xl bg-[#0D1017] border border-amber-400/40 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <KeyRound className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-extrabold text-[#F5F2EB] truncate">
+                    Fragment de Clé Gardien (Position #{guardianShard.orderPosition}/{guardianShard.totalShards})
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10px] font-mono font-bold shrink-0">
+                  v{guardianShard.keyVersion}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#A3A9BA] leading-relaxed">
+                Transmettez uniquement ce morceau (avec sa position #{guardianShard.orderPosition}) au Super Admin God lorsqu’il vous le demande.
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#07090E] border border-white/10 font-code text-sm font-bold text-amber-300 tracking-widest flex items-center justify-center select-all">
+                  {showGuardianShard ? guardianShard.shardValue : '••••••••'}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => setShowGuardianShard((v) => !v)}
+                  aria-label={showGuardianShard ? 'Masquer le fragment' : 'Afficher le fragment'}
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#F5F2EB] flex items-center justify-center cursor-pointer"
+                >
+                  {showGuardianShard ? (
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard
+                      ?.writeText(`Position #${guardianShard.orderPosition}/4 : ${guardianShard.shardValue}`)
+                      .catch(() => {});
+                    onToast?.(
+                      `Fragment #${guardianShard.orderPosition}/4 copié dans le presse-papiers`,
+                      'bg-amber-400'
+                    );
+                  }}
+                  aria-label="Copier mon fragment"
+                  className="min-h-[44px] px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#080A0F] font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copier</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Offre & Jetons */}
           <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">

@@ -64,6 +64,15 @@
       ]
     },
     {
+      "source": "/(version\\.json|sw\\.js|index\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/(favicon.*|icon-.*|apple-touch-icon.*|drop-logo.*|assets/.*)",
       "headers": [
         {

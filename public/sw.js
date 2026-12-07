@@ -1,7 +1,7 @@
 // ============================================================================
 // DROP (+241) — Service Worker PWA Production (App Shell + Hors-Ligne Fiable)
 // ============================================================================
-const CACHE_VERSION = 'drop-pwa-v1';
+const CACHE_VERSION = 'drop-pwa-v2';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 
@@ -35,6 +35,11 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
+      .then(() =>
+        self.clients.matchAll({ type: 'window' }).then((clients) => {
+          clients.forEach((client) => client.postMessage({ type: 'DROP_SW_ACTIVATED' }));
+        })
+      )
   );
 });
 
@@ -44,8 +49,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Ne JAMAIS mettre en cache les routes API privées/financières/auth ou SSE
-  if (url.pathname.startsWith('/api/')) {
+  // Ne JAMAIS mettre en cache /version.json, /sw.js ni les routes API/SSE
+  if (
+    url.pathname === '/version.json' ||
+    url.pathname === '/sw.js' ||
+    url.pathname.startsWith('/api/')
+  ) {
     return;
   }
 

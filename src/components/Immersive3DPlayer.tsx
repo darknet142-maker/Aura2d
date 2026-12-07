@@ -179,6 +179,25 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
       setActiveModal('MINI');
     }
   };
+
+  // Raccourci universel Ctrl+K / Cmd+K -> ouvre la recherche Spotlight depuis n'importe quel écran
+  React.useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        closeAllAnalyticsSheets();
+        if (!(desktopSplitMode && isDesktopViewport)) {
+          setActiveModal('MINI');
+        }
+        window.setTimeout(() => {
+          state.searchInputRef.current?.focus();
+          state.searchInputRef.current?.select();
+        }, 60);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, [desktopSplitMode, isDesktopViewport, closeAllAnalyticsSheets, setActiveModal, state.searchInputRef]);
   const safeSponsoredCtaUrl = React.useMemo(() => {
     const raw = currentTrack.sponsoredCampaign?.ctaUrl;
     if (!raw) return null;

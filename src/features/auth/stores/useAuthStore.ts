@@ -35,6 +35,7 @@ export interface AuthSessionUser {
   deactivatedAtIso?: string | null;
   preferences?: UserPreferencesState;
   role: Exclude<ClientUserRole, 'GUEST'>;
+  isSuperAdminGod?: boolean;
 }
 
 export interface CompleteOnboardingPayload {

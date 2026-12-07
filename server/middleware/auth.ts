@@ -6,6 +6,8 @@ import { recordSecurityAudit } from '../security/auditLog.js';
 
 export type ServerUserRole = 'LISTENER' | 'ARTIST' | 'ADMIN';
 
+export const SUPER_ADMIN_GOD_EMAIL = 'enjoymegabon@gmail.com';
+
 export interface UserOnboardingPreferences {
   preferredGenres: string[];
   favoriteArtists: string[];
@@ -57,6 +59,7 @@ export interface AuthenticatedUser {
   onboardingCompleted?: boolean;
   preferences?: UserOnboardingPreferences;
   role: ServerUserRole;
+  isSuperAdminGod?: boolean;
   accountStatus: 'ACTIVE' | 'DEACTIVATED' | 'RESTRICTED' | 'SUSPENDED';
   usernameUpdatedAtIso?: string | null;
   nextUsernameChangeAtIso?: string | null;
@@ -76,6 +79,32 @@ const suspendedUserIds = new Set<string>();
 const revokedBeforeSecByUser = new Map<string, number>();
 const deactivatedAtByUser = new Map<string, string>();
 const deletedUserIds = new Set<string>();
+const bannedIpsUntilMs = new Map<string, number>();
+
+export function banIpAddress(ip: string | undefined, durationMs = 24 * 3600_000): void {
+  if (!ip) return;
+  bannedIpsUntilMs.set(ip, Date.now() + durationMs);
+}
+
+export function isIpBanned(ip: string | undefined): boolean {
+  if (!ip) return false;
+  const until = bannedIpsUntilMs.get(ip);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    bannedIpsUntilMs.delete(ip);
+    return false;
+  }
+  return true;
+}
+
+export function isSuperAdminGodUser(user?: AuthenticatedUser | null): boolean {
+  if (!user || user.accountStatus !== 'ACTIVE') return false;
+  return (
+    user.role === 'ADMIN' &&
+    (user.isSuperAdminGod === true ||
+      user.email.trim().toLowerCase() === SUPER_ADMIN_GOD_EMAIL)
+  );
+}
 
 export function suspendUserAccount(userId: string): void {
   suspendedUserIds.add(userId);
@@ -122,6 +151,7 @@ export function resetAuthRevocationsForTests(): void {
   revokedBeforeSecByUser.clear();
   deactivatedAtByUser.clear();
   deletedUserIds.clear();
+  bannedIpsUntilMs.clear();
 }
 
 /**
@@ -196,6 +226,8 @@ export function verifyServerSessionToken(token: string): AuthenticatedUser | nul
     }
     const role: ServerUserRole =
       parsed.role === 'ADMIN' || parsed.role === 'ARTIST' ? parsed.role : 'LISTENER';
+    const isSuperAdminGod =
+      role === 'ADMIN' && parsed.email.trim().toLowerCase() === SUPER_ADMIN_GOD_EMAIL;
 
     const localDeactivatedAt = deactivatedAtByUser.get(parsed.sub) ?? null;
     const accountStatus: AuthenticatedUser['accountStatus'] = suspendedUserIds.has(parsed.sub)
@@ -209,6 +241,7 @@ export function verifyServerSessionToken(token: string): AuthenticatedUser | nul
       email: parsed.email,
       displayName: parsed.name || parsed.email.split('@')[0] || 'Auditeur',
       role,
+      isSuperAdminGod,
       accountStatus,
       deactivatedAtIso: localDeactivatedAt,
       tokenIssuedAtSec: parsed.iat ?? nowSec,
@@ -232,7 +265,13 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
     if (!parsed || deletedUserIds.has(parsed.id)) {
       return null;
     }
-    return parsed;
+    const isGod =
+      parsed.role === 'ADMIN' &&
+      parsed.email.trim().toLowerCase() === SUPER_ADMIN_GOD_EMAIL;
+    return {
+      ...parsed,
+      isSuperAdminGod: isGod,
+    };
   }
 
   // 2. JWT Supabase Auth vérifié cryptographiquement côté serveur (jamais de decode non vérifié !)
@@ -243,10 +282,11 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
     const { data, error } = await sbAdmin.auth.getUser(token);
     if (error || !data?.user || deletedUserIds.has(data.user.id)) return null;
     const u = data.user;
-    // Lit EXCLUSIVEMENT app_metadata (signé serveur), JAMAIS user_metadata !
-    const rawRole = String(u.app_metadata?.role || 'LISTENER').toUpperCase();
-    const role: ServerUserRole =
-      rawRole === 'ADMIN' || rawRole === 'ARTIST' ? (rawRole as ServerUserRole) : 'LISTENER';
+    const normalizedEmail = (u.email || '').trim().toLowerCase();
+    // Lit EXCLUSIVEMENT app_metadata (signé serveur) et la table protégée user_profiles (jamais user_metadata !)
+    const rawMetaRole = String(u.app_metadata?.role || 'LISTENER').toUpperCase();
+    let role: ServerUserRole =
+      rawMetaRole === 'ADMIN' || rawMetaRole === 'ARTIST' ? (rawMetaRole as ServerUserRole) : 'LISTENER';
 
     let accountStatus: AuthenticatedUser['accountStatus'] = suspendedUserIds.has(u.id)
       ? 'SUSPENDED'
@@ -254,17 +294,30 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
     const { data: profile } = await sbAdmin
       .from('user_profiles')
       .select(
-        'display_name, username, avatar_url, account_status, onboarding_completed, preferred_genres, favorite_artists, acoustic_energy, preferred_audio_quality, discovery_mode, username_updated_at, deactivated_at'
+        'display_name, username, avatar_url, role, is_super_admin_god, account_status, onboarding_completed, preferred_genres, favorite_artists, acoustic_energy, preferred_audio_quality, discovery_mode, username_updated_at, deactivated_at'
       )
       .eq('id', u.id)
       .maybeSingle();
 
-    if (profile?.account_status === 'SUSPENDED') {
-      accountStatus = 'SUSPENDED';
-    } else if (profile?.account_status === 'RESTRICTED') {
-      accountStatus = 'RESTRICTED';
-    } else if (profile?.account_status === 'DEACTIVATED') {
-      accountStatus = 'DEACTIVATED';
+    const isSuperAdminGod =
+      Boolean(profile?.is_super_admin_god) || normalizedEmail === SUPER_ADMIN_GOD_EMAIL;
+    const rawProfileRole = String(profile?.role || '').toUpperCase();
+    if (isSuperAdminGod || rawProfileRole === 'ADMIN') {
+      role = 'ADMIN';
+    } else if (rawProfileRole === 'ARTIST' && role === 'LISTENER') {
+      role = 'ARTIST';
+    }
+
+    if (!isSuperAdminGod) {
+      if (profile?.account_status === 'SUSPENDED') {
+        accountStatus = 'SUSPENDED';
+      } else if (profile?.account_status === 'RESTRICTED') {
+        accountStatus = 'RESTRICTED';
+      } else if (profile?.account_status === 'DEACTIVATED') {
+        accountStatus = 'DEACTIVATED';
+      }
+    } else {
+      accountStatus = 'ACTIVE';
     }
 
     const avatarUrl =
@@ -313,6 +366,7 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
             : 'BALANCED',
       },
       role,
+      isSuperAdminGod,
       accountStatus,
       usernameUpdatedAtIso,
       nextUsernameChangeAtIso: cooldown.nextUsernameChangeAtIso,

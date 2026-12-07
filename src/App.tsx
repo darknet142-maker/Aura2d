@@ -24,6 +24,7 @@ import { useDropPlatformController } from './features/listener/hooks/useDropPlat
 import { UserCelestialStarBackground } from './features/listener/components/UserCelestialStarBackground';
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
+import { useLiveAppAutoUpdater } from './shared/hooks/useLiveAppAutoUpdater';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -63,7 +64,16 @@ export function App() {
   const authStatus = useAuthStore((s) => s.status);
   const effectivePlanId = useAuthStore((s) => s.effectivePlanId);
   const hydrateSession = useAuthStore((s) => s.hydrateSession);
+  const refreshProfile = useAuthStore((s) => s.refreshProfile);
   const logout = useAuthStore((s) => s.logout);
+
+  const liveUpdater = useLiveAppAutoUpdater({
+    isPlaying: ctrl.isPlaying,
+    onSyncLiveData: () => {
+      void refreshProfile();
+      void ctrl.refreshAllCloudData?.();
+    },
+  });
 
   const isAdmin = authStatus === 'authenticated' && authUser?.role === 'ADMIN';
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
@@ -311,6 +321,31 @@ export function App() {
             <LazyAdminBackofficeScreen ctrl={ctrl} />
           </Suspense>
         </FeatureErrorBoundary>
+      )}
+
+      {/* Indicateur discret lorsqu'une mise à jour est prête pendant une lecture active */}
+      {liveUpdater.pendingBuildId && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[150] px-3.5 py-2 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-2xl backdrop-blur-xl flex items-center gap-2.5 text-xs text-[#F5F2EB]"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+          <span className="font-semibold">
+            {liveUpdater.isApplyingUpdate
+              ? 'Application de la mise à jour en direct...'
+              : 'Nouvelle version DROP prête (application auto dès la pause)'}
+          </span>
+          {!liveUpdater.isApplyingUpdate && (
+            <button
+              type="button"
+              onClick={liveUpdater.applyNow}
+              className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-[#080A0F] font-extrabold text-[11px] cursor-pointer"
+            >
+              Appliquer
+            </button>
+          )}
+        </div>
       )}
 
       <NotificationSystem
