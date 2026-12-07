@@ -2,7 +2,6 @@ import React from 'react';
 import { Pause, Play } from 'lucide-react';
 import { motion } from 'motion/react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
-import { triggerBeatAudioDownload } from '../../../services/musicService';
 import {
   RankBadgeSvg,
   CertificationBadgeSvg,
@@ -173,24 +172,6 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      triggerBeatAudioDownload({
-                        title: t.title,
-                        artist: t.artist,
-                        bpm: t.bpm,
-                        duration: t.duration,
-                        audioUrl: t.audioUrl,
-                        dropContentId: t.dropContentId,
-                      });
-                      showToast(`Téléchargement du Beat « ${t.title} » lancé !`, 'bg-amber-400');
-                    }}
-                    className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold border bg-amber-400/15 hover:bg-amber-400/25 border-amber-400/40 text-amber-300"
-                  >
-                    ⬇ Beat
-                  </button>
                   <button
                     type="button"
                     onClick={(e) => {

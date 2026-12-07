@@ -256,7 +256,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     if (aIdx === albumIdx && tIdx === trackIdx) {
       onTogglePlay();
     } else {
-      onSelectAlbumIndex(aIdx, tIdx, true);
+      onSelectAlbumIndex(aIdx, tIdx);
     }
   };
 

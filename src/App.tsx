@@ -23,6 +23,7 @@ import { ImmersivePlayerScreen } from './features/listener/ImmersivePlayerScreen
 import { useDropPlatformController } from './features/listener/hooks/useDropPlatformController';
 import { UserCelestialStarBackground } from './features/listener/components/UserCelestialStarBackground';
 import { useAuthStore } from './features/auth/stores/useAuthStore';
+import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -186,11 +187,22 @@ export function App() {
     }
   };
 
+  // Durcissement DRM des éléments <audio> natifs (bloque cast/export externe)
+  useEffect(() => {
+    const els = [ctrl.htmlAudioRef.current, ctrl.uploadPreviewAudioRef.current];
+    els.forEach((el) => {
+      if (el && 'disableRemotePlayback' in el) {
+        (el as HTMLAudioElement & { disableRemotePlayback: boolean }).disableRemotePlayback = true;
+      }
+    });
+  }, [ctrl.htmlAudioRef, ctrl.uploadPreviewAudioRef]);
+
   const handleLogout = async () => {
+    await purgeAllOfflineVaultTracks();
     await logout();
     ctrl.setAppView('PLAYER');
     navigate('/');
-    ctrl.pushNotification('Déconnexion', 'Votre session DROP a été révoquée sur cet appareil.', 'COMMUNITY');
+    ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
   };
 
   return (
@@ -203,9 +215,27 @@ export function App() {
         Aller au contenu principal
       </a>
 
-      {/* Moteurs Audio Persistants (JAMAIS démontés pendant la navigation ; zéro iframe cachée) */}
-      <audio ref={ctrl.htmlAudioRef} crossOrigin="anonymous" className="hidden" preload="metadata" />
-      <audio ref={ctrl.uploadPreviewAudioRef} crossOrigin="anonymous" className="hidden" preload="none" />
+      {/* Moteurs Audio Persistants (JAMAIS démontés pendant la navigation ; zéro export fichier) */}
+      <audio
+        ref={ctrl.htmlAudioRef}
+        crossOrigin="anonymous"
+        className="hidden"
+        preload="metadata"
+        controlsList="nodownload noplaybackrate"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <track kind="captions" />
+      </audio>
+      <audio
+        ref={ctrl.uploadPreviewAudioRef}
+        crossOrigin="anonymous"
+        className="hidden"
+        preload="none"
+        controlsList="nodownload noplaybackrate"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <track kind="captions" />
+      </audio>
 
       {/* Fond Ambiant Studio léger — Section Auditeur uniquement */}
       {ctrl.appView !== 'ADMIN' && <UserCelestialStarBackground />}

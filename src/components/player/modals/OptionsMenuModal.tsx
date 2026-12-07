@@ -1,6 +1,5 @@
 import React from 'react';
-import { LogIn, Shield, Volume2, X, Zap } from 'lucide-react';
-import { ProLockBadgeSvg } from '../PlayerIcons';
+import { Flame, Lock, LogIn, Shield, UserRound, Volume2, X, Zap } from 'lucide-react';
 import { DropOfficialLogo } from '../../CoverArtwork';
 import { StudioLevelSlider } from '../../../shared/ui/StudioLevelSlider';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
@@ -9,19 +8,23 @@ export interface OptionsMenuModalProps {
   isOpen: boolean;
   isPro: boolean;
   isAdmin?: boolean;
+  isAuthenticated?: boolean;
+  dropStartEnabled?: boolean;
   masterVolume: number;
   currentTrackId: string;
   currentArtist: string;
   currentLyricist: string;
   onClose: () => void;
   onToggleUserPlan: () => void;
+  onToggleDropStart?: (nextEnabled: boolean) => void;
   onChangeMasterVolume: (val: number) => void;
   onOpenTrackSheet: (trackId: string) => void;
   onOpenArtistProfile: (artist: string) => void;
   onOpenLyricistProfile: (lyricist: string) => void;
   onOpenAdminStudio: () => void;
+  onOpenProfile?: () => void;
   onOpenAuth?: () => void;
-  onNotifyProRequired: (feature: string) => void;
+  onNotifyProRequired: (feature: string, reason?: string) => void;
   onToast: (msg: string, color?: string) => void;
   onOpenMissions?: () => void;
   availableMissionsCount?: number;
@@ -32,51 +35,78 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
   isOpen,
   isPro,
   isAdmin = false,
+  isAuthenticated = false,
+  dropStartEnabled = true,
   masterVolume,
   currentTrackId,
   currentArtist,
   currentLyricist,
   onClose,
+  onToggleDropStart,
   onChangeMasterVolume,
   onOpenTrackSheet,
   onOpenArtistProfile,
   onOpenLyricistProfile,
   onOpenAdminStudio,
+  onOpenProfile,
   onOpenAuth,
   onNotifyProRequired,
+  onToast,
   onOpenMissions,
   availableMissionsCount = 0,
   onOpenSubscriptionCheckout,
 }) => {
+  const effectiveDropStart = !isPro || dropStartEnabled;
+
+  const handleToggleDropSwitch = () => {
+    if (effectiveDropStart) {
+      if (!isPro) {
+        onClose();
+        onNotifyProRequired(
+          'Désactiver le démarrage sur le Drop',
+          'Par défaut, chaque titre se lance automatiquement sur son Drop. Passez à DROP PRO pour désactiver cette règle et démarrer à 0:00.'
+        );
+        return;
+      }
+      onToggleDropStart?.(false);
+      onToast('Démarrage sur le Drop désactivé : lecture dès 0:00 (PRO)', 'bg-emerald-400');
+      return;
+    }
+
+    onToggleDropStart?.(true);
+    onToast('Démarrage automatique sur le Drop activé', 'bg-amber-400');
+  };
+
   return (
     <AccessibleModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Contrôles Audio et Compte DROP"
-      overlayClassName="fixed inset-0 z-50 bg-[#080A0F]/80 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4"
-      contentClassName="w-full sm:max-w-md bg-[#0D1017] border border-white/[0.12] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl max-h-[88dvh] overflow-y-auto focus:outline-none"
+      title="Options et Compte DROP"
+      overlayClassName="fixed inset-0 z-[140] bg-[#080A0F]/80 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4"
+      contentClassName="w-full sm:max-w-md bg-[#0D1017] border border-white/[0.12] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl max-h-[88dvh] overflow-y-auto focus:outline-none"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <DropOfficialLogo className="h-[18px] w-auto max-w-[90px]" />
-          <h2 className="text-base font-bold text-[#F5F2EB]">Contrôles Audio &amp; Compte</h2>
+          <h2 className="text-base font-bold text-[#F5F2EB]">Options &amp; Compte</h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-[#F5F2EB] flex items-center justify-center transition active:scale-95"
+          className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-[#F5F2EB] flex items-center justify-center transition active:scale-95 cursor-pointer"
           aria-label="Fermer le menu options"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
+      {/* Formule d'abonnement */}
       <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <span className="text-xs font-bold text-[#F5F2EB] block">Formule d&apos;Abonnement DROP</span>
           <span className="text-xs text-[#A3A9BA]">
             {isPro
-              ? 'Pass Actif (Qualité Studio & Cache Hors-Ligne)'
+              ? 'Pass PRO Actif (Drop libre, Qualité Studio & Coffre DRP2)'
               : 'Mobile Money Gabon (+241) ou 100 % Jetons'}
           </span>
         </div>
@@ -92,6 +122,45 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         </button>
       </div>
 
+      {/* Règle Fondamentale : Démarrage sur le Drop (Activé par défaut, désactivation PRO) */}
+      <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-bold text-[#F5F2EB] truncate">
+              Démarrage sur le Drop
+            </span>
+            {!isPro && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[9.5px] font-bold text-amber-300 shrink-0">
+                <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                <span>OFF = PRO</span>
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-[#A3A9BA] mt-0.5 leading-snug">
+            {effectiveDropStart
+              ? 'Activé : chaque titre démarre automatiquement sur son Drop.'
+              : 'Désactivé (PRO) : chaque titre démarre à 0:00.'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={effectiveDropStart}
+          aria-label="Basculer le démarrage automatique sur le Drop"
+          onClick={handleToggleDropSwitch}
+          className={`relative w-12 h-7 rounded-full border transition shrink-0 cursor-pointer flex items-center px-0.5 ${
+            effectiveDropStart
+              ? 'bg-amber-400/90 border-amber-300 justify-end'
+              : 'bg-white/10 border-white/20 justify-start'
+          }`}
+        >
+          <span className="w-5.5 h-5.5 rounded-full bg-[#080A0F] shadow-md block" />
+        </button>
+      </div>
+
+      {/* Volume Master */}
       <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex flex-col items-center">
         <StudioLevelSlider
           value={masterVolume}
@@ -106,66 +175,41 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         />
       </div>
 
+      {/* Accès directs aux Fiches Studio */}
       <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => {
-            if (!isPro) {
-              onNotifyProRequired('Fiche détaillée du titre');
-              return;
-            }
             onClose();
             onOpenTrackSheet(currentTrackId);
           }}
-          className={`relative min-h-[48px] p-3 rounded-2xl border text-xs font-semibold text-center transition ${
-            isPro
-              ? 'bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB]'
-              : 'bg-white/[0.03] border-white/[0.08] text-[#A3A9BA]'
-          }`}
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB] text-xs font-semibold text-center transition cursor-pointer"
         >
-          <span>Fiche Titre</span>
-          {!isPro && <ProLockBadgeSvg />}
+          Fiche Titre
         </button>
         <button
           type="button"
           onClick={() => {
-            if (!isPro) {
-              onNotifyProRequired('Profil Artiste');
-              return;
-            }
             onClose();
             onOpenArtistProfile(currentArtist);
           }}
-          className={`relative min-h-[48px] p-3 rounded-2xl border text-xs font-semibold text-center transition ${
-            isPro
-              ? 'bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB]'
-              : 'bg-white/[0.03] border-white/[0.08] text-[#A3A9BA]'
-          }`}
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB] text-xs font-semibold text-center transition cursor-pointer"
         >
-          <span>Profil Artiste</span>
-          {!isPro && <ProLockBadgeSvg />}
+          Profil Artiste
         </button>
         <button
           type="button"
           onClick={() => {
-            if (!isPro) {
-              onNotifyProRequired('Profil Parolier');
-              return;
-            }
             onClose();
             onOpenLyricistProfile(currentLyricist);
           }}
-          className={`relative min-h-[48px] p-3 rounded-2xl border text-xs font-semibold text-center transition ${
-            isPro
-              ? 'bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB]'
-              : 'bg-white/[0.03] border-white/[0.08] text-[#A3A9BA]'
-          }`}
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.12] text-[#F5F2EB] text-xs font-semibold text-center transition cursor-pointer"
         >
-          <span>Parolier</span>
-          {!isPro && <ProLockBadgeSvg />}
+          Parolier
         </button>
       </div>
 
+      {/* Missions Sponsorisées */}
       {onOpenMissions && (
         <button
           type="button"
@@ -187,7 +231,23 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         </button>
       )}
 
-      {onOpenAuth && (
+      {/* Gestion du Compte / Profil ou Connexion Google */}
+      {isAuthenticated && onOpenProfile ? (
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenProfile();
+          }}
+          className="w-full min-h-[48px] flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-[#F5F2EB] font-semibold text-sm transition cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <UserRound className="w-4 h-4 text-amber-400" aria-hidden="true" />
+            <span>Mon Profil &amp; Gestion du Compte</span>
+          </span>
+          <span className="text-xs text-[#A3A9BA]">Ouvrir →</span>
+        </button>
+      ) : onOpenAuth ? (
         <button
           type="button"
           onClick={() => {
@@ -198,11 +258,11 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         >
           <span className="flex items-center gap-2">
             <LogIn className="w-4 h-4 text-[#A3A9BA]" aria-hidden="true" />
-            <span>Compte &amp; Connexion DROP</span>
+            <span>Connexion Google DROP</span>
           </span>
           <span className="text-xs text-[#A3A9BA]">Ouvrir →</span>
         </button>
-      )}
+      ) : null}
 
       {/* Accès Studio Admin strictement réservé aux sessions vérifiées role === ADMIN */}
       {isAdmin && (

@@ -993,7 +993,12 @@ export function createDropApiApp(): express.Express {
 
     const stat = fs.statSync(resolved.filePath);
     const fileSize = stat.size;
-    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    const isAudioMedia = resolved.mimeType.startsWith('audio/');
+    res.setHeader(
+      'Cache-Control',
+      isAudioMedia ? 'private, no-store, max-age=0' : 'public, max-age=31536000, immutable'
+    );
+    res.setHeader('Content-Disposition', 'inline');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Accept-Ranges', 'bytes');
 

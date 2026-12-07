@@ -40,7 +40,6 @@ import {
 } from '../services/offlineStreamTracker';
 import { PublicCertificationDossierModal } from '../features/listener/components/PublicCertificationDossierModal';
 import {
-  triggerBeatAudioDownload,
   generateDropContentId,
   computeDeterministicWaveformPeaks,
 } from '../services/musicService';
@@ -1505,38 +1504,12 @@ export const ReusableTrackDetailSheet: React.FC<
             {(track.isInstrumental ||
               track.isBeatDownloadable ||
               track.category === 'Beats & Instrumentales') && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerBeatAudioDownload({
-                    id: track.id,
-                    title: track.title,
-                    artist: track.artist,
-                    beatmakerName: track.beatmakerName,
-                    bpm: track.bpm,
-                    audioUrl: track.audioUrl,
-                    duration: track.duration,
-                  });
-                }}
-                className="px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 font-bold text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(245,158,11,0.2)] transition"
-                title="Télécharger l'instrumentale / Beat Master (.WAV / .OPUS)"
+              <span
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 font-semibold text-xs inline-flex items-center gap-1.5"
+                title="Instrumentale protégée par le coffre DRM DRP2 : écoute exclusivement interne à DROP"
               >
-                <svg
-                  className="w-3.5 h-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
-                  />
-                </svg>
-                <span>Télécharger le Beat</span>
-              </button>
+                <span>Instrumentale protégée DRP2</span>
+              </span>
             )}
 
             <button

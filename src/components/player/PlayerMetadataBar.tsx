@@ -6,7 +6,6 @@ import {
   Play,
   UserPlus,
   UserCheck,
-  ArrowDownToLine,
   Flame,
   Zap,
 } from 'lucide-react';
@@ -18,7 +17,6 @@ import {
 } from '../ReusableAnalyticsSheets';
 import { RankMedalSvg } from '../CoverArtwork';
 import { CertificationInfo } from '../../utils/rankingEngine';
-import { triggerBeatAudioDownload } from '../../services/musicService';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
 import { formatDurationAccessibleText } from '../../shared/utils/formatters';
 import { PlayerTrackItem } from './types';
@@ -158,38 +156,8 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
           />
         </div>
 
-        {/* Actions Directes : Beat (si applicable) + Fiche & Crédits + Partager + Favori */}
+        {/* Actions Directes : Fiche & Crédits + Partager + Favori (zéro export audio hors-app) */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {(currentTrack.isInstrumental ||
-            currentTrack.category === 'Beats & Instrumentales') && (
-            <motion.button
-              type="button"
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.94 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => {
-                triggerBeatAudioDownload({
-                  title: currentTrack.title,
-                  artist: currentTrack.artist,
-                  bpm: currentTrack.bpm,
-                  duration: currentTrack.duration,
-                  audioUrl: currentTrack.audioUrl,
-                  synthNotes: currentTrack.synthNotes,
-                  dropContentId: currentTrack.dropContentId,
-                });
-                onToast(
-                  `Téléchargement du Beat « ${currentTrack.title} » lancé !`,
-                  'bg-amber-400'
-                );
-              }}
-              className="h-9 px-2.5 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 flex items-center gap-1 cursor-pointer"
-              title="Télécharger cette instrumentale / Beat (WAV Studio)"
-            >
-              <ArrowDownToLine className="w-3.5 h-3.5 stroke-[2.2]" />
-              <span className="text-[11px] font-extrabold tracking-tight">Beat</span>
-            </motion.button>
-          )}
-
           <motion.button
             type="button"
             whileHover={{ y: -1 }}

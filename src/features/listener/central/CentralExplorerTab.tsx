@@ -43,9 +43,6 @@ import {
   RankMedalSvg,
 } from '../../../components/CoverArtwork';
 import {
-  triggerBeatAudioDownload,
-} from '../../../services/musicService';
-import {
   StudioEntityRole,
   SynchronizedMiniPlayer,
   ReusableTrackDetailSheet,
@@ -668,23 +665,15 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                               type="button"
                                               onClick={(e) => {
                                                 e.stopPropagation();
-                                                triggerBeatAudioDownload({
-                                                  title: t.title,
-                                                  artist: t.artist,
-                                                  bpm: t.bpm,
-                                                  duration: t.duration,
-                                                  audioUrl: t.audioUrl,
-                                                  dropContentId: t.dropContentId,
-                                                });
+                                                openUserTrackSheet(t.id);
                                                 showToast(
-                                                  `Téléchargement du Beat « ${t.title} » lancé !`,
-                                                  'bg-cyan-400'
+                                                  `Beat « ${t.title} » protégé DRP2 : écoute in-app & Coffre PRO`,
+                                                  'bg-emerald-400'
                                                 );
                                               }}
-                                              className="flex-1 py-1.5 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-black font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-md transition"
+                                              className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
                                             >
-                                              <span>⬇</span>
-                                              <span>Télécharger le Beat</span>
+                                              <span>Beat Protégé DRP2</span>
                                             </button>
                                             <button
                                               type="button"

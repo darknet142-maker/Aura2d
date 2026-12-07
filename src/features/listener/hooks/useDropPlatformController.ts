@@ -66,7 +66,6 @@ import {
   WaveformConcordanceResult,
   loadAwardsCeremonyEnabledFromStorage,
   saveAwardsCeremonyEnabledToStorage,
-  triggerBeatAudioDownload,
   SupabaseTrackRow,
   deleteStudioEntityFromCloud,
   loadAdminGlobalConfigFromStorage,
@@ -136,7 +135,10 @@ import {
   type NotificationPrefs,
 } from '../../notifications/notificationGovernance';
 import type { QrDownloadTicket } from '../../downloads';
-import { openDecryptedOfflineTrackUrl } from '../../downloads/services/offlineAudioVault.service';
+import {
+  openDecryptedOfflineTrackUrl,
+  removeOfflineTrackFromVault,
+} from '../../downloads/services/offlineAudioVault.service';
 import { usePlaybackClockStore } from '../../player/stores/usePlaybackStores';
 
 function resolveComparableMediaUrl(rawUrl: string): string {
@@ -1511,6 +1513,13 @@ export function useDropPlatformController() {
     return Math.pow(10, deltaDb / 20);
   }, []);
 
+  const isProAccount =
+    userPlan === 'PRO' ||
+    subscriptionPass === 'PASS_MENSUEL_HEBDO' ||
+    subscriptionPass === 'PASS_JOURNALIER';
+  const isProAccountRef = useRef<boolean>(isProAccount);
+  isProAccountRef.current = isProAccount;
+
   const ensureAudioGraphRef = useRef<() => void>(() => { });
   const dsp = useStudioAudioDspEngine({
     audioCtxRef,
@@ -1518,6 +1527,7 @@ export function useDropPlatformController() {
     eqFiltersRef,
     onEnsureAudioContext: () => ensureAudioGraphRef.current(),
     onUnlockFullNonStop: () => {
+      if (!isProAccountRef.current) return;
       setIsDropMode((wasDrop) => {
         if (wasDrop) {
           manualSessionRef.current = {
@@ -1556,8 +1566,48 @@ export function useDropPlatformController() {
     handleToggleAutoHeadroom,
     handleTogglePhaseInvert,
     handleChangeSpatialConfig,
-    handleChangePlaybackPrefs,
+    handleChangePlaybackPrefs: rawHandleChangePlaybackPrefs,
   } = dsp;
+
+  // Règle fondamentale DROP : le démarrage sur le Drop est activé par défaut ;
+  // seule une session DROP PRO peut le désactiver (FULL_NONSTOP).
+  useEffect(() => {
+    if (!isProAccount && playbackPrefs.defaultStartMode === 'FULL_NONSTOP') {
+      rawHandleChangePlaybackPrefs({ ...playbackPrefs, defaultStartMode: 'DROP_30S' });
+      setIsDropMode(true);
+    }
+  }, [isProAccount, playbackPrefs, rawHandleChangePlaybackPrefs]);
+
+  // Révocation immédiate de toute URL blob déchiffrée en mémoire au déchargement de la page
+  useEffect(() => {
+    const revokeNow = () => {
+      if (activeOfflineRevokeRef.current) {
+        activeOfflineRevokeRef.current();
+        activeOfflineRevokeRef.current = null;
+      }
+    };
+    window.addEventListener('beforeunload', revokeNow);
+    return () => {
+      window.removeEventListener('beforeunload', revokeNow);
+      revokeNow();
+    };
+  }, []);
+
+  const handleChangePlaybackPrefs = useCallback(
+    (next: typeof playbackPrefs) => {
+      if (next.defaultStartMode === 'FULL_NONSTOP' && !isProAccountRef.current) {
+        setIsDropMode(true);
+        return;
+      }
+      rawHandleChangePlaybackPrefs(next);
+      if (next.defaultStartMode === 'DROP_30S') {
+        setIsDropMode(true);
+      } else if (next.defaultStartMode === 'FULL_NONSTOP' && isProAccountRef.current) {
+        setIsDropMode(false);
+      }
+    },
+    [rawHandleChangePlaybackPrefs]
+  );
 
   // Refs stables pour initAudioContext (zéro reconstruction ou rechargement sur glissement Volume/EQ)
   const audioInitSnapshotRef = useRef({
@@ -1897,9 +1947,9 @@ export function useDropPlatformController() {
       audio.play().catch(async (err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
 
-        // 1. Tenter le coffre hors-ligne chiffré AES-256-GCM
+        // 1. Tenter le coffre hors-ligne chiffré DRP2 (auto-destructeur si altéré / expiré / mauvais compte)
         try {
-          const decrypted = await openDecryptedOfflineTrackUrl(currentTrack.id);
+          const decrypted = await openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id);
           if (decrypted && htmlAudioRef.current) {
             if (activeOfflineRevokeRef.current) {
               activeOfflineRevokeRef.current();
@@ -2137,7 +2187,7 @@ export function useDropPlatformController() {
       finalizeListeningSessionOnZap();
       applySmoothCrossfadeRamp(targetTrack.bpm);
 
-      const fullNonStop = playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
+      const fullNonStop = isProAccount && playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
       const startSec = fullNonStop
         ? playbackPrefs.autoTrimSilence && targetTrack.duration > 12
           ? 1
@@ -2150,7 +2200,7 @@ export function useDropPlatformController() {
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
-        active: fullNonStop,
+        active: true,
         listenedSeconds: 0,
         playCountedAtOneSec: false,
         ecgValidatedAt30Sec: false,
@@ -2170,6 +2220,7 @@ export function useDropPlatformController() {
     },
     [
       currentAlbum,
+      isProAccount,
       initAudioContext,
       finalizeListeningSessionOnZap,
       applySmoothCrossfadeRamp,
@@ -2194,9 +2245,10 @@ export function useDropPlatformController() {
       applySmoothCrossfadeRamp(targetTrack.bpm);
 
       const effectiveFullPlay =
-        startFullPlay !== undefined
+        isProAccount &&
+        (startFullPlay !== undefined
           ? startFullPlay
-          : playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
+          : playbackPrefs.defaultStartMode === 'FULL_NONSTOP');
       const startSec = effectiveFullPlay
         ? playbackPrefs.autoTrimSilence && targetTrack.duration > 12
           ? 1
@@ -2210,7 +2262,7 @@ export function useDropPlatformController() {
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
-        active: effectiveFullPlay,
+        active: true,
         listenedSeconds: 0,
         playCountedAtOneSec: false,
         ecgValidatedAt30Sec: false,
@@ -2230,6 +2282,7 @@ export function useDropPlatformController() {
     },
     [
       catalogue,
+      isProAccount,
       initAudioContext,
       finalizeListeningSessionOnZap,
       applySmoothCrossfadeRamp,
@@ -2512,7 +2565,7 @@ export function useDropPlatformController() {
           isLastTrack &&
           catalogue.length > 1
         ) {
-          handleSelectAlbumIndex((safeAlbumIdx + 1) % catalogue.length, 0, true);
+          handleSelectAlbumIndex((safeAlbumIdx + 1) % catalogue.length, 0);
           return;
         }
 
@@ -2728,6 +2781,10 @@ export function useDropPlatformController() {
   ]);
 
   const handlePlayFullTrackFromStart = useCallback(() => {
+    if (!isProAccountRef.current) {
+      setIsSubscriptionCheckoutOpen(true);
+      return;
+    }
     initAudioContext();
     setIsDropMode(false);
     seekAllEngines(0);
@@ -2751,13 +2808,14 @@ export function useDropPlatformController() {
       return;
     }
 
-    if (isDropMode) {
-      handlePlayFullTrackFromStart();
-      return;
-    }
+    const shouldStartAtDrop =
+      !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
 
     if (!manualSessionRef.current.active || manualSessionRef.current.trackId !== currentTrack.id) {
-      if (currentTime >= currentTrack.duration - 2) {
+      if (shouldStartAtDrop) {
+        setIsDropMode(true);
+        seekAllEngines(currentTrack.dropStart);
+      } else if (currentTime >= currentTrack.duration - 2) {
         seekAllEngines(0);
       }
       manualSessionRef.current = {
@@ -2768,6 +2826,11 @@ export function useDropPlatformController() {
         ecgValidatedAt30Sec: false,
         sessionPointsEarned: 0,
       };
+    } else if (shouldStartAtDrop && isDropMode) {
+      const dropEnd = Math.min(currentTrack.duration, currentTrack.dropStart + currentTrack.dropDuration);
+      if (currentTime < currentTrack.dropStart || currentTime >= dropEnd) {
+        seekAllEngines(currentTrack.dropStart);
+      }
     }
     setIsPlaying(true);
   };
@@ -2873,6 +2936,7 @@ export function useDropPlatformController() {
       return;
     }
 
+    void removeOfflineTrackFromVault(currentTrack.id);
     setCatalogue((prev) =>
       prev.map((alb) => ({
         ...alb,
@@ -2882,8 +2946,8 @@ export function useDropPlatformController() {
       }))
     );
     pushNotification(
-      'Morceau retiré du cache',
-      `Le titre « ${currentTrack.title} » a été supprimé du cache hors-ligne.`,
+      'Morceau détruit du coffre DRM',
+      `Le conteneur chiffré DRP2 de « ${currentTrack.title} » a été définitivement purgé de l’appareil.`,
       'CERTIFICATION',
       currentTrack.id
     );

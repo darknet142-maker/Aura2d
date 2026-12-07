@@ -147,6 +147,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
       const summary = await downloadAndEncryptTrackOffline({
         trackId: track.id,
         audioUrl: track.audioUrl,
+        userId: currentUserId,
         authToken: accessToken,
         onProgress: (pct) => setDownloadProgress(pct),
       });
@@ -170,7 +171,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
       setTicket(confirmedTicket);
       onDownloadConfirmed?.(confirmedTicket);
       onToast(
-        `« ${track.title} » chiffré en AES-256-GCM (${Math.round(summary.byteLength / 1024)} Ko • TTL 14j).`,
+        `« ${track.title} » scellé dans le coffre interne DRP2 (${Math.round(summary.byteLength / 1024)} Ko • auto-destruction hors-app / TTL 14j).`,
         'bg-emerald-400'
       );
     } catch (err) {
@@ -217,8 +218,8 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
             </p>
             <p className="text-xs text-[#A3A9BA]">
               {serverBound
-                ? 'Ticket cryptographique signé par le serveur DROP (120s, usage unique).'
-                : 'Téléchargez directement sur cet appareil ou connectez-vous pour un ticket mobile serveur.'}
+                ? 'Conteneur propriétaire DRP2 scellé in-app (auto-destructeur hors-app • ticket serveur 120s).'
+                : 'Stockage exclusivement interne en format DRP2 chiffré (illisible hors de DROP, auto-destructeur).'}
             </p>
           </div>
 

@@ -34,12 +34,19 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className={overlayClassName} />
-        <Dialog.Content className={contentClassName} aria-describedby={description ? undefined : undefined}>
-          <Dialog.Title className="sr-only">{title}</Dialog.Title>
-          {description && <Dialog.Description className="sr-only">{description}</Dialog.Description>}
-          {children}
-        </Dialog.Content>
+        <Dialog.Overlay
+          className={overlayClassName}
+          style={{ zIndex: 140 }}
+        >
+          <Dialog.Content
+            className={contentClassName}
+            aria-describedby={description ? undefined : undefined}
+          >
+            <Dialog.Title className="sr-only">{title}</Dialog.Title>
+            {description && <Dialog.Description className="sr-only">{description}</Dialog.Description>}
+            {children}
+          </Dialog.Content>
+        </Dialog.Overlay>
       </Dialog.Portal>
     </Dialog.Root>
   );

@@ -49,6 +49,7 @@ export interface EqualizerModalProps {
   onChangePlaybackPrefs?: (prefs: PlaybackEnginePrefs) => void;
   onChangeMasterVolume: (val: number) => void;
   getAudioSpectrumData?: () => AudioSpectrumSnapshot | null;
+  onRequirePro?: (feature: string, reason?: string) => void;
   onToast: (msg: string) => void;
 }
 
@@ -56,13 +57,13 @@ type ConsoleTab = 'EQ_Q' | 'SPATIAL' | 'PLAYBACK';
 
 export const EqualizerModal: React.FC<EqualizerModalProps> = (props) => {
   const {
-    isOpen, isPlaying = false, isDropMode = false, eqGains, eqBypassed = false,
+    isOpen, isPro = false, isPlaying = false, isDropMode = false, eqGains, eqBypassed = false,
     preampDb = 0, effectivePreampDb = preampDb, autoHeadroom = true, phaseInvert = false,
     spatialConfig = DEFAULT_SPATIAL_CONFIG, playbackPrefs = DEFAULT_PLAYBACK_PREFS,
     masterVolume, onClose, onResetEq, onApplyEqPreset, onApplyPrecisionPreset,
     onChangeEqBand, onChangeBandQ, onToggleEqBypass, onChangePreampDb, onChangeEqQFactor,
     onToggleAutoHeadroom, onTogglePhaseInvert, onChangeSpatialConfig, onChangePlaybackPrefs,
-    onChangeMasterVolume, getAudioSpectrumData, onToast,
+    onChangeMasterVolume, getAudioSpectrumData, onRequirePro, onToast,
   } = props;
 
   const [activeTab, setActiveTab] = useState<ConsoleTab>('EQ_Q');
@@ -81,8 +82,24 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = (props) => {
   const qFactors = props.eqQFactors ?? DSP_BANDS_SPEC.map((b) => props.eqQFactor ?? b.defaultQ);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Drop Console" onClick={onClose} className="absolute inset-0 z-40 bg-[#07090E]/90 backdrop-blur-xl flex flex-col justify-end p-2.5 sm:p-4">
-      <motion.div variants={SUBTLE_ENTRANCE_VARIANTS} initial="hidden" animate="visible" onClick={(e) => e.stopPropagation()} className="w-full bg-[#0D1017] border border-white/[0.12] rounded-[26px] p-3.5 sm:p-5 space-y-3 shadow-[0_24px_70px_-12px_rgba(6,8,14,0.95)] max-h-[92dvh] overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Drop Console"
+      className="absolute inset-0 z-40 flex flex-col justify-end p-2.5 sm:p-4"
+    >
+      <button
+        type="button"
+        aria-label="Fermer la console DSP"
+        onClick={onClose}
+        className="absolute inset-0 bg-[#07090E]/90 backdrop-blur-xl cursor-default"
+      />
+      <motion.div
+        variants={SUBTLE_ENTRANCE_VARIANTS}
+        initial="hidden"
+        animate="visible"
+        className="relative z-10 w-full bg-[#0D1017] border border-white/[0.12] rounded-[26px] p-3.5 sm:p-5 space-y-3 shadow-[0_24px_70px_-12px_rgba(6,8,14,0.95)] max-h-[92dvh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
@@ -136,7 +153,16 @@ export const EqualizerModal: React.FC<EqualizerModalProps> = (props) => {
 
         {activeTab === 'SPATIAL' && <EqSpatializerSection spatialConfig={spatialConfig} onChangeSpatialConfig={(cfg) => onChangeSpatialConfig?.(cfg)} onToast={onToast} />}
 
-        {activeTab === 'PLAYBACK' && <EqPlaybackModeSection playbackPrefs={playbackPrefs} isDropMode={isDropMode} onChangePlaybackPrefs={(p) => onChangePlaybackPrefs?.(p)} onToast={onToast} />}
+        {activeTab === 'PLAYBACK' && (
+          <EqPlaybackModeSection
+            playbackPrefs={playbackPrefs}
+            isDropMode={isDropMode}
+            isPro={isPro}
+            onRequirePro={onRequirePro}
+            onChangePlaybackPrefs={(p) => onChangePlaybackPrefs?.(p)}
+            onToast={onToast}
+          />
+        )}
       </motion.div>
     </div>
   );

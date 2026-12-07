@@ -6,6 +6,7 @@ import {
   TASTE_PROFILE_STORAGE_KEY,
   TASTE_STORAGE_KEY,
 } from '../../social-feed/components/TasteOnboardingVibesModal';
+import { purgeAllOfflineVaultTracks } from '../../downloads/services/offlineAudioVault.service';
 
 export type ClientUserRole = 'GUEST' | 'LISTENER' | 'ARTIST' | 'ADMIN';
 export type AcousticEnergyChoice = 'CALM' | 'BALANCED' | 'EXPLOSIVE';
@@ -471,6 +472,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         if (supabase) {
           await supabase.auth.signOut().catch(() => {});
         }
+        await purgeAllOfflineVaultTracks();
         writeStoredToken(null);
         set({
           status: 'guest',
@@ -550,6 +552,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         if (supabase) {
           await supabase.auth.signOut().catch(() => {});
         }
+        await purgeAllOfflineVaultTracks();
         writeStoredToken(null);
         try {
           window.localStorage.removeItem('drop_user_library_state_v1');
@@ -587,6 +590,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       if (supabase) {
         await supabase.auth.signOut().catch(() => {});
       }
+      await purgeAllOfflineVaultTracks();
       writeStoredToken(null);
       set({
         status: 'guest',

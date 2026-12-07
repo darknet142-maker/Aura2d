@@ -1,14 +1,8 @@
-import {
-  optimizeForStorageUpload,
-} from '../imageOptimizer';
 import { broadcastLiveSync } from '../realtimeSync';
-import { getPersistentAudioBlobUrl } from './audioIndexedDbAndOpus.service';
 import {
   supabase,
   LOCAL_STORAGE_AD_BANNERS_KEY,
   LOCAL_STORAGE_AD_SETTINGS_KEY,
-  fileToPersistentDataUrl,
-  sanitizeStorageFileName,
   type AdBannerPlacement,
   type AdBannerRedirectType,
   type AdBannerSlide,
@@ -131,7 +125,20 @@ export async function getAdBannersFromCloud(): Promise<AdBannerSlide[]> {
         .select('*')
         .order('order_index', { ascending: true });
       if (!error && data && data.length > 0) {
-        const mapped: AdBannerSlide[] = data.map((row: any, idx: number) => ({
+        interface RawAdBannerRow {
+          id: string;
+          image_url: string;
+          file_name?: string | null;
+          placement?: string | null;
+          redirect_type?: string | null;
+          target_track_id?: string | null;
+          target_album_id?: string | null;
+          external_url?: string | null;
+          active?: boolean | null;
+          order_index?: number | null;
+          created_at?: string | null;
+        }
+        const mapped: AdBannerSlide[] = (data as RawAdBannerRow[]).map((row, idx: number) => ({
           id: row.id,
           imageUrl: row.image_url,
           fileName: row.file_name || undefined,
@@ -146,7 +153,9 @@ export async function getAdBannersFromCloud(): Promise<AdBannerSlide[]> {
         }));
         try {
           localStorage.setItem(LOCAL_STORAGE_AD_BANNERS_KEY, JSON.stringify(mapped));
-        } catch {}
+        } catch {
+          // Ignore storage quota error
+        }
         return mapped;
       }
     } catch {
@@ -184,7 +193,9 @@ export async function getAdBannerSettingsFromCloud(): Promise<AdBannerSettings> 
         };
         try {
           localStorage.setItem(LOCAL_STORAGE_AD_SETTINGS_KEY, JSON.stringify(mapped));
-        } catch {}
+        } catch {
+          // Ignore storage quota error
+        }
         return mapped;
       }
     } catch {
@@ -554,15 +565,16 @@ export function saveAwardsCeremonyEnabledToStorage(enabled: boolean): void {
 }
 
 // ============================================================================
-// 10. TÉLÉCHARGEMENT DIRECT DES BEATS & INSTRUMENTALES (.WAV / .OPUS STUDIO)
+// 10. GARDE DRM ANTI-EXPORT — AUCUN FICHIER AUDIO NE QUITTE JAMAIS L'APP DROP
 // ============================================================================
 
 /**
- * Synthétise un fichier WAV PCM 16-bit stéréo d'instrumentale studio (boucle rythmique + basse + accords)
- * lorsque le Beat du catalogue de démonstration n'a pas d'URL externe téléversée, ou télécharge
- * directement le fichier audio réel s'il a été importé dans l'application.
+ * Politique stricte de protection des auteurs DROP :
+ * Aucun export audio (.mp3, .wav, .opus) vers le système de fichiers de l'appareil
+ * n'est autorisé. Les titres et instrumentales restent scellés dans le coffre chiffré
+ * interne DROP-SEALED-V2 (`DRP2`) auto-destructeur.
  */
-export async function triggerBeatAudioDownload(track: {
+export async function triggerBeatAudioDownload(_track: {
   id?: string;
   title: string;
   artist: string;
@@ -572,121 +584,11 @@ export async function triggerBeatAudioDownload(track: {
   duration?: number;
   synthNotes?: number[];
   dropContentId?: string;
-}): Promise<void> {
-  const safeFileName = `${(track.title || 'Beat_Drop_241')
-    .replace(/[^a-zA-Z0-9_-]/g, '_')}_${(
-    track.beatmakerName ||
-    track.artist ||
-    'Prod'
-  ).replace(/[^a-zA-Z0-9_-]/g, '_')}_${track.bpm || 120}BPM`;
-
-  // 1. Si un fichier audio réel est attaché à la piste ou en cache local IndexedDB
-  const resolvedUrl =
-    track.audioUrl ||
-    (track.id ? await getPersistentAudioBlobUrl(track.id) : null);
-  if (resolvedUrl) {
-    try {
-      const response = await fetch(resolvedUrl);
-      const blob = await response.blob();
-      const ext =
-        blob.type.includes('ogg') || blob.type.includes('opus')
-          ? 'opus'
-          : blob.type.includes('mpeg') || blob.type.includes('mp3')
-            ? 'mp3'
-            : 'wav';
-      const objUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = objUrl;
-      a.download = `${safeFileName}.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
-      return;
-    } catch {
-      // Fallback sur la génération WAV studio ci-dessous
-    }
-  }
-
-  // 2. Génération d'un master Beat WAV 44.1kHz 16-bit de 8 mesures calé sur le BPM de l'instrumentale
-  const sampleRate = 44100;
-  const bpm = Math.max(70, Math.min(180, track.bpm || 120));
-  const beatDurSec = 60 / bpm;
-  const totalSec = Math.min(16, Math.max(8, Math.round(beatDurSec * 16)));
-  const numSamples = sampleRate * totalSec;
-  const numChannels = 2;
-  const bytesPerSample = 2;
-  const dataSize = numSamples * numChannels * bytesPerSample;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
-
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
+}): Promise<{ blocked: true; reason: string }> {
+  return {
+    blocked: true,
+    reason:
+      'Protection des auteurs DROP : aucun fichier audio ne peut être exporté hors de l’application. Utilisez le Coffre Hors-Ligne Chiffré DROP PRO (format DRP2 auto-destructeur).',
   };
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
-  view.setUint16(32, numChannels * bytesPerSample, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
-
-  let offset = 44;
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate;
-    const beatPos = (t / beatDurSec) % 4;
-    const stepInBeat = beatPos % 1;
-
-    // Kick 808 profond sur les temps 1 et 2.5
-    const isKick = beatPos < 0.45 || (beatPos >= 2.5 && beatPos < 2.95);
-    const kickEnv = isKick ? Math.exp(-stepInBeat * 9.5) : 0;
-    const kickFreq = 52 + 95 * Math.exp(-stepInBeat * 28);
-    const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.65;
-
-    // Rimshot / Snare sur les temps 2 et 4
-    const isSnare =
-      (beatPos >= 1.0 && beatPos < 1.25) || (beatPos >= 3.0 && beatPos < 3.25);
-    const snareEnv = isSnare ? Math.exp(-((beatPos % 1) * 18)) : 0;
-    const noise = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const snare =
-      (noise * 0.6 + Math.sin(2 * Math.PI * 210 * t) * 0.4) * snareEnv * 0.35;
-
-    // Nappe mélodique Ntcham / Afro-Urbain
-    const rootFreq = beatPos < 2 ? 110 : 98; // A2 -> G2
-    const padL =
-      (Math.sin(2 * Math.PI * rootFreq * t) +
-        0.5 * Math.sin(2 * Math.PI * (rootFreq * 1.5) * t)) *
-      0.18;
-    const padR =
-      (Math.sin(2 * Math.PI * (rootFreq * 1.003) * t) +
-        0.5 * Math.sin(2 * Math.PI * (rootFreq * 1.25) * t)) *
-      0.18;
-
-    const sampleL = Math.max(-0.98, Math.min(0.98, kick + snare + padL));
-    const sampleR = Math.max(-0.98, Math.min(0.98, kick + snare + padR));
-
-    view.setInt16(offset, Math.round(sampleL * 32767), true);
-    view.setInt16(offset + 2, Math.round(sampleR * 32767), true);
-    offset += 4;
-  }
-
-  const wavBlob = new Blob([buffer], { type: 'audio/wav' });
-  const url = URL.createObjectURL(wavBlob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${safeFileName}.wav`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 

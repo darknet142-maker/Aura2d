@@ -252,7 +252,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
         if (allCards.length > 1) {
           const nextIdx = (activeIndex + 1) % allCards.length;
           const target = allCards[nextIdx];
-          onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+          onSelectAlbumIndex(target.albumIndex, target.trackIndex);
         } else {
           onNavigateAlbum(1);
         }
@@ -260,7 +260,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
         if (allCards.length > 1) {
           const prevIdx = (activeIndex - 1 + allCards.length) % allCards.length;
           const target = allCards[prevIdx];
-          onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+          onSelectAlbumIndex(target.albumIndex, target.trackIndex);
         } else {
           onNavigateAlbum(-1);
         }
@@ -305,7 +305,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
           const dir = e.deltaX > 0 ? 1 : -1;
           const targetIdx = (activeIndex + dir + allCards.length) % allCards.length;
           const target = allCards[targetIdx];
-          onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+          onSelectAlbumIndex(target.albumIndex, target.trackIndex);
         } else {
           onNavigateAlbum(e.deltaX > 0 ? 1 : -1);
         }
@@ -323,12 +323,12 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
         e.preventDefault();
         e.stopPropagation();
         const target = allCards[(activeIndex + 1) % allCards.length];
-        onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+        onSelectAlbumIndex(target.albumIndex, target.trackIndex);
       } else if (e.key === 'ArrowLeft' && allCards.length > 1) {
         e.preventDefault();
         e.stopPropagation();
         const target = allCards[(activeIndex - 1 + allCards.length) % allCards.length];
-        onSelectAlbumIndex(target.albumIndex, target.trackIndex, true);
+        onSelectAlbumIndex(target.albumIndex, target.trackIndex);
       } else if (e.key === 'Enter' || e.key === ' ') {
         if ((e.target as HTMLElement).closest('button, a')) return;
         e.preventDefault();
@@ -415,7 +415,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                     e.preventDefault();
                     e.stopPropagation();
                     if (!isActiveCard) {
-                      onSelectAlbumIndex(card.albumIndex, card.trackIndex, true);
+                      onSelectAlbumIndex(card.albumIndex, card.trackIndex);
                     } else {
                       onOpenActiveTrackSheet?.();
                     }
@@ -424,7 +424,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                 onClick={() => {
                   if (dragMovedRef.current) return;
                   if (!isActiveCard) {
-                    onSelectAlbumIndex(card.albumIndex, card.trackIndex, true);
+                    onSelectAlbumIndex(card.albumIndex, card.trackIndex);
                   } else {
                     onOpenActiveTrackSheet?.();
                   }

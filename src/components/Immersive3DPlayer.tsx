@@ -46,6 +46,7 @@ import { CentralHubWorkspace } from '../features/listener/central/CentralHubWork
 import { SPRING_SNAPPY } from '../shared/ui/springMotion';
 import { ProfileQuotaCleanupModal } from '../features/social-feed';
 import { getSponsorCampaigns, hasUserCompletedCampaign } from '../features/tokens';
+import { useAuthStore } from '../features/auth/stores/useAuthStore';
 
 export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
   const state = useImmersivePlayerState(props);
@@ -130,7 +131,6 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     toastMsg,
     toastDotColor,
     showToast,
-    notifyProRequired,
     openUserTrackSheet,
     openUserEntitySheet,
     openUserListenerSheet,
@@ -159,7 +159,26 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
   const [proGateFeature, setProGateFeature] = React.useState<{ title: string; reason?: string } | null>(null);
   const isDesktopViewport = useMediaQuery('(min-width: 1024px)');
+  const authStatus = useAuthStore((s) => s.status);
+  const authUser = useAuthStore((s) => s.user);
+  const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
   const isAdmin = Boolean(props.isAdmin);
+  const dropStartEnabled = !isPro || props.playbackPrefs?.defaultStartMode !== 'FULL_NONSTOP';
+
+  const openCentralTab = (
+    tab?: 'EXPLORER' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
+  ) => {
+    closeAllAnalyticsSheets();
+    if (tab) {
+      setHubTab(tab);
+    }
+    if (desktopSplitMode && isDesktopViewport) {
+      setActiveModal('NONE');
+      showToast(`Console Central — ${tab || 'Explorer'} affichée à droite`, 'bg-amber-400');
+    } else {
+      setActiveModal('MINI');
+    }
+  };
   const safeSponsoredCtaUrl = React.useMemo(() => {
     const raw = currentTrack.sponsoredCampaign?.ctaUrl;
     if (!raw) return null;
@@ -265,7 +284,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
           {/* 1. EN-TÊTE STUDIO & TÉLÉMÉTRIE MATÉRIELLE 2D */}
           <PlayerHeader
-            onOpenCentral={() => setActiveModal('MINI')}
+            onOpenCentral={() => openCentralTab()}
             onOpenQueue={() => setActiveModal('QUEUE')}
             onOpenOptions={() => setActiveModal('OPTIONS')}
             onOpenNotifications={onOpenNotifications}
@@ -562,6 +581,10 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 onChangePlaybackPrefs={props.onChangePlaybackPrefs}
                 onChangeMasterVolume={onChangeMasterVolume}
                 getAudioSpectrumData={getAudioSpectrumData}
+                onRequirePro={(title, reason) => {
+                  setActiveModal('NONE');
+                  setProGateFeature({ title, reason });
+                }}
                 onToast={showToast}
               />
             </Suspense>
@@ -585,24 +608,38 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             isOpen={activeModal === 'OPTIONS'}
             isPro={isPro}
             isAdmin={isAdmin}
+            isAuthenticated={isAuthenticated}
+            dropStartEnabled={dropStartEnabled}
             masterVolume={masterVolume}
             currentTrackId={currentTrack.id}
             currentArtist={currentTrack.artist}
             currentLyricist={currentLyricist}
             onClose={() => setActiveModal('NONE')}
             onToggleUserPlan={onToggleUserPlan}
+            onToggleDropStart={(nextEnabled) => {
+              if (!props.onChangePlaybackPrefs || !props.playbackPrefs) return;
+              props.onChangePlaybackPrefs({
+                ...props.playbackPrefs,
+                defaultStartMode: nextEnabled ? 'DROP_30S' : 'FULL_NONSTOP',
+              });
+            }}
             onChangeMasterVolume={onChangeMasterVolume}
             onOpenTrackSheet={openUserTrackSheet}
             onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
             onOpenLyricistProfile={(lyr) => openUserEntitySheet(lyr, 'LYRICIST')}
             onOpenAdminStudio={onOpenAdminStudio}
+            onOpenProfile={() => openCentralTab('PROFIL')}
             onOpenAuth={props.onOpenAuth}
-            onNotifyProRequired={notifyProRequired}
+            onNotifyProRequired={(feat, reason) =>
+              setProGateFeature({
+                title: feat,
+                reason:
+                  reason ||
+                  `${feat} est une fonctionnalité avancée réservée aux membres DROP PRO (Airtel & Moov Money).`,
+              })
+            }
             onToast={showToast}
-            onOpenMissions={() => {
-              setActiveModal('MINI');
-              setHubTab('MISSIONS');
-            }}
+            onOpenMissions={() => openCentralTab('MISSIONS')}
             availableMissionsCount={availableMissionsCount}
             onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
           />
@@ -941,11 +978,8 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           showToast('Lecteur CoverFlow 3D actif', 'bg-[#DE1B34]');
         }}
         onNavigateCentral={() => {
-          setHubTab('EXPLORER');
-          setActiveModal('MINI');
           setLyricsOpen(false);
-          closeAllAnalyticsSheets();
-          showToast('DROP Central — Exploration musicale', 'bg-[#F59E0B]');
+          openCentralTab('EXPLORER');
         }}
         onOpenQueue={() => {
           setActiveModal('QUEUE');
@@ -957,26 +991,23 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             setLyricsOpen(true);
             closeAllAnalyticsSheets();
           } else {
-            notifyProRequired('Paroles Karaoké Synchronisées');
+            setProGateFeature({
+              title: 'Paroles Karaoké Synchronisées',
+              reason:
+                'Profitez de l’affichage immersif synchronisé en plein écran avec un compte DROP PRO.',
+            });
           }
         }}
         onNavigateMissions={() => {
-          setHubTab('MISSIONS');
-          setActiveModal('MINI');
           setLyricsOpen(false);
-          closeAllAnalyticsSheets();
-          showToast('Missions rémunérées en jetons', 'bg-[#F59E0B]');
+          openCentralTab('MISSIONS');
         }}
         onOpenTrendStudio={() => {
           setShowTrendStudioModal(true);
         }}
         onOpenEq={() => {
-          if (isPro) {
-            setActiveModal('EQ');
-            closeAllAnalyticsSheets();
-          } else {
-            notifyProRequired('Mastering Audio & Égaliseur');
-          }
+          setActiveModal('EQ');
+          closeAllAnalyticsSheets();
         }}
         onOpenAdmin={isAdmin ? () => onOpenAdminStudio?.() : undefined}
         isPlaying={isPlaying}

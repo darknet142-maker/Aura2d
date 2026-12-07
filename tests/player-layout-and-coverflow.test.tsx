@@ -82,10 +82,10 @@ describe('Carrousel 3D Apple Depth Map & Zéro chevauchement', () => {
     const pos = screen.getByTestId('carousel-position-indicator');
     expect(pos.textContent).toBe('1 / 8');
 
-    // Interactions clavier du carrousel
+    // Interactions clavier du carrousel (sans forcer startFullPlay afin de respecter le mode Drop)
     const stage = screen.getByLabelText(/Pochette active : Tcham 1 par Khavap Mawa/i);
     fireEvent.keyDown(stage, { key: 'ArrowRight' });
-    expect(onSelectAlbumIndex).toHaveBeenCalledWith(0, 1, true);
+    expect(onSelectAlbumIndex).toHaveBeenCalledWith(0, 1);
 
     fireEvent.keyDown(stage, { key: 'Enter' });
     expect(onOpenActiveTrackSheet).toHaveBeenCalledTimes(1);
@@ -95,10 +95,10 @@ describe('Carrousel 3D Apple Depth Map & Zéro chevauchement', () => {
     fireEvent.click(activeCard);
     expect(onOpenActiveTrackSheet).toHaveBeenCalledTimes(2);
 
-    // Clic sur la pochette adjacente -> Lecture de la piste adjacente
+    // Clic sur la pochette adjacente -> Lecture de la piste adjacente (mode Drop respecté)
     const nextCard = screen.getByTitle(/Écouter « Tcham 2 »/i);
     fireEvent.click(nextCard);
-    expect(onSelectAlbumIndex).toHaveBeenLastCalledWith(0, 1, true);
+    expect(onSelectAlbumIndex).toHaveBeenLastCalledWith(0, 1);
   });
 
   it('affiche des points cliquables sous la pochette pour les projets de 2 à 6 pistes', () => {

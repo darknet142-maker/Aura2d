@@ -5,7 +5,6 @@ import { Play, Pause } from 'lucide-react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
 import { CertificationBadgeSvg } from '../../../components/ReusableAnalyticsSheets';
 import { getTrackCertification } from '../../../utils/rankingEngine';
-import { triggerBeatAudioDownload } from '../../../services/musicService';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
 export interface CentralExplorerFullViewProps {
@@ -171,19 +170,15 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            triggerBeatAudioDownload({
-                              title: t.title,
-                              artist: t.artist,
-                              bpm: t.bpm,
-                              duration: t.duration,
-                              audioUrl: t.audioUrl,
-                              dropContentId: t.dropContentId,
-                            });
-                            showToast(`Téléchargement du Beat « ${t.title} » lancé`, 'bg-cyan-400');
+                            openUserTrackSheet(t.id);
+                            showToast(
+                              `Beat « ${t.title} » protégé DRP2 (écoute exclusivement dans DROP)`,
+                              'bg-emerald-400'
+                            );
                           }}
-                          className="w-full py-1.5 px-2 rounded-xl bg-cyan-500/85 hover:bg-cyan-400 text-black font-extrabold text-[10px] flex items-center justify-center gap-1 shadow-lg transition cursor-pointer"
+                          className="w-full py-1.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-[10px] flex items-center justify-center gap-1 transition cursor-pointer"
                         >
-                          <span>⬇ Télécharger le Beat</span>
+                          <span>Beat Protégé DROP</span>
                         </button>
                       )}
                     </div>

@@ -1,10 +1,12 @@
 import React from 'react';
-import { Disc3, Infinity as InfinityIcon, Flame, Zap } from 'lucide-react';
+import { Crown, Disc3, Infinity as InfinityIcon, Flame, Lock, Zap } from 'lucide-react';
 import type { PlaybackChainingMode, PlaybackEnginePrefs } from '../types/audio-dsp.types';
 
 export interface EqPlaybackModeSectionProps {
   playbackPrefs: PlaybackEnginePrefs;
   isDropMode: boolean;
+  isPro?: boolean;
+  onRequirePro?: (feature: string, reason?: string) => void;
   onChangePlaybackPrefs: (next: PlaybackEnginePrefs) => void;
   onToast: (msg: string) => void;
 }
@@ -19,10 +21,12 @@ const CHAINING_MODES: { id: PlaybackChainingMode; label: string; sub: string }[]
 export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
   playbackPrefs,
   isDropMode,
+  isPro = false,
+  onRequirePro,
   onChangePlaybackPrefs,
   onToast,
 }) => {
-  const isFullNonStop = playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
+  const isFullNonStop = isPro && playbackPrefs.defaultStartMode === 'FULL_NONSTOP';
 
   return (
     <div className="space-y-3">
@@ -33,7 +37,7 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
             <span className="text-xs font-extrabold text-[#F8FAFC] truncate">Mode de Lecture par Défaut du Lecteur DROP</span>
           </div>
           <span className="px-2 py-0.5 rounded-md bg-white/[0.06] text-[10px] font-mono text-emerald-300 shrink-0">
-            Session : {isDropMode ? 'Extrait Drop 30s' : 'Lecture Intégrale'}
+            Session : {isDropMode ? 'Démarrage Drop' : 'Lecture dès 0:00'}
           </span>
         </div>
 
@@ -41,19 +45,43 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
           <button
             type="button"
             onClick={() => {
+              if (!isPro) {
+                if (onRequirePro) {
+                  onRequirePro(
+                    'Désactiver le démarrage sur le Drop',
+                    'Par défaut, chaque titre se lance directement sur son Drop. Passez à DROP PRO pour désactiver le démarrage Drop et lancer librement vos titres à 0:00.'
+                  );
+                } else {
+                  onToast('Désactiver le démarrage sur le Drop est réservé aux membres DROP PRO');
+                }
+                return;
+              }
               onChangePlaybackPrefs({ ...playbackPrefs, defaultStartMode: 'FULL_NONSTOP' });
-              onToast('Mode Lecture Intégrale Non-Stop activé (Drop 30s désactivé)');
+              onToast('Démarrage sur le Drop désactivé : lecture dès 0:00 active (PRO)');
             }}
-            className={`p-3 rounded-xl border text-left min-w-0 ${
-              isFullNonStop ? 'bg-emerald-500/15 border-emerald-400/65 text-[#F8FAFC]' : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:text-[#F8FAFC]'
+            className={`p-3 rounded-xl border text-left min-w-0 transition ${
+              isFullNonStop
+                ? 'bg-emerald-500/15 border-emerald-400/65 text-[#F8FAFC]'
+                : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:text-[#F8FAFC]'
             }`}
           >
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-xs font-extrabold text-emerald-300 truncate">Intégrale Non-Stop (Drop OFF)</span>
-              {isFullNonStop && <Zap className="w-3.5 h-3.5 text-emerald-300 shrink-0" />}
+              <span className="text-xs font-extrabold text-emerald-300 truncate">
+                Lecture dès 0:00 (Drop OFF)
+              </span>
+              {isFullNonStop ? (
+                <Zap className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              ) : !isPro ? (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[9.5px] font-bold text-amber-300 shrink-0">
+                  <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                  <span>PRO</span>
+                </span>
+              ) : (
+                <Crown className="w-3.5 h-3.5 text-amber-300/75 shrink-0" />
+              )}
             </div>
             <p className="text-[10.5px] text-[#A3A9BA] mt-1 leading-snug">
-              Désactive la boucle Drop 30s : chaque chanson démarre à 0:00 et s&apos;enchaîne en entier sans interruption.
+              Désactive le démarrage sur le Drop : chaque morceau démarre à 0:00 en lecture intégrale. Réservé aux membres DROP PRO.
             </p>
           </button>
 
@@ -61,18 +89,18 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
             type="button"
             onClick={() => {
               onChangePlaybackPrefs({ ...playbackPrefs, defaultStartMode: 'DROP_30S' });
-              onToast('Mode Découverte Drop (Extrait 30s) réactivé par défaut');
+              onToast('Démarrage automatique sur le Drop activé');
             }}
-            className={`p-3 rounded-xl border text-left min-w-0 ${
+            className={`p-3 rounded-xl border text-left min-w-0 transition ${
               !isFullNonStop ? 'bg-amber-400/15 border-amber-400/65 text-[#F8FAFC]' : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:text-[#F8FAFC]'
             }`}
           >
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-xs font-extrabold text-amber-300 truncate">Découverte Drop (Extrait 30s)</span>
+              <span className="text-xs font-extrabold text-amber-300 truncate">Démarrage sur le Drop (Défaut)</span>
               {!isFullNonStop && <Flame className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
             </div>
             <p className="text-[10.5px] text-[#A3A9BA] mt-1 leading-snug">
-              Zapping rapide sur le refrain/hotspot de 30s. Un appui sur Play lance le titre complet.
+              Chaque titre démarre automatiquement sur sa section Drop sélectionnée pour une découverte instantanée.
             </p>
           </button>
         </div>
