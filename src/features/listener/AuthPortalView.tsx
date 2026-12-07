@@ -1,18 +1,20 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
+  Flame,
   Headphones,
   Loader2,
   LogOut,
-  Music,
   PauseCircle,
+  Play,
   PlayCircle,
   ShieldCheck,
   SlidersHorizontal,
   WifiOff,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { DropOfficialLogo } from '../../components/CoverArtwork';
+import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
 import type { AlbumNode } from '../../shared/types/domain.types';
 import { DropAvatar } from '../../shared/ui/DropAvatar';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../shared/ui/springMotion';
@@ -98,23 +100,43 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     }
   }, [status, user, effectivePlanId, setAuthName, setAuthEmail, setUserPlan, onQuickEnter]);
 
-  // 4 vraies pochettes du catalogue pour la scène éditoriale gauche (desktop)
-  const showcaseCovers = useMemo(() => {
-    const items: { id: string; cover: string; title: string; artist: string }[] = [];
+  // Vraies pochettes du catalogue pour la scène 3D éditoriale (desktop + aperçu mobile)
+  const showcaseTracks = useMemo(() => {
+    const items: {
+      id: string;
+      cover?: string;
+      artworkType?: AlbumNode['tracks'][number]['artworkType'];
+      title: string;
+      artist: string;
+      category?: string;
+      dropStart: number;
+    }[] = [];
     for (const album of catalogue) {
-      const track = album.tracks?.[0];
-      if (track?.cover) {
+      for (const track of album.tracks || []) {
         items.push({
           id: track.id,
           cover: track.cover,
+          artworkType: track.artworkType,
           title: track.title,
           artist: track.artist,
+          category: track.category || album.category,
+          dropStart: track.dropStart || 45,
         });
+        if (items.length >= 3) break;
       }
-      if (items.length >= 4) break;
+      if (items.length >= 3) break;
     }
     return items;
   }, [catalogue]);
+
+  const [featuredIdx, setFeaturedIdx] = useState(0);
+  const featuredTrack = showcaseTracks[featuredIdx % Math.max(1, showcaseTracks.length)];
+
+  const formatSec = (sec: number) => {
+    const mins = Math.floor(sec / 60);
+    const rem = Math.floor(sec % 60);
+    return `${mins}:${rem.toString().padStart(2, '0')}`;
+  };
 
   // 1. État de chargement (retour OAuth Google en cours de vérification)
   if (status === 'loading') {
@@ -249,82 +271,210 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     );
   }
 
-  // 3. Porte d'entrée exclusive Google
+  // 4. Porte d'entrée exclusive Google — Scène studio moderne & attrayante
   return (
-    <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 overflow-y-auto bg-[#07090F]">
+      {/* Éclairage studio discret (Obsidian + Ruby + Broadcast Gold) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div
+          className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full opacity-25 blur-[120px]"
+          style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute -bottom-36 -right-24 w-[460px] h-[460px] rounded-full opacity-20 blur-[130px]"
+          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
+        />
+      </div>
+
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-3xl bg-[#0D1017]/95 border border-white/[0.09] shadow-[0_24px_70px_rgba(6,8,14,0.94)] backdrop-blur-xl overflow-hidden"
+        className="relative w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-[28px] bg-[#0C1018]/92 border border-white/[0.1] shadow-[0_32px_90px_rgba(3,5,10,0.92)] backdrop-blur-2xl overflow-hidden"
       >
         {/* Panneau éditorial gauche (Desktop) */}
-        <div className="hidden md:flex md:col-span-6 p-8 bg-[#0A0D14] border-r border-white/[0.07] flex-col justify-between gap-6">
-          <div className="space-y-4">
-            <DropOfficialLogo className="h-[24px] w-auto max-w-[132px]" />
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold tracking-tight text-[#F5F2EB] leading-tight">
-                Votre studio musical, calibré à votre image.
+        <section
+          aria-label="Présentation DROP"
+          className="hidden lg:flex lg:col-span-7 p-9 xl:p-10 bg-gradient-to-br from-[#101521] via-[#0B0E16] to-[#080A10] border-r border-white/[0.08] flex-col justify-between gap-8"
+        >
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <DropOfficialLogo className="h-[26px] w-auto max-w-[140px]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DE1B34]/14 border border-[#DE1B34]/35 text-[11px] font-bold tracking-wide text-[#FF8A9A]">
+                <Flame className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
+                <span>Démarrage instantané sur le Drop</span>
+              </span>
+            </div>
+
+            <div className="space-y-3 max-w-lg">
+              <h2 className="text-3xl xl:text-[34px] font-black tracking-tight text-[#F5F2EB] leading-[1.12]">
+                Ressentez le <span className="text-[#F59E0B]">Drop</span> dès la première seconde.
               </h2>
               <p className="text-sm text-[#A3A9BA] leading-relaxed">
-                Retrouvez vos titres, vos Drops favoris et vos préférences acoustiques synchronisés sur tous vos appareils.
+                Chaque titre se lance directement sur son moment fort. Explorez le meilleur de la scène +241 dans un lecteur 3D pensé pour le son pur.
               </p>
             </div>
           </div>
 
-          {showcaseCovers.length > 0 && (
-            <div className="grid grid-cols-2 gap-3" aria-hidden="true">
-              {showcaseCovers.map((item) => (
-                <div
-                  key={item.id}
-                  className="group relative aspect-square rounded-2xl overflow-hidden border border-white/[0.08] bg-[#131824]"
-                >
-                  <img
-                    src={item.cover}
-                    alt=""
-                    loading="lazy"
-                    className="w-full h-full object-cover"
+          {/* Vitrine 3D interactive des titres en rotation */}
+          {featuredTrack && (
+            <div className="space-y-4">
+              <div className="relative rounded-2xl bg-[#070A10]/90 border border-white/[0.09] p-4 flex items-center gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
+                <div className="relative w-24 h-24 rounded-2xl overflow-hidden border border-white/15 shrink-0 shadow-[0_10px_24px_rgba(222,27,52,0.28)]">
+                  <CoverArtwork
+                    coverUrl={featuredTrack.cover}
+                    artworkType={featuredTrack.artworkType}
+                    title={featuredTrack.title}
+                    artist={featuredTrack.artist}
+                    className="w-full h-full"
                   />
-                  <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-[#080A0F]/95 via-[#080A0F]/65 to-transparent">
-                    <p className="text-xs font-bold text-[#F5F2EB] truncate">{item.title}</p>
-                    <p className="text-[11px] text-[#CBD5E1] truncate">{item.artist}</p>
+                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-[#080A0F]/85 border border-[#F59E0B]/40 text-[10px] font-bold text-[#FCD34D]">
+                    DROP {formatSec(featuredTrack.dropStart)}
+                  </span>
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
+                      <span className="w-0.5 h-2 bg-[#DE1B34] rounded-full motion-safe:animate-pulse" />
+                      <span className="w-0.5 h-3 bg-[#F59E0B] rounded-full motion-safe:animate-pulse" />
+                      <span className="w-0.5 h-1.5 bg-[#DE1B34] rounded-full motion-safe:animate-pulse" />
+                      <span className="w-0.5 h-2.5 bg-[#F59E0B] rounded-full motion-safe:animate-pulse" />
+                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F59E0B]">
+                      {featuredTrack.category || 'En rotation studio'}
+                    </span>
+                  </div>
+                  <p className="text-base font-bold text-[#F5F2EB] truncate">
+                    {featuredTrack.title}
+                  </p>
+                  <p className="text-xs text-[#A3A9BA] truncate">{featuredTrack.artist}</p>
+                  <div className="pt-1 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B]" />
+                    </div>
+                    <span className="text-[10px] font-semibold text-[#CBD5E1] tabular-nums">
+                      -14 LUFS
+                    </span>
                   </div>
                 </div>
-              ))}
+              </div>
+
+              {showcaseTracks.length > 1 && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {showcaseTracks.map((item, idx) => {
+                    const active = idx === featuredIdx % showcaseTracks.length;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setFeaturedIdx(idx)}
+                        className={`p-2 rounded-xl border text-left flex items-center gap-2.5 transition ${
+                          active
+                            ? 'bg-[#151B29] border-[#F59E0B]/50'
+                            : 'bg-[#0A0D14]/80 border-white/[0.06] hover:border-white/[0.14]'
+                        }`}
+                      >
+                        <CoverArtwork
+                          coverUrl={item.cover}
+                          artworkType={item.artworkType}
+                          title={item.title}
+                          artist={item.artist}
+                          className="w-9 h-9 rounded-lg shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-[#F5F2EB] truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-[10px] text-[#A3A9BA] truncate">
+                            {item.artist}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
-          <ul className="space-y-2.5 text-xs text-[#CBD5E1]">
-            <li className="flex items-center gap-2.5">
-              <SlidersHorizontal className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
-              <span>Égaliseur paramétrique studio &amp; normalisation -14 LUFS</span>
+          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/[0.07]">
+            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
+              <Headphones className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
+              <p className="text-xs font-bold text-[#F5F2EB]">Lecteur 3D Apple</p>
+              <p className="text-[11px] text-[#A3A9BA] leading-snug">
+                Navigation tactile fluide &amp; Drop instantané
+              </p>
             </li>
-            <li className="flex items-center gap-2.5">
-              <WifiOff className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
-              <span>Coffre-fort hors-ligne chiffré AES-256-GCM</span>
+            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
+              <SlidersHorizontal className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+              <p className="text-xs font-bold text-[#F5F2EB]">Son Studio DSP</p>
+              <p className="text-[11px] text-[#A3A9BA] leading-snug">
+                Égaliseur 5 bandes &amp; master -14 LUFS
+              </p>
             </li>
-            <li className="flex items-center gap-2.5">
-              <Headphones className="w-4 h-4 text-[#DE1B34] shrink-0" aria-hidden="true" />
-              <span>Découverte instantanée par Drop &amp; scène +241</span>
+            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
+              <WifiOff className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              <p className="text-xs font-bold text-[#F5F2EB]">Coffre Hors-Ligne</p>
+              <p className="text-[11px] text-[#A3A9BA] leading-snug">
+                Écoute protégée DRM AES-256 intégrée
+              </p>
             </li>
           </ul>
-        </div>
+        </section>
 
-        {/* Panneau d'accès Google droite */}
-        <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-center gap-6">
-          <div className="space-y-2">
-            <div className="md:hidden mb-3">
+        {/* Panneau d'accès Google droite (Mobile + Desktop) */}
+        <section
+          aria-label="Connexion Google DROP"
+          className="lg:col-span-5 p-6 sm:p-8 xl:p-9 flex flex-col justify-center gap-6 bg-[#0C1018]"
+        >
+          {/* En-tête mobile compact avec aperçu visuel */}
+          <div className="lg:hidden space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <DropOfficialLogo className="h-[22px] w-auto max-w-[125px]" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-[10px] font-bold text-[#FF8A9A]">
+                <Flame className="w-3 h-3 text-[#F59E0B]" aria-hidden="true" />
+                <span>Drop Instantané</span>
+              </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#131824] border border-white/[0.09] text-[11px] font-medium text-[#CBD5E1]">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              Accès instantané sans mot de passe
+            {featuredTrack && (
+              <div className="rounded-2xl bg-[#101521] border border-white/[0.08] p-3 flex items-center gap-3">
+                <CoverArtwork
+                  coverUrl={featuredTrack.cover}
+                  artworkType={featuredTrack.artworkType}
+                  title={featuredTrack.title}
+                  artist={featuredTrack.artist}
+                  className="w-12 h-12 rounded-xl shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
+                    En écoute dès l’ouverture
+                  </p>
+                  <p className="text-xs font-bold text-[#F5F2EB] truncate">
+                    {featuredTrack.title}
+                  </p>
+                  <p className="text-[11px] text-[#A3A9BA] truncate">
+                    {featuredTrack.artist}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-semibold text-emerald-300">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              Accès rapide &amp; sécurisé sans mot de passe
             </span>
-            <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#F5F2EB]">
+            <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[#F5F2EB] leading-tight">
               Bienvenue sur DROP
             </h1>
             <p className="text-sm text-[#A3A9BA] leading-relaxed">
-              Connectez-vous ou créez votre compte exclusivement avec Google, puis choisissez votre <span className="text-[#F5F2EB] font-medium">@pseudo</span> et vos genres favoris.
+              Connectez-vous en un clic avec Google pour débloquer vos playlists synchronisées, vos favoris et votre{' '}
+              <span className="text-[#F5F2EB] font-semibold">@pseudo</span> unique.
             </p>
           </div>
 
@@ -337,7 +487,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
             </div>
           )}
 
-          {/* Bouton unique d'authentification Google */}
+          {/* Actions principales */}
           <div className="space-y-3">
             <motion.button
               type="button"
@@ -348,52 +498,79 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                 clearError();
                 void signInWithGoogle();
               }}
-              className="w-full min-h-[54px] px-5 py-3 rounded-2xl bg-[#F5F2EB] hover:bg-white disabled:opacity-65 text-[#080A0F] text-sm font-bold flex items-center justify-center gap-3 shadow-[0_12px_30px_-10px_rgba(245,242,235,0.28)] transition-colors"
+              className="group w-full min-h-[56px] px-5 py-3.5 rounded-2xl bg-white hover:bg-[#F5F2EB] disabled:opacity-65 text-[#080A0F] text-sm font-extrabold flex items-center justify-between gap-3 shadow-[0_14px_34px_-10px_rgba(245,242,235,0.35)] transition-colors"
             >
-              {isSubmitting ? (
-                <>
+              <span className="flex items-center gap-3">
+                {isSubmitting ? (
                   <Loader2 className="w-5 h-5 animate-spin text-[#080A0F]" aria-hidden="true" />
-                  <span>Redirection sécurisée vers Google...</span>
-                </>
-              ) : (
-                <>
+                ) : (
                   <GoogleBrandIcon />
-                  <span>Continuer avec Google</span>
-                </>
+                )}
+                <span>
+                  {isSubmitting
+                    ? 'Redirection sécurisée vers Google...'
+                    : 'Continuer avec Google'}
+                </span>
+              </span>
+              {!isSubmitting && (
+                <ArrowRight
+                  className="w-4 h-4 text-[#080A0F]/70 group-hover:translate-x-0.5 transition-transform"
+                  aria-hidden="true"
+                />
               )}
             </motion.button>
 
-            {/* Repères rassurants du parcours en 2 étapes */}
-            <div className="p-3.5 rounded-2xl bg-[#111520] border border-white/[0.07] space-y-2">
-              <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>
-                  <strong className="text-[#F5F2EB]">1. Connexion Google</strong> — identité protégée OAuth 2.0
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" aria-hidden="true" />
-                <span>
-                  <strong className="text-[#F5F2EB]">2. Profil &amp; préférences</strong> — @pseudo, genres et artistes (20 s)
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-white/[0.08] space-y-2.5">
-            <button
+            {/* Bouton attractif pour tester immédiatement le lecteur */}
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.985 }}
+              transition={SPRING_SNAPPY}
               onClick={() => {
                 setUserPlan('BASIC');
                 onQuickEnter('PLAYER', 'USER');
               }}
-              className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#07090E] hover:bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] hover:text-[#F5F2EB] flex items-center justify-center gap-2 transition-colors"
+              className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-[#DE1B34]/12 hover:bg-[#DE1B34]/22 border border-[#DE1B34]/40 text-left flex items-center justify-between gap-3 transition-colors"
             >
-              <Music className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-              <span>Continuer en découverte sans compte</span>
-            </button>
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-[#DE1B34] text-white flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(222,27,52,0.45)]">
+                  <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold text-[#F5F2EB]">
+                    Tester le lecteur immédiatement
+                  </span>
+                  <span className="block text-[11px] text-[#CBD5E1]/85 truncate">
+                    Écoute directe sur le Drop sans inscription
+                  </span>
+                </span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+            </motion.button>
           </div>
-        </div>
+
+          {/* Parcours rassurant en 2 étapes */}
+          <div className="p-3.5 rounded-2xl bg-[#101521] border border-white/[0.07] space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A93A8]">
+              Votre mise en route en 20 secondes
+            </p>
+            <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="text-[#F5F2EB]">1. Google OAuth 2.0</strong> — connexion instantanée chiffrée
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="text-[#F5F2EB]">2. Studio sur-mesure</strong> — @pseudo, avatar hors-ligne et genres
+              </span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-center text-[#8A93A8]">
+            Gratuit • Synchronisé sur tous vos écrans • Contrôle total sur votre compte
+          </p>
+        </section>
       </motion.div>
     </main>
   );

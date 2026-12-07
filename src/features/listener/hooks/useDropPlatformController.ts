@@ -227,6 +227,8 @@ export function useDropPlatformController() {
   const pendingSeekSecRef = useRef<number | null>(null);
   const activeOfflineRevokeRef = useRef<(() => void) | null>(null);
   const deepLinkAppliedRef = useRef<boolean>(false);
+  const autoplayLaunchedRef = useRef<boolean>(false);
+  const autoplayPendingGestureRef = useRef<boolean>(false);
   const mutedPrevVolumeRef = useRef<number>(85);
 
   // --- Offline-First Stream Tracker Snapshot ---
@@ -249,7 +251,11 @@ export function useDropPlatformController() {
   const [isDropMode, setIsDropMode] = useState<boolean>(
     () => loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP'
   );
-  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [currentTime, setCurrentTime] = useState<number>(() => {
+    const firstTrack = catalogue[0]?.tracks?.[0];
+    const startOnDrop = loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP';
+    return startOnDrop ? firstTrack?.dropStart || 0 : 0;
+  });
 
   // Redirection directe unique vers une chanson via ?track=<id> (ne ré-écrase plus la vue après mutation catalogue)
   useEffect(() => {
@@ -1636,7 +1642,8 @@ export function useDropPlatformController() {
     if (!audioCtxRef.current) {
       const AudioCtx =
         window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
       const ctx: AudioContext = new AudioCtx();
       audioCtxRef.current = ctx;
 
@@ -1944,46 +1951,61 @@ export function useDropPlatformController() {
         ? 1
         : Math.max(0, Math.min(1, (masterVolume / 100) * Math.min(1.15, Math.max(0.45, targetNormGain))));
 
-      audio.play().catch(async (err: unknown) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(async (err: unknown) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
 
-        // 1. Tenter le coffre hors-ligne chiffré DRP2 (auto-destructeur si altéré / expiré / mauvais compte)
-        try {
-          const decrypted = await openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id);
-          if (decrypted && htmlAudioRef.current) {
-            if (activeOfflineRevokeRef.current) {
-              activeOfflineRevokeRef.current();
-            }
-            activeOfflineRevokeRef.current = decrypted.revoke;
-            htmlAudioRef.current.src = decrypted.blobUrl;
-            pendingSeekSecRef.current = currentTime;
-            await htmlAudioRef.current.play();
+          // Politique Autoplay navigateur : armer la reprise instantanée sur le Drop au tout premier geste utilisateur
+          if (err instanceof DOMException && err.name === 'NotAllowedError') {
+            autoplayPendingGestureRef.current = true;
+            const dropTarget = isDropMode ? currentTrack.dropStart || 0 : currentTime;
+            pendingSeekSecRef.current = dropTarget;
+            setIsPlaying(false);
             return;
           }
-        } catch {
-          // Coffre hors-ligne indisponible ou expiré
-        }
 
-        // 2. Fallback blob IndexedDB local (uploads locaux)
-        const freshUrl = await getPersistentAudioBlobUrl(currentTrack.id);
-        if (freshUrl && htmlAudioRef.current) {
-          htmlAudioRef.current.src = freshUrl;
-          pendingSeekSecRef.current = currentTime;
-          htmlAudioRef.current.play().catch(() => {
-            setIsPlaying(false);
-          });
-          return;
-        }
+          // 1. Tenter le coffre hors-ligne chiffré DRP2 (auto-destructeur si altéré / expiré / mauvais compte)
+          try {
+            const decrypted = await openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id);
+            if (decrypted && htmlAudioRef.current) {
+              if (activeOfflineRevokeRef.current) {
+                activeOfflineRevokeRef.current();
+              }
+              activeOfflineRevokeRef.current = decrypted.revoke;
+              htmlAudioRef.current.src = decrypted.blobUrl;
+              pendingSeekSecRef.current = currentTime;
+              await htmlAudioRef.current.play();
+              return;
+            }
+          } catch {
+            // Coffre hors-ligne indisponible ou expiré
+          }
 
-        // 3. Erreur réseau transparente (fin des bips synthétiques 8-bit !)
-        setIsPlaying(false);
-        pushNotification(
-          'Source audio indisponible',
-          `Impossible de lire « ${currentTrack.title} ». Vérifiez votre connexion ou réessayez.`,
-          'COMMUNITY',
-          currentTrack.id
-        );
-      });
+          // 2. Fallback blob IndexedDB local (uploads locaux)
+          const freshUrl = await getPersistentAudioBlobUrl(currentTrack.id);
+          if (freshUrl && htmlAudioRef.current) {
+            htmlAudioRef.current.src = freshUrl;
+            pendingSeekSecRef.current = currentTime;
+            const retryPromise = htmlAudioRef.current.play();
+            if (retryPromise && typeof retryPromise.catch === 'function') {
+              retryPromise.catch(() => {
+                setIsPlaying(false);
+              });
+            }
+            return;
+          }
+
+          // 3. Erreur réseau transparente (fin des bips synthétiques 8-bit !)
+          setIsPlaying(false);
+          pushNotification(
+            'Source audio indisponible',
+            `Impossible de lire « ${currentTrack.title} ». Vérifiez votre connexion ou réessayez.`,
+            'COMMUNITY',
+            currentTrack.id
+          );
+        });
+      }
     } else {
       audio.pause();
     }
@@ -1996,6 +2018,93 @@ export function useDropPlatformController() {
     initAudioContext,
     computeTrackLoudnessGain,
     pushNotification,
+  ]);
+
+  // --- Auto-play automatique sur le Drop dès le lancement de l'application ---
+  useEffect(() => {
+    if (autoplayLaunchedRef.current) return;
+    if (appView !== 'PLAYER' || !currentTrack.audioUrl || isPreviewingUploadDropRef.current) return;
+
+    autoplayLaunchedRef.current = true;
+    const shouldStartAtDrop =
+      !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
+    const targetStartSec = shouldStartAtDrop ? currentTrack.dropStart || 0 : 0;
+
+    setIsDropMode(shouldStartAtDrop);
+    setCurrentTime(targetStartSec);
+    pendingSeekSecRef.current = targetStartSec;
+    usePlaybackClockStore.getState().setClock(targetStartSec, currentTrack.duration);
+    manualSessionRef.current = {
+      trackId: currentTrack.id,
+      active: true,
+      listenedSeconds: 0,
+      playCountedAtOneSec: false,
+      ecgValidatedAt30Sec: false,
+      sessionPointsEarned: 0,
+    };
+    setIsPlaying(true);
+  }, [
+    appView,
+    currentTrack.id,
+    currentTrack.audioUrl,
+    currentTrack.dropStart,
+    currentTrack.duration,
+    isProAccount,
+    playbackPrefs.defaultStartMode,
+  ]);
+
+  // --- Reprise immédiate sur le Drop au tout premier geste si le navigateur a bloqué l'autoplay ---
+  useEffect(() => {
+    const unlockAutoplayOnFirstGesture = () => {
+      if (!autoplayPendingGestureRef.current) return;
+      if (appView !== 'PLAYER' || isPreviewingUploadDropRef.current) return;
+      autoplayPendingGestureRef.current = false;
+
+      const shouldStartAtDrop =
+        !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
+      const targetStartSec = shouldStartAtDrop ? currentTrack.dropStart || 0 : 0;
+
+      initAudioContext();
+      setIsDropMode(shouldStartAtDrop);
+      setCurrentTime(targetStartSec);
+      pendingSeekSecRef.current = targetStartSec;
+
+      const audio = htmlAudioRef.current;
+      if (audio && currentTrack.audioUrl) {
+        try {
+          if (audio.readyState >= 1) {
+            audio.currentTime = targetStartSec;
+            pendingSeekSecRef.current = null;
+          }
+        } catch {
+          // Appliqué dans loadedmetadata
+        }
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Géré par l'effet principal
+          });
+        }
+      }
+      setIsPlaying(true);
+    };
+
+    window.addEventListener('pointerdown', unlockAutoplayOnFirstGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockAutoplayOnFirstGesture, { capture: true, passive: true });
+    window.addEventListener('touchstart', unlockAutoplayOnFirstGesture, { capture: true, passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', unlockAutoplayOnFirstGesture, { capture: true });
+      window.removeEventListener('keydown', unlockAutoplayOnFirstGesture, { capture: true });
+      window.removeEventListener('touchstart', unlockAutoplayOnFirstGesture, { capture: true });
+    };
+  }, [
+    appView,
+    currentTrack.audioUrl,
+    currentTrack.dropStart,
+    initAudioContext,
+    isProAccount,
+    playbackPrefs.defaultStartMode,
   ]);
 
   // --- Écouteurs natifs <audio> toujours actifs (loadedmetadata, durationchange, ended, timeupdate) ---
@@ -2800,6 +2909,7 @@ export function useDropPlatformController() {
   }, [initAudioContext, seekAllEngines, currentTrack.id]);
 
   const handleCentralPlayToggle = () => {
+    autoplayPendingGestureRef.current = false;
     initAudioContext();
 
     // Toujours mettre en pause immédiatement si l'audio est en lecture (y compris en mode Drop !)

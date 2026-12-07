@@ -1,7 +1,16 @@
-import React, { useState } from 'react';
-import { X, Check, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Check, Plus, ListMusic } from 'lucide-react';
 import { UserPlaylist } from '../../ReusableAnalyticsSheets';
 import { DropOfficialLogo } from '../../CoverArtwork';
+
+const MODAL_COLOR_SWATCHES = [
+  { id: '#DE1B34', label: 'Rubis' },
+  { id: '#F59E0B', label: 'Or' },
+  { id: '#10B981', label: 'Émeraude' },
+  { id: '#0EA5E9', label: 'Azur' },
+  { id: '#6366F1', label: 'Indigo' },
+  { id: '#EC4899', label: 'Fuchsia' },
+] as const;
 
 export interface PlaylistModalProps {
   isOpen: boolean;
@@ -9,7 +18,7 @@ export interface PlaylistModalProps {
   playlists: UserPlaylist[];
   onClose: () => void;
   onToggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
-  onCreatePlaylist: (name: string, colorTheme: string, initialTrackId?: string) => void;
+  onCreatePlaylist: (name: string, colorTheme: string, initialTrackId?: string) => string | void;
 }
 
 export const PlaylistModal: React.FC<PlaylistModalProps> = ({
@@ -21,108 +30,166 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
   onCreatePlaylist,
 }) => {
   const [newPlaylistInput, setNewPlaylistInput] = useState('');
+  const [selectedColor, setSelectedColor] = useState<string>('#DE1B34');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const handleCreate = () => {
+  const addedCount = playlists.filter((pl) => pl.trackIds.includes(currentTrackId)).length;
+
+  const handleCreate = (e?: React.FormEvent) => {
+    e?.preventDefault();
     const val = newPlaylistInput.trim();
     if (!val) return;
-    onCreatePlaylist(val, '#e11d38', currentTrackId);
+    onCreatePlaylist(val, selectedColor, currentTrackId);
     setNewPlaylistInput('');
   };
 
   return (
     <div
-      onClick={onClose}
-      className="absolute inset-0 z-40 bg-[#07090E]/75 backdrop-blur-md flex flex-col justify-end p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Ajouter à mes playlists"
+      className="absolute inset-0 z-40 flex flex-col justify-end p-4"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full bg-zinc-900/95 border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
-      >
-        <div className="flex items-center justify-between">
+      <button
+        type="button"
+        aria-label="Fermer la fenêtre des playlists"
+        onClick={onClose}
+        className="absolute inset-0 bg-[#07090E]/75 backdrop-blur-md cursor-default"
+      />
+      <div className="relative z-10 w-full bg-zinc-900/95 border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
               <DropOfficialLogo className="h-4 w-auto max-w-[80px]" />
               <h2 className="text-base font-bold text-white">Ajouter à mes playlists</h2>
             </div>
             <p className="text-xs text-zinc-400">
-              Retrouvez et gérez toutes vos playlists dans Mon Profil
+              {addedCount > 0
+                ? `Présent dans ${addedCount} playlist${addedCount > 1 ? 's' : ''} • Gérez tout dans Mon Profil`
+                : 'Cochez une playlist ou créez-en une nouvelle avec ce morceau'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition active:scale-95"
+            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition active:scale-95 shrink-0"
             aria-label="Fermer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-          {playlists.map((pl) => {
-            const isAdded = pl.trackIds.includes(currentTrackId);
-            return (
-              <button
-                key={pl.id}
-                type="button"
-                onClick={() => onToggleTrackInPlaylist(pl.id, currentTrackId)}
-                className="w-full flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition text-left"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="w-9 h-9 rounded-xl border border-white/15 flex items-center justify-center shrink-0 text-white font-bold text-xs"
-                    style={{
-                      backgroundColor: pl.colorTheme || '#e11d38',
-                    }}
-                  >
-                    {pl.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{pl.name}</p>
-                    <p className="text-xs text-zinc-400">
-                      {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
-                    </p>
-                  </div>
-                </div>
-                <span
-                  className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${
+        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+          {playlists.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-dashed border-white/15 text-center space-y-1">
+              <ListMusic className="w-5 h-5 text-amber-400 mx-auto" aria-hidden="true" />
+              <p className="text-xs font-semibold text-white">Aucune playlist pour le moment</p>
+              <p className="text-[11px] text-zinc-400">
+                Saisissez un nom ci-dessous pour créer votre première playlist avec ce titre.
+              </p>
+            </div>
+          ) : (
+            playlists.map((pl) => {
+              const isAdded = pl.trackIds.includes(currentTrackId);
+              return (
+                <button
+                  key={pl.id}
+                  type="button"
+                  onClick={() => onToggleTrackInPlaylist(pl.id, currentTrackId)}
+                  aria-pressed={isAdded}
+                  className={`w-full flex items-center justify-between p-3 rounded-2xl border transition text-left ${
                     isAdded
-                      ? 'bg-amber-400 text-black'
-                      : 'border border-white/30 text-white'
+                      ? 'bg-amber-400/10 border-amber-400/35 hover:bg-amber-400/15'
+                      : 'bg-white/5 hover:bg-white/10 border-white/10'
                   }`}
                 >
-                  {isAdded ? (
-                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                  ) : (
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  )}
-                </span>
-              </button>
-            );
-          })}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-9 h-9 rounded-xl border border-white/15 flex items-center justify-center shrink-0 text-white font-bold text-xs"
+                      style={{
+                        backgroundColor: pl.colorTheme || '#DE1B34',
+                      }}
+                    >
+                      {pl.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{pl.name}</p>
+                      <p className="text-xs text-zinc-400">
+                        {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition ${
+                      isAdded
+                        ? 'bg-amber-400 text-black'
+                        : 'border border-white/30 text-white'
+                    }`}
+                  >
+                    {isAdded ? (
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    )}
+                  </span>
+                </button>
+              );
+            })
+          )}
         </div>
 
-        <div className="pt-1 flex gap-2">
-          <input
-            type="text"
-            value={newPlaylistInput}
-            onChange={(e) => setNewPlaylistInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleCreate();
-            }}
-            placeholder="Créer une nouvelle playlist..."
-            className="flex-1 bg-white/5 border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
-          />
-          <button
-            type="button"
-            onClick={handleCreate}
-            className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs transition shrink-0"
-          >
-            Créer
-          </button>
-        </div>
+        <form onSubmit={handleCreate} className="pt-1 space-y-2.5">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              maxLength={60}
+              value={newPlaylistInput}
+              onChange={(e) => setNewPlaylistInput(e.target.value)}
+              placeholder="Créer une nouvelle playlist..."
+              aria-label="Nom de la nouvelle playlist"
+              className="flex-1 min-h-[44px] bg-white/5 border border-white/15 rounded-xl px-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+            />
+            <button
+              type="submit"
+              disabled={!newPlaylistInput.trim()}
+              className="min-h-[44px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-black font-bold text-xs transition shrink-0"
+            >
+              Créer &amp; ajouter
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <span className="text-[11px] text-zinc-400">Couleur</span>
+            <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Couleur de playlist">
+              {MODAL_COLOR_SWATCHES.map((sw) => {
+                const active = selectedColor === sw.id;
+                return (
+                  <button
+                    key={sw.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={sw.label}
+                    onClick={() => setSelectedColor(sw.id)}
+                    className={`w-5 h-5 rounded-full border-2 transition ${
+                      active ? 'border-white scale-110' : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: sw.id }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   );

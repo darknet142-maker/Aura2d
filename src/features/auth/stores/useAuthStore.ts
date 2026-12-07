@@ -558,6 +558,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         try {
           window.localStorage.removeItem('drop_user_library_state_v1');
           window.localStorage.removeItem('drop_user_playlists_v1');
+          window.localStorage.removeItem('drop_user_playlists_updated_at_v1');
           window.localStorage.removeItem(TASTE_PROFILE_STORAGE_KEY);
           window.localStorage.removeItem(TASTE_STORAGE_KEY);
         } catch {

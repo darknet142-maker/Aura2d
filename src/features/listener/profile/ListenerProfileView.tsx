@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   AtSign,
   Check,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Copy,
   Crown,
@@ -11,6 +13,7 @@ import {
   Heart,
   KeyRound,
   ListMusic,
+  ListPlus,
   Loader2,
   Lock,
   LogIn,
@@ -18,11 +21,13 @@ import {
   PauseCircle,
   Play,
   Plus,
+  Search,
   ShieldAlert,
   Trash2,
   User,
   UserCheck,
   Users,
+  X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { CoverArtwork } from '../../../components/CoverArtwork';
@@ -55,7 +60,7 @@ export interface ListenerProfileViewProps {
   }[];
   currentTrackId: string;
   userPlaylists: UserPlaylist[];
-  onCreatePlaylist: (name: string, colorTheme?: string, initialTrackId?: string) => void;
+  onCreatePlaylist: (name: string, colorTheme?: string, initialTrackId?: string) => string | void;
   onDeletePlaylist: (playlistId: string) => void;
   onToggleTrackInPlaylist: (playlistId: string, trackId: string) => void;
   likedTrackIds: Record<string, boolean>;
@@ -83,6 +88,15 @@ function formatUnlockDateFr(iso?: string | null): string {
   }
 }
 
+const PLAYLIST_COLOR_SWATCHES = [
+  { id: '#DE1B34', label: 'Rubis DROP' },
+  { id: '#F59E0B', label: 'Or Studio' },
+  { id: '#10B981', label: 'Émeraude' },
+  { id: '#0EA5E9', label: 'Azur' },
+  { id: '#6366F1', label: 'Indigo' },
+  { id: '#EC4899', label: 'Fuchsia' },
+] as const;
+
 export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   user,
   allTracksFlat,
@@ -90,6 +104,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   userPlaylists,
   onCreatePlaylist,
   onDeletePlaylist,
+  onToggleTrackInPlaylist,
   likedTrackIds,
   onToggleLike,
   subscribedArtists,
@@ -124,6 +139,17 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     requestedLibraryFilter ?? 'FAVORIS'
   );
   const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [newPlaylistColor, setNewPlaylistColor] = useState<string>('#DE1B34');
+  const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(null);
+  const [songPickerPlaylistId, setSongPickerPlaylistId] = useState<string | null>(null);
+  const [playlistSongQuery, setPlaylistSongQuery] = useState('');
+  const [favoriteQuickAddTrackId, setFavoriteQuickAddTrackId] = useState<string | null>(null);
+
+  // Protection anti-manipulation accidentelle pour Pause & Suppression
+  const [showSensitiveAccountZone, setShowSensitiveAccountZone] = useState(false);
+  const [acknowledgeSensitiveAction, setAcknowledgeSensitiveAction] = useState(false);
+  const sensitiveZoneId = useId();
+  const sensitiveAckCheckboxId = useId();
 
   // Fragment gardien furtif (visible UNIQUEMENT si ce compte est l'un des 4 sous-comptes gardiens)
   const [guardianShard, setGuardianShard] = useState<{
@@ -139,6 +165,13 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     if (requestedTab) setMainTab(requestedTab);
     if (requestedLibraryFilter) setLibraryFilter(requestedLibraryFilter);
   }, [requestedTab, requestedLibraryFilter, navigationNonce]);
+
+  useEffect(() => {
+    if (mainTab !== 'COMPTE') {
+      setShowSensitiveAccountZone(false);
+      setAcknowledgeSensitiveAction(false);
+    }
+  }, [mainTab]);
 
   useEffect(() => {
     if (!isAuthenticated || !accessToken) {
@@ -338,12 +371,39 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     }
   };
 
+  const tracksById = useMemo(() => {
+    const map = new Map<
+      string,
+      { track: AnalyticsTrackItem; albumIndex: number; trackIndex: number }
+    >();
+    allTracksFlat.forEach((item) => {
+      map.set(item.track.id, item);
+    });
+    return map;
+  }, [allTracksFlat]);
+
+  const filteredCatalogueForPicker = useMemo(() => {
+    const q = playlistSongQuery.trim().toLowerCase();
+    if (!q) return allTracksFlat.slice(0, 12);
+    return allTracksFlat
+      .filter(({ track }) => {
+        const hay = `${track.title} ${track.artist} ${track.category || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .slice(0, 20);
+  }, [allTracksFlat, playlistSongQuery]);
+
   const handleCreateQuickPlaylist = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = newPlaylistName.trim();
     if (!clean) return;
-    onCreatePlaylist(clean, '#DE1B34');
+    const createdId = onCreatePlaylist(clean, newPlaylistColor);
     setNewPlaylistName('');
+    setPlaylistSongQuery('');
+    if (typeof createdId === 'string' && createdId.length > 0) {
+      setExpandedPlaylistId(createdId);
+      setSongPickerPlaylistId(createdId);
+    }
     onToast?.(`Playlist « ${clean} » créée`, '#f59e0b');
   };
 
@@ -503,54 +563,135 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               ) : (
                 likedTracksList.map(({ track, albumIndex, trackIndex }) => {
                   const isCurrent = track.id === currentTrackId;
+                  const isQuickAddOpen = favoriteQuickAddTrackId === track.id;
                   return (
-                    <div
-                      key={track.id}
-                      className="p-3 flex items-center justify-between gap-3"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onPlayOrToggleTrack(albumIndex, trackIndex)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                      >
-                        <CoverArtwork
-                          coverUrl={track.cover}
-                          artworkType={track.artworkType}
-                          title={track.title}
-                          artist={track.artist}
-                          className="w-11 h-11 rounded-xl shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p
-                            className={`text-sm font-semibold truncate ${
-                              isCurrent ? 'text-[#F59E0B]' : 'text-[#F5F2EB]'
+                    <div key={track.id} className="p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onPlayOrToggleTrack(albumIndex, trackIndex)}
+                          className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                        >
+                          <CoverArtwork
+                            coverUrl={track.cover}
+                            artworkType={track.artworkType}
+                            title={track.title}
+                            artist={track.artist}
+                            className="w-11 h-11 rounded-xl shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p
+                              className={`text-sm font-semibold truncate ${
+                                isCurrent ? 'text-[#F59E0B]' : 'text-[#F5F2EB]'
+                              }`}
+                            >
+                              {track.title}
+                            </p>
+                            <p className="text-xs text-[#A3A9BA] truncate">
+                              {track.artist}
+                            </p>
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFavoriteQuickAddTrackId((prev) =>
+                                prev === track.id ? null : track.id
+                              )
+                            }
+                            aria-expanded={isQuickAddOpen}
+                            aria-label={`Ajouter ${track.title} à une playlist`}
+                            className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition ${
+                              isQuickAddOpen
+                                ? 'bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/40'
+                                : 'bg-[#131824] hover:bg-[#1B202E] text-[#CBD5E1]'
                             }`}
                           >
-                            {track.title}
-                          </p>
-                          <p className="text-xs text-[#A3A9BA] truncate">
-                            {track.artist}
-                          </p>
+                            <ListPlus className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onSelectTrackDetail(track.id)}
+                            aria-label={`Détails de ${track.title}`}
+                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#131824] hover:bg-[#1B202E] text-[#CBD5E1] flex items-center justify-center transition"
+                          >
+                            <Play className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleLike(track.id)}
+                            aria-label={`Retirer ${track.title} des favoris`}
+                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#DE1B34]/15 text-[#DE1B34] hover:bg-[#DE1B34]/25 flex items-center justify-center transition"
+                          >
+                            <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
+                          </button>
                         </div>
-                      </button>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => onSelectTrackDetail(track.id)}
-                          aria-label={`Détails de ${track.title}`}
-                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#131824] hover:bg-[#1B202E] text-[#CBD5E1] flex items-center justify-center transition"
-                        >
-                          <Play className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onToggleLike(track.id)}
-                          aria-label={`Retirer ${track.title} des favoris`}
-                          className="min-h-[44px] min-w-[44px] rounded-xl bg-[#DE1B34]/15 text-[#DE1B34] hover:bg-[#DE1B34]/25 flex items-center justify-center transition"
-                        >
-                          <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
-                        </button>
                       </div>
+
+                      {isQuickAddOpen && (
+                        <div className="rounded-xl bg-[#111622] border border-white/[0.08] p-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-[#A3A9BA]">
+                              Ajouter « {track.title} » à une playlist :
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setFavoriteQuickAddTrackId(null)}
+                              aria-label="Fermer la sélection de playlist"
+                              className="w-6 h-6 rounded-lg text-[#A3A9BA] hover:text-white flex items-center justify-center"
+                            >
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                          {userPlaylists.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const createdId = onCreatePlaylist(
+                                  `Mix ${track.artist}`,
+                                  '#DE1B34',
+                                  track.id
+                                );
+                                setFavoriteQuickAddTrackId(null);
+                                setLibraryFilter('PLAYLISTS');
+                                if (typeof createdId === 'string') {
+                                  setExpandedPlaylistId(createdId);
+                                }
+                              }}
+                              className="w-full min-h-[38px] px-3 rounded-lg bg-[#DE1B34]/20 hover:bg-[#DE1B34]/30 border border-[#DE1B34]/40 text-xs font-semibold text-[#F5F2EB] inline-flex items-center justify-center gap-1.5 transition"
+                            >
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Créer « Mix {track.artist} » avec ce titre</span>
+                            </button>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {userPlaylists.map((pl) => {
+                                const inPl = pl.trackIds.includes(track.id);
+                                return (
+                                  <button
+                                    key={pl.id}
+                                    type="button"
+                                    onClick={() => onToggleTrackInPlaylist(pl.id, track.id)}
+                                    className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition ${
+                                      inPl
+                                        ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                                        : 'bg-[#0D1017] border-white/[0.1] text-[#CBD5E1] hover:border-[#F59E0B]/50'
+                                    }`}
+                                  >
+                                    {inPl ? (
+                                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                    ) : (
+                                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    )}
+                                    <span className="truncate max-w-[140px]">{pl.name}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -562,58 +703,324 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <div className="space-y-3">
               <form
                 onSubmit={handleCreateQuickPlaylist}
-                className="flex items-center gap-2"
+                className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-3.5 space-y-3"
               >
-                <label htmlFor={playlistInputId} className="sr-only">
-                  Nom de la nouvelle playlist
-                </label>
-                <input
-                  id={playlistInputId}
-                  type="text"
-                  maxLength={60}
-                  value={newPlaylistName}
-                  onChange={(e) => setNewPlaylistName(e.target.value)}
-                  placeholder="Nouvelle playlist..."
-                  className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#0D1017] border border-white/[0.1] text-sm text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#F59E0B]"
-                />
-                <button
-                  type="submit"
-                  className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-xs font-bold text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Créer</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <label htmlFor={playlistInputId} className="sr-only">
+                    Nom de la nouvelle playlist
+                  </label>
+                  <input
+                    id={playlistInputId}
+                    type="text"
+                    maxLength={60}
+                    value={newPlaylistName}
+                    onChange={(e) => setNewPlaylistName(e.target.value)}
+                    placeholder="Nom de votre nouvelle playlist..."
+                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#111622] border border-white/[0.1] text-sm text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#F59E0B]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newPlaylistName.trim()}
+                    className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-45 text-xs font-bold text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Créer</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#A3A9BA]">Couleur de la pochette</span>
+                  <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Couleur de la playlist">
+                    {PLAYLIST_COLOR_SWATCHES.map((swatch) => {
+                      const selected = newPlaylistColor === swatch.id;
+                      return (
+                        <button
+                          key={swatch.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          aria-label={swatch.label}
+                          onClick={() => setNewPlaylistColor(swatch.id)}
+                          className={`w-6 h-6 rounded-full border-2 transition ${
+                            selected ? 'border-white scale-110' : 'border-transparent opacity-75 hover:opacity-100'
+                          }`}
+                          style={{ backgroundColor: swatch.id }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
               </form>
 
               <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] divide-y divide-white/[0.06]">
                 {userPlaylists.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-[#A3A9BA]">
-                    Aucune playlist personnelle créée.
-                  </p>
+                  <div className="p-6 text-center space-y-1.5">
+                    <p className="text-sm font-semibold text-[#F5F2EB]">
+                      Aucune playlist personnelle pour l’instant
+                    </p>
+                    <p className="text-xs text-[#A3A9BA]">
+                      Créez votre première playlist ci-dessus et ajoutez-y vos morceaux préférés en un clic.
+                    </p>
+                  </div>
                 ) : (
-                  userPlaylists.map((pl) => (
-                    <div
-                      key={pl.id}
-                      className="p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F5F2EB] truncate">
-                          {pl.name}
-                        </p>
-                        <p className="text-xs text-[#A3A9BA]">
-                          {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
-                        </p>
+                  userPlaylists.map((pl) => {
+                    const isExpanded = expandedPlaylistId === pl.id;
+                    const isPickerOpen = songPickerPlaylistId === pl.id;
+                    const resolvedTracks = pl.trackIds
+                      .map((id) => tracksById.get(id))
+                      .filter(
+                        (
+                          entry
+                        ): entry is {
+                          track: AnalyticsTrackItem;
+                          albumIndex: number;
+                          trackIndex: number;
+                        } => Boolean(entry)
+                      );
+                    const firstTrackEntry = resolvedTracks[0];
+
+                    return (
+                      <div key={pl.id} className="p-3.5 space-y-3">
+                        <div className="flex items-center justify-between gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedPlaylistId((prev) => (prev === pl.id ? null : pl.id))
+                            }
+                            aria-expanded={isExpanded}
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                          >
+                            <div
+                              className="w-11 h-11 rounded-xl border border-white/15 flex items-center justify-center shrink-0 text-white font-black text-xs shadow-inner"
+                              style={{ backgroundColor: pl.colorTheme || '#DE1B34' }}
+                            >
+                              {pl.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#F5F2EB] truncate">
+                                {pl.name}
+                              </p>
+                              <p className="text-xs text-[#A3A9BA]">
+                                {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
+                              </p>
+                            </div>
+                          </button>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {firstTrackEntry && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPlayOrToggleTrack(
+                                    firstTrackEntry.albumIndex,
+                                    firstTrackEntry.trackIndex
+                                  )
+                                }
+                                aria-label={`Lire la playlist ${pl.name}`}
+                                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/30 text-[#F5F2EB] flex items-center justify-center transition"
+                              >
+                                <Play className="w-4 h-4 fill-current" aria-hidden="true" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedPlaylistId(pl.id);
+                                setSongPickerPlaylistId((prev) =>
+                                  prev === pl.id ? null : pl.id
+                                );
+                                setPlaylistSongQuery('');
+                              }}
+                              aria-label={`Ajouter des chansons à ${pl.name}`}
+                              className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition ${
+                                isPickerOpen
+                                  ? 'bg-[#F59E0B]/20 border-[#F59E0B]/50 text-[#FCD34D]'
+                                  : 'bg-[#131824] border-white/[0.08] text-[#F5F2EB] hover:border-[#F59E0B]/40'
+                              }`}
+                            >
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span className="hidden sm:inline">Ajouter</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedPlaylistId((prev) => (prev === pl.id ? null : pl.id))
+                              }
+                              aria-label={
+                                isExpanded
+                                  ? `Replier la playlist ${pl.name}`
+                                  : `Ouvrir la playlist ${pl.name}`
+                              }
+                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#A3A9BA] hover:text-white hover:bg-white/[0.05] flex items-center justify-center transition"
+                            >
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (expandedPlaylistId === pl.id) setExpandedPlaylistId(null);
+                                if (songPickerPlaylistId === pl.id) setSongPickerPlaylistId(null);
+                                onDeletePlaylist(pl.id);
+                              }}
+                              aria-label={`Supprimer la playlist ${pl.name}`}
+                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#A3A9BA] hover:text-[#F43F5E] hover:bg-white/[0.05] flex items-center justify-center transition"
+                            >
+                              <Trash2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="pt-2 border-t border-white/[0.06] space-y-3">
+                            {/* Liste des titres dans la playlist */}
+                            {resolvedTracks.length === 0 ? (
+                              <p className="text-xs text-[#A3A9BA] py-1">
+                                Cette playlist est vide. Utilisez « + Ajouter » pour choisir vos chansons.
+                              </p>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {resolvedTracks.map(({ track, albumIndex, trackIndex }) => (
+                                  <div
+                                    key={track.id}
+                                    className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#111622] border border-white/[0.05]"
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onPlayOrToggleTrack(albumIndex, trackIndex)
+                                      }
+                                      className="flex items-center gap-2.5 min-w-0 flex-1 text-left"
+                                    >
+                                      <CoverArtwork
+                                        coverUrl={track.cover}
+                                        artworkType={track.artworkType}
+                                        title={track.title}
+                                        artist={track.artist}
+                                        className="w-9 h-9 rounded-lg shrink-0"
+                                      />
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-[#F5F2EB] truncate">
+                                          {track.title}
+                                        </p>
+                                        <p className="text-[11px] text-[#A3A9BA] truncate">
+                                          {track.artist}
+                                        </p>
+                                      </div>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onToggleTrackInPlaylist(pl.id, track.id)
+                                      }
+                                      aria-label={`Retirer ${track.title} de ${pl.name}`}
+                                      className="min-h-[36px] min-w-[36px] rounded-lg text-[#A3A9BA] hover:text-[#F43F5E] hover:bg-white/[0.06] flex items-center justify-center transition"
+                                    >
+                                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Sélecteur rapide de chansons du catalogue */}
+                            {isPickerOpen && (
+                              <div className="rounded-xl bg-[#090C12] border border-[#F59E0B]/30 p-3 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-bold text-[#FCD34D]">
+                                    Ajouter des chansons à « {pl.name} »
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSongPickerPlaylistId(null)}
+                                    aria-label="Fermer l'ajout de chansons"
+                                    className="text-xs text-[#A3A9BA] hover:text-white"
+                                  >
+                                    Terminer
+                                  </button>
+                                </div>
+                                <div className="relative">
+                                  <Search
+                                    className="w-4 h-4 text-[#8A93A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                                    aria-hidden="true"
+                                  />
+                                  <input
+                                    type="search"
+                                    value={playlistSongQuery}
+                                    onChange={(e) => setPlaylistSongQuery(e.target.value)}
+                                    placeholder="Rechercher un titre ou un artiste..."
+                                    aria-label={`Rechercher une chanson à ajouter à ${pl.name}`}
+                                    className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#111622] border border-white/[0.1] text-xs text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#F59E0B]"
+                                  />
+                                </div>
+                                <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+                                  {filteredCatalogueForPicker.length === 0 ? (
+                                    <p className="text-xs text-[#A3A9BA] text-center py-3">
+                                      Aucun morceau trouvé pour cette recherche.
+                                    </p>
+                                  ) : (
+                                    filteredCatalogueForPicker.map(({ track }) => {
+                                      const added = pl.trackIds.includes(track.id);
+                                      return (
+                                        <div
+                                          key={track.id}
+                                          className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#111622]/90 border border-white/[0.06]"
+                                        >
+                                          <div className="flex items-center gap-2.5 min-w-0">
+                                            <CoverArtwork
+                                              coverUrl={track.cover}
+                                              artworkType={track.artworkType}
+                                              title={track.title}
+                                              artist={track.artist}
+                                              className="w-8 h-8 rounded-lg shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                              <p className="text-xs font-semibold text-[#F5F2EB] truncate">
+                                                {track.title}
+                                              </p>
+                                              <p className="text-[11px] text-[#A3A9BA] truncate">
+                                                {track.artist}
+                                              </p>
+                                            </div>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onToggleTrackInPlaylist(pl.id, track.id)
+                                            }
+                                            className={`min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition shrink-0 ${
+                                              added
+                                                ? 'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200'
+                                                : 'bg-[#DE1B34] hover:bg-[#c5172e] text-white'
+                                            }`}
+                                          >
+                                            {added ? (
+                                              <>
+                                                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Ajouté</span>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Ajouter</span>
+                                              </>
+                                            )}
+                                          </button>
+                                        </div>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onDeletePlaylist(pl.id)}
-                        aria-label={`Supprimer la playlist ${pl.name}`}
-                        className="min-h-[44px] min-w-[44px] rounded-xl text-[#A3A9BA] hover:text-[#F43F5E] hover:bg-white/[0.05] flex items-center justify-center transition"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -989,54 +1396,122 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {isAuthenticated && (
-            <>
-              {/* Désactivation momentanée */}
-              <div className="rounded-2xl bg-[#0D1017] border border-amber-400/20 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5 min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-[#F5F2EB]">
-                    Désactiver momentanément le compte
-                  </h3>
-                  <p className="text-xs text-[#A3A9BA]">
-                    Met votre profil en pause. Vous pourrez le réactiver en 1 clic à votre prochaine connexion Google.
-                  </p>
+            <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={showSensitiveAccountZone}
+                aria-controls={sensitiveZoneId}
+                onClick={() => {
+                  setShowSensitiveAccountZone((prev) => {
+                    const next = !prev;
+                    if (!next) setAcknowledgeSensitiveAction(false);
+                    return next;
+                  });
+                }}
+                className="w-full min-h-[56px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#131824] border border-white/[0.08] text-[#A3A9BA] flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#F5F2EB]">
+                      Paramètres avancés &amp; Zone sensible
+                    </p>
+                    <p className="text-xs text-[#A3A9BA] truncate">
+                      Mise en pause ou suppression définitive — protégées contre les fausses manipulations
+                    </p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLifecycleError(null);
-                    setShowDeactivateModal(true);
-                  }}
-                  className="min-h-[44px] px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-bold text-amber-300 inline-flex items-center gap-2 transition shrink-0"
-                >
-                  <PauseCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Mettre en pause</span>
-                </button>
-              </div>
+                {showSensitiveAccountZone ? (
+                  <ChevronUp className="w-4 h-4 text-[#A3A9BA] shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#A3A9BA] shrink-0" aria-hidden="true" />
+                )}
+              </button>
 
-              {/* Suppression définitive */}
-              <div className="rounded-2xl bg-[#0D1017] border border-[#DE1B34]/35 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5 min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-[#F5F2EB]">
-                    Supprimer définitivement mon compte
-                  </h3>
-                  <p className="text-xs text-[#A3A9BA]">
-                    Efface votre profil, vos playlists et votre historique. Action irréversible.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLifecycleError(null);
-                    setDeleteConfirmInput('');
-                    setShowDeleteModal(true);
-                  }}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/45 text-xs font-bold text-[#FF7A8A] inline-flex items-center gap-2 transition shrink-0"
+              {showSensitiveAccountZone && (
+                <div
+                  id={sensitiveZoneId}
+                  className="px-4 pb-4 pt-3 border-t border-white/[0.06] space-y-3 bg-[#0A0D13]"
                 >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Supprimer le compte</span>
-                </button>
-              </div>
-            </>
+                  <div className="rounded-xl bg-amber-500/10 border border-amber-400/25 p-3 flex items-start gap-2.5">
+                    <ShieldAlert
+                      className="w-4 h-4 text-amber-300 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="text-xs text-amber-100/90 leading-relaxed">
+                      Ces actions affectent l’accès à votre compte DROP. Cochez la confirmation de sécurité ci-dessous pour déverrouiller les boutons.
+                    </p>
+                  </div>
+
+                  <label
+                    htmlFor={sensitiveAckCheckboxId}
+                    className="flex items-start gap-2.5 p-3 rounded-xl bg-[#0D1017] border border-white/[0.08] cursor-pointer select-none"
+                  >
+                    <input
+                      id={sensitiveAckCheckboxId}
+                      type="checkbox"
+                      checked={acknowledgeSensitiveAction}
+                      onChange={(e) => setAcknowledgeSensitiveAction(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-[#DE1B34] rounded shrink-0"
+                    />
+                    <span className="text-xs text-[#CBD5E1] leading-relaxed">
+                      Je comprends que ces options modifient ou suppriment l’accès à mon compte DROP et je souhaite les déverrouiller.
+                    </span>
+                  </label>
+
+                  {/* Désactivation momentanée */}
+                  <div className="rounded-xl bg-[#0D1017] border border-amber-400/20 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-[#F5F2EB]">
+                        Désactiver momentanément le compte
+                      </h3>
+                      <p className="text-xs text-[#A3A9BA]">
+                        Met votre profil en pause. Réactivable en 1 clic à votre prochaine connexion Google.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!acknowledgeSensitiveAction}
+                      onClick={() => {
+                        setLifecycleError(null);
+                        setShowDeactivateModal(true);
+                      }}
+                      className="min-h-[44px] px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed border border-amber-400/35 text-xs font-bold text-amber-300 inline-flex items-center gap-2 transition shrink-0"
+                    >
+                      <PauseCircle className="w-4 h-4" aria-hidden="true" />
+                      <span>Mettre en pause</span>
+                    </button>
+                  </div>
+
+                  {/* Suppression définitive */}
+                  <div className="rounded-xl bg-[#0D1017] border border-[#DE1B34]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-[#F5F2EB]">
+                        Supprimer définitivement mon compte
+                      </h3>
+                      <p className="text-xs text-[#A3A9BA]">
+                        Efface votre profil, vos playlists et votre historique. Action irréversible.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!acknowledgeSensitiveAction}
+                      onClick={() => {
+                        setLifecycleError(null);
+                        setDeleteConfirmInput('');
+                        setShowDeleteModal(true);
+                      }}
+                      className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 disabled:opacity-40 disabled:cursor-not-allowed border border-[#DE1B34]/45 text-xs font-bold text-[#FF7A8A] inline-flex items-center gap-2 transition shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <span>Supprimer le compte</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}

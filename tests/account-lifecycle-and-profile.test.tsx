@@ -284,13 +284,29 @@ describe('Cycle de vie du compte, avatars SVG hors-ligne, verrou pseudo 6 mois &
     expect(usernameInput.disabled).toBe(true);
     expect(screen.getByText(/Verrouillé pendant 6 mois \(180 jours\)/i)).toBeTruthy();
 
-    // Aller sur Compte -> ouvrir la modale de désactivation et la modale de suppression
+    // Aller sur Compte -> vérifier que Pause & Suppression sont protégées et masquées par défaut
     fireEvent.click(screen.getByRole('tab', { name: /Compte/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Mettre en pause/i }));
+    expect(screen.queryByRole('button', { name: /Mettre en pause/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Supprimer le compte/i })).toBeNull();
+
+    // Déplier la zone sensible -> boutons présents mais verrouillés tant que la case de sécurité n'est pas cochée
+    fireEvent.click(screen.getByRole('button', { name: /Paramètres avancés & Zone sensible/i }));
+    const pauseBtn = screen.getByRole('button', { name: /Mettre en pause/i }) as HTMLButtonElement;
+    const deleteBtn = screen.getByRole('button', { name: /Supprimer le compte/i }) as HTMLButtonElement;
+    expect(pauseBtn.disabled).toBe(true);
+    expect(deleteBtn.disabled).toBe(true);
+
+    // Cocher la case d'engagement -> les boutons se déverrouillent
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(pauseBtn.disabled).toBe(false);
+    expect(deleteBtn.disabled).toBe(false);
+
+    // Ouvrir la modale de désactivation puis la modale de suppression
+    fireEvent.click(pauseBtn);
     expect(await screen.findByText(/Mettre votre compte en pause \?/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Annuler/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /Supprimer le compte/i }));
+    fireEvent.click(deleteBtn);
     expect(await screen.findByText(/Suppression définitive du compte/i)).toBeTruthy();
 
     const confirmBtn = screen.getByRole('button', {

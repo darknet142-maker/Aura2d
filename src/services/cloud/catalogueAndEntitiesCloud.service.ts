@@ -867,7 +867,48 @@ export async function syncAdminGlobalConfigToCloud(
   }).catch(() => {});
 }
 
-export async function getUserPlaylistsFromCloud(userId = 'usr-1') {
+const LOCAL_STORAGE_PLAYLISTS_TS_KEY = 'drop_user_playlists_updated_at_v1';
+
+export interface CloudUserPlaylistRecord {
+  id: string;
+  name: string;
+  colorTheme: string;
+  iconType?: string;
+  trackIds: string[];
+  createdAt?: string;
+}
+
+function readLocalPlaylistsSnapshot(): {
+  hasSaved: boolean;
+  playlists: CloudUserPlaylistRecord[];
+  updatedAtMs: number;
+} {
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_PLAYLISTS_KEY);
+    const tsRaw = localStorage.getItem(LOCAL_STORAGE_PLAYLISTS_TS_KEY);
+    const updatedAtMs = tsRaw ? Number(tsRaw) || 0 : 0;
+    if (raw === null) {
+      return { hasSaved: false, playlists: [], updatedAtMs };
+    }
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return {
+        hasSaved: true,
+        playlists: parsed as CloudUserPlaylistRecord[],
+        updatedAtMs,
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return { hasSaved: false, playlists: [], updatedAtMs: 0 };
+}
+
+export async function getUserPlaylistsFromCloud(
+  userId = 'usr-1'
+): Promise<CloudUserPlaylistRecord[] | null> {
+  const localSnap = readLocalPlaylistsSnapshot();
+
   if (supabase) {
     try {
       const { data, error } = await supabase
@@ -875,48 +916,62 @@ export async function getUserPlaylistsFromCloud(userId = 'usr-1') {
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: true });
-      if (!error && data && data.length > 0) {
-        const mapped = data.map((pl: any) => ({
-          id: pl.id,
-          name: pl.name,
-          colorTheme: pl.color_theme,
-          iconType: pl.icon_type,
-          trackIds: Array.isArray(pl.track_ids) ? pl.track_ids : [],
-          createdAt: pl.created_at,
-        }));
-        try {
-          localStorage.setItem(LOCAL_STORAGE_PLAYLISTS_KEY, JSON.stringify(mapped));
-        } catch {}
-        return mapped;
+      if (!error && Array.isArray(data)) {
+        if (data.length > 0) {
+          const maxCloudUpdatedMs = data.reduce((maxMs, row) => {
+            const parsed = Date.parse(String((row as { updated_at?: string }).updated_at || ''));
+            return Number.isFinite(parsed) && parsed > maxMs ? parsed : maxMs;
+          }, 0);
+
+          if (localSnap.hasSaved && localSnap.updatedAtMs > maxCloudUpdatedMs) {
+            return localSnap.playlists;
+          }
+
+          const mapped: CloudUserPlaylistRecord[] = data.map((pl: Record<string, unknown>) => ({
+            id: String(pl.id),
+            name: String(pl.name || ''),
+            colorTheme: String(pl.color_theme || '#e11d38'),
+            iconType: typeof pl.icon_type === 'string' ? pl.icon_type : 'sparkle',
+            trackIds: Array.isArray(pl.track_ids)
+              ? pl.track_ids.map((id) => String(id))
+              : [],
+            createdAt: typeof pl.created_at === 'string' ? pl.created_at : undefined,
+          }));
+          try {
+            localStorage.setItem(LOCAL_STORAGE_PLAYLISTS_KEY, JSON.stringify(mapped));
+            if (maxCloudUpdatedMs > 0) {
+              localStorage.setItem(LOCAL_STORAGE_PLAYLISTS_TS_KEY, String(maxCloudUpdatedMs));
+            }
+          } catch {
+            // Ignore storage write errors
+          }
+          return mapped;
+        }
+
+        // Cloud vide pour cet utilisateur : respecter un éventuel tableau vide [] local sans ressusciter les défauts
+        if (localSnap.hasSaved) {
+          return localSnap.playlists;
+        }
+        return null;
       }
-    } catch {}
+    } catch {
+      // Fallback local ci-dessous
+    }
   }
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_PLAYLISTS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+
+  return localSnap.hasSaved ? localSnap.playlists : null;
 }
 
 export async function syncUserPlaylistsToCloud(
-  playlists: {
-    id: string;
-    name: string;
-    colorTheme: string;
-    iconType?: string;
-    trackIds: string[];
-    createdAt?: string;
-  }[],
+  playlists: CloudUserPlaylistRecord[],
   userId = 'usr-1'
 ): Promise<void> {
+  const nowIso = new Date().toISOString();
   try {
-    localStorage.setItem(
-      LOCAL_STORAGE_PLAYLISTS_KEY,
-      JSON.stringify(playlists)
-    );
+    localStorage.setItem(LOCAL_STORAGE_PLAYLISTS_KEY, JSON.stringify(playlists));
+    localStorage.setItem(LOCAL_STORAGE_PLAYLISTS_TS_KEY, String(Date.now()));
   } catch {
-    // Ignore
+    // Ignore storage write errors
   }
 
   if (!supabase) return;
@@ -928,23 +983,46 @@ export async function syncUserPlaylistsToCloud(
     color_theme: pl.colorTheme,
     icon_type: pl.iconType || 'DISC',
     track_ids: pl.trackIds,
-    updated_at: new Date().toISOString(),
+    updated_at: nowIso,
   }));
 
-  if (rows.length > 0) {
-    try {
+  try {
+    if (rows.length === 0) {
+      await supabase.from('user_playlists').delete().eq('user_id', userId);
+    } else {
+      const keepIds = new Set(rows.map((r) => r.id));
+      const { data: existingRows } = await supabase
+        .from('user_playlists')
+        .select('id')
+        .eq('user_id', userId);
+
+      const idsToDelete = Array.isArray(existingRows)
+        ? existingRows
+            .map((row) => String((row as { id: unknown }).id))
+            .filter((id) => !keepIds.has(id))
+        : [];
+
+      if (idsToDelete.length > 0) {
+        await supabase
+          .from('user_playlists')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', idsToDelete);
+      }
+
       await supabase.from('user_playlists').upsert(rows, { onConflict: 'id' });
-      broadcastLiveSync({
-        type: 'PLAYLISTS_UPDATED',
-        payload: {
-          userId,
-          message: 'Playlists synchronisées en direct',
-          timestamp: new Date().toISOString(),
-        },
-      }).catch(() => {});
-    } catch {
-      // Ignore
     }
+
+    broadcastLiveSync({
+      type: 'PLAYLISTS_UPDATED',
+      payload: {
+        userId,
+        message: 'Playlists synchronisées en direct',
+        timestamp: nowIso,
+      },
+    }).catch(() => {});
+  } catch {
+    // Ignore network sync errors; localStorage reste la source immédiate
   }
 }
 

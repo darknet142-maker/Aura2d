@@ -164,8 +164,10 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     libraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
     nonce: number;
   }>({ tab: 'BIBLIOTHEQUE', libraryFilter: 'FAVORIS', nonce: 0 });
+  const authUserId = useAuthStore((s) => s.user?.id);
   const authUserRole = useAuthStore((s) => s.user?.role);
   const isAdminSession = Boolean(props.isAdmin || authUserRole === 'ADMIN');
+  const effectivePlaylistOwnerId = authUserId || currentUser?.id || 'usr-1';
 
   useEffect(() => {
     if (!enableAwardsCeremony && hubTab === 'AWARDS') {
@@ -988,10 +990,10 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     ];
     try {
       const saved = window.localStorage.getItem('drop_user_playlists_v1');
-      if (saved) {
+      if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed as UserPlaylist[];
         }
       }
     } catch {
@@ -999,65 +1001,100 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     }
     return fallbackPlaylists;
   });
+  const playlistsRef = useRef<UserPlaylist[]>(playlists);
+  playlistsRef.current = playlists;
+  const hasLocalPlaylistMutationRef = useRef<boolean>(false);
+  const lastPlaylistOwnerRef = useRef<string>(effectivePlaylistOwnerId);
   const [newPlaylistInput, setNewPlaylistInput] = useState('');
 
-  // Récupération initiale depuis Supabase Cloud pour persistance multi-appareils
+  const persistPlaylistsNow = (next: UserPlaylist[]) => {
+    hasLocalPlaylistMutationRef.current = true;
+    playlistsRef.current = next;
+    try {
+      window.localStorage.setItem('drop_user_playlists_v1', JSON.stringify(next));
+      window.localStorage.setItem('drop_user_playlists_updated_at_v1', String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+    syncUserPlaylistsToCloud(next, effectivePlaylistOwnerId).catch(() => {});
+  };
+
+  // Récupération initiale depuis Supabase Cloud pour persistance multi-appareils (sans jamais écraser une suppression locale)
   useEffect(() => {
-    getUserPlaylistsFromCloud(currentUser?.id || 'usr-1')
+    let cancelled = false;
+    if (lastPlaylistOwnerRef.current !== effectivePlaylistOwnerId) {
+      lastPlaylistOwnerRef.current = effectivePlaylistOwnerId;
+      hasLocalPlaylistMutationRef.current = false;
+    }
+
+    getUserPlaylistsFromCloud(effectivePlaylistOwnerId)
       .then((cloudPls) => {
-        if (cloudPls && cloudPls.length > 0) {
-          setPlaylists(cloudPls);
+        if (cancelled || hasLocalPlaylistMutationRef.current) return;
+        if (Array.isArray(cloudPls)) {
+          const normalized: UserPlaylist[] = cloudPls.map((pl) => ({
+            id: pl.id,
+            name: pl.name,
+            colorTheme: pl.colorTheme,
+            iconType: (pl.iconType as UserPlaylist['iconType']) || 'sparkle',
+            trackIds: Array.isArray(pl.trackIds) ? pl.trackIds : [],
+            createdAt: pl.createdAt || new Date().toLocaleDateString('fr-FR'),
+          }));
+          playlistsRef.current = normalized;
+          setPlaylists(normalized);
         }
       })
       .catch(() => {});
-  }, [currentUser?.id]);
 
-  useEffect(() => {
-    syncUserPlaylistsToCloud(playlists, currentUser?.id || 'usr-1').catch(
-      () => {}
-    );
-  }, [playlists, currentUser?.id]);
+    return () => {
+      cancelled = true;
+    };
+  }, [effectivePlaylistOwnerId]);
 
   const handleCreatePlaylist = (
     name: string,
     colorTheme = '#e11d38',
     initialTrackId?: string
-  ) => {
+  ): string | undefined => {
     const clean = name.trim();
-    if (!clean) return;
+    if (!clean) return undefined;
     const newPl: UserPlaylist = {
-      id: `pl-${Date.now()}`,
+      id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: clean,
       colorTheme,
       iconType: 'sparkle',
       trackIds: initialTrackId ? [initialTrackId] : [],
       createdAt: new Date().toLocaleDateString('fr-FR'),
     };
-    setPlaylists((prev) => [newPl, ...prev]);
+    const next = [newPl, ...playlistsRef.current];
+    setPlaylists(next);
+    persistPlaylistsNow(next);
     showToast(`Playlist « ${clean} » créée dans votre profil !`, 'bg-emerald-400');
+    return newPl.id;
   };
 
   const handleDeletePlaylist = (playlistId: string) => {
-    setPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
-    showToast('Playlist supprimée de votre bibliothèque', 'bg-zinc-400');
+    const next = playlistsRef.current.filter((p) => p.id !== playlistId);
+    setPlaylists(next);
+    persistPlaylistsNow(next);
+    showToast('Playlist supprimée définitivement', 'bg-zinc-400');
   };
 
   const handleToggleTrackInPlaylist = (playlistId: string, trackId: string) => {
-    setPlaylists((prev) =>
-      prev.map((pl) => {
-        if (pl.id !== playlistId) return pl;
-        const exists = pl.trackIds.includes(trackId);
-        const nextIds = exists
-          ? pl.trackIds.filter((id) => id !== trackId)
-          : [...pl.trackIds, trackId];
-        showToast(
-          exists
-            ? `Retiré de « ${pl.name} »`
-            : `Ajouté à « ${pl.name} »`,
-          exists ? 'bg-zinc-400' : 'bg-emerald-400'
-        );
-        return { ...pl, trackIds: nextIds };
-      })
+    const target = playlistsRef.current.find((pl) => pl.id === playlistId);
+    if (!target) return;
+    const exists = target.trackIds.includes(trackId);
+    const next = playlistsRef.current.map((pl) => {
+      if (pl.id !== playlistId) return pl;
+      const nextIds = exists
+        ? pl.trackIds.filter((id) => id !== trackId)
+        : [...pl.trackIds, trackId];
+      return { ...pl, trackIds: nextIds };
+    });
+    setPlaylists(next);
+    persistPlaylistsNow(next);
+    showToast(
+      exists ? `Retiré de « ${target.name} »` : `Ajouté à « ${target.name} »`,
+      exists ? 'bg-zinc-400' : 'bg-emerald-400'
     );
   };
 
