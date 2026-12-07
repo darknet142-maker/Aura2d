@@ -64,7 +64,6 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     recommendedTrackIds,
     subscribedArtists,
     artistSubscribers,
-    communityRecommendations,
     trackRankMap,
     currentUser,
     masterVolume,
@@ -285,6 +284,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             albumIdx={albumIdx}
             trackIdx={trackIdx}
             currentTrack={currentTrack}
+            isPlaying={isPlaying}
             onNavigateAlbum={onNavigateAlbum}
             onSelectAlbumIndex={onSelectAlbumIndex}
             onNavigateTrack={onNavigateTrack}
@@ -469,8 +469,8 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {/* 5. PIED DE PAGE STUDIO */}
-          <footer className="relative z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-0.5 text-center shrink-0">
-            <p className="text-xs font-mono text-[#A3A9BA] tracking-tight truncate px-4">
+          <footer className="relative z-20 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-0.5 text-center shrink-0">
+            <p className="text-[11px] font-mono text-[#8A93A8] tracking-tight truncate px-4">
               {currentTrack.copyrightText ||
                 (currentTrack.labelName ? `© 2026 ${currentTrack.labelName}. Tous droits réservés.` : '© DROP. Tous droits réservés.')}
             </p>
@@ -856,7 +856,11 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               onClose={() => setShowTrendStudioModal(false)}
               onPauseMainPlayer={() => {
                 if (isPlaying) {
-                  onForceStopPlay ? onForceStopPlay() : onTogglePlay();
+                  if (onForceStopPlay) {
+                    onForceStopPlay();
+                  } else {
+                    onTogglePlay();
+                  }
                 }
               }}
             />

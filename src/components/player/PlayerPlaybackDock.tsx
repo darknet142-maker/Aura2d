@@ -47,8 +47,8 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   const isMuted = masterVolume <= 0;
 
   return (
-    <section className="relative z-20 px-4 sm:px-6 pb-2 shrink-0" aria-label="Commandes de lecture">
-      <div className="glass-dock px-4 py-3 sm:px-5 sm:py-3.5 space-y-2.5">
+    <section className="relative z-20 px-4 sm:px-5 pb-1.5 shrink-0" aria-label="Commandes de lecture">
+      <div className="glass-dock px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
         {/* Bandeau explicite Mode Drop : permet de basculer en lecture complète sans ambiguïté sur Pause */}
         {isDropMode && onPlayFullTrack && (
           <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-400/12 border border-amber-400/30">
@@ -153,7 +153,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
 
         {/* Contrôle Volume + Mute direct sur Desktop (fini le volume caché dans un sous-menu) */}
         {onChangeMasterVolume && (
-          <div className="hidden sm:flex items-center gap-2.5 px-2 pt-0.5">
+          <div className="hidden sm:flex items-center gap-2 px-1.5">
             <button
               type="button"
               onClick={() => {

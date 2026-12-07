@@ -13,9 +13,11 @@ interface CoverArtworkProps {
   title: string;
   artist?: string;
   className?: string;
+  variant?: 'default' | 'hero';
+  isPlaying?: boolean;
 }
 
-const ARTWORK_PALETTES: Record<
+export const ARTWORK_PALETTES: Record<
   ArtworkType,
   { primary: string; secondary: string; ring: string }
 > = {
@@ -32,6 +34,8 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
   title,
   artist,
   className = 'w-full h-full object-cover',
+  variant = 'default',
+  isPlaying = false,
 }) => {
   const [imgError, setImgError] = useState(false);
   const uid = useId();
@@ -41,7 +45,60 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
     setImgError(false);
   }, [coverUrl]);
 
+  const palette =
+    (artworkType && ARTWORK_PALETTES[artworkType]) || ARTWORK_PALETTES.creative_yellow;
+
+  const monogram =
+    (title || artist || 'DR')
+      .replace(/[^a-zA-Z0-9À-ÿ]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || 'DR';
+
   if (coverUrl && coverUrl.trim().length > 0 && !imgError) {
+    if (variant === 'hero') {
+      return (
+        <div
+          className={`relative w-full h-full overflow-hidden bg-[#0A0D14] select-none ${className}`}
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {/* Couche arrière-plan Depth Map stéréoscopique */}
+          <img
+            src={coverUrl}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            referrerPolicy="no-referrer"
+            loading="eager"
+            decoding="async"
+            className="cover-depth-bg w-full h-full object-cover opacity-55 blur-md saturate-150 pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#080A0F]/65 via-transparent to-black/20 pointer-events-none"
+          />
+          {/* Plan focal principal */}
+          <div className="cover-depth-mid">
+            <img
+              src={coverUrl}
+              alt={title}
+              draggable={false}
+              referrerPolicy="no-referrer"
+              loading="eager"
+              decoding="async"
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(96% 96% at 50% 48%, #000 72%, rgba(0,0,0,0.86) 100%)',
+                maskImage:
+                  'radial-gradient(96% 96% at 50% 48%, #000 72%, rgba(0,0,0,0.86) 100%)',
+              }}
+            />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <img
         src={coverUrl}
@@ -56,14 +113,76 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
     );
   }
 
-  const palette =
-    (artworkType && ARTWORK_PALETTES[artworkType]) || ARTWORK_PALETTES.creative_yellow;
+  if (variant === 'hero') {
+    return (
+      <div
+        className={`relative w-full h-full overflow-hidden flex items-center justify-center bg-[#090B11] text-[#F5F2EB] select-none ${className}`}
+        style={{ transformStyle: 'preserve-3d' }}
+        role="img"
+        aria-label={`Pochette Studio : ${title}${artist ? ` — ${artist}` : ''}`}
+      >
+        {/* Plan 1 (Arrière-plan Depth Map) : halo chromatique & micro-sillons */}
+        <div className="cover-depth-bg flex items-center justify-center pointer-events-none">
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at 50% 46%, ${palette.primary}38 0%, ${palette.secondary}22 44%, #080A0F 86%)`,
+            }}
+          />
+          <svg
+            viewBox="0 0 240 240"
+            className="w-[92%] h-[92%] opacity-65"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <radialGradient id={sheenId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor={palette.primary} stopOpacity="0.48" />
+                <stop offset="55%" stopColor={palette.secondary} stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#080A0F" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <circle cx="120" cy="120" r="110" fill={`url(#${sheenId})`} />
+            <circle cx="120" cy="120" r="102" fill="none" stroke="#F5F2EB" strokeOpacity="0.09" strokeWidth="1" />
+            <circle cx="120" cy="120" r="88" fill="none" stroke="#F5F2EB" strokeOpacity="0.06" strokeWidth="1" />
+            <circle cx="120" cy="120" r="74" fill="none" stroke={palette.ring} strokeOpacity="0.18" strokeWidth="1" strokeDasharray="8 5" />
+          </svg>
+        </div>
 
-  const monogram =
-    (title || artist || 'DR')
-      .replace(/[^a-zA-Z0-9À-ÿ]/g, '')
-      .slice(0, 2)
-      .toUpperCase() || 'DR';
+        {/* Plan 2 (Plan focal intermédiaire) : anneaux harmoniques & disque */}
+        <div className="cover-depth-mid flex items-center justify-center pointer-events-none">
+          <svg
+            viewBox="0 0 240 240"
+            className={`w-[78%] h-[78%] ${isPlaying ? 'vinyl-spin-slow' : ''}`}
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <circle cx="120" cy="120" r="88" fill="rgba(10,13,20,0.45)" stroke="rgba(255,255,255,0.08)" strokeWidth="1.2" />
+            <circle cx="120" cy="120" r="68" fill="none" stroke={palette.primary} strokeOpacity="0.34" strokeWidth="1.5" />
+            <circle cx="120" cy="120" r="52" fill="none" stroke={palette.ring} strokeOpacity="0.28" strokeWidth="1.2" strokeDasharray="16 6" />
+          </svg>
+        </div>
+
+        {/* Plan 3 (Avant-plan Depth Map) : médaillon central flottant sans texte parasite */}
+        <div className="cover-depth-fg absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div
+            className="w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full bg-[#090C13]/95 flex items-center justify-center shadow-[0_18px_36px_rgba(0,0,0,0.85)]"
+            style={{
+              border: `1.5px solid ${palette.ring}77`,
+              boxShadow: `0 16px 34px rgba(0,0,0,0.82), 0 0 28px -4px ${palette.primary}55, inset 0 1px 0 rgba(255,255,255,0.22)`,
+            }}
+          >
+            <span
+              className="text-base font-black tracking-tight"
+              style={{ color: palette.ring }}
+            >
+              {monogram}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

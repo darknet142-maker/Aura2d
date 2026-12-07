@@ -27,17 +27,17 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
   availableMissionsCount = 0,
 }) => {
   return (
-    <header className="relative z-20 w-full px-3 sm:px-5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1 shrink-0 flex flex-col gap-1.5">
-      <div className="relative w-full flex items-center justify-between gap-2">
+    <header className="relative z-30 w-full px-3.5 sm:px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 shrink-0 flex flex-col gap-1.5">
+      <div className="relative w-full grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
         {/* 1. Bloc gauche : Accès Central + File d'attente dédiée */}
-        <div className="flex items-center justify-start gap-1.5 z-10">
+        <div className="flex items-center justify-start gap-1.5 min-w-0">
           <motion.button
             type="button"
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="min-h-[44px] px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center gap-1.5 text-[#F5F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+            className="min-h-[44px] px-2.5 sm:px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center gap-1.5 text-[#F5F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] shrink-0"
             aria-label="Ouvrir l'accueil et l'explorateur Central"
             title="Accueil Central (Explorer, Recherche, Bibliothèque & Classements)"
           >
@@ -52,7 +52,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenQueue}
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB] shrink-0"
             aria-label="Ouvrir la file d'attente"
             title="File d'attente"
           >
@@ -61,23 +61,23 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
         </div>
 
         {/* 2. Bloc central : Logo DROP renvoie naturellement vers Accueil / Explorer */}
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="flex items-center justify-center">
           <motion.button
             type="button"
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="pointer-events-auto min-h-[44px] flex items-center justify-center px-3 rounded-full hover:bg-white/[0.06]"
+            className="min-h-[44px] flex items-center justify-center px-2.5 rounded-full hover:bg-white/[0.06]"
             aria-label="DROP — Retour à l'accueil"
             title="DROP — Accueil"
           >
-            <DropOfficialLogo className="h-[19px] sm:h-[21px] w-auto max-w-[116px]" />
+            <DropOfficialLogo className="h-[18px] sm:h-[20px] w-auto max-w-[104px]" />
           </motion.button>
         </div>
 
         {/* 3. Bloc droit : Notifications + Options */}
-        <div className="flex items-center justify-end gap-1.5 z-10">
+        <div className="flex items-center justify-end gap-1.5 min-w-0">
           {onOpenNotifications && (
             <motion.button
               type="button"

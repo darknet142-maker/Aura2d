@@ -36,7 +36,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
   onNotifyProRequired,
 }) => {
   return (
-    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-2 mt-3.5 sm:mt-4">
+    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-1.5 mt-1 pt-1.5 border-t border-white/[0.07]">
       {/* 1. Ajouter à une sélection / Playlist */}
       <button
         type="button"
@@ -73,7 +73,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
       >
         <span className="relative flex items-center justify-center">
           <Video className="w-5 h-5 stroke-[2.2] text-white drop-shadow" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-white animate-pulse shadow-sm" />
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-white shadow-sm" />
         </span>
         <span className="absolute -bottom-1 px-1.5 py-[1.5px] rounded-full bg-[#07090E]/85 text-amber-300 text-[8.5px] font-mono font-bold leading-none border border-amber-400/40 shadow">
           30s
