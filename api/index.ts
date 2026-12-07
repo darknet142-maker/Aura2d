@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import type express from 'express';
-import { createDropApiApp, hydrateServerCatalogFromSupabase } from '../server/app';
+import { createDropApiApp, hydrateServerCatalogFromSupabase } from '../server/app.js';
 
 let cachedApp: express.Express | null = null;
 let catalogHydrated = false;

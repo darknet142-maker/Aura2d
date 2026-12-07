@@ -3,8 +3,8 @@ import {
   UNIFIED_PLANS,
   isValidPaidPlanId,
   type UnifiedPlanId,
-} from '../../src/shared/constants/plans.config';
-import { getValidatedSessionForMission } from './proofOfListen.service';
+} from '../../src/shared/constants/plans.config.js';
+import { getValidatedSessionForMission } from './proofOfListen.service.js';
 
 export interface ServerUserWallet {
   userId: string;

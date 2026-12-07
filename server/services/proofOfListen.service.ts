@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { getServerEnv } from '../config/env';
-import { UNIFIED_PLANS, type UnifiedPlanId } from '../../src/shared/constants/plans.config';
+import { getServerEnv } from '../config/env.js';
+import { UNIFIED_PLANS, type UnifiedPlanId } from '../../src/shared/constants/plans.config.js';
 
 export type StreamCategory = 'ORGANIC_STREAM' | 'SPONSORED_STREAM';
 

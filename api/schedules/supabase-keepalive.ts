@@ -2,7 +2,7 @@ import { handleSchedule } from '@vercel/schedules';
 import {
   getServerSupabase,
   getServerSupabaseAdmin,
-} from '../../src/services/cloud/serverSupabaseBridge';
+} from '../../src/services/cloud/serverSupabaseBridge.js';
 
 /**
  * Fonction privée Vercel Schedule (exécutée toutes les 12h, sans URL publique).

@@ -2,8 +2,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
-import { getServerEnv } from './server/config/env';
-import { createDropApiApp, hydrateServerCatalogFromSupabase } from './server/app';
+import { getServerEnv } from './server/config/env.js';
+import { createDropApiApp, hydrateServerCatalogFromSupabase } from './server/app.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

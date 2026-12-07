@@ -3,9 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import type { ZodTypeAny } from 'zod';
-import { getServerEnv } from '../config/env';
-import { hasPrototypePollutionKey } from '../../src/shared/utils/securitySanitizers';
-import { recordSecurityAudit } from '../security/auditLog';
+import { getServerEnv } from '../config/env.js';
+import { hasPrototypePollutionKey } from '../../src/shared/utils/securitySanitizers.js';
+import { recordSecurityAudit } from '../security/auditLog.js';
 
 export function createHelmetMiddleware() {
   const env = getServerEnv();

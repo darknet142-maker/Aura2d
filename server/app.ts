@@ -3,7 +3,7 @@ import fsPromises from 'node:fs/promises';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
-import { getServerEnv } from './config/env';
+import { getServerEnv } from './config/env.js';
 import {
   createApiRateLimiters,
   createCorsMiddleware,
@@ -11,19 +11,19 @@ import {
   permissionsPolicyMiddleware,
   prototypePollutionGuard,
   validateBody,
-} from './middleware/security';
-import { optionalAuth, requireAdmin, requireAuth } from './middleware/auth';
+} from './middleware/security.js';
+import { optionalAuth, requireAdmin, requireAuth } from './middleware/auth.js';
 import {
   detectVerifiedMediaSignature,
   parseHttpByteRange,
   resolveSafeMediaPath,
   type AllowedMediaKind,
-} from './security/fileValidation';
+} from './security/fileValidation.js';
 import {
   getRecentSecurityAuditLogs,
   getSecurityAuditStats,
   recordSecurityAudit,
-} from './security/auditLog';
+} from './security/auditLog.js';
 import {
   adminReactivateUser,
   adminSuspendUser,
@@ -31,7 +31,7 @@ import {
   listServerUsersSummary,
   logoutUserGlobally,
   registerUserAccount,
-} from './services/authStore.service';
+} from './services/authStore.service.js';
 import {
   adminFundSponsorAtomic,
   claimServerDailyReward,
@@ -44,38 +44,38 @@ import {
   getUserSubscriptionsList,
   listActiveCampaigns,
   redeemPassWithTokensAtomic,
-} from './services/acidTokenEconomy.service';
+} from './services/acidTokenEconomy.service.js';
 import {
   getUserPaymentTransactions,
   initiateServerMobileMoneyPayment,
   processVerifiedPaymentWebhook,
-} from './services/paymentGateway.service';
+} from './services/paymentGateway.service.js';
 import {
   getServerStreamMetricsSnapshot,
   issuePlaybackSession,
   recordSessionHeartbeat,
   registerOfflineBatchEventId,
   validatePlaybackSession,
-} from './services/proofOfListen.service';
-import { computeExactIntegerRoyaltyPeriod } from './services/royaltyLedgerServer.service';
+} from './services/proofOfListen.service.js';
+import { computeExactIntegerRoyaltyPeriod } from './services/royaltyLedgerServer.service.js';
 import {
   confirmSecureDownloadTicket,
   createSecureDownloadTicket,
-} from './services/qrDownloadServer.service';
-import { isFfmpegAvailable } from './services/audioTranscoder.service';
+} from './services/qrDownloadServer.service.js';
+import { isFfmpegAvailable } from './services/audioTranscoder.service.js';
 import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
   getServerSupabase,
   upsertTrackToSupabase,
-} from '../src/services/cloud/serverSupabaseBridge';
-import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed';
-import { UNIFIED_PLANS } from '../src/shared/constants/plans.config';
+} from '../src/services/cloud/serverSupabaseBridge.js';
+import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed.js';
+import { UNIFIED_PLANS } from '../src/shared/constants/plans.config.js';
 import {
   isSafeEntityId,
   validateSafeExternalUrl,
-} from '../src/shared/utils/securitySanitizers';
-import type { AlbumNode, Track } from '../src/shared/types/domain.types';
+} from '../src/shared/utils/securitySanitizers.js';
+import type { AlbumNode, Track } from '../src/shared/types/domain.types.js';
 
 // ============================================================================
 // SCHÉMAS ZOD STRICTS (.strict() BLOQUE TOUT MASS ASSIGNMENT)
@@ -504,12 +504,41 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', count: matches.length, tracks: matches });
   });
 
+  app.get('/api/feed/statuses', async (_req, res) => {
+    const sb = getServerSupabase();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from('user_statuses')
+          .select('*')
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at', { ascending: false })
+          .limit(50);
+        if (!error && Array.isArray(data)) {
+          res.status(200).json({ status: 'ok', statuses: data });
+          return;
+        }
+      } catch {
+        // Fallback silencieux si la table est vide ou hors-ligne
+      }
+    }
+    res.status(200).json({ status: 'ok', statuses: [] });
+  });
+
   app.get('/api/live-events', (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
     });
+
+    // En environnement Serverless (Vercel), ne pas bloquer la fonction jusqu'au timeout 300s
+    if (process.env.VERCEL) {
+      res.write(`retry: 30000\ndata: ${JSON.stringify({ type: 'CONNECTED', version: catalogVersion })}\n\n`);
+      res.end();
+      return;
+    }
+
     sseClients.add(res);
     res.write(`data: ${JSON.stringify({ type: 'CONNECTED', version: catalogVersion })}\n\n`);
 

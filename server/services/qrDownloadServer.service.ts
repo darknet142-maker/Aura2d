@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { UNIFIED_PLANS } from '../../src/shared/constants/plans.config';
-import { getUserEffectivePlanId, withExclusiveLock } from './acidTokenEconomy.service';
+import { UNIFIED_PLANS } from '../../src/shared/constants/plans.config.js';
+import { getUserEffectivePlanId, withExclusiveLock } from './acidTokenEconomy.service.js';
 
 export type DownloadQualityTier = 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
 

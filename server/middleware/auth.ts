@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import { getServerEnv } from '../config/env';
-import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge';
-import { recordSecurityAudit } from '../security/auditLog';
+import { getServerEnv } from '../config/env.js';
+import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
+import { recordSecurityAudit } from '../security/auditLog.js';
 
 export type ServerUserRole = 'LISTENER' | 'ARTIST' | 'ADMIN';
 

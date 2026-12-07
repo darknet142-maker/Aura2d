@@ -6,8 +6,8 @@ import {
   revokeUserSessionsNow,
   isUserSuspended,
   type ServerUserRole,
-} from '../middleware/auth';
-import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge';
+} from '../middleware/auth.js';
+import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 
 interface StoredLocalUser {
   id: string;

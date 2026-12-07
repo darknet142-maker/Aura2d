@@ -1,16 +1,16 @@
 import crypto from 'node:crypto';
-import { getServerEnv } from '../config/env';
+import { getServerEnv } from '../config/env.js';
 import {
   UNIFIED_PLANS,
   isValidPaidPlanId,
   type UnifiedPlanId,
-} from '../../src/shared/constants/plans.config';
-import { validateGabonMobileMoneyPhone } from '../../src/features/payments/services/payment-gateway.service';
+} from '../../src/shared/constants/plans.config.js';
+import { validateGabonMobileMoneyPhone } from '../../src/features/payments/services/payment-gateway.service.js';
 import {
   grantPaidSubscriptionAtomic,
   withExclusiveLock,
   type ServerSubscription,
-} from './acidTokenEconomy.service';
+} from './acidTokenEconomy.service.js';
 
 export type PaymentProviderKind = 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'SINGPAY' | 'CARD' | 'SANDBOX';
 

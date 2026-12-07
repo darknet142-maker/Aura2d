@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Track } from '../../shared/types/domain.types';
-import { isSafeEntityId } from '../../shared/utils/securitySanitizers';
-import { getServerEnv } from '../../../server/config/env';
+import type { Track } from '../../shared/types/domain.types.js';
+import { isSafeEntityId } from '../../shared/utils/securitySanitizers.js';
+import { getServerEnv } from '../../../server/config/env.js';
 
 let cachedAdminClient: SupabaseClient | null = null;
 let cachedPublicClient: SupabaseClient | null = null;
