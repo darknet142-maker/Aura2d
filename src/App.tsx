@@ -79,6 +79,7 @@ export function App() {
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
   const isDeactivated = isAuthenticated && authUser?.accountStatus === 'DEACTIVATED';
   const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
+  const isAccessGranted = isAuthenticated && !needsOnboarding && !isDeactivated;
   const lastDeepLinkRef = useRef<string | null>(null);
 
   // Hydratation de la session serveur au montage
@@ -104,29 +105,45 @@ export function App() {
     }
   }, [authStatus, effectivePlanId]);
 
-  // Synchronisation URL -> Vue active + Deep Links (/track/:id, /album/:id, /auth, /admin)
+  // Synchronisation URL -> Vue active + Garde d'authentification stricte (zéro accès sans connexion)
   useEffect(() => {
     const pathname = location.pathname;
 
-    if ((needsOnboarding || isDeactivated) && !pathname.startsWith('/auth')) {
+    // En cours de vérification de session : ne jamais exposer l'application
+    if (authStatus === 'loading') return;
+
+    // Accès strictement verrouillé tant que l'utilisateur n'est pas authentifié, actif et onboarding complété
+    if (!isAccessGranted) {
+      ctrl.setIsPlaying(false);
+      if (ctrl.htmlAudioRef.current) {
+        try {
+          ctrl.htmlAudioRef.current.pause();
+        } catch {
+          // Ignore pause error
+        }
+      }
       if (ctrl.appView !== 'AUTH') ctrl.setAppView('AUTH');
-      navigate('/auth', { replace: true });
+      if (!pathname.startsWith('/auth')) {
+        navigate('/auth', { replace: true });
+      }
       return;
     }
 
     if (pathname.startsWith('/admin')) {
-      if (authStatus === 'loading') return;
       if (!isAdmin) {
-        ctrl.setAppView(isAuthenticated ? 'PLAYER' : 'AUTH');
-        navigate(isAuthenticated ? '/' : '/auth', { replace: true });
+        ctrl.setAppView('PLAYER');
+        navigate('/', { replace: true });
         return;
       }
       if (ctrl.appView !== 'ADMIN') ctrl.setAppView('ADMIN');
       return;
     }
 
+    // Utilisateur authentifié et actif sur /auth -> entrée directe dans l'application
     if (pathname.startsWith('/auth')) {
-      if (ctrl.appView !== 'AUTH') ctrl.setAppView('AUTH');
+      const targetView = isAdmin ? 'ADMIN' : 'PLAYER';
+      if (ctrl.appView !== targetView) ctrl.setAppView(targetView);
+      navigate(isAdmin ? '/admin' : '/', { replace: true });
       return;
     }
 
@@ -165,33 +182,38 @@ export function App() {
   }, [
     location.pathname,
     isAdmin,
-    isAuthenticated,
-    isDeactivated,
-    needsOnboarding,
+    isAccessGranted,
     authStatus,
     ctrl.catalogue.length,
   ]);
 
-  // Garde stricte : empêche tout passage vers ADMIN si la session serveur ne confirme pas role === ADMIN
+  // Garde stricte : empêche tout accès à l'application sans session authentifiée et tout passage ADMIN sans rôle ADMIN
   const handleGuardedSetAppView: React.Dispatch<React.SetStateAction<'AUTH' | 'PLAYER' | 'ADMIN'>> = (
     next
   ) => {
     const target = typeof next === 'function' ? next(ctrl.appView) : next;
+    if (!isAccessGranted && target !== 'AUTH') {
+      ctrl.setAppView('AUTH');
+      if (!location.pathname.startsWith('/auth')) {
+        navigate('/auth', { replace: true });
+      }
+      return;
+    }
     if (target === 'ADMIN' && !isAdmin) {
       ctrl.pushNotification(
         'Accès restreint',
         'L’espace Studio Admin requiert une session administrateur authentifiée.',
         'COMMUNITY'
       );
-      ctrl.setAppView('AUTH');
-      navigate('/auth');
+      ctrl.setAppView('PLAYER');
+      navigate('/', { replace: true });
       return;
     }
     ctrl.setAppView(target);
     if (target === 'ADMIN' && !location.pathname.startsWith('/admin')) {
       navigate('/admin');
     } else if (target === 'AUTH' && !location.pathname.startsWith('/auth')) {
-      navigate('/auth');
+      navigate('/auth', { replace: true });
     } else if (target === 'PLAYER' && (location.pathname.startsWith('/admin') || location.pathname.startsWith('/auth'))) {
       navigate('/');
     }
@@ -208,10 +230,18 @@ export function App() {
   }, [ctrl.htmlAudioRef, ctrl.uploadPreviewAudioRef]);
 
   const handleLogout = async () => {
+    ctrl.setIsPlaying(false);
+    if (ctrl.htmlAudioRef.current) {
+      try {
+        ctrl.htmlAudioRef.current.pause();
+      } catch {
+        // Ignore pause error
+      }
+    }
     await purgeAllOfflineVaultTracks();
     await logout();
-    ctrl.setAppView('PLAYER');
-    navigate('/');
+    ctrl.setAppView('AUTH');
+    navigate('/auth', { replace: true });
     ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
   };
 
@@ -250,36 +280,9 @@ export function App() {
       {/* Fond Ambiant Studio léger — Section Auditeur uniquement */}
       {ctrl.appView !== 'ADMIN' && <UserCelestialStarBackground />}
 
-      {ctrl.appView === 'PLAYER' && (
-        <FeatureErrorBoundary scopeLabel="Lecteur Immersif DROP">
-          <ImmersivePlayerScreen
-            ctrl={ctrl}
-            isAdmin={isAdmin}
-            onGuardedSetAppView={handleGuardedSetAppView}
-          />
-        </FeatureErrorBoundary>
-      )}
-
-      {ctrl.appView !== 'PLAYER' && (
-        <AppTopNavigationHeader
-          appView={ctrl.appView}
-          setAppView={handleGuardedSetAppView}
-          isPlaying={ctrl.isPlaying}
-          currentTrack={ctrl.currentTrack}
-          unreadNotificationsCount={ctrl.unreadNotificationsCount}
-          onOpenNotifications={() => {
-            ctrl.setShowNotificationsModal(true);
-            ctrl.markAllNotificationsRead();
-          }}
-          syncSnapshot={ctrl.syncSnapshot}
-          isRealtimeConnected={ctrl.isRealtimeConnected}
-          isAdmin={isAdmin}
-          isAuthenticated={isAuthenticated}
-          onLogout={handleLogout}
-        />
-      )}
-
-      {ctrl.appView === 'AUTH' && (
+      {authStatus === 'loading' ? (
+        <ScreenLoadingFallback label="Vérification sécurisée de votre session DROP..." />
+      ) : !isAccessGranted ? (
         <FeatureErrorBoundary scopeLabel="Portail d’Authentification">
           <Suspense fallback={<ScreenLoadingFallback label="Chargement du portail sécurisé..." />}>
             <LazyAuthPortalView
@@ -305,22 +308,54 @@ export function App() {
               }}
               onQuickEnter={(targetView, role) => {
                 if (targetView === 'ADMIN' && role === 'ADMIN' && isAdmin) {
-                  handleGuardedSetAppView('ADMIN');
+                  ctrl.setAppView('ADMIN');
+                  navigate('/admin', { replace: true });
                 } else {
-                  handleGuardedSetAppView('PLAYER');
+                  ctrl.setAppView('PLAYER');
+                  navigate('/', { replace: true });
                 }
               }}
             />
           </Suspense>
         </FeatureErrorBoundary>
-      )}
+      ) : (
+        <>
+          {ctrl.appView === 'PLAYER' && (
+            <FeatureErrorBoundary scopeLabel="Lecteur Immersif DROP">
+              <ImmersivePlayerScreen
+                ctrl={ctrl}
+                isAdmin={isAdmin}
+                onGuardedSetAppView={handleGuardedSetAppView}
+              />
+            </FeatureErrorBoundary>
+          )}
 
-      {ctrl.appView === 'ADMIN' && isAdmin && (
-        <FeatureErrorBoundary scopeLabel="Studio Backoffice Admin">
-          <Suspense fallback={<ScreenLoadingFallback label="Chargement du Studio Admin..." />}>
-            <LazyAdminBackofficeScreen ctrl={ctrl} />
-          </Suspense>
-        </FeatureErrorBoundary>
+          {ctrl.appView === 'ADMIN' && isAdmin && (
+            <>
+              <AppTopNavigationHeader
+                appView={ctrl.appView}
+                setAppView={handleGuardedSetAppView}
+                isPlaying={ctrl.isPlaying}
+                currentTrack={ctrl.currentTrack}
+                unreadNotificationsCount={ctrl.unreadNotificationsCount}
+                onOpenNotifications={() => {
+                  ctrl.setShowNotificationsModal(true);
+                  ctrl.markAllNotificationsRead();
+                }}
+                syncSnapshot={ctrl.syncSnapshot}
+                isRealtimeConnected={ctrl.isRealtimeConnected}
+                isAdmin={isAdmin}
+                isAuthenticated={isAuthenticated}
+                onLogout={handleLogout}
+              />
+              <FeatureErrorBoundary scopeLabel="Studio Backoffice Admin">
+                <Suspense fallback={<ScreenLoadingFallback label="Chargement du Studio Admin..." />}>
+                  <LazyAdminBackofficeScreen ctrl={ctrl} />
+                </Suspense>
+              </FeatureErrorBoundary>
+            </>
+          )}
+        </>
       )}
 
       {/* Indicateur discret lorsqu'une mise à jour est prête pendant une lecture active */}

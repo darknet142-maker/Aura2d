@@ -109,6 +109,7 @@ describe('Fondamental 1 — Démarrage sur le Drop par défaut & désactivation 
     );
 
     const onPlayFullTrack = vi.fn();
+    const onTogglePlayDock = vi.fn();
     const onNotifyProDock = vi.fn();
     render(
       <PlayerPlaybackDock
@@ -117,7 +118,7 @@ describe('Fondamental 1 — Démarrage sur le Drop par défaut & désactivation 
         isShuffle={false}
         repeatMode={0}
         onPlayFullTrack={onPlayFullTrack}
-        onTogglePlay={vi.fn()}
+        onTogglePlay={onTogglePlayDock}
         onNavigateTrack={vi.fn()}
         onToggleShuffle={vi.fn()}
         onCycleRepeat={vi.fn()}
@@ -136,9 +137,16 @@ describe('Fondamental 1 — Démarrage sur le Drop par défaut & désactivation 
       />
     );
 
-    fireEvent.click(screen.getByText(/Dès 0:00 \(PRO\)/i));
-    expect(onPlayFullTrack).not.toHaveBeenCalled();
-    expect(onNotifyProDock).toHaveBeenCalledWith('Désactiver le démarrage sur le Drop');
+    // En mode aperçu Drop, le bandeau indique "Hors stream" et le bouton Play central lance le titre entier dès 0:00
+    expect(screen.getByText(/Aperçu Drop en boucle • Hors stream/i)).toBeTruthy();
+    const mainPlayBtn = screen.getByRole('button', {
+      name: /Écouter la chanson entière depuis le début/i,
+    });
+    fireEvent.click(mainPlayBtn);
+    expect(onTogglePlayDock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText(/Écouter dès 0:00/i));
+    expect(onPlayFullTrack).toHaveBeenCalledTimes(1);
   });
 });
 

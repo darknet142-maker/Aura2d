@@ -1376,7 +1376,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 type="button"
                 onClick={async () => {
                   await logout();
-                  navigate('/');
+                  navigate('/auth', { replace: true });
                 }}
                 className="min-h-[44px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-xs font-semibold text-[#F5F2EB] inline-flex items-center gap-2 transition"
               >
@@ -1572,7 +1572,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   return;
                 }
                 setShowDeactivateModal(false);
-                navigate('/');
+                navigate('/auth', { replace: true });
               }}
               className="min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-xs font-bold text-[#080A0F]"
             >
@@ -1651,7 +1651,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 }
                 setShowDeleteModal(false);
                 onToast?.('Compte supprimé définitivement', '#de1b34');
-                navigate('/');
+                navigate('/auth', { replace: true });
               }}
               className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold text-[#F5F2EB]"
             >

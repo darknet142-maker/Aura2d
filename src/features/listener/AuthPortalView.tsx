@@ -5,9 +5,9 @@ import {
   Flame,
   Headphones,
   Loader2,
+  Lock,
   LogOut,
   PauseCircle,
-  Play,
   PlayCircle,
   ShieldCheck,
   SlidersHorizontal,
@@ -520,32 +520,20 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
               )}
             </motion.button>
 
-            {/* Bouton attractif pour tester immédiatement le lecteur */}
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.985 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => {
-                setUserPlan('BASIC');
-                onQuickEnter('PLAYER', 'USER');
-              }}
-              className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-[#DE1B34]/12 hover:bg-[#DE1B34]/22 border border-[#DE1B34]/40 text-left flex items-center justify-between gap-3 transition-colors"
-            >
-              <span className="flex items-center gap-3 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-[#DE1B34] text-white flex items-center justify-center shrink-0 shadow-[0_6px_16px_rgba(222,27,52,0.45)]">
-                  <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-bold text-[#F5F2EB]">
-                    Tester le lecteur immédiatement
-                  </span>
-                  <span className="block text-[11px] text-[#CBD5E1]/85 truncate">
-                    Écoute directe sur le Drop sans inscription
-                  </span>
-                </span>
+            {/* Accès réservé aux membres authentifiés (zéro contournement invité) */}
+            <div className="rounded-2xl bg-[#101521]/90 border border-white/[0.08] px-4 py-3 flex items-start gap-3">
+              <span className="w-8 h-8 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-[#FF8A9A] flex items-center justify-center shrink-0 mt-0.5">
+                <Lock className="w-4 h-4" aria-hidden="true" />
               </span>
-              <ArrowRight className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
-            </motion.button>
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-[#F5F2EB]">
+                  Espace protégé — connexion Google requise
+                </p>
+                <p className="text-[11px] text-[#A3A9BA] leading-relaxed">
+                  L’authentification protège les œuvres des artistes, vos playlists synchronisées et votre coffre hors-ligne chiffré.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Parcours rassurant en 2 étapes */}

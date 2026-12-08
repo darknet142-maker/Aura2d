@@ -10,7 +10,6 @@ import {
   Volume2,
   VolumeX,
   Disc3,
-  Lock,
 } from 'lucide-react';
 import { PlayerUtilityDock, PlayerUtilityDockProps } from './PlayerUtilityDock';
 
@@ -50,26 +49,20 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   return (
     <section className="relative z-20 px-4 sm:px-5 pb-1.5 shrink-0" aria-label="Commandes de lecture">
       <div className="glass-dock px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
-        {/* Bandeau explicite Mode Drop : activé par défaut ; basculer à 0:00 réservé DROP PRO */}
+        {/* Bandeau explicite Mode Drop : aperçu automatique en boucle (hors comptage stream) */}
         {isDropMode && onPlayFullTrack && (
           <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-400/12 border border-amber-400/30">
             <span className="text-xs font-mono text-amber-200 flex items-center gap-1.5 truncate">
-              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-              <span>Démarrage Drop actif</span>
+              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+              <span className="truncate">Aperçu Drop en boucle • Hors stream</span>
             </span>
             <button
               type="button"
-              onClick={() => {
-                if (!utilityProps.isPro) {
-                  utilityProps.onNotifyProRequired('Désactiver le démarrage sur le Drop');
-                  return;
-                }
-                onPlayFullTrack();
-              }}
+              onClick={onPlayFullTrack}
               className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold shrink-0 transition cursor-pointer inline-flex items-center gap-1"
             >
-              {!utilityProps.isPro && <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />}
-              <span>{utilityProps.isPro ? 'Écouter dès 0:00' : 'Dès 0:00 (PRO)'}</span>
+              <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+              <span>Écouter dès 0:00</span>
             </button>
           </div>
         )}
@@ -103,15 +96,27 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
             <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 fill-current" aria-hidden="true" />
           </button>
 
-          {/* Bouton Play/Pause principal : affiche TOUJOURS Pause dès que l'audio joue */}
+          {/* Bouton Play/Pause principal : en aperçu Drop affiche Play pour lancer la chanson entière dès 0:00 */}
           <button
             type="button"
             onClick={onTogglePlay}
             className="play-btn-main"
-            aria-label={isPlaying ? 'Mettre en pause' : 'Lancer la lecture'}
-            title={isPlaying ? 'Mettre en pause (Espace)' : 'Lancer la lecture (Espace)'}
+            aria-label={
+              isDropMode
+                ? 'Écouter la chanson entière depuis le début'
+                : isPlaying
+                  ? 'Mettre en pause'
+                  : 'Lancer la lecture'
+            }
+            title={
+              isDropMode
+                ? 'Écouter la chanson entière dès 0:00 (Espace)'
+                : isPlaying
+                  ? 'Mettre en pause (Espace)'
+                  : 'Lancer la lecture (Espace)'
+            }
           >
-            {isPlaying ? (
+            {isPlaying && !isDropMode ? (
               <Pause className="w-7 h-7 sm:w-8 sm:h-8 fill-current" aria-hidden="true" />
             ) : (
               <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-0.5" aria-hidden="true" />

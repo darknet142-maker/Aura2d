@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import {
   getUserPlaylistsFromCloud,
   syncUserPlaylistsToCloud,
 } from '../src/services/cloud/catalogueAndEntitiesCloud.service';
 import { ListenerProfileView } from '../src/features/listener/profile/ListenerProfileView';
 import { AuthPortalView } from '../src/features/listener/AuthPortalView';
+import { useDropPlatformController } from '../src/features/listener/hooks/useDropPlatformController';
 import { useAuthStore } from '../src/features/auth/stores/useAuthStore';
 import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed';
+import App from '../src/App';
 import type {
   AnalyticsAppUser,
   AnalyticsTrackItem,
@@ -244,7 +248,7 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
     expect(screen.getByText('1 titre')).toBeTruthy();
   });
 
-  it('rend la page d’authentification Google moderne avec aperçu Drop et accès test lecteur immédiat', () => {
+  it('rend la page d’authentification Google moderne SANS aucun contournement invité', () => {
     const onQuickEnter = vi.fn();
     render(
       <AuthPortalView
@@ -262,11 +266,128 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
 
     expect(screen.getByText(/Ressentez le/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
-    const testPlayerBtn = screen.getByRole('button', {
-      name: /Tester le lecteur immédiatement/i,
+    expect(screen.queryByRole('button', { name: /Tester le lecteur/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /sans compte/i })).toBeNull();
+    expect(screen.getByText(/connexion Google requise/i)).toBeTruthy();
+  });
+
+  it('verrouille strictement l’accès à l’application tant que non authentifié et redirige sur /auth après déconnexion', async () => {
+    window.matchMedia = (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }) as MediaQueryList;
+
+    const LocationProbe: React.FC = () => {
+      const loc = useLocation();
+      return <output data-testid="current-path">{loc.pathname}</output>;
+    };
+
+    useAuthStore.setState({
+      status: 'guest',
+      user: null,
+      accessToken: null,
+      hydrateSession: async () => {},
     });
-    expect(testPlayerBtn).toBeTruthy();
-    fireEvent.click(testPlayerBtn);
-    expect(onQuickEnter).toHaveBeenCalledWith('PLAYER', 'USER');
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MotionConfig reducedMotion="user">
+          <MemoryRouter initialEntries={['/']}>
+            <LocationProbe />
+            <App />
+          </MemoryRouter>
+        </MotionConfig>
+      </QueryClientProvider>
+    );
+
+    // Sans authentification, redirection forcée sur /auth et portail Google affiché (aucun accès lecteur)
+    expect(await screen.findByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
+    expect(screen.getByTestId('current-path').textContent).toBe('/auth');
+    expect(screen.queryByLabelText(/Commandes de lecture/i)).toBeNull();
+
+    // Une fois authentifié + onboarding complété, l'application s'ouvre ; après logout -> retour immédiat sur /auth
+    await act(async () => {
+      useAuthStore.setState({
+        status: 'authenticated',
+        user: {
+          id: 'usr-auth-ok',
+          email: 'membre@gmail.com',
+          displayName: 'Membre DROP',
+          username: 'membre_241',
+          avatarUrl: 'preset:vinyl-ruby',
+          onboardingCompleted: true,
+          accountStatus: 'ACTIVE',
+          role: 'LISTENER',
+        },
+        accessToken: 'v1.token',
+      });
+    });
+
+    expect(await screen.findByLabelText(/Commandes de lecture/i)).toBeTruthy();
+
+    await act(async () => {
+      await useAuthStore.getState().logout();
+    });
+
+    expect(await screen.findByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
+    expect(screen.getByTestId('current-path').textContent).toBe('/auth');
+  });
+
+  it('lance le Drop en boucle aperçu hors-stream puis passe en lecture entière dès 0:00 au clic sur Play', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: {
+        id: 'usr-drop-play',
+        email: 'drop@gmail.com',
+        displayName: 'Drop Fan',
+        username: 'drop_fan',
+        avatarUrl: 'preset:vinyl-ruby',
+        onboardingCompleted: true,
+        accountStatus: 'ACTIVE',
+        role: 'LISTENER',
+      },
+      accessToken: 'v1.token',
+    });
+
+    const { result } = renderHook(() => useDropPlatformController());
+
+    // Activer la vue PLAYER (simule l'entrée authentifiée dans l'app)
+    await act(async () => {
+      result.current.setAppView('PLAYER');
+    });
+
+    // Le Drop s'est lancé automatiquement en mode aperçu (isDropMode=true, currentTime=dropStart, hors stream)
+    expect(result.current.isDropMode).toBe(true);
+    expect(result.current.isPlaying).toBe(true);
+    expect(result.current.currentTime).toBe(result.current.currentTrack.dropStart);
+    expect(result.current.lastEcgValidationMsg).toContain('hors stream');
+
+    // Au clic sur Play central -> sortie du mode Drop, lecture entière depuis 0:00 !
+    await act(async () => {
+      result.current.handleCentralPlayToggle();
+    });
+
+    expect(result.current.isDropMode).toBe(false);
+    expect(result.current.isPlaying).toBe(true);
+    expect(result.current.currentTime).toBe(0);
+
+    // Un second clic sur Play/Pause met en pause la lecture entière sans retourner au Drop
+    await act(async () => {
+      result.current.handleCentralPlayToggle();
+    });
+
+    expect(result.current.isDropMode).toBe(false);
+    expect(result.current.isPlaying).toBe(false);
   });
 });

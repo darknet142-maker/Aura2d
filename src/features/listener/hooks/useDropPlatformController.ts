@@ -140,6 +140,7 @@ import {
   removeOfflineTrackFromVault,
 } from '../../downloads/services/offlineAudioVault.service';
 import { usePlaybackClockStore } from '../../player/stores/usePlaybackStores';
+import { useAuthStore } from '../../auth/stores/useAuthStore';
 
 function resolveComparableMediaUrl(rawUrl: string): string {
   try {
@@ -157,8 +158,16 @@ function inferArtworkMimeType(url: string): string {
 }
 
 export function useDropPlatformController() {
-  // --- Navigation & Auth State ---
-  const [appView, setAppView] = useState<'AUTH' | 'PLAYER' | 'ADMIN'>('PLAYER');
+  const authStatus = useAuthStore((s) => s.status);
+  const authUser = useAuthStore((s) => s.user);
+  const isAuthAccessGranted =
+    authStatus === 'authenticated' &&
+    Boolean(authUser) &&
+    authUser?.onboardingCompleted === true &&
+    authUser?.accountStatus !== 'DEACTIVATED';
+
+  // --- Navigation & Auth State (AUTH par défaut : zéro accès avant authentification) ---
+  const [appView, setAppView] = useState<'AUTH' | 'PLAYER' | 'ADMIN'>('AUTH');
   const [catalogue, setCatalogue] = useState<AlbumNode[]>(() => {
     purgeLegacyMockLocalStorage();
     const rawCat = loadFullCatalogueSnapshot<AlbumNode[]>();
@@ -278,7 +287,9 @@ export function useDropPlatformController() {
           setAlbumIdx(aIdx);
           setTrackIdx(tIdx);
           setCurrentTime(catalogue[aIdx].tracks[tIdx].dropStart || 0);
-          setAppView('PLAYER');
+          if (isAuthAccessGranted) {
+            setAppView('PLAYER');
+          }
           break;
         }
       }
@@ -2020,10 +2031,26 @@ export function useDropPlatformController() {
     pushNotification,
   ]);
 
-  // --- Auto-play automatique sur le Drop dès le lancement de l'application ---
+  // --- Arrêt immédiat de l'audio dès que la session n'est plus authentifiée ---
+  useEffect(() => {
+    if (!isAuthAccessGranted) {
+      autoplayLaunchedRef.current = false;
+      autoplayPendingGestureRef.current = false;
+      setIsPlaying(false);
+      if (htmlAudioRef.current) {
+        try {
+          htmlAudioRef.current.pause();
+        } catch {
+          // Ignore pause error
+        }
+      }
+    }
+  }, [isAuthAccessGranted]);
+
+  // --- Auto-play automatique en boucle aperçu sur le Drop dès l'entrée authentifiée ---
   useEffect(() => {
     if (autoplayLaunchedRef.current) return;
-    if (appView !== 'PLAYER' || !currentTrack.audioUrl || isPreviewingUploadDropRef.current) return;
+    if (!isAuthAccessGranted || appView !== 'PLAYER' || !currentTrack.audioUrl || isPreviewingUploadDropRef.current) return;
 
     autoplayLaunchedRef.current = true;
     const shouldStartAtDrop =
@@ -2034,16 +2061,23 @@ export function useDropPlatformController() {
     setCurrentTime(targetStartSec);
     pendingSeekSecRef.current = targetStartSec;
     usePlaybackClockStore.getState().setClock(targetStartSec, currentTrack.duration);
+    // Le Drop est un aperçu en boucle (hors comptage stream) : active=true uniquement hors mode Drop
     manualSessionRef.current = {
       trackId: currentTrack.id,
-      active: true,
+      active: !shouldStartAtDrop,
       listenedSeconds: 0,
       playCountedAtOneSec: false,
       ecgValidatedAt30Sec: false,
       sessionPointsEarned: 0,
     };
+    if (shouldStartAtDrop) {
+      setLastEcgValidationMsg(
+        'Aperçu Drop en boucle (hors stream) • Cliquez sur Play pour écouter le titre entier dès 0:00'
+      );
+    }
     setIsPlaying(true);
   }, [
+    isAuthAccessGranted,
     appView,
     currentTrack.id,
     currentTrack.audioUrl,
@@ -2055,9 +2089,14 @@ export function useDropPlatformController() {
 
   // --- Reprise immédiate sur le Drop au tout premier geste si le navigateur a bloqué l'autoplay ---
   useEffect(() => {
-    const unlockAutoplayOnFirstGesture = () => {
+    const unlockAutoplayOnFirstGesture = (ev: Event) => {
       if (!autoplayPendingGestureRef.current) return;
-      if (appView !== 'PLAYER' || isPreviewingUploadDropRef.current) return;
+      if (!isAuthAccessGranted || appView !== 'PLAYER' || isPreviewingUploadDropRef.current) return;
+      const targetEl = ev.target as HTMLElement | null;
+      if (targetEl?.closest?.('.play-btn-main')) {
+        autoplayPendingGestureRef.current = false;
+        return;
+      }
       autoplayPendingGestureRef.current = false;
 
       const shouldStartAtDrop =
@@ -2068,6 +2107,14 @@ export function useDropPlatformController() {
       setIsDropMode(shouldStartAtDrop);
       setCurrentTime(targetStartSec);
       pendingSeekSecRef.current = targetStartSec;
+      manualSessionRef.current = {
+        trackId: currentTrack.id,
+        active: !shouldStartAtDrop,
+        listenedSeconds: 0,
+        playCountedAtOneSec: false,
+        ecgValidatedAt30Sec: false,
+        sessionPointsEarned: 0,
+      };
 
       const audio = htmlAudioRef.current;
       if (audio && currentTrack.audioUrl) {
@@ -2099,7 +2146,9 @@ export function useDropPlatformController() {
       window.removeEventListener('touchstart', unlockAutoplayOnFirstGesture, { capture: true });
     };
   }, [
+    isAuthAccessGranted,
     appView,
+    currentTrack.id,
     currentTrack.audioUrl,
     currentTrack.dropStart,
     initAudioContext,
@@ -2166,11 +2215,24 @@ export function useDropPlatformController() {
     };
 
     const handleEnded = () => {
+      // Un Drop est une boucle d'aperçu stricte : il ne dépasse jamais sa boucle et ne passe pas au titre suivant
+      if (isDropMode) {
+        const dropStart = Math.max(0, currentTrack.dropStart || 0);
+        activeAudioEl.currentTime = dropStart;
+        setCurrentTime(dropStart);
+        const loopPromise = activeAudioEl.play();
+        if (loopPromise && typeof loopPromise.catch === 'function') {
+          loopPromise.catch(() => {});
+        }
+        return;
+      }
       if (isRepeatOne) {
-        const targetStart = isDropMode ? currentTrack.dropStart : 0;
-        activeAudioEl.currentTime = targetStart;
-        setCurrentTime(targetStart);
-        activeAudioEl.play().catch(() => { });
+        activeAudioEl.currentTime = 0;
+        setCurrentTime(0);
+        const repeatPromise = activeAudioEl.play();
+        if (repeatPromise && typeof repeatPromise.catch === 'function') {
+          repeatPromise.catch(() => {});
+        }
         return;
       }
       const tracksLen = currentAlbum?.tracks?.length || 1;
@@ -2190,6 +2252,22 @@ export function useDropPlatformController() {
 
     const handleNativeTimeUpdate = () => {
       if (Number.isFinite(activeAudioEl.currentTime) && Number.isFinite(activeAudioEl.duration)) {
+        // Verrouillage strict de la boucle Drop : ne jamais dépasser dropEnd (retour instantané à dropStart)
+        if (isDropMode && activeAudioEl.duration > 0) {
+          const dropStart = Math.max(0, Math.min(currentTrack.dropStart || 0, Math.max(0, activeAudioEl.duration - 2)));
+          const dropEnd = Math.min(activeAudioEl.duration, dropStart + Math.max(5, currentTrack.dropDuration || 30));
+          if (activeAudioEl.currentTime >= dropEnd - 0.08 || activeAudioEl.currentTime < dropStart - 0.5) {
+            try {
+              activeAudioEl.currentTime = dropStart;
+            } catch {
+              // Ignore seek error
+            }
+            setCurrentTime(dropStart);
+            usePlaybackClockStore.getState().setClock(dropStart, activeAudioEl.duration);
+            return;
+          }
+        }
+
         let bufferedEnd = 0;
         if (activeAudioEl.buffered.length > 0) {
           bufferedEnd = activeAudioEl.buffered.end(activeAudioEl.buffered.length - 1);
@@ -2309,12 +2387,17 @@ export function useDropPlatformController() {
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
-        active: true,
+        active: fullNonStop,
         listenedSeconds: 0,
         playCountedAtOneSec: false,
         ecgValidatedAt30Sec: false,
         sessionPointsEarned: 0,
       };
+      if (!fullNonStop) {
+        setLastEcgValidationMsg(
+          'Aperçu Drop en boucle (hors stream) • Cliquez sur Play pour écouter le titre entier dès 0:00'
+        );
+      }
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
         const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
@@ -2371,12 +2454,17 @@ export function useDropPlatformController() {
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
-        active: true,
+        active: effectiveFullPlay,
         listenedSeconds: 0,
         playCountedAtOneSec: false,
         ecgValidatedAt30Sec: false,
         sessionPointsEarned: 0,
       };
+      if (!effectiveFullPlay) {
+        setLastEcgValidationMsg(
+          'Aperçu Drop en boucle (hors stream) • Cliquez sur Play pour écouter le titre entier dès 0:00'
+        );
+      }
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
         const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
@@ -2482,6 +2570,18 @@ export function useDropPlatformController() {
           ? audio.duration
           : currentTrack.duration;
 
+      const dropStart = Math.max(0, currentTrack.dropStart || 0);
+      const dropEnd = Math.min(actualDur, dropStart + Math.max(5, currentTrack.dropDuration || 30));
+      if (isDropMode) {
+        if (actualCur >= dropEnd - 0.1 || actualCur < dropStart - 0.5) {
+          seekAllEngines(dropStart);
+        } else if (!hasActiveAudio) {
+          setCurrentTime(Math.min(dropEnd, actualCur));
+          usePlaybackClockStore.getState().setClock(Math.min(dropEnd, actualCur), actualDur);
+        }
+        return;
+      }
+
       if (!isDropMode && manualSessionRef.current.active) {
         manualSessionRef.current.listenedSeconds += 1;
         const listenedSec = manualSessionRef.current.listenedSeconds;
@@ -2581,12 +2681,6 @@ export function useDropPlatformController() {
             });
           }
         }
-      }
-
-      const dropEnd = Math.min(actualDur, currentTrack.dropStart + currentTrack.dropDuration);
-      if (isDropMode && actualCur >= dropEnd) {
-        seekAllEngines(currentTrack.dropStart);
-        return;
       }
 
       // Transition fin de piste (hors updater setState pur !)
@@ -2889,11 +2983,9 @@ export function useDropPlatformController() {
     seekAllEngines,
   ]);
 
+  // Lancer la lecture complète depuis 0:00 (et activer la comptabilisation streaming réelle)
   const handlePlayFullTrackFromStart = useCallback(() => {
-    if (!isProAccountRef.current) {
-      setIsSubscriptionCheckoutOpen(true);
-      return;
-    }
+    autoplayPendingGestureRef.current = false;
     initAudioContext();
     setIsDropMode(false);
     seekAllEngines(0);
@@ -2908,26 +3000,16 @@ export function useDropPlatformController() {
     setIsPlaying(true);
   }, [initAudioContext, seekAllEngines, currentTrack.id]);
 
+  // Bouton Play central :
+  // - En mode Drop (aperçu boucle), cliquer Play lance TOUJOURS la chanson entière depuis 0:00 (comptée aux streams)
+  // - En lecture entière, cliquer bascule normalement Pause / Reprise
   const handleCentralPlayToggle = () => {
     autoplayPendingGestureRef.current = false;
     initAudioContext();
 
-    // Toujours mettre en pause immédiatement si l'audio est en lecture (y compris en mode Drop !)
-    if (isPlaying) {
-      setIsPlaying(false);
-      return;
-    }
-
-    const shouldStartAtDrop =
-      !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
-
-    if (!manualSessionRef.current.active || manualSessionRef.current.trackId !== currentTrack.id) {
-      if (shouldStartAtDrop) {
-        setIsDropMode(true);
-        seekAllEngines(currentTrack.dropStart);
-      } else if (currentTime >= currentTrack.duration - 2) {
-        seekAllEngines(0);
-      }
+    if (isDropMode) {
+      setIsDropMode(false);
+      seekAllEngines(0);
       manualSessionRef.current = {
         trackId: currentTrack.id,
         active: true,
@@ -2936,11 +3018,27 @@ export function useDropPlatformController() {
         ecgValidatedAt30Sec: false,
         sessionPointsEarned: 0,
       };
-    } else if (shouldStartAtDrop && isDropMode) {
-      const dropEnd = Math.min(currentTrack.duration, currentTrack.dropStart + currentTrack.dropDuration);
-      if (currentTime < currentTrack.dropStart || currentTime >= dropEnd) {
-        seekAllEngines(currentTrack.dropStart);
-      }
+      setIsPlaying(true);
+      return;
+    }
+
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+
+    if (currentTime >= currentTrack.duration - 2) {
+      seekAllEngines(0);
+    }
+    if (!manualSessionRef.current.active || manualSessionRef.current.trackId !== currentTrack.id) {
+      manualSessionRef.current = {
+        trackId: currentTrack.id,
+        active: true,
+        listenedSeconds: 0,
+        playCountedAtOneSec: false,
+        ecgValidatedAt30Sec: false,
+        sessionPointsEarned: 0,
+      };
     }
     setIsPlaying(true);
   };
