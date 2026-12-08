@@ -178,9 +178,37 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
 
+  const tabStorageKey = `drop_partner_tab_v1:${slug}`;
   const [dashboard, setDashboard] = useState<PartnerDashboardResponse | null>(null);
   const [dashLoading, setDashLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<PortalTab>('OVERVIEW');
+  const [activeTab, setActiveTab] = useState<PortalTab>(() => {
+    try {
+      const saved = window.sessionStorage.getItem(tabStorageKey);
+      if (
+        saved === 'OVERVIEW' ||
+        saved === 'CATALOG' ||
+        saved === 'SUBMIT' ||
+        saved === 'SUBMISSIONS' ||
+        saved === 'FINANCES' ||
+        saved === 'CHAT' ||
+        saved === 'SETTINGS'
+      ) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return 'OVERVIEW';
+  });
+
+  useEffect(() => {
+    if (!slug) return;
+    try {
+      window.sessionStorage.setItem(tabStorageKey, activeTab);
+    } catch {
+      // Ignore storage error
+    }
+  }, [slug, tabStorageKey, activeTab]);
   const [catalogSearch, setCatalogSearch] = useState('');
 
   // Audio preview d'une œuvre publiée
@@ -475,27 +503,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     return (
       <main className="relative min-h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
         <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden"
+          className="relative z-10 w-full max-w-md rounded-[28px] border border-white/[0.12] bg-[#0D1018] shadow-[0_24px_60px_rgba(3,5,12,0.85)]"
         >
-          <div
-            className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full opacity-25 blur-[130px]"
-            style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
-          />
-          <div
-            className="absolute -bottom-32 -right-24 w-[460px] h-[460px] rounded-full opacity-20 blur-[130px]"
-            style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-          />
-        </div>
-
-        <div
-          className="relative z-10 w-full max-w-md rounded-[28px] p-[1.5px] shadow-[0_28px_80px_rgba(3,5,12,0.92)]"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(222,27,52,0.75) 0%, rgba(255,255,255,0.18) 45%, rgba(245,158,11,0.8) 100%)',
-          }}
-        >
-          <div className="rounded-[26.5px] bg-[#0D1018]/96 backdrop-blur-2xl p-6 sm:p-8 space-y-6">
+          <div className="rounded-[26.5px] p-6 sm:p-8 space-y-6">
             <div className="flex items-center justify-between gap-2">
               <DropOfficialLogo className="h-[24px] w-auto max-w-[130px]" />
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-bold text-sky-300">
@@ -563,7 +573,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <button
                   type="submit"
                   disabled={loginLoading || !passwordInput}
-                  className="w-full min-h-[52px] rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B] hover:brightness-110 disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(222,27,52,0.35)] cursor-pointer transition"
+                  className="w-full min-h-[52px] rounded-full bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
                 >
                   {loginLoading ? (
                     <>
@@ -647,18 +657,22 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           <button
             type="button"
             onClick={() => void fetchDashboard()}
-            className="min-h-[38px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer"
+            aria-label="Actualiser les données"
+            title="Actualiser"
+            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#E2E8F0] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${dashLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${dashLoading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Actualiser</span>
           </button>
           <button
             type="button"
             onClick={handleLockPortal}
-            className="min-h-[38px] px-3 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/35 text-xs font-bold text-rose-200 inline-flex items-center gap-1.5 cursor-pointer"
+            aria-label="Verrouiller le portail"
+            title="Verrouiller"
+            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/35 text-xs font-bold text-rose-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Verrouiller</span>
+            <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+            <span className="hidden sm:inline">Verrouiller</span>
           </button>
         </div>
       </header>
@@ -675,16 +689,18 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               key={t.id}
               type="button"
               onClick={() => setActiveTab(t.id)}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shrink-0 cursor-pointer transition ${
+              aria-label={t.label}
+              title={t.label}
+              className={`min-w-[44px] min-h-[42px] px-3 sm:px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition ${
                 active
-                  ? 'bg-[#DE1B34] text-white shadow-[0_6px_18px_rgba(222,27,52,0.35)]'
+                  ? 'bg-[#DE1B34] text-white'
                   : 'bg-white/[0.03] hover:bg-white/[0.08] text-[#A3A9BA] hover:text-white border border-white/[0.06]'
               }`}
             >
               {t.icon}
-              <span>{t.label}</span>
+              <span className="hidden sm:inline">{t.label}</span>
               {typeof t.badge === 'number' && t.badge > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-black/35 text-[10px] font-mono">
+                <span className="px-1.5 py-0.5 rounded-full bg-black/35 text-[10px] font-mono tabular-nums">
                   {t.badge}
                 </span>
               )}

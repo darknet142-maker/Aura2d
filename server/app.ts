@@ -50,7 +50,7 @@ import {
   deactivateOwnAccount,
   deleteOwnAccountPermanently,
   getLocalOnboardingProfile,
-  listServerUsersSummary,
+  listAllPlatformUsersForAdmin,
   logoutUserGlobally,
   reactivateOwnAccount,
   registerUserAccount,
@@ -815,7 +815,7 @@ export function createDropApiApp(): express.Express {
         })()
       : baseUser;
     const activeSubscription = getUserActiveSubscription(user.id);
-    const effectivePlanId = getUserEffectivePlanId(user.id);
+    const effectivePlanId = getUserEffectivePlanId(user.id, Date.now(), user.role);
     const wallet = getOrCreateServerUserWallet(user.id);
     res.status(200).json({
       status: 'ok',
@@ -832,12 +832,36 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', ...result });
   });
 
+  const clampAudioQualityForUser = (
+    rawQuality: string | undefined,
+    userId: string,
+    role: string
+  ) => {
+    const isPremiumOrAdmin =
+      role === 'ADMIN' || getUserEffectivePlanId(userId, Date.now(), role) !== 'FREE';
+    if (!rawQuality) return undefined;
+    if (
+      !isPremiumOrAdmin &&
+      (rawQuality === 'FLAC_LOSSLESS' ||
+        rawQuality === 'OPUS_192' ||
+        rawQuality === 'HIRES_256K')
+    ) {
+      return 'OPUS_128' as const;
+    }
+    return rawQuality;
+  };
+
   app.post(
     '/api/auth/onboarding',
     requireAuth,
     validateBody(onboardingSchema),
     async (req, res) => {
       const authUser = req.authUser!;
+      const clampedQuality = clampAudioQualityForUser(
+        req.body.preferredAudioQuality,
+        authUser.id,
+        authUser.role
+      );
       const result = await saveUserOnboardingProfile({
         userId: authUser.id,
         email: authUser.email,
@@ -848,7 +872,7 @@ export function createDropApiApp(): express.Express {
           preferredGenres: req.body.preferredGenres,
           favoriteArtists: req.body.favoriteArtists,
           acousticEnergy: req.body.acousticEnergy,
-          preferredAudioQuality: req.body.preferredAudioQuality,
+          preferredAudioQuality: (clampedQuality ?? 'OPUS_128') as typeof req.body.preferredAudioQuality,
           discoveryMode: req.body.discoveryMode,
         },
       });
@@ -901,6 +925,21 @@ export function createDropApiApp(): express.Express {
           discoveryMode: 'BALANCED' as const,
         };
 
+      const clampedPrefs = req.body.preferences
+        ? {
+            ...req.body.preferences,
+            ...(req.body.preferences.preferredAudioQuality
+              ? {
+                  preferredAudioQuality: clampAudioQualityForUser(
+                    req.body.preferences.preferredAudioQuality,
+                    authUser.id,
+                    authUser.role
+                  ),
+                }
+              : {}),
+          }
+        : undefined;
+
       const result = await updateUserProfileSecure({
         userId: authUser.id,
         email: authUser.email,
@@ -913,7 +952,7 @@ export function createDropApiApp(): express.Express {
         displayName: req.body.displayName,
         username: req.body.username,
         avatarUrl: req.body.avatarUrl,
-        preferences: req.body.preferences,
+        preferences: clampedPrefs,
       });
 
       if (!result.success) {
@@ -1479,7 +1518,7 @@ export function createDropApiApp(): express.Express {
     }
   );
 
-  app.get('/api/media/:mediaId', (req, res) => {
+  app.get('/api/media/:mediaId', optionalAuth, (req, res) => {
     const resolved = resolveSafeMediaPath(env.storageRoot, String(req.params.mediaId || ''));
     if (!resolved.valid) {
       recordSecurityAudit({
@@ -1500,6 +1539,32 @@ export function createDropApiApp(): express.Express {
     const stat = fs.statSync(resolved.filePath);
     const fileSize = stat.size;
     const isAudioMedia = resolved.mimeType.startsWith('audio/');
+    if (isAudioMedia) {
+      const requestedQuality = String(req.query.quality || 'OPUS_128').toUpperCase();
+      const userPlanId = req.authUser
+        ? getUserEffectivePlanId(req.authUser.id, Date.now(), req.authUser.role)
+        : 'FREE';
+      const isPremiumOrAdmin = req.authUser?.role === 'ADMIN' || userPlanId !== 'FREE';
+      const allowedQuality =
+        requestedQuality === 'FLAC_LOSSLESS' || requestedQuality === 'OPUS_192'
+          ? isPremiumOrAdmin
+            ? requestedQuality
+            : 'OPUS_128'
+          : requestedQuality === 'OPUS_64'
+            ? 'OPUS_64'
+            : 'OPUS_128';
+      const bitrateMap: Record<string, string> = {
+        FLAC_LOSSLESS: '900',
+        OPUS_192: '192',
+        OPUS_128: '128',
+        OPUS_64: '64',
+      };
+      res.setHeader('X-Drop-Audio-Quality', allowedQuality);
+      res.setHeader('X-Drop-Target-Bitrate-Kbps', bitrateMap[allowedQuality] || '128');
+      if (allowedQuality !== requestedQuality && (requestedQuality === 'FLAC_LOSSLESS' || requestedQuality === 'OPUS_192')) {
+        res.setHeader('X-Drop-Quality-Clamped', 'PREMIUM_REQUIRED');
+      }
+    }
     res.setHeader(
       'Cache-Control',
       isAudioMedia ? 'private, no-store, max-age=0' : 'public, max-age=31536000, immutable'
@@ -1554,7 +1619,7 @@ export function createDropApiApp(): express.Express {
     validateBody(playbackSessionCreateSchema),
     (req, res) => {
       const userId = req.authUser!.id;
-      const planId = getUserEffectivePlanId(userId);
+      const planId = getUserEffectivePlanId(userId, Date.now(), req.authUser!.role);
       const session = issuePlaybackSession({
         userId,
         trackId: req.body.trackId,
@@ -1978,8 +2043,25 @@ export function createDropApiApp(): express.Express {
     }
   );
 
-  app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
-    res.status(200).json({ status: 'ok', users: listServerUsersSummary() });
+  app.get('/api/admin/users', requireAuth, requireAdmin, async (_req, res) => {
+    const [platformUsers, allDevices] = await Promise.all([
+      listAllPlatformUsersForAdmin(),
+      listRealUserDevices({}),
+    ]);
+    const usersWithTelemetry = platformUsers.map((u) => {
+      const emailLower = u.email.trim().toLowerCase();
+      const userDevices = allDevices.filter(
+        (d) =>
+          d.userId === u.id ||
+          (emailLower && d.userEmail && d.userEmail.trim().toLowerCase() === emailLower)
+      );
+      return {
+        ...u,
+        devicesCount: userDevices.length,
+        lastDeviceLabel: userDevices[0]?.deviceLabel ?? null,
+      };
+    });
+    res.status(200).json({ status: 'ok', users: usersWithTelemetry });
   });
 
   // Parc réel des périphériques détectés (tous ou filtrés par utilisateur / e-mail)

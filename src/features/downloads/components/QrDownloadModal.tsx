@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   Loader2,
+  Lock,
   QrCode,
   RefreshCw,
   ShieldAlert,
@@ -50,12 +51,16 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const authUser = useAuthStore((s) => s.user);
+  const effectivePlanId = useAuthStore((s) => s.effectivePlanId);
+  const resolvedIsPremium = authUser?.role === 'ADMIN' || effectivePlanId !== 'FREE';
   const {
+    isPremiumUser,
     downloadQuality,
     downloadSpec,
     streamingSpec,
     setDownloadQuality,
-  } = useAudioQualityPreferences();
+  } = useAudioQualityPreferences(resolvedIsPremium);
   const estimatedDownloadMb = estimateAudioDownloadMb(track.duration, downloadQuality);
 
   const initTicket = useCallback(async () => {
@@ -150,7 +155,11 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
   }, [ticket?.qrPayload, isOpen]);
 
   const handleEncryptedVaultDownload = async () => {
-    const resolvedAudioUrl = resolveTrackAudioUrlForQuality(track, downloadQuality);
+    const resolvedAudioUrl = resolveTrackAudioUrlForQuality(
+      track,
+      downloadQuality,
+      isPremiumUser
+    );
     if (!resolvedAudioUrl) {
       setVaultError('Aucun flux audio téléchargeable n’est associé à ce titre.');
       return;
@@ -257,6 +266,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
             >
               {DROP_AUDIO_QUALITY_TIERS.map((tier) => {
                 const selected = downloadQuality === tier.id;
+                const locked = tier.requiresPremium && !isPremiumUser;
                 const tierMb = estimateAudioDownloadMb(track.duration, tier.id);
                 return (
                   <button
@@ -264,14 +274,29 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    onClick={() => setDownloadQuality(tier.id)}
+                    aria-disabled={locked}
+                    onClick={() => {
+                      const res = setDownloadQuality(tier.id);
+                      if (!res.ok) {
+                        setVaultError(
+                          `« ${tier.title} » (${tier.codecLabel}) est réservé aux comptes DROP Premium.`
+                        );
+                      } else {
+                        setVaultError(null);
+                      }
+                    }}
                     className={`p-2 rounded-xl border text-left transition cursor-pointer ${
                       selected
                         ? 'bg-sky-500/20 border-sky-400/65 text-white'
-                        : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:border-white/25'
+                        : locked
+                          ? 'bg-[#0D1017]/60 border-white/[0.06] text-[#8A93A8] opacity-75 hover:border-amber-400/35'
+                          : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:border-white/25'
                     }`}
                   >
-                    <span className="text-[11px] font-bold block truncate">{tier.title}</span>
+                    <span className="text-[11px] font-bold flex items-center justify-between gap-1 truncate">
+                      <span className="truncate">{tier.title}</span>
+                      {locked && <Lock className="w-3 h-3 text-amber-300 shrink-0" aria-hidden="true" />}
+                    </span>
                     <span className="text-[10px] font-mono text-sky-300 block truncate">
                       {tier.codecLabel} • {formatEstimatedMbFr(tierMb)}
                     </span>

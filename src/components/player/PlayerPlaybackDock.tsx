@@ -50,16 +50,20 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
         {isDropMode && onPlayFullTrack && (
           <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-400/12 border border-amber-400/30">
             <span className="text-xs font-mono text-amber-200 flex items-center gap-1.5 truncate">
-              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-              <span className="truncate">Aperçu Drop en boucle • Hors stream</span>
+              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+              <span className="sm:hidden truncate font-semibold">Drop · Aperçu</span>
+              <span className="hidden sm:inline truncate">Aperçu Drop en boucle • Hors stream</span>
             </span>
             <button
               type="button"
               onClick={onPlayFullTrack}
-              className="min-h-[32px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold shrink-0 transition cursor-pointer inline-flex items-center gap-1"
+              aria-label="Écouter la chanson entière dès 0:00"
+              title="Écouter la chanson entière dès 0:00"
+              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold shrink-0 transition cursor-pointer inline-flex items-center gap-1"
             >
               <DropPlayIcon className="w-3.5 h-3.5 shrink-0" />
-              <span>Écouter dès 0:00</span>
+              <span className="hidden sm:inline">Écouter dès 0:00</span>
+              <span className="sm:hidden">0:00</span>
             </button>
           </div>
         )}

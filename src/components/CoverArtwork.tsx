@@ -271,7 +271,7 @@ export const RankMedalSvg: React.FC<{ rank: number; className?: string }> = ({
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`${className} shrink-0 drop-shadow-[0_0_6px_rgba(251,191,36,0.55)]`}
+        className={`${className} shrink-0`}
         role="img"
         aria-label="Rang 1 Or"
       >
@@ -300,7 +300,7 @@ export const RankMedalSvg: React.FC<{ rank: number; className?: string }> = ({
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`${className} shrink-0 drop-shadow-[0_0_5px_rgba(226,232,240,0.45)]`}
+        className={`${className} shrink-0`}
         role="img"
         aria-label="Rang 2 Argent"
       >
@@ -329,7 +329,7 @@ export const RankMedalSvg: React.FC<{ rank: number; className?: string }> = ({
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className={`${className} shrink-0 drop-shadow-[0_0_5px_rgba(251,146,60,0.45)]`}
+        className={`${className} shrink-0`}
         role="img"
         aria-label="Rang 3 Bronze"
       >

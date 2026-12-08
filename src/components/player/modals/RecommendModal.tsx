@@ -152,7 +152,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               );
               setRecommendNote('');
             }}
-            className="py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition shadow-[0_0_16px_rgba(251,191,36,0.35)]"
+            className="py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition"
           >
             Publier dans le Fil DROP
           </button>

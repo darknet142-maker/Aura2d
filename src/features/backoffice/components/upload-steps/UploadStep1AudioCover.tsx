@@ -269,7 +269,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
               <div
                 className={`rounded-2xl p-3.5 border flex flex-col gap-3 ${
                   waveformVerificationReport.isBlocked
-                    ? 'bg-rose-950/35 border-rose-500/60 shadow-[0_0_30px_rgba(244,63,94,0.2)]'
+                    ? 'bg-rose-950/35 border-rose-500/60'
                     : 'bg-[#070B12] border-cyan-500/35'
                 }`}
               >

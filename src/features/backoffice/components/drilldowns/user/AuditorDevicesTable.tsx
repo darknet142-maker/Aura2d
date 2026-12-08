@@ -55,14 +55,19 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
   onRevokeDevice,
 }) => {
   const accessToken = useAuthStore((s) => s.accessToken);
-  const [devices, setDevices] = useState<RealUserDevice[]>([]);
+  const [scope, setScope] = useState<'USER' | 'ALL'>('USER');
+  const [userDevices, setUserDevices] = useState<RealUserDevice[]>([]);
+  const [allPlatformDevices, setAllPlatformDevices] = useState<RealUserDevice[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
+  const devices = scope === 'ALL' ? allPlatformDevices : userDevices;
+
   const loadRealDevices = useCallback(async () => {
     if (!accessToken) {
-      setDevices([]);
+      setUserDevices([]);
+      setAllPlatformDevices([]);
       setLoading(false);
       setErrorMsg('Session Admin authentifiée requise pour lire la télémétrie matérielle.');
       return;
@@ -71,19 +76,33 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
     setErrorMsg(null);
     try {
       const qs = user.email ? `?email=${encodeURIComponent(user.email)}` : '';
-      const res = await fetch(
-        `/api/admin/devices/${encodeURIComponent(user.id)}${qs}`,
-        {
+      const [userRes, allRes] = await Promise.all([
+        fetch(`/api/admin/devices/${encodeURIComponent(user.id)}${qs}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
-        }
-      );
-      if (!res.ok) {
-        setErrorMsg(`Impossible de lire les appareils détectés (HTTP ${res.status}).`);
+        }),
+        fetch('/api/admin/devices', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }),
+      ]);
+      if (!userRes.ok && !allRes.ok) {
+        setErrorMsg(`Impossible de lire les appareils détectés (HTTP ${userRes.status}).`);
         setLoading(false);
         return;
       }
-      const data = (await res.json()) as { devices?: RealUserDevice[] };
-      setDevices(Array.isArray(data.devices) ? data.devices : []);
+      const userData = userRes.ok
+        ? ((await userRes.json()) as { devices?: RealUserDevice[] })
+        : { devices: [] };
+      const allData = allRes.ok
+        ? ((await allRes.json()) as { devices?: RealUserDevice[] })
+        : { devices: [] };
+      const uList = Array.isArray(userData.devices) ? userData.devices : [];
+      const aList = Array.isArray(allData.devices) ? allData.devices : [];
+      setUserDevices(uList);
+      setAllPlatformDevices(aList);
+      // Si l'utilisateur sélectionné a 0 appareil mais que la plateforme en a, proposer clairement l'onglet Tous
+      if (uList.length === 0 && aList.length > 0) {
+        setScope((prev) => prev);
+      }
     } catch {
       setErrorMsg('Connexion serveur interrompue lors de la lecture des appareils.');
     } finally {
@@ -107,7 +126,10 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
         }
       );
       if (res.ok) {
-        setDevices((prev) =>
+        setUserDevices((prev) =>
+          prev.map((d) => (d.id === devId ? { ...d, status: 'REVOKED' } : d))
+        );
+        setAllPlatformDevices((prev) =>
           prev.map((d) => (d.id === devId ? { ...d, status: 'REVOKED' } : d))
         );
         onRevokeDevice?.(devId);
@@ -118,7 +140,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3 font-mono">
+    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3 font-mono">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
         <div className="flex items-center gap-2">
           <DropDeviceLaptopIcon className="w-4 h-4 shrink-0" />
@@ -126,10 +148,30 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             Appareils Réels Détectés &amp; Sessions ({devices.length})
           </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#07090E] border border-white/[0.08]">
+            <button
+              type="button"
+              onClick={() => setScope('USER')}
+              className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
+                scope === 'USER' ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              Ce compte ({userDevices.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setScope('ALL')}
+              className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
+                scope === 'ALL' ? 'bg-sky-500 text-[#080A0F]' : 'text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              Tous comptes ({allPlatformDevices.length})
+            </button>
+          </div>
           <span className="text-[10px] text-emerald-400 font-bold inline-flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Télémétrie Réelle • Zéro Mock</span>
+            <span className="hidden sm:inline">Télémétrie Réelle</span>
           </span>
           <button
             type="button"
@@ -138,7 +180,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             className="min-h-[32px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-[10px] text-[#E2E8F0] inline-flex items-center gap-1 cursor-pointer transition"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>Actualiser</span>
+            <span className="hidden sm:inline">Actualiser</span>
           </button>
         </div>
       </div>

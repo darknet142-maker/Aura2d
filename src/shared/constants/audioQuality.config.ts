@@ -1,6 +1,7 @@
 /**
  * Configuration officielle de la Qualité Audio DROP :
- * - Zéro dégradation automatique imposée par la connexion : l'utilisateur choisit librement.
+ * - Zéro dégradation automatique imposée par la connexion : l'utilisateur garde le contrôle.
+ * - Hautes qualités (FLAC · Lossless & OPUS · 192 kbps) réservées aux comptes Premium / PRO et Admins (Premium par défaut).
  * - Deux réglages strictement indépendants et persistés jusqu'à modification :
  *   1. Qualité de streaming (ex : OPUS 64 kbps en données mobiles)
  *   2. Qualité des téléchargements hors ligne (ex : FLAC Lossless en Wi-Fi)
@@ -25,6 +26,9 @@ export interface DropAudioQualitySpec {
   mbPerMinute: number;
   mbPerHour: number;
   isLossless: boolean;
+  requiresPremium: boolean;
+  /** Fréquence de coupure acoustique appliquée au pipeline Web Audio (null = spectre intégral sans perte) */
+  bandwidthHz: number | null;
 }
 
 export const DROP_AUDIO_QUALITY_TIERS: readonly DropAudioQualitySpec[] = [
@@ -38,16 +42,21 @@ export const DROP_AUDIO_QUALITY_TIERS: readonly DropAudioQualitySpec[] = [
     mbPerMinute: 6.75,
     mbPerHour: 405,
     isLossless: true,
+    requiresPremium: true,
+    bandwidthHz: null,
   },
   {
     id: 'OPUS_192',
     title: 'Très haute qualité',
+    badge: 'Premium',
     codecLabel: 'OPUS · 192 kbps',
     description: 'Qualité compressée très élevée. Consommation modérée.',
     bitrateKbps: 192,
     mbPerMinute: 1.44,
     mbPerHour: 86.4,
     isLossless: false,
+    requiresPremium: true,
+    bandwidthHz: 20_000,
   },
   {
     id: 'OPUS_128',
@@ -58,6 +67,8 @@ export const DROP_AUDIO_QUALITY_TIERS: readonly DropAudioQualitySpec[] = [
     mbPerMinute: 0.96,
     mbPerHour: 57.6,
     isLossless: false,
+    requiresPremium: false,
+    bandwidthHz: 17_500,
   },
   {
     id: 'OPUS_64',
@@ -68,6 +79,8 @@ export const DROP_AUDIO_QUALITY_TIERS: readonly DropAudioQualitySpec[] = [
     mbPerMinute: 0.48,
     mbPerHour: 28.8,
     isLossless: false,
+    requiresPremium: false,
+    bandwidthHz: 13_500,
   },
 ] as const;
 
@@ -85,11 +98,28 @@ export interface UserAudioQualityPreferences {
 
 export const DEFAULT_AUDIO_QUALITY_PREFS: UserAudioQualityPreferences = {
   streamingQuality: 'OPUS_128',
-  downloadQuality: 'OPUS_192',
+  downloadQuality: 'OPUS_128',
 };
 
 const STORAGE_KEY = 'drop_audio_quality_prefs_v2';
-const SYNC_EVENT_NAME = 'drop:audio-quality-prefs-changed';
+export const AUDIO_QUALITY_SYNC_EVENT = 'drop:audio-quality-prefs-changed';
+
+export function isAudioQualityAllowedForPlan(
+  tier: DropAudioQualityTier,
+  isPremium: boolean
+): boolean {
+  const spec = DROP_AUDIO_QUALITY_MAP[tier];
+  if (!spec) return false;
+  return !spec.requiresPremium || isPremium;
+}
+
+export function enforceAudioQualityForPlan(
+  tier: DropAudioQualityTier,
+  isPremium: boolean
+): DropAudioQualityTier {
+  if (isAudioQualityAllowedForPlan(tier, isPremium)) return tier;
+  return 'OPUS_128';
+}
 
 export function normalizeAudioQualityTier(
   raw: string | undefined | null,
@@ -99,7 +129,6 @@ export function normalizeAudioQualityTier(
   if (raw === 'FLAC_LOSSLESS' || raw === 'OPUS_192' || raw === 'OPUS_128' || raw === 'OPUS_64') {
     return raw;
   }
-  // Rétrocompatibilité douce avec les anciennes clés de profil
   if (raw === 'HIRES_256K') return 'FLAC_LOSSLESS';
   if (raw === 'STANDARD_128K' || raw === 'STANDARD_96K') return 'OPUS_128';
   if (raw === 'DATA_SAVER_64K' || raw === 'DATA_SAVER_32K') return 'OPUS_64';
@@ -133,14 +162,10 @@ export function saveAudioQualityPrefs(next: UserAudioQualityPreferences): void {
     // Ignore storage quota errors
   }
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT_NAME, { detail: next }));
+    window.dispatchEvent(new CustomEvent(AUDIO_QUALITY_SYNC_EVENT, { detail: next }));
   }
 }
 
-/**
- * Estime précisément la consommation en Mo avant un téléchargement
- * à partir de la durée réelle en secondes et du débit officiel du palier choisi.
- */
 export function estimateAudioDownloadMb(
   durationSeconds: number,
   tier: DropAudioQualityTier
@@ -160,26 +185,41 @@ export function formatEstimatedMbFr(mb: number): string {
 
 /**
  * Résout l'URL audio optimale à partir du Master Lossless (FLAC/WAV) et de ses variantes
- * générées (FLAC Lossless, OPUS 192, OPUS 128, OPUS 64) sans perte cumulative.
+ * générées (FLAC Lossless, OPUS 192, OPUS 128, OPUS 64) en appliquant le niveau de plan.
  */
 export function resolveTrackAudioUrlForQuality(
   track: Pick<Track, 'audioUrl' | 'masterAudioUrl' | 'audioVariants'>,
-  tier: DropAudioQualityTier
+  tier: DropAudioQualityTier,
+  isPremium = true
 ): string | undefined {
+  const effectiveTier = enforceAudioQualityForPlan(tier, isPremium);
   const variants = track.audioVariants;
+  let candidate: string | undefined;
+
   if (variants) {
-    if (tier === 'FLAC_LOSSLESS' && variants.lossless) return variants.lossless;
-    if (tier === 'OPUS_192' && variants.opus192) return variants.opus192;
-    if (tier === 'OPUS_128' && variants.opus128) return variants.opus128;
-    if (tier === 'OPUS_64' && variants.opus64) return variants.opus64;
+    if (effectiveTier === 'FLAC_LOSSLESS' && variants.lossless) candidate = variants.lossless;
+    else if (effectiveTier === 'OPUS_192' && variants.opus192) candidate = variants.opus192;
+    else if (effectiveTier === 'OPUS_128' && variants.opus128) candidate = variants.opus128;
+    else if (effectiveTier === 'OPUS_64' && variants.opus64) candidate = variants.opus64;
   }
-  return track.masterAudioUrl || track.audioUrl;
+
+  const baseUrl = candidate || track.masterAudioUrl || track.audioUrl;
+  if (!baseUrl) return undefined;
+
+  // Sur notre serveur API DROP (/api/media/...), transmet explicitement la qualité demandée
+  if (baseUrl.startsWith('/api/media/') || baseUrl.startsWith('/api/audio/')) {
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${sep}quality=${encodeURIComponent(effectiveTier)}`;
+  }
+
+  return baseUrl;
 }
 
 /**
- * Hook React synchronisé entre tous les écrans (Profil, Options, Modale de téléchargement).
+ * Hook React synchronisé entre tous les écrans (Profil, Options, Modale de téléchargement, Lecteur).
+ * Un compte ADMIN bénéficie automatiquement de toutes les qualités Premium par défaut.
  */
-export function useAudioQualityPreferences() {
+export function useAudioQualityPreferences(isPremiumUser: boolean = false) {
   const [prefs, setPrefs] = useState<UserAudioQualityPreferences>(() => loadAudioQualityPrefs());
 
   useEffect(() => {
@@ -191,31 +231,55 @@ export function useAudioQualityPreferences() {
         setPrefs(loadAudioQualityPrefs());
       }
     };
-    window.addEventListener(SYNC_EVENT_NAME, onExternalUpdate);
-    return () => window.removeEventListener(SYNC_EVENT_NAME, onExternalUpdate);
+    window.addEventListener(AUDIO_QUALITY_SYNC_EVENT, onExternalUpdate);
+    return () => window.removeEventListener(AUDIO_QUALITY_SYNC_EVENT, onExternalUpdate);
   }, []);
 
-  const setStreamingQuality = useCallback((streamingQuality: DropAudioQualityTier) => {
-    setPrefs((prev) => {
-      const next = { ...prev, streamingQuality };
-      saveAudioQualityPrefs(next);
-      return next;
-    });
-  }, []);
+  const effectiveStreamingQuality = enforceAudioQualityForPlan(
+    prefs.streamingQuality,
+    isPremiumUser
+  );
+  const effectiveDownloadQuality = enforceAudioQualityForPlan(
+    prefs.downloadQuality,
+    isPremiumUser
+  );
 
-  const setDownloadQuality = useCallback((downloadQuality: DropAudioQualityTier) => {
-    setPrefs((prev) => {
-      const next = { ...prev, downloadQuality };
-      saveAudioQualityPrefs(next);
-      return next;
-    });
-  }, []);
+  const setStreamingQuality = useCallback(
+    (streamingQuality: DropAudioQualityTier): { ok: boolean; reason?: 'PREMIUM_REQUIRED' } => {
+      if (!isAudioQualityAllowedForPlan(streamingQuality, isPremiumUser)) {
+        return { ok: false, reason: 'PREMIUM_REQUIRED' };
+      }
+      setPrefs((prev) => {
+        const next = { ...prev, streamingQuality };
+        saveAudioQualityPrefs(next);
+        return next;
+      });
+      return { ok: true };
+    },
+    [isPremiumUser]
+  );
+
+  const setDownloadQuality = useCallback(
+    (downloadQuality: DropAudioQualityTier): { ok: boolean; reason?: 'PREMIUM_REQUIRED' } => {
+      if (!isAudioQualityAllowedForPlan(downloadQuality, isPremiumUser)) {
+        return { ok: false, reason: 'PREMIUM_REQUIRED' };
+      }
+      setPrefs((prev) => {
+        const next = { ...prev, downloadQuality };
+        saveAudioQualityPrefs(next);
+        return next;
+      });
+      return { ok: true };
+    },
+    [isPremiumUser]
+  );
 
   return {
-    streamingQuality: prefs.streamingQuality,
-    downloadQuality: prefs.downloadQuality,
-    streamingSpec: DROP_AUDIO_QUALITY_MAP[prefs.streamingQuality],
-    downloadSpec: DROP_AUDIO_QUALITY_MAP[prefs.downloadQuality],
+    isPremiumUser,
+    streamingQuality: effectiveStreamingQuality,
+    downloadQuality: effectiveDownloadQuality,
+    streamingSpec: DROP_AUDIO_QUALITY_MAP[effectiveStreamingQuality],
+    downloadSpec: DROP_AUDIO_QUALITY_MAP[effectiveDownloadQuality],
     setStreamingQuality,
     setDownloadQuality,
   };

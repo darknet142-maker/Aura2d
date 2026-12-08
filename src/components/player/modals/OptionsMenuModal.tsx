@@ -58,9 +58,9 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
   availableMissionsCount = 0,
   onOpenSubscriptionCheckout,
 }) => {
-  const effectiveDropStart = !isPro || dropStartEnabled;
+  const effectiveDropStart = !(isPro || isAdmin) || dropStartEnabled;
   const [showAudioQualityPanel, setShowAudioQualityPanel] = useState(false);
-  const { streamingSpec, downloadSpec } = useAudioQualityPreferences();
+  const { streamingSpec, downloadSpec } = useAudioQualityPreferences(isPro || isAdmin);
 
   const handleToggleDropSwitch = () => {
     if (effectiveDropStart) {
@@ -192,6 +192,14 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
           <div className="p-3 pt-0">
             <AudioQualitySettingsPanel
               compact
+              isPremiumOverride={isPro || isAdmin}
+              onRequirePremium={(tierTitle) => {
+                onClose();
+                onNotifyProRequired(
+                  tierTitle,
+                  'Les hautes qualités audio (OPUS 192 kbps et FLAC Lossless) sont réservées aux comptes DROP Premium.'
+                );
+              }}
               onQualityChanged={(scope, tier) => {
                 onToast(
                   scope === 'STREAMING'

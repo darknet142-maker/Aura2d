@@ -381,7 +381,7 @@ export const DropVerifiedBlueBadge: React.FC<DropVerifiedBlueBadgeProps> = ({
         viewBox="0 0 24 24"
         fill="none"
         style={sizeStyle}
-        className={`${size ? '' : className} drop-shadow-[0_0_8px_rgba(56,189,248,0.55)]`}
+        className={size ? '' : className}
         aria-hidden="true"
       >
         <defs>

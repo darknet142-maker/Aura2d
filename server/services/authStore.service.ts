@@ -267,6 +267,83 @@ export function listServerUsersSummary(): {
   }));
 }
 
+export async function listAllPlatformUsersForAdmin(): Promise<{
+  id: string;
+  email: string;
+  displayName: string;
+  username?: string | null;
+  role: ServerUserRole;
+  plan: 'PRO' | 'BASIC';
+  status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+  createdAtIso: string;
+}[]> {
+  const byId = new Map<
+    string,
+    {
+      id: string;
+      email: string;
+      displayName: string;
+      username?: string | null;
+      role: ServerUserRole;
+      plan: 'PRO' | 'BASIC';
+      status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
+      createdAtIso: string;
+    }
+  >();
+
+  if (process.env.VITEST !== 'true' && process.env.NODE_ENV !== 'test') {
+    const sb = getServerSupabaseAdmin();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from('user_profiles')
+          .select('id, email, display_name, username, role, account_status, created_at')
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (!error && Array.isArray(data)) {
+          for (const row of data) {
+            const roleRaw = String(row.role || 'LISTENER').toUpperCase();
+            const role: ServerUserRole =
+              roleRaw === 'ADMIN' ? 'ADMIN' : roleRaw === 'ARTIST' ? 'ARTIST' : 'LISTENER';
+            const stRaw = String(row.account_status || 'ACTIVE').toUpperCase();
+            const status: 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED' =
+              stRaw === 'SUSPENDED'
+                ? 'SUSPENDED'
+                : stRaw === 'DEACTIVATED'
+                  ? 'DEACTIVATED'
+                  : 'ACTIVE';
+            const id = String(row.id);
+            byId.set(id, {
+              id,
+              email: String(row.email || ''),
+              displayName: String(row.display_name || row.email || 'Auditeur DROP'),
+              username: typeof row.username === 'string' ? row.username : null,
+              role,
+              plan: role === 'ADMIN' ? 'PRO' : 'BASIC',
+              status: isUserSuspended(id) ? 'SUSPENDED' : status,
+              createdAtIso:
+                typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+            });
+          }
+        }
+      } catch {
+        // Fallback local ci-dessous
+      }
+    }
+  }
+
+  for (const u of listServerUsersSummary()) {
+    if (!byId.has(u.id)) {
+      byId.set(u.id, {
+        ...u,
+        plan: u.role === 'ADMIN' ? 'PRO' : 'BASIC',
+      });
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
 const RESERVED_USERNAMES = new Set([
   'admin',
   'administrator',

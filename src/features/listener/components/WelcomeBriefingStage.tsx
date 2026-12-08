@@ -276,18 +276,6 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
       aria-label="Étape de bienvenue DROP"
       className="relative z-30 flex-1 w-full h-[100dvh] overflow-y-auto bg-[#07090F] text-[#F5F2EB]"
     >
-      {/* Halo lumineux studio */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div
-          className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full opacity-22 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full opacity-18 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-        />
-      </div>
-
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"

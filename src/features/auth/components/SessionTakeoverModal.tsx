@@ -52,28 +52,11 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
       aria-describedby="takeover-dialog-desc"
       className="relative z-40 flex-1 w-full min-h-[100dvh] flex items-center justify-center p-4 sm:p-6 bg-[#07090F] overflow-y-auto"
     >
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div
-          className="absolute -top-28 -left-24 w-[420px] h-[420px] rounded-full opacity-25 blur-[120px]"
-          style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full opacity-20 blur-[120px]"
-          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-        />
-      </div>
-
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="relative z-10 w-full max-w-md rounded-[28px] p-[1.5px] shadow-[0_28px_80px_rgba(4,6,14,0.92)]"
-        style={{
-          background:
-            handoverStatus === 'DENIED'
-              ? 'linear-gradient(135deg, rgba(222,27,52,0.95) 0%, rgba(255,255,255,0.14) 100%)'
-              : 'linear-gradient(135deg, rgba(56,189,248,0.85) 0%, rgba(255,255,255,0.16) 45%, rgba(245,158,11,0.85) 100%)',
-        }}
+        className="relative z-10 w-full max-w-md rounded-[28px] border border-white/[0.12] bg-[#0D1018] shadow-[0_24px_60px_rgba(4,6,14,0.85)]"
       >
         <div className="rounded-[26.5px] bg-[#0D1018]/96 backdrop-blur-2xl p-6 sm:p-8 space-y-5">
           <div className="flex items-center justify-between gap-2">

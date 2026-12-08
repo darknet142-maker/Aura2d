@@ -101,7 +101,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       <div className="p-3 border-t border-white/10 bg-[#080A0F]">
         <div className={`flex items-center gap-2 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
           <div className="flex items-center gap-1.5">
-            <Radio className={`w-3.5 h-3.5 ${isRealtimeConnected ? 'text-emerald-400 animate-pulse' : 'text-amber-400'}`} />
+            <Radio className={`w-3.5 h-3.5 ${isRealtimeConnected ? 'text-emerald-400' : 'text-amber-400'}`} />
             {!isCollapsed && (
               <span className="text-[10px] font-mono text-[#A3A9BA]">
                 {isRealtimeConnected ? '● Connecté (Live Sync)' : '● Mode Dégradé'}

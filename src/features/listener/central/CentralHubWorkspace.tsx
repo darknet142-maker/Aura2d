@@ -142,7 +142,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
       <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-white/[0.08]">
         <div className="flex items-center gap-2.5 min-w-0">
           <DropOfficialLogo className="h-[18px] w-auto shrink-0 max-w-[90px]" />
-          <span className="text-sm sm:text-base font-extrabold text-[#F8FAFC] tracking-tight truncate">
+          <span className="hidden sm:inline text-sm sm:text-base font-extrabold text-[#F8FAFC] tracking-tight truncate">
             Central
           </span>
         </div>
@@ -199,11 +199,12 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                 setActiveModal('NONE');
                 onOpenAdminStudio();
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center gap-1.5"
+              aria-label="Ouvrir l'espace Studio Admin"
+              className="min-w-[40px] min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5"
               title="Ouvrir l'espace Studio Admin & BUGADA"
             >
-              <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Admin</span>
+              <Shield className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Admin</span>
             </motion.button>
           )}
 
@@ -217,15 +218,18 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                 closeAllAnalyticsSheets();
                 setActiveModal('NONE');
               }}
-              className="px-3 py-1.5 rounded-full bg-[#121622] hover:bg-[#191F2E] border border-white/10 text-xs font-semibold text-[#F8FAFC] flex items-center gap-1 shrink-0"
+              aria-label="Revenir au lecteur"
+              title="Revenir au lecteur"
+              className="min-w-[40px] min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full bg-[#121622] hover:bg-[#191F2E] border border-white/10 text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1 shrink-0"
             >
-              <span>Lecteur</span>
+              <span className="hidden sm:inline">Lecteur</span>
               <svg
-                className="w-3.5 h-3.5"
+                className="w-4 h-4 sm:w-3.5 sm:h-3.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.4"
+                aria-hidden="true"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
               </svg>
@@ -509,12 +513,13 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   className={`bottom-pill-item ${
                     isActive ? (isGold ? 'active-gold' : 'active') : ''
                   }`}
+                  aria-label={item.label}
                   title={item.label}
                 >
                   <div className="relative flex items-center justify-center">
                     {item.icon}
                     {'badgeCount' in item && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DE1B34] text-white text-[8.5px] font-mono font-black tabular-nums flex items-center justify-center shadow-md border border-[#080A0F]">
+                      <span className="bottom-pill-badge absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#DE1B34] text-white text-[8.5px] font-mono font-black tabular-nums flex items-center justify-center border border-[#080A0F]">
                         {item.badgeCount}
                       </span>
                     )}

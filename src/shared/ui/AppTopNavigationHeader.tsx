@@ -63,7 +63,7 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
             aria-label={`En lecture : ${currentTrack.title}. Revenir au lecteur`}
             className="min-h-[36px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-xs text-[#FF6B7E] min-w-0 max-w-[160px] sm:max-w-[240px]"
           >
-            <Volume2 className="w-3.5 h-3.5 animate-pulse shrink-0" aria-hidden="true" />
+            <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate font-medium">{currentTrack.title}</span>
           </motion.button>
         )}
@@ -123,10 +123,12 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
           <button
             type="button"
             onClick={() => setAppView('PLAYER')}
-            className="min-h-[36px] px-3 rounded-lg text-xs font-medium text-[#A3A9BA] hover:text-[#F5F2EB] flex items-center gap-1.5"
+            aria-label="Lecteur audio"
+            title="Lecteur"
+            className="min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-lg text-xs font-medium text-[#A3A9BA] hover:text-[#F5F2EB] flex items-center justify-center gap-1.5"
           >
-            <Music className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Lecteur</span>
+            <Music className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Lecteur</span>
           </button>
 
           {/* Accès Admin affiché UNIQUEMENT si la session serveur confirme role === ADMIN */}
@@ -134,13 +136,15 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
             <button
               type="button"
               onClick={() => setAppView('ADMIN')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 ${
+              aria-label="Studio Admin"
+              title="Studio Admin"
+              className={`min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 ${
                 appView === 'ADMIN'
                   ? 'bg-emerald-500 text-[#080A0F] font-semibold'
                   : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
               }`}
             >
-              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+              <Shield className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Admin</span>
             </button>
           )}

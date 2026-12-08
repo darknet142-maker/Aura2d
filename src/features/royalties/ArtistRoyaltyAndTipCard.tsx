@@ -214,7 +214,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
                 onClick={() => setSelectedTip(amt)}
                 className={`py-2 px-2 rounded-xl font-mono text-xs font-bold border transition ${
                   selectedTip === amt
-                    ? 'bg-[#DE1B34] border-[#DE1B34] text-white shadow-[0_0_12px_rgba(222,27,52,0.35)]'
+                    ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
                     : 'bg-[#0D1017] border-white/10 text-zinc-300 hover:border-white/25'
                 }`}
               >
@@ -270,7 +270,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
             <button
               type="button"
               onClick={handleConfirmTip}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#07080C] font-sans font-bold text-xs transition shadow-[0_0_15px_rgba(251,191,36,0.3)]"
+              className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#07080C] font-sans font-bold text-xs transition"
             >
               Soutenir via Push STK ({formatFcfa(chargedToFan)})
             </button>

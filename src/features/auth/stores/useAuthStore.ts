@@ -275,7 +275,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         set({
           status: 'authenticated',
           user: data.user,
-          effectivePlanId: data.effectivePlanId ?? 'FREE',
+          effectivePlanId:
+            data.user.role === 'ADMIN'
+              ? 'PREMIUM_MENSUEL'
+              : (data.effectivePlanId ?? 'FREE'),
           tokenBalance: data.wallet?.availableBalanceTokens ?? 0,
           errorMessage: null,
           isSubmitting: false,

@@ -13,6 +13,7 @@ import {
   Heart,
   Layers,
   Loader2,
+  Lock,
   LogOut,
   Mic,
   Music,
@@ -82,11 +83,12 @@ const QUALITY_OPTIONS: {
   id: AudioQualityChoice;
   label: string;
   desc: string;
+  requiresPremium: boolean;
 }[] = [
-  { id: 'FLAC_LOSSLESS', label: 'Sans perte (FLAC · Lossless)', desc: 'Premium audio · Fidélité intégrale' },
-  { id: 'OPUS_192', label: 'Très haute qualité (OPUS 192)', desc: 'Qualité très élevée · Modérée' },
-  { id: 'OPUS_128', label: 'Haute qualité (OPUS 128)', desc: 'Excellent compromis qualité/data' },
-  { id: 'OPUS_64', label: 'Économie de données (OPUS 64)', desc: 'Consommation réduite (~28,8 Mo/h)' },
+  { id: 'FLAC_LOSSLESS', label: 'Sans perte (FLAC · Lossless)', desc: 'Premium audio · Fidélité intégrale', requiresPremium: true },
+  { id: 'OPUS_192', label: 'Très haute qualité (OPUS 192)', desc: 'Premium · Qualité très élevée', requiresPremium: true },
+  { id: 'OPUS_128', label: 'Haute qualité (OPUS 128)', desc: 'Excellent compromis qualité/data', requiresPremium: false },
+  { id: 'OPUS_64', label: 'Économie de données (OPUS 64)', desc: 'Consommation réduite (~28,8 Mo/h)', requiresPremium: false },
 ];
 
 const DISCOVERY_OPTIONS: {
@@ -170,16 +172,27 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
   const [acousticEnergy, setAcousticEnergy] = useState<AcousticEnergyChoice>(
     user.preferences?.acousticEnergy ?? 'BALANCED'
   );
-  const [preferredAudioQuality, setPreferredAudioQuality] = useState<AudioQualityChoice>(
-    user.preferences?.preferredAudioQuality ?? 'STANDARD_128K'
-  );
+  const {
+    effectivePlanId,
+    checkUsernameAvailability,
+    completeOnboarding,
+    isSubmitting,
+    errorMessage,
+    clearError,
+  } = useAuthStore();
+  const isPremiumOrAdmin = user.role === 'ADMIN' || effectivePlanId !== 'FREE';
+
+  const [preferredAudioQuality, setPreferredAudioQuality] = useState<AudioQualityChoice>(() => {
+    const raw = user.preferences?.preferredAudioQuality ?? 'OPUS_128';
+    if (!isPremiumOrAdmin && (raw === 'FLAC_LOSSLESS' || raw === 'OPUS_192' || raw === 'HIRES_256K')) {
+      return 'OPUS_128';
+    }
+    return raw;
+  });
   const [discoveryMode, setDiscoveryMode] = useState<DiscoveryModeChoice>(
     user.preferences?.discoveryMode ?? 'BALANCED'
   );
   const [localError, setLocalError] = useState<string | null>(null);
-
-  const { checkUsernameAvailability, completeOnboarding, isSubmitting, errorMessage, clearError } =
-    useAuthStore();
 
   const displayNameId = useId();
   const usernameId = useId();
@@ -801,21 +814,48 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     </span>
                     <div className="flex flex-col gap-1.5">
                       {QUALITY_OPTIONS.map((q) => {
-                        const active = preferredAudioQuality === q.id;
+                        const locked = q.requiresPremium && !isPremiumOrAdmin;
+                        const active = preferredAudioQuality === q.id && !locked;
                         return (
                           <button
                             key={q.id}
                             type="button"
-                            onClick={() => setPreferredAudioQuality(q.id)}
+                            onClick={() => {
+                              if (locked) {
+                                setLocalError(
+                                  'Les hautes qualités (FLAC Lossless et OPUS 192 kbps) sont réservées aux comptes DROP Premium.'
+                                );
+                                return;
+                              }
+                              setLocalError(null);
+                              setPreferredAudioQuality(q.id);
+                            }}
                             aria-pressed={active}
+                            aria-disabled={locked}
                             className={`min-h-[44px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                               active
                                 ? 'bg-[#171D2B] border-[#F59E0B] text-[#F5F2EB]'
-                                : 'bg-[#111520] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
+                                : locked
+                                  ? 'bg-[#0C0F18] border-white/[0.06] text-[#8A93A8] opacity-80'
+                                  : 'bg-[#111520] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
                             }`}
                           >
-                            <span className="text-xs font-semibold text-[#F5F2EB]">{q.label}</span>
-                            <span className="text-[11px] text-[#8A93A8]">{q.desc}</span>
+                            <span className="text-xs font-semibold text-[#F5F2EB] inline-flex items-center gap-1.5">
+                              {q.label}
+                              {q.requiresPremium && (
+                                <span
+                                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${
+                                    locked
+                                      ? 'bg-amber-400/10 border border-amber-400/30 text-amber-300'
+                                      : 'bg-amber-400/20 border border-amber-400/40 text-amber-200'
+                                  }`}
+                                >
+                                  {locked && <Lock className="w-2.5 h-2.5" aria-hidden="true" />}
+                                  Premium
+                                </span>
+                              )}
+                            </span>
+                            <span className="text-[11px] text-[#8A93A8] shrink-0">{q.desc}</span>
                           </button>
                         );
                       })}

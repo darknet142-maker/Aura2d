@@ -323,7 +323,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             <div className="mx-4 my-3 p-4 rounded-2xl bg-[#0D1017]/90 border border-[#DE1B34]/30 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col gap-3 font-mono">
               <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
                 <span className="text-[11px] font-bold text-rose-300 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#DE1B34] animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-[#DE1B34]" />
                   ✦ Annonce Sponsorisée Broadcast
                 </span>
                 <span className="text-[10px] text-[#A3A9BA]">

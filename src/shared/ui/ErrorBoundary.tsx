@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { requestImmediateResumeFlush } from '../services/resumeState.service';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -47,6 +48,13 @@ export class FeatureErrorBoundary extends React.Component<
     this.props.onReset?.();
   };
 
+  handleSafeRefresh = (): void => {
+    requestImmediateResumeFlush();
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
+  };
+
   render(): React.ReactNode {
     if (!this.state.hasError) {
       return this.props.children;
@@ -67,14 +75,23 @@ export class FeatureErrorBoundary extends React.Component<
         <p className="text-sm text-[#A3A9BA] max-w-md">
           Votre lecture audio continue sans interruption. Vous pouvez recharger uniquement cette section.
         </p>
-        <button
-          type="button"
-          onClick={this.handleRetry}
-          className="min-h-[44px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-[#F5F2EB] text-sm font-semibold inline-flex items-center gap-2 transition"
-        >
-          <RefreshCw className="w-4 h-4" aria-hidden="true" />
-          <span>Réessayer</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={this.handleRetry}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-[#F5F2EB] text-sm font-semibold inline-flex items-center gap-2 transition"
+          >
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+            <span>Réessayer</span>
+          </button>
+          <button
+            type="button"
+            onClick={this.handleSafeRefresh}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/15 text-[#F5F2EB] text-sm font-semibold inline-flex items-center gap-2 transition"
+          >
+            <span>Actualiser sans perdre la session</span>
+          </button>
+        </div>
       </div>
     );
   }

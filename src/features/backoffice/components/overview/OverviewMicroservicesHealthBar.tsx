@@ -49,7 +49,7 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
           >
             <div className="flex items-center justify-between gap-1">
               <span className="text-[9.5px] text-[#A3A9BA] truncate">{s.name}</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
             </div>
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-[11px] font-extrabold text-[#F8FAFC] truncate">{s.status}</span>

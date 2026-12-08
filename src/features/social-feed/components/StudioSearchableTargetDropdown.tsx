@@ -70,12 +70,12 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
       aria-label={isPlaying ? `Pause ${item.title}` : `Écouter l'extrait de ${item.title}`}
       title={`Écouter le Drop (30s) : ${item.title}`}
       className={`${compact ? 'h-6 px-2' : 'h-7 px-2.5'} rounded-full flex items-center gap-1 text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
-        isPlaying ? 'bg-[#DE1B34] text-white shadow-[0_0_12px_rgba(222,27,52,0.6)]' : 'bg-white/10 hover:bg-white/20 text-[#F8FAFC] border border-white/10 hover:border-amber-400/40'
+        isPlaying ? 'bg-[#DE1B34] text-white' : 'bg-white/10 hover:bg-white/20 text-[#F8FAFC] border border-white/10 hover:border-amber-400/40'
       }`}
     >
       {isPlaying ? (
         <span className="flex items-center gap-1">
-          <span className="flex items-end gap-[1.5px] h-2.5 mr-0.5"><span className="w-[2px] h-2.5 bg-white rounded-full animate-pulse" /><span className="w-[2px] h-1.5 bg-white rounded-full animate-ping" /><span className="w-[2px] h-2 bg-white rounded-full animate-pulse" /></span>
+          <span className="flex items-end gap-[1.5px] h-2.5 mr-0.5"><span className="w-[2px] h-2.5 bg-white rounded-full" /><span className="w-[2px] h-1.5 bg-white rounded-full" /><span className="w-[2px] h-2 bg-white rounded-full" /></span>
           <Pause className="w-2.5 h-2.5 fill-current" />
         </span>
       ) : (

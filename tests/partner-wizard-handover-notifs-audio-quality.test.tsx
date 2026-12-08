@@ -177,12 +177,12 @@ describe('Suite complète : Réutilisation Assistant Upload Admin, Refus/Validat
     );
 
     // Filtre Non lues -> ne montre que n-sec-1
-    fireEvent.click(screen.getByRole('button', { name: /Non lues \(1\)/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Non lues/i }));
     expect(screen.getByText('Connexion refusée')).toBeTruthy();
     expect(screen.queryByText('Téléchargement Hors-Ligne')).toBeNull();
 
     // Retour Toutes -> marquer lu, supprimer unitaire, supprimer lues, tout effacer
-    fireEvent.click(screen.getByRole('button', { name: /Toutes \(2\)/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Toutes/i }));
     fireEvent.click(screen.getByRole('button', { name: /Supprimer la notification Connexion refusée/i }));
     expect(onDeleteNotification).toHaveBeenCalledWith('n-sec-1');
 
@@ -231,8 +231,8 @@ describe('Suite complète : Réutilisation Assistant Upload Admin, Refus/Validat
       'https://cdn.drop.ga/64.opus'
     );
 
-    // UI AudioQualitySettingsPanel : choisir OPUS 64 en streaming et FLAC Lossless en téléchargement
-    const { unmount } = render(<AudioQualitySettingsPanel />);
+    // UI AudioQualitySettingsPanel (compte Premium / Admin) : choisir OPUS 64 en streaming et FLAC Lossless en téléchargement
+    const { unmount } = render(<AudioQualitySettingsPanel isPremiumOverride={true} />);
     fireEvent.click(screen.getByRole('radio', { name: /Économie de données/i }));
     fireEvent.click(screen.getByRole('tab', { name: /Téléchargements/i }));
     fireEvent.click(screen.getByRole('radio', { name: /Sans perte/i }));
@@ -242,7 +242,7 @@ describe('Suite complète : Réutilisation Assistant Upload Admin, Refus/Validat
     expect(saved.downloadQuality).toBe('FLAC_LOSSLESS');
     unmount();
 
-    // QrDownloadModal affiche l'estimation de consommation AVANT le téléchargement
+    // QrDownloadModal affiche l'estimation de consommation AVANT le téléchargement (Premium / Admin)
     saveAudioQualityPrefs({ streamingQuality: 'OPUS_64', downloadQuality: 'FLAC_LOSSLESS' });
     const sampleTrack: Track = {
       id: 't-lossless-1',

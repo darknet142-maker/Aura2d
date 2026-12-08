@@ -586,7 +586,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                   <span
                     className={`h-1.5 rounded-full transition-all ${
                       tIdx === trackIdx
-                        ? 'w-4 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]'
+                        ? 'w-4 bg-amber-400'
                         : 'w-1.5 bg-white/35 hover:bg-white/75'
                     }`}
                   />

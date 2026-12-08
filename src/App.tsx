@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { RefreshCw, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import type {
   AppNotification,
@@ -25,6 +26,7 @@ import { UserCelestialStarBackground } from './features/listener/components/User
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
 import { useLiveAppAutoUpdater } from './shared/hooks/useLiveAppAutoUpdater';
+import { clearResumeState } from './shared/services/resumeState.service';
 import {
   collectCurrentDeviceProfile,
   getOrCreateDeviceFingerprint,
@@ -606,12 +608,12 @@ export function App() {
     void hydrateSession();
   }, [hydrateSession]);
 
-  // Synchronisation descendante des entitlements vérifiés par le serveur
+  // Synchronisation descendante des entitlements vérifiés par le serveur (ADMIN = Premium par défaut)
   useEffect(() => {
     if (authStatus === 'authenticated') {
-      const serverIsPro = effectivePlanId !== 'FREE';
+      const serverIsPro = isAdmin || effectivePlanId !== 'FREE';
       ctrl.setUserPlan(serverIsPro ? 'PRO' : 'BASIC');
-      if (effectivePlanId === 'PREMIUM_MENSUEL') {
+      if (isAdmin || effectivePlanId === 'PREMIUM_MENSUEL') {
         ctrl.setSubscriptionPass('PASS_MENSUEL_HEBDO');
       } else if (effectivePlanId === 'PASS_7J' || effectivePlanId === 'PASS_24H') {
         ctrl.setSubscriptionPass('PASS_JOURNALIER');
@@ -622,7 +624,7 @@ export function App() {
       ctrl.setUserPlan('BASIC');
       ctrl.setSubscriptionPass('FREEMIUM_PUB');
     }
-  }, [authStatus, effectivePlanId]);
+  }, [authStatus, effectivePlanId, isAdmin]);
 
   // Synchronisation URL -> Vue active + Garde d'authentification stricte (zéro accès sans connexion)
   useEffect(() => {
@@ -772,6 +774,7 @@ export function App() {
     }
     claimedForUserIdRef.current = null;
     setDeviceLockStatus('IDLE');
+    clearResumeState();
     await purgeAllOfflineVaultTracks();
     await logout({ deviceFingerprint: getOrCreateDeviceFingerprint() });
     ctrl.setAppView('AUTH');
@@ -967,14 +970,14 @@ export function App() {
         />
       )}
 
-      {/* Indicateur temps réel du comptage hors-ligne (détection à la seconde) */}
+      {/* Indicateur temps réel du comptage hors-ligne (détection à la seconde, sobre sans clignotement) */}
       {isAccessGranted && deviceLockStatus === 'GRANTED' && ctrl.syncSnapshot.offlineCountingActive && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-2 left-1/2 -translate-x-1/2 z-[155] px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-2xl backdrop-blur-xl flex items-center gap-2 text-[11px] font-semibold text-amber-200"
+          className="fixed top-2 left-1/2 -translate-x-1/2 z-[155] px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-xl backdrop-blur-xl flex items-center gap-2 text-[11px] font-semibold text-amber-200"
         >
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" aria-hidden="true" />
+          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
           <span>
             Mode hors-ligne • Comptage actif ({ctrl.syncSnapshot.queue.length} écoute
             {ctrl.syncSnapshot.queue.length > 1 ? 's' : ''} notée
@@ -983,27 +986,42 @@ export function App() {
         </div>
       )}
 
-      {/* Indicateur discret lorsqu'une mise à jour est prête pendant une lecture active */}
-      {liveUpdater.pendingBuildId && (
+      {/* Pilule d'invitation non intrusive à mettre à jour l'application (jamais d'arrêt brutal) */}
+      {liveUpdater.showUpdatePill && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[150] px-3.5 py-2 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-2xl backdrop-blur-xl flex items-center gap-2.5 text-xs text-[#F5F2EB]"
+          data-testid="drop-update-invitation-pill"
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[160] max-w-[calc(100vw-1.5rem)] px-3.5 py-2 rounded-full bg-[#0D1017]/96 border border-white/[0.16] shadow-[0_14px_34px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl flex items-center gap-2.5 text-xs text-[#F5F2EB]"
         >
           <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-          <span className="font-semibold">
+          <span className="font-semibold truncate">
             {liveUpdater.isApplyingUpdate
-              ? 'Application de la mise à jour en direct...'
-              : 'Nouvelle version DROP prête (application auto dès la pause)'}
+              ? 'Mise à jour en cours — reprise de votre session...'
+              : liveUpdater.staleChunkDetected
+                ? 'Mise à jour requise pour ouvrir cette vue'
+                : 'Nouvelle version DROP disponible'}
           </span>
           {!liveUpdater.isApplyingUpdate && (
-            <button
-              type="button"
-              onClick={liveUpdater.applyNow}
-              className="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-[#080A0F] font-extrabold text-[11px] cursor-pointer"
-            >
-              Appliquer
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={liveUpdater.applyNow}
+                className="min-h-[32px] px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-[#080A0F] font-extrabold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>Mettre à jour</span>
+              </button>
+              <button
+                type="button"
+                onClick={liveUpdater.dismissForNow}
+                aria-label="Reporter la mise à jour à plus tard"
+                title="Plus tard"
+                className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-[#A3A9BA] hover:text-[#F5F2EB] flex items-center justify-center shrink-0 cursor-pointer transition"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </>
           )}
         </div>
       )}

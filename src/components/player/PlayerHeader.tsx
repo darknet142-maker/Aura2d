@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronDown, Compass, Ellipsis, ListMusic } from 'lucide-react';
+import { Bell, Compass, Ellipsis, ListMusic } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../CoverArtwork';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
@@ -37,13 +37,12 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="min-h-[44px] px-2.5 sm:px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center gap-1.5 text-[#F5F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] shrink-0"
+            className="min-w-[44px] min-h-[44px] px-0 sm:px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center gap-1.5 text-[#F5F2EB] shrink-0"
             aria-label="Ouvrir l'accueil et l'explorateur Central"
             title="Accueil Central (Explorer, Recherche, Bibliothèque & Classements)"
           >
             <Compass className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold tracking-tight">Central</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#A3A9BA] shrink-0 lg:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline text-xs font-bold tracking-tight">Central</span>
           </motion.button>
 
           <motion.button

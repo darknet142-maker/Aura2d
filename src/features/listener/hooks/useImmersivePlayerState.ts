@@ -40,6 +40,12 @@ import {
 } from '../../search/universalSearchRegistry';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 import {
+  loadResumeState,
+  patchResumeState,
+  type ResumeHubTabId,
+  type ResumeModalId,
+} from '../../../shared/services/resumeState.service';
+import {
   buildCommunityLeaderboardAndProfiles,
   buildComposerOptionsFromCatalogue,
   useSocialFeedController,
@@ -130,9 +136,11 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
 
   const [fullBleed, setFullBleed] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
-  const [activeModal, setActiveModal] = useState<
-    'NONE' | 'PLAYLIST' | 'EQ' | 'QUEUE' | 'OPTIONS' | 'MINI' | 'RECOMMEND'
-  >('NONE');
+  const [activeModal, setActiveModal] = useState<ResumeModalId>(() => {
+    const saved = loadResumeState()?.activeModal;
+    // Restaurer Central (MINI) si l'utilisateur y était avant actualisation
+    return saved === 'MINI' ? 'MINI' : 'NONE';
+  });
   const [showTrendStudioModal, setShowTrendStudioModal] = useState(false);
   const [trendStudioLaunchConfig, setTrendStudioLaunchConfig] = useState<StudioLaunchConfig>({
     captureMode: 'DROP_MUSIC_30S',
@@ -155,10 +163,18 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   } | null>(null);
   const [inPlayerUserId, setInPlayerUserId] = useState<string | null>(null);
 
-  // Central Hub Tabs & Instant Bottom Search State (Sliding Tabs)
-  const [hubTab, setHubTab] = useState<
-    'EXPLORER' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
-  >('EXPLORER');
+  // Central Hub Tabs & Instant Bottom Search State (restauré exactement après F5)
+  const [hubTab, setHubTab] = useState<ResumeHubTabId>(() => {
+    const saved = loadResumeState()?.hubTab;
+    return saved ?? 'EXPLORER';
+  });
+
+  useEffect(() => {
+    patchResumeState({
+      activeModal: activeModal === 'MINI' ? 'MINI' : 'NONE',
+      hubTab,
+    });
+  }, [activeModal, hubTab]);
   const [profileDeepLink, setProfileDeepLink] = useState<{
     tab: 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
     libraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';

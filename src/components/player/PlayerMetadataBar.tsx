@@ -214,7 +214,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
                 heartAnimKey > 0 ? 'heart-animate' : ''
               } ${
                 isCurrentLiked
-                  ? 'text-[#DE1B34] fill-[#DE1B34] drop-shadow-[0_0_10px_rgba(222,27,52,0.5)]'
+                  ? 'text-[#DE1B34] fill-[#DE1B34]'
                   : 'text-[#CBD5E1] stroke-[2]'
               }`}
             />
@@ -376,7 +376,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
             }}
             className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center gap-1 border shrink-0 cursor-pointer ${
               isDropMode || isInsideDropZone
-                ? 'bg-amber-400 text-[#080A0F] border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
+                ? 'bg-amber-400 text-[#080A0F] border-amber-300'
                 : 'bg-amber-400/12 hover:bg-amber-400/22 border-amber-400/35 text-amber-300'
             }`}
             title="Aller directement au segment Drop de ce titre"
@@ -440,7 +440,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
               }}
               className={`absolute -top-[1.5px] -bottom-[1.5px] rounded-full transition-all pointer-events-none ${
                 isDropMode || isInsideDropZone
-                  ? 'bg-amber-400/70 ring-1 ring-amber-300/90 shadow-[0_0_16px_rgba(251,191,36,0.85)]'
+                  ? 'bg-amber-400/75 ring-1 ring-amber-300/90'
                   : 'bg-amber-400/40 border-x border-amber-300/75'
               }`}
             />

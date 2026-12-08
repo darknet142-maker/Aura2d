@@ -64,12 +64,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .bottom-pill-item:hover:not(.active):not(.active-gold) {
-    background-color: rgba(255, 255, 255, 0.12);
-    box-shadow:
-      inset 2px 2px 5px -2px rgba(255, 255, 255, 0.35),
-      inset -2px -1px 5px 0 rgba(255, 255, 255, 0.2),
-      inset 0 -2px 0 rgba(255, 255, 255, 0.15);
-    transform: rotate(2.2deg) translateY(-1px);
+    background-color: rgba(255, 255, 255, 0.08);
     color: #F8FAFC;
   }
 }
@@ -78,7 +73,7 @@
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
-  transition: transform 0.2s ease, stroke 0.2s ease;
+  transition: transform 0.18s ease, stroke 0.18s ease;
 }
 
 .bottom-pill-item span {
@@ -92,22 +87,43 @@
   max-width: 100%;
 }
 
+/* Mobile (< 640px) : icônes uniquement pour éviter toute surcharge visuelle (libellés accessibles aux lecteurs d'écran) */
+@media (max-width: 639px) {
+  .bottom-pill-menu {
+    padding: 5px 6px;
+    gap: 4px;
+  }
+
+  .bottom-pill-item {
+    min-height: 44px;
+    padding: 10px 4px;
+  }
+
+  .bottom-pill-item > span:not(.bottom-pill-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
 .bottom-pill-item.active {
-  background: linear-gradient(135deg, #DE1B34 0%, #B91C1C 100%);
+  background: #DE1B34;
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow:
-    0 4px 16px rgba(222, 27, 52, 0.5),
-    inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 }
 
 .bottom-pill-item.active-gold {
-  background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+  background: #F59E0B;
   color: #080A0F;
   font-weight: 800;
-  box-shadow:
-    0 4px 16px rgba(245, 158, 11, 0.5),
-    inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
 }
 
 .bottom-pill-item:active {

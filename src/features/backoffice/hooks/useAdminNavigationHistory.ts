@@ -1,5 +1,43 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { AdminSpaceId } from '../types/admin-spaces.types';
+
+const ADMIN_NAV_RESUME_STORAGE_KEY = 'drop_admin_nav_resume_v1';
+
+function loadSavedAdminNavTarget(fallbackSpace: AdminSpaceId): AdminNavTarget {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.sessionStorage.getItem(ADMIN_NAV_RESUME_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AdminNavTarget> | null;
+        if (parsed && typeof parsed.type === 'string') {
+          if (
+            parsed.type === 'SPACE' &&
+            typeof parsed.spaceId === 'string' &&
+            parsed.spaceId in SPACE_PRETTY_LABELS
+          ) {
+            return parsed as AdminNavTarget;
+          }
+          if (parsed.type === 'USER_DRILLDOWN' && typeof parsed.userId === 'string') {
+            return parsed as AdminNavTarget;
+          }
+          if (parsed.type === 'TRACK_DRILLDOWN' && typeof parsed.trackId === 'string') {
+            return parsed as AdminNavTarget;
+          }
+          if (parsed.type === 'ARTIST_DRILLDOWN' && typeof parsed.artistName === 'string') {
+            return parsed as AdminNavTarget;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage error
+    }
+  }
+  return {
+    type: 'SPACE',
+    spaceId: fallbackSpace,
+    label: SPACE_PRETTY_LABELS[fallbackSpace] || "Vue d'ensemble",
+  };
+}
 
 export type UserDrilldownTab =
   | 'SYNTHESE'
@@ -94,12 +132,19 @@ export interface UseAdminNavigationHistoryReturn {
 export function useAdminNavigationHistory(
   initialSpace: AdminSpaceId = '00_OVERVIEW'
 ): UseAdminNavigationHistoryReturn {
-  const [current, setCurrent] = useState<AdminNavTarget>({
-    type: 'SPACE',
-    spaceId: initialSpace,
-    label: SPACE_PRETTY_LABELS[initialSpace] || "Vue d'ensemble",
-  });
+  const [current, setCurrent] = useState<AdminNavTarget>(() =>
+    loadSavedAdminNavTarget(initialSpace)
+  );
   const [historyStack, setHistoryStack] = useState<AdminNavTarget[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(ADMIN_NAV_RESUME_STORAGE_KEY, JSON.stringify(current));
+    } catch {
+      // Ignore storage error
+    }
+  }, [current]);
 
   const navigate = useCallback((target: AdminNavTarget) => {
     setCurrent((prev) => {

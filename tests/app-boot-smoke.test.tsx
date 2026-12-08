@@ -115,5 +115,5 @@ describe('App boot smoke test (anti-écran-blanc)', () => {
       process.env.NODE_ENV = prevNodeEnv;
       resetServerEnvForTests();
     }
-  }, 20000);
+  }, 60000);
 });

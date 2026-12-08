@@ -3,7 +3,7 @@
  * et de Briefing d'Acteur DROP (classement, points d'influence, jours d'absence).
  * Persiste dans Supabase (public.user_devices & public.user_profiles) avec repli mémoire.
  */
-import { getServerSupabase } from '../../src/services/cloud/serverSupabaseBridge.js';
+import { getServerSupabase, getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 
 export interface ServerUserDeviceRecord {
   id: string;
@@ -178,7 +178,7 @@ function mapSupabaseDeviceRow(row: Record<string, unknown>): ServerUserDeviceRec
 
 function getLiveSupabase() {
   if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
-  return getServerSupabase();
+  return getServerSupabaseAdmin() ?? getServerSupabase();
 }
 
 export async function recordUserDeviceHeartbeat(params: {
@@ -279,32 +279,46 @@ export async function listRealUserDevices(params: {
   userEmail?: string;
 }): Promise<ServerUserDeviceRecord[]> {
   const byId = new Map<string, ServerUserDeviceRecord>();
-  const targetEmail = params.userEmail?.trim().toLowerCase();
+  const targetUserId = params.userId?.trim() || undefined;
+  const targetEmail = params.userEmail?.trim().toLowerCase() || undefined;
 
   const sb = getLiveSupabase();
   if (sb) {
     try {
-      let query = sb
-        .from('user_devices')
-        .select('*')
-        .order('last_seen_at', { ascending: false })
-        .limit(50);
-
-      if (params.userId && targetEmail) {
-        query = query.or(
-          `user_id.eq.${params.userId},user_email.ilike.${targetEmail}`
-        );
-      } else if (params.userId) {
-        query = query.eq('user_id', params.userId);
-      } else if (targetEmail) {
-        query = query.ilike('user_email', targetEmail);
-      }
-
-      const { data, error } = await query;
-      if (!error && Array.isArray(data)) {
-        for (const row of data) {
+      const ingestRows = (rows: unknown) => {
+        if (!Array.isArray(rows)) return;
+        for (const row of rows) {
           const mapped = mapSupabaseDeviceRow(row as Record<string, unknown>);
           byId.set(mapped.id, mapped);
+        }
+      };
+
+      if (!targetUserId && !targetEmail) {
+        const { data, error } = await sb
+          .from('user_devices')
+          .select('*')
+          .order('last_seen_at', { ascending: false })
+          .limit(100);
+        if (!error) ingestRows(data);
+      } else {
+        // Requêtes séparées exactes (évite tout bug de syntaxe PostgREST .or() sur e-mail/UUID)
+        if (targetUserId) {
+          const { data, error } = await sb
+            .from('user_devices')
+            .select('*')
+            .eq('user_id', targetUserId)
+            .order('last_seen_at', { ascending: false })
+            .limit(50);
+          if (!error) ingestRows(data);
+        }
+        if (targetEmail) {
+          const { data, error } = await sb
+            .from('user_devices')
+            .select('*')
+            .ilike('user_email', targetEmail)
+            .order('last_seen_at', { ascending: false })
+            .limit(50);
+          if (!error) ingestRows(data);
         }
       }
     } catch {
@@ -314,8 +328,8 @@ export async function listRealUserDevices(params: {
 
   for (const dev of memoryDevices.values()) {
     const matchesUser =
-      (!params.userId && !targetEmail) ||
-      (params.userId && dev.userId === params.userId) ||
+      (!targetUserId && !targetEmail) ||
+      (targetUserId && dev.userId === targetUserId) ||
       (targetEmail && dev.userEmail?.toLowerCase() === targetEmail);
     if (matchesUser && !byId.has(dev.id)) {
       byId.set(dev.id, dev);

@@ -209,7 +209,12 @@ export function getUserActiveSubscription(
   return null;
 }
 
-export function getUserEffectivePlanId(userId: string, nowMs = Date.now()): UnifiedPlanId {
+export function getUserEffectivePlanId(
+  userId: string,
+  nowMs = Date.now(),
+  role?: string
+): UnifiedPlanId {
+  if (role === 'ADMIN') return 'PREMIUM_MENSUEL';
   const active = getUserActiveSubscription(userId, nowMs);
   return active ? active.planId : 'FREE';
 }

@@ -577,7 +577,7 @@ export const CertificationBadgeSvg: React.FC<{
 
   const styleMap = {
     GOLD: {
-      bg: 'bg-gradient-to-br from-amber-300/25 via-amber-500/20 to-amber-900/30 border-amber-300/75 text-amber-200 hover:from-amber-300/35 hover:to-amber-700/40 shadow-[0_0_14px_rgba(251,191,36,0.38)]',
+      bg: 'bg-gradient-to-br from-amber-300/25 via-amber-500/20 to-amber-900/30 border-amber-300/75 text-amber-200 hover:from-amber-300/35 hover:to-amber-700/40',
       discFill: '#fbbf24',
       innerFill: '#78350f',
       tierTitle: 'Disque d’Or Officiel',
@@ -585,7 +585,7 @@ export const CertificationBadgeSvg: React.FC<{
       defaultDate: '12 Octobre 2024',
     },
     PLATINUM: {
-      bg: 'bg-gradient-to-br from-white/30 via-slate-300/20 to-slate-700/35 border-slate-200/80 text-white hover:from-white/40 hover:to-slate-600/40 shadow-[0_0_14px_rgba(226,232,240,0.38)]',
+      bg: 'bg-gradient-to-br from-white/30 via-slate-300/20 to-slate-700/35 border-slate-200/80 text-white hover:from-white/40 hover:to-slate-600/40',
       discFill: '#e2e8f0',
       innerFill: '#334155',
       tierTitle: 'Disque de Platine Officiel',
@@ -593,7 +593,7 @@ export const CertificationBadgeSvg: React.FC<{
       defaultDate: '04 Novembre 2024',
     },
     DIAMOND: {
-      bg: 'bg-gradient-to-br from-cyan-200/30 via-cyan-400/25 to-sky-900/40 border-cyan-200/85 text-cyan-100 hover:from-cyan-200/40 hover:to-sky-800/45 shadow-[0_0_18px_rgba(34,211,238,0.5)]',
+      bg: 'bg-gradient-to-br from-cyan-200/30 via-cyan-400/25 to-sky-900/40 border-cyan-200/85 text-cyan-100 hover:from-cyan-200/40 hover:to-sky-800/45',
       discFill: '#67e8f9',
       innerFill: '#0e7490',
       tierTitle: 'Disque de Diamant Officiel',
@@ -2237,7 +2237,7 @@ export const ReusableArtistDetailSheet: React.FC<
                     className={`p-2 sm:px-3 sm:py-1 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                       analytics.isSubscribed
                         ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
-                        : 'bg-[#DE1B34] hover:bg-[#f02845] border-[#DE1B34] text-white shadow-[0_0_12px_rgba(222,27,52,0.4)]'
+                        : 'bg-[#DE1B34] hover:bg-[#f02845] border-[#DE1B34] text-white'
                     }`}
                     title={
                       analytics.isSubscribed ? 'Abonné' : 'S’abonner à cet artiste'
@@ -2827,7 +2827,7 @@ export const ReusableUserProfileSheet: React.FC<
                 onClick={onToggleUserPlan}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   userPlan === 'PRO'
-                    ? 'bg-amber-400 text-black shadow-[0_0_14px_rgba(251,191,36,0.35)]'
+                    ? 'bg-amber-400 text-black'
                     : 'bg-white/10 text-white border border-white/20 hover:bg-white/15'
                 }`}
               >
@@ -3272,7 +3272,7 @@ export const ReusableUserProfileSheet: React.FC<
                           onClick={() =>
                             onOpenEntityProfile?.(artName, 'ARTIST')
                           }
-                          className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.28)] group"
+                          className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-amber-400 group"
                         >
                           <CoverArtwork
                             artworkType={artTrack?.artworkType}
@@ -3421,7 +3421,7 @@ export const ReusableUserProfileSheet: React.FC<
                       }
                       className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1 ${
                         isSelected
-                          ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                          ? 'bg-emerald-500/15 border-emerald-400 text-white'
                           : 'bg-[#0D1017] border-white/[0.07] text-zinc-300 hover:border-white/20'
                       }`}
                     >

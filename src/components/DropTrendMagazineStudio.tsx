@@ -1592,7 +1592,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                       startTrendRecording();
                     }
                   }}
-                  className="relative w-20 h-20 rounded-full border-[5px] border-white/90 bg-[#07090E]/40 flex items-center justify-center active:scale-95 transition-transform shadow-[0_0_35px_rgba(255,59,48,0.75)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400 cursor-pointer"
+                  className="relative w-20 h-20 rounded-full border-[5px] border-white/90 bg-[#07090E]/40 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400 cursor-pointer"
                   aria-label={
                     isRecording
                       ? "Couper l'enregistrement"
@@ -1602,8 +1602,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   <span
                     className={`bg-[#ff3b30] flex items-center justify-center transition-all duration-200 ${
                       isRecording
-                        ? 'w-8 h-8 rounded-lg shadow-[0_0_24px_rgba(255,59,48,1)] ring-4 ring-white/60'
-                        : 'w-[64px] h-[64px] rounded-full shadow-[inset_0_0_12px_rgba(0,0,0,0.3),0_0_22px_rgba(255,59,48,0.9)]'
+                        ? 'w-8 h-8 rounded-lg ring-4 ring-white/60'
+                        : 'w-[64px] h-[64px] rounded-full'
                     }`}
                   >
                     {!isRecording && (

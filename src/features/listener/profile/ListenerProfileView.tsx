@@ -47,10 +47,19 @@ import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
 import { AudioQualitySettingsPanel } from '../components/AudioQualitySettingsPanel';
 import {
+  DROP_AUDIO_QUALITY_TIERS,
+  enforceAudioQualityForPlan,
+  isAudioQualityAllowedForPlan,
+  loadAudioQualityPrefs,
+  normalizeAudioQualityTier,
+  saveAudioQualityPrefs,
+} from '../../../shared/constants/audioQuality.config';
+import {
   DropVerifiedBlueBadge,
   hasDropBlueBadge,
 } from '../../../shared/ui/PremiumIcons';
 import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
+import { loadResumeState, patchResumeState } from '../../../shared/services/resumeState.service';
 import {
   useAuthStore,
   type AcousticEnergyChoice,
@@ -140,10 +149,19 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
 
-  const [mainTab, setMainTab] = useState<ProfileMainTab>(requestedTab ?? 'BIBLIOTHEQUE');
-  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>(
-    requestedLibraryFilter ?? 'FAVORIS'
+  const [mainTab, setMainTab] = useState<ProfileMainTab>(
+    () => requestedTab ?? loadResumeState()?.profileTab ?? 'BIBLIOTHEQUE'
   );
+  const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>(
+    () => requestedLibraryFilter ?? loadResumeState()?.profileLibraryFilter ?? 'FAVORIS'
+  );
+
+  useEffect(() => {
+    patchResumeState({
+      profileTab: mainTab,
+      profileLibraryFilter: libraryFilter,
+    });
+  }, [mainTab, libraryFilter]);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [newPlaylistColor, setNewPlaylistColor] = useState<string>('#DE1B34');
   const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(null);
@@ -334,7 +352,11 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     [subscribedArtists, allTracksFlat]
   );
 
-  const planSpec = UNIFIED_PLANS[effectivePlanId] ?? UNIFIED_PLANS.FREE;
+  const isAdminAccount = authUser?.role === 'ADMIN' || user?.role === 'ADMIN';
+  const isPremiumOrAdmin = isAdminAccount || effectivePlanId !== 'FREE';
+  const planSpec = isAdminAccount
+    ? UNIFIED_PLANS.PREMIUM_MENSUEL
+    : UNIFIED_PLANS[effectivePlanId] ?? UNIFIED_PLANS.FREE;
   const shownName = authUser?.displayName || user?.name || 'Auditeur DROP';
   const shownHandle = authUser?.username ? `@${authUser.username}` : null;
   const isCertifiedBlue = hasDropBlueBadge({
@@ -452,7 +474,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               )}
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131824] border border-[#F59E0B]/35 text-[11px] font-semibold text-[#FBBF24]">
                 <Crown className="w-3 h-3" aria-hidden="true" />
-                {planSpec.shortLabel}
+                {isAdminAccount ? 'Admin · Premium' : planSpec.shortLabel}
               </span>
             </div>
             <p className="text-xs text-[#A3A9BA] truncate">
@@ -526,21 +548,23 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
         ).map(({ id, label, icon: Icon }) => {
           const active = mainTab === id;
           return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setMainTab(id)}
-              className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
-                active
-                  ? 'bg-[#DE1B34] text-[#F5F2EB] shadow-sm'
-                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{label}</span>
-            </button>
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={label}
+                title={label}
+                onClick={() => setMainTab(id)}
+                className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                  active
+                    ? 'bg-[#DE1B34] text-[#F5F2EB]'
+                    : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline truncate">{label}</span>
+              </button>
           );
         })}
       </div>
@@ -1250,29 +1274,54 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: 'DATA_SAVER_64K', label: 'Éco 64k' },
-                  { id: 'STANDARD_128K', label: 'Std 128k' },
-                  { id: 'HIRES_256K', label: 'Studio 256k' },
-                ] as const
-              ).map((q) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  disabled={!isAuthenticated}
-                  onClick={() => setDraftQuality(q.id)}
-                  aria-pressed={draftQuality === q.id}
-                  className={`min-h-[42px] px-2 rounded-xl border text-xs font-semibold transition ${
-                    draftQuality === q.id
-                      ? 'bg-[#171D2B] border-[#F59E0B] text-[#FCD34D]'
-                      : 'bg-[#07090E] border-white/[0.08] text-[#A3A9BA]'
-                  }`}
-                >
-                  {q.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-2">
+              {DROP_AUDIO_QUALITY_TIERS.map((q) => {
+                const normalizedCurrent = enforceAudioQualityForPlan(
+                  normalizeAudioQualityTier(draftQuality, 'OPUS_128'),
+                  isPremiumOrAdmin
+                );
+                const locked = !isAudioQualityAllowedForPlan(q.id, isPremiumOrAdmin);
+                const active = normalizedCurrent === q.id;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    disabled={!isAuthenticated}
+                    onClick={() => {
+                      if (locked) {
+                        onToast?.(
+                          'FLAC Lossless et OPUS 192 kbps sont réservés aux comptes DROP Premium.',
+                          'bg-amber-400'
+                        );
+                        return;
+                      }
+                      setDraftQuality(q.id);
+                      const currentPrefs = loadAudioQualityPrefs();
+                      saveAudioQualityPrefs({
+                        ...currentPrefs,
+                        streamingQuality: q.id,
+                      });
+                    }}
+                    aria-pressed={active}
+                    aria-disabled={locked}
+                    className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${
+                      active
+                        ? 'bg-[#171D2B] border-[#F59E0B] text-[#FCD34D]'
+                        : locked
+                          ? 'bg-[#07090E] border-white/[0.06] text-[#8A93A8] opacity-75'
+                          : 'bg-[#07090E] border-white/[0.08] text-[#A3A9BA]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-semibold truncate">{q.title}</span>
+                    {q.requiresPremium && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/30 text-[9px] font-bold text-amber-300 shrink-0">
+                        {locked && <Lock className="w-2.5 h-2.5" aria-hidden="true" />}
+                        Pro
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -1370,7 +1419,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <div className="space-y-0.5 min-w-0">
               <p className="text-xs text-[#A3A9BA]">Abonnement actif</p>
               <p className="text-sm font-bold text-[#F5F2EB] truncate">
-                {planSpec.label}
+                {isAdminAccount ? 'Administrateur · DROP Premium inclus' : planSpec.label}
               </p>
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131824] border border-[#F59E0B]/30 shrink-0">
@@ -1383,10 +1432,17 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
           {/* Paramètres complets de Qualité Audio (Streaming vs Téléchargements séparés) */}
           <AudioQualitySettingsPanel
+            isPremiumOverride={isPremiumOrAdmin}
+            onRequirePremium={(featureLabel) => {
+              onToast?.(
+                `« ${featureLabel} » est réservé aux comptes DROP Premium.`,
+                'bg-amber-400'
+              );
+            }}
             onQualityChanged={(scope, tier) => {
               onToast?.(
                 scope === 'STREAMING'
-                  ? `Qualité streaming enregistrée (${tier.replace('_', ' ')})`
+                  ? `Qualité streaming appliquée (${tier.replace('_', ' ')})`
                   : `Qualité téléchargement enregistrée (${tier.replace('_', ' ')})`,
                 'bg-sky-400'
               );

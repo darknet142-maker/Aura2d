@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { requestImmediateResumeFlush } from '../services/resumeState.service';
 
 declare const __DROP_BUILD_ID__: string | undefined;
 
 const AUTO_UPDATE_STORAGE_KEY = 'drop_auto_updated_to_build_id';
-const POLL_INTERVAL_MS = 20_000;
+const POLL_INTERVAL_MS = 25_000;
 const DATA_SYNC_MIN_GAP_MS = 15_000;
 
 export function getClientBuildId(): string {
@@ -23,35 +24,38 @@ export interface UseLiveAppAutoUpdaterOptions {
 }
 
 /**
- * Orchestrateur de mise à jour en direct sans rafraîchissement manuel :
- * 1) Synchronise silencieusement les données (profil, catalogue, rôle) au retour d'onglet / reconnexion.
- * 2) Détecte automatiquement tout nouveau déploiement via `/version.json` (no-store) + Service Worker.
- * 3) Purge les caches obsolètes et applique le nouveau bundle automatiquement dès que l'audio
- *    est à l'arrêt (ou propose un clic instantané / application auto à la pause si un morceau joue).
+ * Orchestrateur résilient de mise à jour en direct :
+ * 1) Ne coupe JAMAIS l'application ni la lecture lors d'un changement de réglage ou d'un déploiement.
+ * 2) Détecte automatiquement les nouvelles versions via `/version.json` (no-store) + Service Worker
+ *    et affiche une pilule d'invitation non intrusive ("Mettre à jour" / "Plus tard").
+ * 3) Intercepte `vite:preloadError` (chunk périmé après déploiement) sans crasher l'interface.
+ * 4) Sauvegarde l'état exact de reprise (`requestImmediateResumeFlush()`) juste avant l'actualisation
+ *    pour que l'utilisateur reprenne exactement où il était.
  */
 export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
-  const { isPlaying, onSyncLiveData } = options;
+  const { onSyncLiveData } = options;
   const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
+  const [dismissedBuildId, setDismissedBuildId] = useState<string | null>(null);
+  const [staleChunkDetected, setStaleChunkDetected] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
 
-  const isPlayingRef = useRef(isPlaying);
-  isPlayingRef.current = isPlaying;
   const onSyncRef = useRef(onSyncLiveData);
   onSyncRef.current = onSyncLiveData;
   const lastDataSyncMsRef = useRef<number>(0);
 
-  const applyPendingUpdate = useCallback(async (targetBuildId: string) => {
+  const applyPendingUpdate = useCallback(async (targetBuildId?: string) => {
     if (typeof window === 'undefined') return;
+    const effectiveBuild = targetBuildId || pendingBuildId || `refresh-${Date.now()}`;
     try {
-      if (window.sessionStorage.getItem(AUTO_UPDATE_STORAGE_KEY) === targetBuildId) {
-        return;
-      }
-      window.sessionStorage.setItem(AUTO_UPDATE_STORAGE_KEY, targetBuildId);
+      window.sessionStorage.setItem(AUTO_UPDATE_STORAGE_KEY, effectiveBuild);
     } catch {
       // Ignore storage restrictions
     }
 
+    // Flusher l'état exact de lecture & navigation avant l'actualisation forcée
+    requestImmediateResumeFlush();
     setIsApplyingUpdate(true);
+
     try {
       if ('caches' in window) {
         const keys = await window.caches.keys();
@@ -67,7 +71,7 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       // Best-effort cache cleanup
     }
     window.location.reload();
-  }, []);
+  }, [pendingBuildId]);
 
   const checkForNewDeployment = useCallback(async () => {
     if (typeof window === 'undefined' || !import.meta.env.PROD) return;
@@ -93,30 +97,10 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       }
 
       setPendingBuildId(remoteBuildId);
-      if (!isPlayingRef.current) {
-        window.setTimeout(() => {
-          if (!isPlayingRef.current) {
-            void applyPendingUpdate(remoteBuildId);
-          }
-        }, 900);
-      }
     } catch {
-      // Hors-ligne ou erreur transitoire
+      // Hors-ligne ou erreur transitoire : l'application continue normalement sans jamais s'arrêter
     }
-  }, [applyPendingUpdate]);
-
-  // Si une mise à jour était en attente pendant une chanson, on l'applique automatiquement dès la pause
-  useEffect(() => {
-    if (pendingBuildId && !isPlaying) {
-      const timer = window.setTimeout(() => {
-        if (!isPlayingRef.current) {
-          void applyPendingUpdate(pendingBuildId);
-        }
-      }, 800);
-      return () => window.clearTimeout(timer);
-    }
-    return undefined;
-  }, [pendingBuildId, isPlaying, applyPendingUpdate]);
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -146,6 +130,14 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       }
     };
 
+    // Résilience Vite : un module lazy périmé après un nouveau déploiement ne doit JAMAIS crasher l'app
+    const handlePreloadError = (event: Event) => {
+      event.preventDefault();
+      setStaleChunkDetected(true);
+      setDismissedBuildId(null);
+      setPendingBuildId((prev) => prev || `update-${Date.now()}`);
+    };
+
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void checkForNewDeployment();
@@ -154,6 +146,7 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
 
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('online', handleOnline);
+    window.addEventListener('vite:preloadError', handlePreloadError);
     navigator.serviceWorker?.addEventListener?.('message', handleSwMessage);
 
     // Premier contrôle léger 4s après montage
@@ -166,15 +159,26 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       window.clearTimeout(initialTimer);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('online', handleOnline);
+      window.removeEventListener('vite:preloadError', handlePreloadError);
       navigator.serviceWorker?.removeEventListener?.('message', handleSwMessage);
     };
   }, [checkForNewDeployment]);
 
+  const showUpdatePill = Boolean(
+    pendingBuildId && (staleChunkDetected || dismissedBuildId !== pendingBuildId)
+  );
+
   return {
     pendingBuildId,
+    showUpdatePill,
+    staleChunkDetected,
     isApplyingUpdate,
     applyNow: () => {
-      if (pendingBuildId) void applyPendingUpdate(pendingBuildId);
+      void applyPendingUpdate(pendingBuildId ?? undefined);
+    },
+    dismissForNow: () => {
+      if (pendingBuildId) setDismissedBuildId(pendingBuildId);
+      setStaleChunkDetected(false);
     },
   };
 }

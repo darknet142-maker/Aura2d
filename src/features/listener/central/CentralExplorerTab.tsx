@@ -721,11 +721,11 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 .filter((ent) => ent.role === 'ARTIST')
                                 .map((ent, idx) => {
                                   const ringColors = [
-                                    'border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.3)]',
-                                    'border-[#e11d38] shadow-[0_0_16px_rgba(225,29,56,0.3)]',
-                                    'border-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.3)]',
-                                    'border-sky-400 shadow-[0_0_16px_rgba(139,92,246,0.3)]',
-                                    'border-cyan-400 shadow-[0_0_16px_rgba(6,182,212,0.3)]',
+                                    'border-amber-400',
+                                    'border-[#e11d38]',
+                                    'border-emerald-400',
+                                    'border-sky-400',
+                                    'border-cyan-400',
                                   ];
                                   return (
                                     <button

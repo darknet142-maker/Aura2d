@@ -136,8 +136,12 @@ import {
 } from '../../notifications/notificationGovernance';
 import type { QrDownloadTicket } from '../../downloads';
 import {
+  AUDIO_QUALITY_SYNC_EVENT,
+  DROP_AUDIO_QUALITY_MAP,
+  enforceAudioQualityForPlan,
   loadAudioQualityPrefs,
   resolveTrackAudioUrlForQuality,
+  type DropAudioQualityTier,
 } from '../../../shared/constants/audioQuality.config';
 import {
   openDecryptedOfflineTrackUrl,
@@ -146,6 +150,11 @@ import {
 import { usePlaybackClockStore } from '../../player/stores/usePlaybackStores';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
+import {
+  DROP_SAVE_RESUME_EVENT,
+  loadResumeState,
+  patchResumeState,
+} from '../../../shared/services/resumeState.service';
 
 function resolveComparableMediaUrl(rawUrl: string): string {
   try {
@@ -165,6 +174,8 @@ function inferArtworkMimeType(url: string): string {
 export function useDropPlatformController() {
   const authStatus = useAuthStore((s) => s.status);
   const authUser = useAuthStore((s) => s.user);
+  const authAccessToken = useAuthStore((s) => s.accessToken);
+  const authEffectivePlanId = useAuthStore((s) => s.effectivePlanId);
   const isAuthAccessGranted =
     authStatus === 'authenticated' &&
     Boolean(authUser) &&
@@ -223,6 +234,90 @@ export function useDropPlatformController() {
     saveCurrentUserToStorage(currentUser);
   }, [currentUser]);
 
+  // Synchronise currentUser avec la vraie session authentifiée (UUID Supabase réel, email réel, ADMIN = PRO par défaut)
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !authUser) return;
+    const isAdminOrPro = authUser.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+    setCurrentUser((prev) => {
+      const sameId = prev.id === authUser.id;
+      return {
+        ...prev,
+        id: authUser.id,
+        name: authUser.displayName || prev.name,
+        email: authUser.email,
+        role: authUser.role === 'ADMIN' ? 'ADMIN' : 'USER',
+        plan: isAdminOrPro ? 'PRO' : 'FREE',
+        activeSubscriptionPass: isAdminOrPro,
+        avatar: authUser.avatarUrl || prev.avatar || '',
+        trackStats: sameId ? prev.trackStats : {},
+      };
+    });
+  }, [
+    authStatus,
+    authUser?.id,
+    authUser?.displayName,
+    authUser?.email,
+    authUser?.role,
+    authUser?.avatarUrl,
+    authEffectivePlanId,
+  ]);
+
+  // Hydrate l'annuaire Admin avec les VRAIS comptes Supabase (/api/admin/users) afin que les appareils réels matchent 100%
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || authUser?.role !== 'ADMIN' || !authAccessToken) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/users', {
+          headers: { Authorization: `Bearer ${authAccessToken}` },
+        });
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          users?: {
+            id: string;
+            email: string;
+            displayName: string;
+            role: 'LISTENER' | 'ARTIST' | 'ADMIN';
+            plan?: 'PRO' | 'BASIC';
+            createdAtIso?: string;
+          }[];
+        };
+        if (!Array.isArray(data.users) || data.users.length === 0 || cancelled) return;
+        setUsers((prev) => {
+          const prevById = new Map(prev.map((u) => [u.id, u]));
+          const realList: AppUser[] = data.users!.map((su, idx) => {
+            const existing = prevById.get(su.id);
+            const isAdminAccount = su.role === 'ADMIN';
+            const isProAccountUser = isAdminAccount || su.plan === 'PRO' || existing?.plan === 'PRO';
+            return {
+              id: su.id,
+              name: su.displayName || su.email || `Membre ${idx + 1}`,
+              email: su.email,
+              role: isAdminAccount ? 'ADMIN' : 'USER',
+              plan: isProAccountUser ? 'PRO' : 'FREE',
+              activeSubscriptionPass: isProAccountUser,
+              avatar: existing?.avatar || '',
+              joinedAt: su.createdAtIso
+                ? new Date(su.createdAtIso).toLocaleDateString('fr-FR')
+                : existing?.joinedAt || 'Récent',
+              totalLikes: existing?.totalLikes || 0,
+              totalListenSeconds: existing?.totalListenSeconds || 0,
+              totalValidatedPlays: existing?.totalValidatedPlays || 0,
+              totalLoops: existing?.totalLoops || 0,
+              trackStats: existing?.trackStats || {},
+            };
+          });
+          return realList;
+        });
+      } catch {
+        // Fallback hors-ligne silencieux
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authStatus, authUser?.role, authAccessToken]);
+
   // Sauvegarde automatique et immédiate de tout le catalogue
   useEffect(() => {
     saveFullCatalogueSnapshot(catalogue);
@@ -273,20 +368,94 @@ export function useDropPlatformController() {
     });
   }, []);
 
+  // --- Reprise exacte après actualisation (F5 / mise à jour) : piste, seconde, mode Drop/Entier ---
+  const initialResumeRef = useRef<ReturnType<typeof loadResumeState> | null>(null);
+  if (initialResumeRef.current === null) {
+    initialResumeRef.current = loadResumeState();
+  }
+  const resumeAppliedRef = useRef<boolean>(false);
+
+  const resolveResumeCoordinates = (
+    cat: AlbumNode[],
+    snap: ReturnType<typeof loadResumeState>
+  ): { albumIndex: number; trackIndex: number; matched: boolean } => {
+    if (!snap || cat.length === 0) return { albumIndex: 0, trackIndex: 0, matched: false };
+    if (snap.trackId) {
+      for (let aIdx = 0; aIdx < cat.length; aIdx++) {
+        const tIdx = (cat[aIdx].tracks || []).findIndex((t) => t.id === snap.trackId);
+        if (tIdx !== -1) return { albumIndex: aIdx, trackIndex: tIdx, matched: true };
+      }
+    }
+    if (snap.albumId) {
+      const aIdx = cat.findIndex((a) => a.id === snap.albumId);
+      if (aIdx !== -1) return { albumIndex: aIdx, trackIndex: 0, matched: true };
+    }
+    return { albumIndex: 0, trackIndex: 0, matched: false };
+  };
+
+  const initialCoords = resolveResumeCoordinates(catalogue, initialResumeRef.current);
+  if (initialCoords.matched) {
+    resumeAppliedRef.current = true;
+  }
+
   // --- Player 2D Coordinates ---
-  const [albumIdx, setAlbumIdx] = useState<number>(0);
-  const [trackIdx, setTrackIdx] = useState<number>(0);
+  const [albumIdx, setAlbumIdx] = useState<number>(initialCoords.albumIndex);
+  const [trackIdx, setTrackIdx] = useState<number>(initialCoords.trackIndex);
 
   // --- Playback & 5-Band Web Audio Equalizer State ---
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [isDropMode, setIsDropMode] = useState<boolean>(
-    () => loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP'
-  );
-  const [currentTime, setCurrentTime] = useState<number>(() => {
-    const firstTrack = catalogue[0]?.tracks?.[0];
-    const startOnDrop = loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP';
-    return startOnDrop ? firstTrack?.dropStart || 0 : 0;
+  const [isDropMode, setIsDropMode] = useState<boolean>(() => {
+    if (typeof initialResumeRef.current?.isDropMode === 'boolean') {
+      return initialResumeRef.current.isDropMode;
+    }
+    return loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP';
   });
+  const [currentTime, setCurrentTime] = useState<number>(() => {
+    const targetTrack =
+      catalogue[initialCoords.albumIndex]?.tracks?.[initialCoords.trackIndex] ??
+      catalogue[0]?.tracks?.[0];
+    const savedSec = initialResumeRef.current?.currentTimeSec;
+    if (
+      initialCoords.matched &&
+      typeof savedSec === 'number' &&
+      Number.isFinite(savedSec) &&
+      savedSec >= 0
+    ) {
+      const maxDur = Math.max(1, (targetTrack?.duration || 180) - 1);
+      return Math.min(maxDur, savedSec);
+    }
+    const startOnDrop = loadSavedPlaybackPrefs().defaultStartMode !== 'FULL_NONSTOP';
+    return startOnDrop ? targetTrack?.dropStart || 0 : 0;
+  });
+
+  // Si le catalogue serveur arrive après le montage initial, restaurer la piste sauvegardée dès sa disponibilité
+  useEffect(() => {
+    if (resumeAppliedRef.current || !initialResumeRef.current?.trackId || catalogue.length === 0) {
+      return;
+    }
+    const coords = resolveResumeCoordinates(catalogue, initialResumeRef.current);
+    if (coords.matched) {
+      resumeAppliedRef.current = true;
+      const track = catalogue[coords.albumIndex]?.tracks?.[coords.trackIndex];
+      setAlbumIdx(coords.albumIndex);
+      setTrackIdx(coords.trackIndex);
+      if (typeof initialResumeRef.current.isDropMode === 'boolean') {
+        setIsDropMode(initialResumeRef.current.isDropMode);
+      }
+      if (
+        typeof initialResumeRef.current.currentTimeSec === 'number' &&
+        Number.isFinite(initialResumeRef.current.currentTimeSec) &&
+        track
+      ) {
+        const clamped = Math.max(
+          0,
+          Math.min(Math.max(1, track.duration - 1), initialResumeRef.current.currentTimeSec)
+        );
+        setCurrentTime(clamped);
+        pendingSeekSecRef.current = clamped;
+      }
+    }
+  }, [catalogue]);
 
   // Redirection directe unique vers une chanson via ?track=<id> (ne ré-écrase plus la vue après mutation catalogue)
   useEffect(() => {
@@ -1601,6 +1770,45 @@ export function useDropPlatformController() {
     handleChangePlaybackPrefs: rawHandleChangePlaybackPrefs,
   } = dsp;
 
+  const [streamingQualityTier, setStreamingQualityTier] = useState<DropAudioQualityTier>(
+    () => loadAudioQualityPrefs().streamingQuality
+  );
+  const qualityBandwidthFilterRef = useRef<BiquadFilterNode | null>(null);
+
+  useEffect(() => {
+    const onQualityChange = () => {
+      setStreamingQualityTier(loadAudioQualityPrefs().streamingQuality);
+    };
+    window.addEventListener(AUDIO_QUALITY_SYNC_EVENT, onQualityChange);
+    return () => window.removeEventListener(AUDIO_QUALITY_SYNC_EVENT, onQualityChange);
+  }, []);
+
+  const effectiveStreamingQualityTier = enforceAudioQualityForPlan(
+    streamingQualityTier,
+    authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE'
+  );
+
+  // Applique la bande passante acoustique exacte en direct (sans JAMAIS interrompre la lecture)
+  useEffect(() => {
+    const filter = qualityBandwidthFilterRef.current;
+    const ctx = audioCtxRef.current;
+    if (!filter || !ctx) return;
+    try {
+      const spec = DROP_AUDIO_QUALITY_MAP[effectiveStreamingQualityTier];
+      const now = ctx.currentTime;
+      if (spec.bandwidthHz === null) {
+        filter.type = 'allpass';
+        filter.frequency.setTargetAtTime(20_000, now, 0.02);
+      } else {
+        filter.type = 'lowpass';
+        filter.Q.setTargetAtTime(0.707, now, 0.02);
+        filter.frequency.setTargetAtTime(spec.bandwidthHz, now, 0.02);
+      }
+    } catch {
+      // Résilience absolue : ne jamais interrompre la lecture sur erreur DSP
+    }
+  }, [effectiveStreamingQualityTier]);
+
   // Règle fondamentale DROP : le démarrage sur le Drop est activé par défaut ;
   // seule une session DROP PRO peut le désactiver (FULL_NONSTOP).
   useEffect(() => {
@@ -1713,9 +1921,23 @@ export function useDropPlatformController() {
       loudnessNorm.connect(limiter);
       loudnessNormGainRef.current = loudnessNorm;
 
+      // 4b. Étage de gestion réelle de la qualité audio choisie (FLAC allpass / OPUS 192 / 128 / 64)
+      const qualityFilter = ctx.createBiquadFilter();
+      const initialQualitySpec = DROP_AUDIO_QUALITY_MAP[effectiveStreamingQualityTier];
+      if (initialQualitySpec.bandwidthHz === null) {
+        qualityFilter.type = 'allpass';
+        qualityFilter.frequency.value = 20_000;
+      } else {
+        qualityFilter.type = 'lowpass';
+        qualityFilter.Q.value = 0.707;
+        qualityFilter.frequency.value = initialQualitySpec.bandwidthHz;
+      }
+      qualityFilter.connect(loudnessNorm);
+      qualityBandwidthFilterRef.current = qualityFilter;
+
       // 5. Étage de Spatialisation LR4 Stéréo avec bypass sec bit-transparent par défaut
       const spatialGraph = createSpatialDspGraph(ctx, snap.spatialConfig);
-      spatialGraph.output.connect(loudnessNorm);
+      spatialGraph.output.connect(qualityFilter);
       spatialNodesRef.current = spatialGraph;
 
       // 6. Égaliseur Paramétrique Studio 5 bandes (Q appliqué uniquement aux filtres peaking)
@@ -1945,13 +2167,19 @@ export function useDropPlatformController() {
     []
   );
 
+  const lastLoadedTrackIdRef = useRef<string | null>(null);
+
   // --- Synchronize Active Audio Engine (URL normalisée, zéro reload au changement volume/EQ, zéro synthé 8-bit) ---
   useEffect(() => {
     const audio = htmlAudioRef.current;
     if (!audio) return;
 
-    const streamingTier = loadAudioQualityPrefs().streamingQuality;
-    const targetUrl = resolveTrackAudioUrlForQuality(currentTrack, streamingTier);
+    const isPremiumOrAdmin = authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+    const targetUrl = resolveTrackAudioUrlForQuality(
+      currentTrack,
+      effectiveStreamingQualityTier,
+      isPremiumOrAdmin
+    );
     if (!targetUrl) {
       audio.pause();
       return;
@@ -1959,16 +2187,24 @@ export function useDropPlatformController() {
 
     const desiredHref = resolveComparableMediaUrl(targetUrl);
     if (audio.src !== desiredHref) {
-      pendingSeekSecRef.current = currentTime;
+      const sameTrackSwitch = lastLoadedTrackIdRef.current === currentTrack.id;
+      const resumeSec =
+        sameTrackSwitch && Number.isFinite(audio.currentTime) && audio.currentTime > 0
+          ? audio.currentTime
+          : currentTime;
+      lastLoadedTrackIdRef.current = currentTrack.id;
+      pendingSeekSecRef.current = resumeSec;
       audio.src = targetUrl;
       try {
         if (audio.readyState >= 1) {
-          audio.currentTime = currentTime;
+          audio.currentTime = resumeSec;
           pendingSeekSecRef.current = null;
         }
       } catch {
         // Appliqué dans loadedmetadata via pendingSeekSecRef
       }
+    } else {
+      lastLoadedTrackIdRef.current = currentTrack.id;
     }
 
     if (isPlaying && !isPreviewingUploadDropRef.current) {
@@ -2062,6 +2298,9 @@ export function useDropPlatformController() {
     currentTrack.audioUrl,
     currentTrack.title,
     currentTrack.lufsMasterLevel,
+    effectiveStreamingQualityTier,
+    authEffectivePlanId,
+    authUser?.role,
     initAudioContext,
     computeTrackLoudnessGain,
     pushNotification,
@@ -2083,15 +2322,80 @@ export function useDropPlatformController() {
     }
   }, [isAuthAccessGranted]);
 
-  // --- Auto-play automatique en boucle aperçu sur le Drop dès l'entrée authentifiée ---
+  // --- Sauvegarde continue et instantanée de la position exacte pour reprise après F5 / MAJ ---
+  const lastResumeSavedMsRef = useRef<number>(0);
+  const flushPlaybackResumeSnapshot = useCallback(() => {
+    if (!isAuthAccessGranted || !currentTrack?.id) return;
+    const liveAudioSec =
+      htmlAudioRef.current &&
+      Number.isFinite(htmlAudioRef.current.currentTime) &&
+      htmlAudioRef.current.currentTime > 0
+        ? htmlAudioRef.current.currentTime
+        : currentTime;
+    patchResumeState({
+      trackId: currentTrack.id,
+      albumId: currentAlbum?.id,
+      currentTimeSec: Math.max(0, Math.round(liveAudioSec * 10) / 10),
+      isDropMode,
+      wasPlaying: isPlaying,
+    });
+    lastResumeSavedMsRef.current = Date.now();
+  }, [isAuthAccessGranted, currentTrack?.id, currentAlbum?.id, currentTime, isDropMode, isPlaying]);
+
+  useEffect(() => {
+    if (!isAuthAccessGranted || !currentTrack?.id) return;
+    const now = Date.now();
+    if (now - lastResumeSavedMsRef.current >= 2000) {
+      flushPlaybackResumeSnapshot();
+    }
+  }, [isAuthAccessGranted, currentTrack?.id, currentTime, isDropMode, isPlaying, flushPlaybackResumeSnapshot]);
+
+  useEffect(() => {
+    if (!isAuthAccessGranted) return;
+    flushPlaybackResumeSnapshot();
+  }, [isAuthAccessGranted, currentTrack?.id, isDropMode, flushPlaybackResumeSnapshot]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onFlush = () => flushPlaybackResumeSnapshot();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushPlaybackResumeSnapshot();
+    };
+    window.addEventListener('pagehide', onFlush);
+    window.addEventListener('beforeunload', onFlush);
+    window.addEventListener(DROP_SAVE_RESUME_EVENT, onFlush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onFlush);
+      window.removeEventListener('beforeunload', onFlush);
+      window.removeEventListener(DROP_SAVE_RESUME_EVENT, onFlush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [flushPlaybackResumeSnapshot]);
+
+  // --- Auto-play automatique (respecte la position exacte restaurée après F5, sinon démarre sur le Drop) ---
   useEffect(() => {
     if (autoplayLaunchedRef.current) return;
     if (!isAuthAccessGranted || appView !== 'PLAYER' || !currentTrack.audioUrl || isPreviewingUploadDropRef.current) return;
 
     autoplayLaunchedRef.current = true;
-    const shouldStartAtDrop =
-      !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
-    const targetStartSec = shouldStartAtDrop ? currentTrack.dropStart || 0 : 0;
+    const savedSnap = initialResumeRef.current;
+    const hasExactResume = Boolean(
+      savedSnap &&
+        savedSnap.trackId === currentTrack.id &&
+        typeof savedSnap.currentTimeSec === 'number' &&
+        Number.isFinite(savedSnap.currentTimeSec) &&
+        savedSnap.currentTimeSec >= 0
+    );
+
+    const shouldStartAtDrop = hasExactResume
+      ? Boolean(savedSnap?.isDropMode)
+      : !isProAccount || playbackPrefs.defaultStartMode !== 'FULL_NONSTOP';
+    const targetStartSec = hasExactResume
+      ? Math.max(0, Math.min(Math.max(1, currentTrack.duration - 1), savedSnap!.currentTimeSec!))
+      : shouldStartAtDrop
+        ? currentTrack.dropStart || 0
+        : 0;
 
     setIsDropMode(shouldStartAtDrop);
     setCurrentTime(targetStartSec);

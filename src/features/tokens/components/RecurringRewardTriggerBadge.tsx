@@ -35,7 +35,7 @@ export const RecurringRewardTriggerBadge: React.FC<RecurringRewardTriggerBadgePr
       aria-label={canClaim ? 'Réclamer votre récompense quotidienne' : 'Consulter votre série de fidélité'}
       className={`relative px-2.5 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer select-none ${
         canClaim
-          ? 'bg-gradient-to-r from-[#DE1B34]/25 to-[#F59E0B]/25 hover:from-[#DE1B34]/35 hover:to-[#F59E0B]/35 border border-amber-400/50 text-amber-300 shadow-sm animate-pulse'
+          ? 'bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/45 text-amber-300'
           : 'bg-white/5 hover:bg-white/10 border border-white/10 text-[#A3A9BA]'
       } ${className}`}
     >
@@ -44,8 +44,7 @@ export const RecurringRewardTriggerBadge: React.FC<RecurringRewardTriggerBadgePr
           <Gift className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span className="hidden sm:inline">Drop Quotidien</span>
           <span className="font-mono tabular-nums text-amber-400">+{info.currentTier.tokens}</span>
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#DE1B34] ring-2 ring-[#080A0F] animate-ping" />
-          <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#DE1B34] ring-2 ring-[#080A0F]" />
+          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#DE1B34] ring-2 ring-[#080A0F]" />
         </>
       ) : (
         <>

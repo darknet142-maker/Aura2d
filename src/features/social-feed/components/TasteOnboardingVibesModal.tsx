@@ -88,7 +88,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
                 <button
                   key={id} type="button" onClick={() => toggleStyle(id)}
                   className={`p-2.5 rounded-2xl border text-left text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
-                    sel ? 'bg-[#1A2030] border-amber-400 text-[#F8FAFC] shadow-[0_0_12px_rgba(245,158,11,0.2)]' : 'bg-[#131722] border-white/10 text-[#A3A9BA] hover:text-[#F8FAFC]'
+                    sel ? 'bg-[#1A2030] border-amber-400 text-[#F8FAFC]' : 'bg-[#131722] border-white/10 text-[#A3A9BA] hover:text-[#F8FAFC]'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">

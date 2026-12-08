@@ -163,7 +163,7 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
                 onClick={() => onSelectPlan(planId)}
                 className={`p-3 rounded-xl border text-left transition flex flex-col justify-between gap-2 ${
                   active
-                    ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-[0_0_18px_rgba(16,185,129,0.2)]'
+                    ? 'bg-emerald-500/15 border-emerald-400 text-white'
                     : 'bg-[#0D1017] border-white/[0.08] text-zinc-300 hover:border-white/25'
                 }`}
               >
