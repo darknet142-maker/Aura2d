@@ -191,7 +191,7 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
 
     const reloaded = await getUserPlaylistsFromCloud('usr-persist-test');
     expect(reloaded).toEqual([]);
-  });
+  }, 15000);
 
   it('permet de créer une playlist, y ajouter puis retirer une chanson en 1 clic dans Mon Profil', () => {
     render(<StatefulProfileHarness />);

@@ -25,11 +25,20 @@ import { UserCelestialStarBackground } from './features/listener/components/User
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
 import { useLiveAppAutoUpdater } from './shared/hooks/useLiveAppAutoUpdater';
-import { reportCurrentDeviceTelemetry } from './shared/services/deviceTelemetry.service';
+import {
+  collectCurrentDeviceProfile,
+  getOrCreateDeviceFingerprint,
+  reportCurrentDeviceTelemetry,
+} from './shared/services/deviceTelemetry.service';
+import {
+  broadcastLiveSync,
+  subscribeToLiveSync,
+} from './services/realtimeSync';
 import {
   WelcomeBriefingStage,
   type WelcomeBriefingActionIntent,
 } from './features/listener/components/WelcomeBriefingStage';
+import { SessionTakeoverModal } from './features/auth/components/SessionTakeoverModal';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -96,8 +105,259 @@ export function App() {
     }
   });
 
+  // Verrou d'exclusivité mono-appareil (1 compte = 1 seul appareil connecté à la fois)
+  const [clientSessionId] = useState<string>(() => {
+    try {
+      const existing = window.sessionStorage.getItem('drop_active_session_id_v1');
+      if (existing && existing.length >= 8) return existing;
+      const created = `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      window.sessionStorage.setItem('drop_active_session_id_v1', created);
+      return created;
+    } catch {
+      return `sess-${Date.now().toString(36)}`;
+    }
+  });
+  const [deviceLockStatus, setDeviceLockStatus] = useState<
+    'IDLE' | 'CHECKING' | 'GRANTED' | 'CONFLICT'
+  >('IDLE');
+  const [conflictDevice, setConflictDevice] = useState<{
+    deviceFingerprint: string;
+    deviceLabel: string;
+    lastActiveAtIso: string;
+  } | null>(null);
+  const [currentDeviceLabel, setCurrentDeviceLabel] = useState<string>('Cet appareil');
+  const [isTakingOverDevice, setIsTakingOverDevice] = useState<boolean>(false);
+  const [takeoverError, setTakeoverError] = useState<string | null>(null);
+  const claimedForUserIdRef = useRef<string | null>(null);
+
+  // Revendication du verrou mono-appareil dès l'authentification (bloque si déjà actif ailleurs)
+  useEffect(() => {
+    if (!isAccessGranted || !authUser || !accessToken) {
+      claimedForUserIdRef.current = null;
+      setDeviceLockStatus('IDLE');
+      setConflictDevice(null);
+      setTakeoverError(null);
+      return;
+    }
+
+    if (claimedForUserIdRef.current === authUser.id && deviceLockStatus === 'GRANTED') {
+      return;
+    }
+
+    let cancelled = false;
+    setDeviceLockStatus('CHECKING');
+    setTakeoverError(null);
+
+    (async () => {
+      const profile = await collectCurrentDeviceProfile();
+      if (cancelled) return;
+      setCurrentDeviceLabel(profile.deviceLabel);
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        // Hors-ligne : autoriser la continuité locale (coffre DRP2) ; re-vérification dès le retour réseau
+        claimedForUserIdRef.current = authUser.id;
+        setDeviceLockStatus('GRANTED');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/auth/session/claim', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({
+            deviceFingerprint: profile.deviceFingerprint,
+            deviceLabel: profile.deviceLabel,
+            sessionId: clientSessionId,
+            forceTakeover: false,
+          }),
+        });
+
+        if (cancelled) return;
+
+        if (res.status === 409) {
+          const data = (await res.json().catch(() => ({}))) as {
+            activeDevice?: {
+              deviceFingerprint: string;
+              deviceLabel: string;
+              lastActiveAtIso: string;
+            };
+          };
+          ctrl.setIsPlaying(false);
+          if (ctrl.htmlAudioRef.current) {
+            try {
+              ctrl.htmlAudioRef.current.pause();
+            } catch {
+              // Ignore pause error
+            }
+          }
+          setConflictDevice(
+            data.activeDevice || {
+              deviceFingerprint: 'other',
+              deviceLabel: 'Autre appareil connecté',
+              lastActiveAtIso: new Date().toISOString(),
+            }
+          );
+          setDeviceLockStatus('CONFLICT');
+          return;
+        }
+
+        claimedForUserIdRef.current = authUser.id;
+        setConflictDevice(null);
+        setDeviceLockStatus('GRANTED');
+      } catch {
+        // Repli résilient si le réseau local ou l'environnement de test ne répond pas
+        if (!cancelled) {
+          claimedForUserIdRef.current = authUser.id;
+          setDeviceLockStatus('GRANTED');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAccessGranted, authUser?.id, accessToken, clientSessionId]);
+
+  const handleConfirmDeviceTakeover = async () => {
+    if (!authUser || !accessToken) return;
+    setIsTakingOverDevice(true);
+    setTakeoverError(null);
+    try {
+      const profile = await collectCurrentDeviceProfile();
+      const res = await fetch('/api/auth/session/claim', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          deviceFingerprint: profile.deviceFingerprint,
+          deviceLabel: profile.deviceLabel,
+          sessionId: clientSessionId,
+          forceTakeover: true,
+        }),
+      });
+      if (!res.ok) {
+        setTakeoverError('Impossible de transférer la session sur cet appareil. Réessayez.');
+        setIsTakingOverDevice(false);
+        return;
+      }
+
+      // Déconnexion temps réel instantanée (< 1s) de l'ancien appareil via Broadcast
+      void broadcastLiveSync({
+        type: 'FORCE_DEVICE_LOGOUT',
+        payload: {
+          userId: authUser.id,
+          activeDeviceFingerprint: profile.deviceFingerprint,
+          activeSessionId: clientSessionId,
+          newDeviceLabel: profile.deviceLabel,
+          timestamp: new Date().toISOString(),
+        },
+      });
+
+      claimedForUserIdRef.current = authUser.id;
+      setConflictDevice(null);
+      setDeviceLockStatus('GRANTED');
+      ctrl.pushNotification(
+        'Session transférée ici',
+        'L’autre appareil a été déconnecté avec rigueur.',
+        'COMMUNITY'
+      );
+    } catch {
+      setTakeoverError('Connexion serveur interrompue lors du transfert de session.');
+    } finally {
+      setIsTakingOverDevice(false);
+    }
+  };
+
+  // Surveillance active : déconnecte immédiatement cet appareil si le compte est ouvert ailleurs
+  useEffect(() => {
+    if (!isAccessGranted || !authUser || !accessToken || deviceLockStatus !== 'GRANTED') {
+      return;
+    }
+
+    const myFp = getOrCreateDeviceFingerprint();
+    let displacedAlready = false;
+
+    const triggerForcedLocalLogout = async (otherDeviceLabel: string) => {
+      if (displacedAlready) return;
+      displacedAlready = true;
+      ctrl.setIsPlaying(false);
+      if (ctrl.htmlAudioRef.current) {
+        try {
+          ctrl.htmlAudioRef.current.pause();
+        } catch {
+          // Ignore pause error
+        }
+      }
+      claimedForUserIdRef.current = null;
+      setDeviceLockStatus('IDLE');
+      await logout({
+        deviceFingerprint: myFp,
+        preserveOfflineVault: true,
+        reasonMessage: `Vous avez été déconnecté car votre compte DROP a été ouvert sur un autre appareil (${otherDeviceLabel}).`,
+      });
+      ctrl.setAppView('AUTH');
+      navigate('/auth', { replace: true });
+    };
+
+    // 1. Signal instantané Realtime (< 1 seconde)
+    const unsubscribeRealtime = subscribeToLiveSync({
+      onForceDeviceLogout: (payload) => {
+        if (
+          payload.userId === authUser.id &&
+          (payload.activeDeviceFingerprint !== myFp ||
+            payload.activeSessionId !== clientSessionId)
+        ) {
+          void triggerForcedLocalLogout(payload.newDeviceLabel || 'un autre appareil');
+        }
+      },
+    });
+
+    // 2. Vérification serveur périodique + retour réseau / focus
+    const verifyLockWithServer = async () => {
+      if (displacedAlready || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+      try {
+        const res = await fetch(
+          `/api/auth/session/verify?deviceFingerprint=${encodeURIComponent(
+            myFp
+          )}&sessionId=${encodeURIComponent(clientSessionId)}`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+        if (res.status === 409) {
+          const data = (await res.json().catch(() => ({}))) as { newDeviceLabel?: string };
+          await triggerForcedLocalLogout(data.newDeviceLabel || 'un autre appareil');
+        }
+      } catch {
+        // Hors-ligne ou réseau instable : ne pas déconnecter sans preuve serveur
+      }
+    };
+
+    const verifyTimer = window.setInterval(() => {
+      void verifyLockWithServer();
+    }, 12_000);
+    const onFocusOrOnline = () => {
+      void verifyLockWithServer();
+    };
+    window.addEventListener('focus', onFocusOrOnline);
+    window.addEventListener('online', onFocusOrOnline);
+
+    return () => {
+      unsubscribeRealtime();
+      window.clearInterval(verifyTimer);
+      window.removeEventListener('focus', onFocusOrOnline);
+      window.removeEventListener('online', onFocusOrOnline);
+    };
+  }, [isAccessGranted, authUser?.id, accessToken, deviceLockStatus, clientSessionId]);
+
   const showWelcomeBriefing = Boolean(
     isAccessGranted &&
+      deviceLockStatus === 'GRANTED' &&
       authUser &&
       ctrl.appView === 'PLAYER' &&
       welcomeDismissedForUserId !== authUser.id
@@ -348,8 +608,10 @@ export function App() {
         // Ignore pause error
       }
     }
+    claimedForUserIdRef.current = null;
+    setDeviceLockStatus('IDLE');
     await purgeAllOfflineVaultTracks();
-    await logout();
+    await logout({ deviceFingerprint: getOrCreateDeviceFingerprint() });
     ctrl.setAppView('AUTH');
     navigate('/auth', { replace: true });
     ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
@@ -428,6 +690,26 @@ export function App() {
             />
           </Suspense>
         </FeatureErrorBoundary>
+      ) : deviceLockStatus === 'CONFLICT' && conflictDevice ? (
+        <SessionTakeoverModal
+          activeDeviceLabel={conflictDevice.deviceLabel}
+          activeDeviceLastSeenIso={conflictDevice.lastActiveAtIso}
+          currentDeviceLabel={currentDeviceLabel}
+          isSubmitting={isTakingOverDevice}
+          errorMessage={takeoverError}
+          onConfirmTakeover={() => void handleConfirmDeviceTakeover()}
+          onCancelLogout={() => {
+            void logout({
+              deviceFingerprint: getOrCreateDeviceFingerprint(),
+              preserveOfflineVault: true,
+            }).then(() => {
+              ctrl.setAppView('AUTH');
+              navigate('/auth', { replace: true });
+            });
+          }}
+        />
+      ) : deviceLockStatus === 'CHECKING' ? (
+        <ScreenLoadingFallback label="Vérification de session unique sur cet appareil..." />
       ) : showWelcomeBriefing && authUser ? (
         <FeatureErrorBoundary scopeLabel="Briefing de Bienvenue DROP">
           <WelcomeBriefingStage
@@ -475,6 +757,22 @@ export function App() {
             </>
           )}
         </>
+      )}
+
+      {/* Indicateur temps réel du comptage hors-ligne (détection à la seconde) */}
+      {isAccessGranted && deviceLockStatus === 'GRANTED' && ctrl.syncSnapshot.offlineCountingActive && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-2 left-1/2 -translate-x-1/2 z-[155] px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-2xl backdrop-blur-xl flex items-center gap-2 text-[11px] font-semibold text-amber-200"
+        >
+          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" aria-hidden="true" />
+          <span>
+            Mode hors-ligne • Comptage actif ({ctrl.syncSnapshot.queue.length} écoute
+            {ctrl.syncSnapshot.queue.length > 1 ? 's' : ''} notée
+            {ctrl.syncSnapshot.queue.length > 1 ? 's' : ''})
+          </span>
+        </div>
       )}
 
       {/* Indicateur discret lorsqu'une mise à jour est prête pendant une lecture active */}

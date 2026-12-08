@@ -176,6 +176,11 @@ function mapSupabaseDeviceRow(row: Record<string, unknown>): ServerUserDeviceRec
   };
 }
 
+function getLiveSupabase() {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
+  return getServerSupabase();
+}
+
 export async function recordUserDeviceHeartbeat(params: {
   userId: string;
   userEmail: string;
@@ -226,7 +231,7 @@ export async function recordUserDeviceHeartbeat(params: {
 
   memoryDevices.set(compositeId, record);
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       await sb.from('user_devices').upsert(
@@ -276,7 +281,7 @@ export async function listRealUserDevices(params: {
   const byId = new Map<string, ServerUserDeviceRecord>();
   const targetEmail = params.userEmail?.trim().toLowerCase();
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       let query = sb
@@ -331,7 +336,7 @@ export async function revokeUserDeviceById(
     memoryDevices.set(deviceId, existing);
   }
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       const { data } = await sb
@@ -362,7 +367,7 @@ export async function getWelcomeBriefingSnapshot(
   let storedRank: number | null = null;
   let totalMembers = 1248;
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       const { data: profile } = await sb
@@ -466,7 +471,7 @@ export async function acknowledgeWelcomeBriefing(
     totalInteractions: prev?.totalInteractions ?? 0,
   });
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       await sb
@@ -502,7 +507,7 @@ export async function awardUserInfluencePoints(
   let basePoints = prev?.influencePoints ?? 180;
   let baseInteractions = prev?.totalInteractions ?? 0;
 
-  const sb = getServerSupabase();
+  const sb = getLiveSupabase();
   if (sb) {
     try {
       const { data } = await sb

@@ -79,7 +79,6 @@ import {
   getServerStreamMetricsSnapshot,
   issuePlaybackSession,
   recordSessionHeartbeat,
-  registerOfflineBatchEventId,
   validatePlaybackSession,
 } from './services/proofOfListen.service.js';
 import { computeExactIntegerRoyaltyPeriod } from './services/royaltyLedgerServer.service.js';
@@ -96,6 +95,14 @@ import {
   recordUserDeviceHeartbeat,
   revokeUserDeviceById,
 } from './services/deviceTelemetryServer.service.js';
+import {
+  claimSingleDeviceSession,
+  releaseSingleDeviceSession,
+  verifySingleDeviceSession,
+} from './services/singleDeviceSession.service.js';
+import {
+  processAndPersistOfflineSyncBatch,
+} from './services/offlineStreamPersistence.service.js';
 import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
@@ -343,6 +350,15 @@ const adminFundSponsorSchema = z
   })
   .strict();
 
+const claimSingleDeviceSchema = z
+  .object({
+    deviceFingerprint: z.string().trim().min(6).max(120),
+    deviceLabel: z.string().trim().min(2).max(140),
+    sessionId: z.string().trim().min(6).max(120),
+    forceTakeover: z.boolean().optional(),
+  })
+  .strict();
+
 const offlineSyncBatchSchema = z
   .object({
     events: z
@@ -354,6 +370,10 @@ const offlineSyncBatchSchema = z
             trackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
             timestamp: z.string().max(64),
             durationPlayedSeconds: z.number().min(0).max(7200).optional(),
+            masterVolumePct: z.number().min(0).max(100).optional(),
+            ecgValue: z.number().min(0).max(5).optional(),
+            deviceFingerprint: z.string().trim().max(120).optional(),
+            listenedOffline: z.boolean().optional(),
             streamCategory: z.enum(['ORGANIC_STREAM', 'SPONSORED_STREAM']).optional(),
           })
           .strict()
@@ -888,8 +908,13 @@ export function createDropApiApp(): express.Express {
     }
   );
 
-  app.post('/api/auth/logout', requireAuth, (req, res) => {
+  app.post('/api/auth/logout', requireAuth, async (req, res) => {
+    const deviceFp =
+      typeof req.body?.deviceFingerprint === 'string'
+        ? req.body.deviceFingerprint
+        : undefined;
     logoutUserGlobally(req.authUser!.id);
+    await releaseSingleDeviceSession(req.authUser!.id, deviceFp);
     recordSecurityAudit({
       actorId: req.authUser!.id,
       actorRole: req.authUser!.role,
@@ -898,6 +923,82 @@ export function createDropApiApp(): express.Express {
       outcome: 'ALLOW',
     });
     res.status(200).json({ status: 'ok', message: 'Toutes les sessions ont été révoquées.' });
+  });
+
+  // Exclusivité mono-appareil stricte : 1 compte = 1 appareil actif à la fois
+  app.post(
+    '/api/auth/session/claim',
+    requireAuth,
+    validateBody(claimSingleDeviceSchema),
+    async (req, res) => {
+      const result = await claimSingleDeviceSession({
+        userId: req.authUser!.id,
+        deviceFingerprint: req.body.deviceFingerprint,
+        deviceLabel: req.body.deviceLabel,
+        sessionId: req.body.sessionId,
+        forceTakeover: Boolean(req.body.forceTakeover),
+      });
+
+      if (!result.ok) {
+        res.status(409).json({
+          status: 'conflict',
+          code: result.code,
+          message:
+            'Ce compte est déjà connecté sur un autre appareil. Validez pour déconnecter l’autre appareil.',
+          activeDevice: result.activeDevice,
+        });
+        return;
+      }
+
+      if (result.displacedDeviceLabel) {
+        recordSecurityAudit({
+          actorId: req.authUser!.id,
+          actorRole: req.authUser!.role,
+          action: 'SESSION_SINGLE_DEVICE_TAKEOVER',
+          targetResource: result.displacedDeviceFingerprint || undefined,
+          ip: req.ip,
+          outcome: 'ALLOW',
+          metadata: {
+            displacedDeviceLabel: result.displacedDeviceLabel,
+            newDeviceLabel: req.body.deviceLabel,
+          },
+        });
+      }
+
+      res.status(200).json({
+        status: 'ok',
+        activeSessionId: result.activeSessionId,
+        displacedDeviceLabel: result.displacedDeviceLabel,
+      });
+    }
+  );
+
+  app.get('/api/auth/session/verify', requireAuth, async (req, res) => {
+    const deviceFingerprint = String(req.query.deviceFingerprint || '').trim();
+    const sessionId = String(req.query.sessionId || '').trim();
+    if (!deviceFingerprint || !sessionId) {
+      res.status(400).json({ status: 'error', message: 'Paramètres de session incomplets.' });
+      return;
+    }
+
+    const result = await verifySingleDeviceSession({
+      userId: req.authUser!.id,
+      deviceFingerprint,
+      sessionId,
+    });
+
+    if (!result.active) {
+      res.status(409).json({
+        status: 'displaced',
+        active: false,
+        code: result.code,
+        newDeviceLabel: result.newDeviceLabel,
+        message: `Vous avez été déconnecté car votre compte a été ouvert sur ${result.newDeviceLabel}.`,
+      });
+      return;
+    }
+
+    res.status(200).json({ status: 'ok', active: true });
   });
 
   // Télémétrie matérielle réelle de l'appareil connecté (zéro appareil fictif)
@@ -1279,30 +1380,32 @@ export function createDropApiApp(): express.Express {
     '/api/sync-metrics',
     requireAuth,
     validateBody(offlineSyncBatchSchema),
-    (req, res) => {
-      const processedIds: string[] = [];
-      let accepted = 0;
-      let rejectedExpired = 0;
-      const nowMs = Date.now();
-      const maxWindowMs = 14 * 86_400_000;
-
-      for (const evt of req.body.events) {
-        const tsMs = Date.parse(evt.timestamp);
-        if (!Number.isFinite(tsMs) || nowMs - tsMs > maxWindowMs || tsMs - nowMs > 300_000) {
-          rejectedExpired += 1;
-          continue;
-        }
-        if (registerOfflineBatchEventId(`${req.authUser!.id}:${evt.eventId}`)) {
-          accepted += 1;
-        }
-        processedIds.push(evt.eventId);
-      }
+    async (req, res) => {
+      const summary = await processAndPersistOfflineSyncBatch({
+        userId: req.authUser!.id,
+        events: req.body.events,
+        getTrackDurationById: (tid) => {
+          for (const alb of catalogCache) {
+            const trk = alb.tracks.find((t) => t.id === tid);
+            if (trk) return trk.duration;
+          }
+          return undefined;
+        },
+        onCreditValidatedTrackPlay: (tid, ecgValue) => {
+          for (const alb of catalogCache) {
+            const trk = alb.tracks.find((t) => t.id === tid);
+            if (trk) {
+              trk.realPlays = (trk.realPlays || 0) + 1;
+              trk.algoPoints = Number(((trk.algoPoints || 0) + ecgValue * 0.35).toFixed(2));
+              break;
+            }
+          }
+        },
+      });
 
       res.status(200).json({
         status: 'ok',
-        processedIds,
-        accepted,
-        rejectedExpired,
+        ...summary,
       });
     }
   );

@@ -141,6 +141,7 @@ import {
 } from '../../downloads/services/offlineAudioVault.service';
 import { usePlaybackClockStore } from '../../player/stores/usePlaybackStores';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
+import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
 
 function resolveComparableMediaUrl(rawUrl: string): string {
   try {
@@ -240,14 +241,31 @@ export function useDropPlatformController() {
   const autoplayPendingGestureRef = useRef<boolean>(false);
   const mutedPrevVolumeRef = useRef<number>(85);
 
-  // --- Offline-First Stream Tracker Snapshot ---
+  // --- Offline-First Stream Tracker Snapshot + Détection à la seconde hors-ligne ---
   const [syncSnapshot, setSyncSnapshot] = useState<SyncStatusSnapshot>(() =>
     streamTracker.getSnapshot()
   );
+  const prevOnlineStateRef = useRef<boolean>(streamTracker.isEffectivelyOnline());
+  const prevSyncedTotalRef = useRef<number>(streamTracker.getSnapshot().totalSyncedCount);
 
   useEffect(() => {
     return streamTracker.subscribe((snap) => {
       setSyncSnapshot(snap);
+      if (prevOnlineStateRef.current && !snap.isOnline) {
+        prevOnlineStateRef.current = false;
+        setLastEcgValidationMsg(
+          'Mode hors-ligne détecté — Comptage local actif (synchronisation et validation dès le retour réseau)'
+        );
+      } else if (!prevOnlineStateRef.current && snap.isOnline) {
+        prevOnlineStateRef.current = true;
+      }
+      if (snap.totalSyncedCount > prevSyncedTotalRef.current) {
+        const delta = snap.totalSyncedCount - prevSyncedTotalRef.current;
+        prevSyncedTotalRef.current = snap.totalSyncedCount;
+        setLastEcgValidationMsg(
+          `${delta} écoute${delta > 1 ? 's' : ''} hors-ligne vérifiée${delta > 1 ? 's' : ''} et comptabilisée${delta > 1 ? 's' : ''} pour les artistes !`
+        );
+      }
     });
   }, []);
 
@@ -1962,6 +1980,26 @@ export function useDropPlatformController() {
         ? 1
         : Math.max(0, Math.min(1, (masterVolume / 100) * Math.min(1.15, Math.max(0.45, targetNormGain))));
 
+      // Si hors-ligne détecté : privilégier immédiatement le coffre chiffré in-app DRP2 (zéro attente réseau)
+      if (!streamTracker.isEffectivelyOnline()) {
+        openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id)
+          .then((decrypted) => {
+            if (decrypted && htmlAudioRef.current) {
+              if (activeOfflineRevokeRef.current) {
+                activeOfflineRevokeRef.current();
+              }
+              activeOfflineRevokeRef.current = decrypted.revoke;
+              htmlAudioRef.current.src = decrypted.blobUrl;
+              pendingSeekSecRef.current = currentTime;
+              const p = htmlAudioRef.current.play();
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+              }
+            }
+          })
+          .catch(() => {});
+      }
+
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(async (err: unknown) => {
@@ -2672,6 +2710,8 @@ export function useDropPlatformController() {
               subscriptionPass,
               networkOperator,
               masterVolumePct: masterVolume,
+              deviceFingerprint: getOrCreateDeviceFingerprint(),
+              listenedOffline: !streamTracker.isEffectivelyOnline(),
             });
 
             recordUserAndTrackStats(trackId, {

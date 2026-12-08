@@ -45,6 +45,7 @@ import {
 import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
+import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
 import {
   useAuthStore,
   type AcousticEnergyChoice,
@@ -1375,7 +1376,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <button
                 type="button"
                 onClick={async () => {
-                  await logout();
+                  await logout({ deviceFingerprint: getOrCreateDeviceFingerprint() });
                   navigate('/auth', { replace: true });
                 }}
                 className="min-h-[44px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-xs font-semibold text-[#F5F2EB] inline-flex items-center gap-2 transition"

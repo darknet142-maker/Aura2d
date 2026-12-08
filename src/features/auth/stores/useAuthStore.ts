@@ -86,7 +86,7 @@ interface AuthStoreState {
   deactivateAccount: (reason?: string) => Promise<ProfileMutationResult>;
   reactivateAccount: () => Promise<ProfileMutationResult>;
   deleteAccount: (confirmation: string) => Promise<ProfileMutationResult>;
-  logout: () => Promise<void>;
+  logout: (options?: { reasonMessage?: string; deviceFingerprint?: string; preserveOfflineVault?: boolean }) => Promise<void>;
   refreshProfile: () => Promise<void>;
   clearError: () => void;
 }
@@ -581,18 +581,28 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
     },
 
-    logout: async () => {
+    logout: async (options) => {
       const token = get().accessToken;
       if (token) {
         await fetch('/api/auth/logout', {
           method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(
+            options?.deviceFingerprint
+              ? { deviceFingerprint: options.deviceFingerprint }
+              : {}
+          ),
         }).catch(() => {});
       }
       if (supabase) {
         await supabase.auth.signOut().catch(() => {});
       }
-      await purgeAllOfflineVaultTracks();
+      if (!options?.preserveOfflineVault) {
+        await purgeAllOfflineVaultTracks();
+      }
       writeStoredToken(null);
       set({
         status: 'guest',
@@ -600,7 +610,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         accessToken: null,
         effectivePlanId: 'FREE',
         tokenBalance: 0,
-        errorMessage: null,
+        errorMessage: options?.reasonMessage ?? null,
         isSubmitting: false,
       });
     },

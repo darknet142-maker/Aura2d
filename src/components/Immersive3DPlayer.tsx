@@ -1,6 +1,4 @@
 import React, { Suspense, lazy } from 'react';
-import { Columns2, Maximize2, Minimize2 } from 'lucide-react';
-import { motion } from 'motion/react';
 import {
   SynchronizedMiniPlayer,
   ReusableTrackDetailSheet,
@@ -43,7 +41,6 @@ export {
 } from './player/playerEngineHelpers';
 import { useImmersivePlayerState } from '../features/listener/hooks/useImmersivePlayerState';
 import { CentralHubWorkspace } from '../features/listener/central/CentralHubWorkspace';
-import { SPRING_SNAPPY } from '../shared/ui/springMotion';
 import { ProfileQuotaCleanupModal } from '../features/social-feed';
 import { getSponsorCampaigns, hasUserCompletedCampaign } from '../features/tokens';
 import { useAuthStore } from '../features/auth/stores/useAuthStore';
@@ -113,9 +110,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     safeRankInfo,
     isPro,
     fullBleed,
-    setFullBleed,
     desktopSplitMode,
-    setDesktopSplitMode,
     lyricsOpen,
     setLyricsOpen,
     activeModal,
@@ -229,51 +224,6 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
   return (
     <div className="relative h-[100dvh] w-screen bg-transparent flex items-center justify-center overflow-hidden">
-      {/* Commutateur Architectural Bureau : Station Studio Split 2D vs Scène Focus */}
-      <div className="hidden lg:flex fixed top-3.5 right-5 z-50 items-center gap-2">
-        <motion.button
-          type="button"
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.96 }}
-          transition={SPRING_SNAPPY}
-          onClick={() => {
-            const nextSplit = !desktopSplitMode;
-            setDesktopSplitMode(nextSplit);
-            if (nextSplit && activeModal === 'MINI') {
-              setActiveModal('NONE');
-            }
-          }}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold border backdrop-blur-xl shadow-lg cursor-pointer ${
-            desktopSplitMode
-              ? 'bg-amber-400 text-[#080A0F] border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.3)]'
-              : 'bg-[#0C0F17]/90 hover:bg-[#131824] text-[#F8FAFC] border-white/15'
-          }`}
-          title="Basculer entre la Station Studio Split-Deck (Platine + Console Central) et la vue Platine seule"
-        >
-          <Columns2 className="w-3.5 h-3.5 shrink-0" />
-          <span>{desktopSplitMode ? 'Station Studio 2D : Active' : 'Activer Station Studio 2D'}</span>
-        </motion.button>
-
-        {!desktopSplitMode && (
-          <motion.button
-            type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.96 }}
-            transition={SPRING_SNAPPY}
-            onClick={() => setFullBleed(!fullBleed)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0C0F17]/90 hover:bg-[#131824] text-xs font-semibold text-[#CBD5E1] border border-white/15 backdrop-blur-xl shadow-lg cursor-pointer"
-            title="Basculer l'affichage plein écran"
-          >
-            {fullBleed ? (
-              <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5 text-amber-400" />
-            )}
-            <span>{fullBleed ? 'Vue Compacte' : 'Scène Plein Écran'}</span>
-          </motion.button>
-        )}
-      </div>
-
       {/* CONTENEUR ARCHITECTURAL ADAPTATIF : MOBILE 100dvh OU STATION STUDIO SPLIT-DECK SUR DESKTOP */}
       <div
         className={

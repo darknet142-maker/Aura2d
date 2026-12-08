@@ -12,7 +12,8 @@ export type LiveSyncEventType =
   | 'PLAYLISTS_UPDATED'
   | 'SOCIAL_FEED_UPDATED'
   | 'ADMIN_SETTINGS_UPDATED'
-  | 'ADMIN_ANNOUNCEMENT';
+  | 'ADMIN_ANNOUNCEMENT'
+  | 'FORCE_DEVICE_LOGOUT';
 
 export interface AdminSettingsUpdatedPayload {
   enableAwardsCeremony?: boolean;
@@ -63,13 +64,22 @@ export interface AdminAnnouncementPayload {
   timestamp: string;
 }
 
+export interface ForceDeviceLogoutPayload {
+  userId: string;
+  activeDeviceFingerprint: string;
+  activeSessionId: string;
+  newDeviceLabel: string;
+  timestamp: string;
+}
+
 export type LiveSyncPayload =
   | { type: 'TRACKS_UPDATED'; payload: TracksUpdatedPayload }
   | { type: 'BANNERS_UPDATED'; payload: BannersUpdatedPayload }
   | { type: 'ENTITIES_UPDATED'; payload: EntitiesUpdatedPayload }
   | { type: 'PLAYLISTS_UPDATED'; payload: PlaylistsUpdatedPayload }
   | { type: 'ADMIN_SETTINGS_UPDATED'; payload: AdminSettingsUpdatedPayload }
-  | { type: 'ADMIN_ANNOUNCEMENT'; payload: AdminAnnouncementPayload };
+  | { type: 'ADMIN_ANNOUNCEMENT'; payload: AdminAnnouncementPayload }
+  | { type: 'FORCE_DEVICE_LOGOUT'; payload: ForceDeviceLogoutPayload };
 
 export interface LiveSyncCallbacks {
   onTracksUpdated?: (payload: TracksUpdatedPayload) => void;
@@ -78,6 +88,7 @@ export interface LiveSyncCallbacks {
   onPlaylistsUpdated?: (payload: PlaylistsUpdatedPayload) => void;
   onAdminSettingsUpdated?: (payload: AdminSettingsUpdatedPayload) => void;
   onAdminAnnouncement?: (payload: AdminAnnouncementPayload) => void;
+  onForceDeviceLogout?: (payload: ForceDeviceLogoutPayload) => void;
   onConnectionChange?: (status: 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED') => void;
 }
 
@@ -119,6 +130,8 @@ function dispatchToSubscribers(event: LiveSyncPayload) {
         cb.onAdminSettingsUpdated(event.payload);
       } else if (event.type === 'ADMIN_ANNOUNCEMENT' && cb.onAdminAnnouncement) {
         cb.onAdminAnnouncement(event.payload);
+      } else if (event.type === 'FORCE_DEVICE_LOGOUT' && cb.onForceDeviceLogout) {
+        cb.onForceDeviceLogout(event.payload);
       }
     } catch (err) {
       console.warn('[DropRealtime] Erreur dispatch callback:', err);
@@ -166,6 +179,9 @@ export function initRealtimeSync(): void {
     })
     .on('broadcast', { event: 'ADMIN_ANNOUNCEMENT' }, (payload: { payload: AdminAnnouncementPayload }) => {
       dispatchToSubscribers({ type: 'ADMIN_ANNOUNCEMENT', payload: payload.payload });
+    })
+    .on('broadcast', { event: 'FORCE_DEVICE_LOGOUT' }, (payload: { payload: ForceDeviceLogoutPayload }) => {
+      dispatchToSubscribers({ type: 'FORCE_DEVICE_LOGOUT', payload: payload.payload });
     });
 
   // 2. ÉCOUTE DES MODIFICATIONS POSTGRESQL DIRECTES (CDC / REPLICATION)

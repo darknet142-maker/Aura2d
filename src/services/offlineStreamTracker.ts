@@ -32,6 +32,8 @@ export interface OfflineStreamEvent {
   rejectedMute?: boolean;
   exceededDailyCap?: boolean;
   deviceHardwareId?: string;
+  deviceFingerprint?: string;
+  listenedOffline?: boolean;
   verifiedPhoneGabon?: string;
   networkOperator?: GabonNetworkOperator;
   offlineCacheAgeDays?: number;
@@ -42,11 +44,14 @@ export interface OfflineStreamEvent {
 export interface SyncStatusSnapshot {
   queue: OfflineStreamEvent[];
   isOnline: boolean;
+  offlineCountingActive: boolean;
+  offlineSinceIso: string | null;
   simulatedOffline: boolean;
   isSyncing: boolean;
   totalSyncedCount: number;
   lastSyncedAt: string | null;
   lastSyncedBatchSize: number;
+  lastValidatedPlaysCount: number;
   syncedHistory: OfflineStreamEvent[];
   expiredOfflineDroppedCount: number;
   lastSyncError: string | null;
@@ -87,22 +92,69 @@ export class OfflineStreamTracker {
   private authTokenProvider: (() => string | null) | null = null;
   private isSyncing = false;
   private simulatedOffline = false;
+  private probeOffline = false;
+  private offlineSinceIso: string | null = null;
+  private lastKnownOnline = true;
   private totalSyncedCount = 0;
   private lastSyncedAt: string | null = null;
   private lastSyncedBatchSize = 0;
+  private lastValidatedPlaysCount = 0;
   private expiredOfflineDroppedCount = 0;
   private lastSyncError: string | null = null;
   private consecutiveFailures = 0;
   private retryTimerId: number | null = null;
+  private watchdogIntervalId: number | null = null;
   private listeners = new Set<(snapshot: SyncStatusSnapshot) => void>();
 
   constructor(apiEndpoint: string) {
     this.apiEndpoint = apiEndpoint;
 
     if (typeof window !== 'undefined') {
+      this.lastKnownOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      if (!this.lastKnownOnline) {
+        this.offlineSinceIso = new Date().toISOString();
+      }
       window.addEventListener('online', this.handleOnline);
       window.addEventListener('offline', this.handleOffline);
+      const navConn = (
+        navigator as Navigator & {
+          connection?: EventTarget;
+        }
+      ).connection;
+      navConn?.addEventListener?.('change', this.handleConnectionChange);
+      // Détection à la seconde (1000 ms) de toute perte ou reprise de connectivité
+      this.watchdogIntervalId = window.setInterval(() => {
+        this.checkConnectivityTick();
+      }, 1000);
       void this.hydrateFromIndexedDB();
+    }
+  }
+
+  private handleConnectionChange = (): void => {
+    this.checkConnectivityTick();
+  };
+
+  private checkConnectivityTick(): void {
+    const browserOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    const nowOnline = !this.simulatedOffline && !this.probeOffline && browserOnline;
+    if (nowOnline !== this.lastKnownOnline) {
+      this.lastKnownOnline = nowOnline;
+      if (!nowOnline) {
+        this.offlineSinceIso = this.offlineSinceIso || new Date().toISOString();
+        this.notify();
+      } else {
+        this.offlineSinceIso = null;
+        this.consecutiveFailures = 0;
+        this.notify();
+        if (this.getQueue().length > 0) {
+          void this.sync();
+        }
+      }
+    } else if (!nowOnline && !this.offlineSinceIso) {
+      this.offlineSinceIso = new Date().toISOString();
+      this.notify();
+    } else if (nowOnline && this.getQueue().length > 0 && !this.isSyncing && this.consecutiveFailures === 0) {
+      void this.sync();
     }
   }
 
@@ -111,6 +163,9 @@ export class OfflineStreamTracker {
   }
 
   private handleOnline = (): void => {
+    this.probeOffline = false;
+    this.offlineSinceIso = null;
+    this.lastKnownOnline = !this.simulatedOffline;
     this.consecutiveFailures = 0;
     this.notify();
     if (!this.simulatedOffline) {
@@ -119,6 +174,8 @@ export class OfflineStreamTracker {
   };
 
   private handleOffline = (): void => {
+    this.offlineSinceIso = this.offlineSinceIso || new Date().toISOString();
+    this.lastKnownOnline = false;
     this.notify();
   };
 
@@ -126,6 +183,16 @@ export class OfflineStreamTracker {
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.handleOnline);
       window.removeEventListener('offline', this.handleOffline);
+      const navConn = (
+        navigator as Navigator & {
+          connection?: EventTarget;
+        }
+      ).connection;
+      navConn?.removeEventListener?.('change', this.handleConnectionChange);
+      if (this.watchdogIntervalId !== null) {
+        window.clearInterval(this.watchdogIntervalId);
+        this.watchdogIntervalId = null;
+      }
       if (this.retryTimerId !== null) {
         window.clearTimeout(this.retryTimerId);
         this.retryTimerId = null;
@@ -254,12 +321,20 @@ export class OfflineStreamTracker {
   }
 
   public isEffectivelyOnline(): boolean {
-    if (this.simulatedOffline) return false;
+    if (this.simulatedOffline || this.probeOffline) return false;
     return typeof navigator !== 'undefined' ? navigator.onLine : true;
   }
 
   public setSimulatedOffline(offline: boolean): void {
     this.simulatedOffline = offline;
+    if (offline) {
+      this.offlineSinceIso = this.offlineSinceIso || new Date().toISOString();
+      this.lastKnownOnline = false;
+    } else {
+      this.probeOffline = false;
+      this.offlineSinceIso = null;
+      this.lastKnownOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    }
     this.notify();
     if (!offline && this.isEffectivelyOnline()) {
       void this.sync();
@@ -280,6 +355,7 @@ export class OfflineStreamTracker {
       trackId,
       timestamp: new Date().toISOString(),
       streamCategory: extraData.streamCategory || 'ORGANIC_STREAM',
+      listenedOffline: extraData.listenedOffline ?? !this.isEffectivelyOnline(),
       ...extraData,
     };
 
@@ -338,8 +414,20 @@ export class OfflineStreamTracker {
         action: e.action,
         trackId: e.trackId,
         timestamp: e.timestamp,
-        durationPlayedSeconds: e.durationPlayedSeconds,
-        streamCategory: e.streamCategory,
+        ...(typeof e.durationPlayedSeconds === 'number'
+          ? { durationPlayedSeconds: e.durationPlayedSeconds }
+          : {}),
+        ...(typeof e.masterVolumePct === 'number'
+          ? { masterVolumePct: e.masterVolumePct }
+          : {}),
+        ...(typeof e.ecgValue === 'number' ? { ecgValue: e.ecgValue } : {}),
+        ...(typeof e.deviceFingerprint === 'string' && e.deviceFingerprint.length > 0
+          ? { deviceFingerprint: e.deviceFingerprint }
+          : {}),
+        ...(typeof e.listenedOffline === 'boolean'
+          ? { listenedOffline: e.listenedOffline }
+          : {}),
+        ...(e.streamCategory ? { streamCategory: e.streamCategory } : {}),
       }));
 
       const response = await fetch(this.apiEndpoint, {
@@ -359,7 +447,10 @@ export class OfflineStreamTracker {
         return false;
       }
 
-      const result = (await response.json()) as { processedIds?: unknown };
+      const result = (await response.json()) as {
+        processedIds?: unknown;
+        validatedPlays?: unknown;
+      };
       if (!Array.isArray(result.processedIds)) {
         this.consecutiveFailures += 1;
         this.lastSyncError = 'Réponse serveur incomplète — file hors-ligne conservée.';
@@ -374,17 +465,25 @@ export class OfflineStreamTracker {
       const syncedItems = currentQueue.filter((e) => syncedIds.has(e.eventId));
       const remainingQueue = currentQueue.filter((e) => !syncedIds.has(e.eventId));
 
+      this.probeOffline = false;
+      this.offlineSinceIso = null;
       this.consecutiveFailures = 0;
       this.totalSyncedCount += syncedItems.length;
       this.lastSyncedBatchSize = syncedItems.length;
+      this.lastValidatedPlaysCount =
+        typeof result.validatedPlays === 'number'
+          ? result.validatedPlays
+          : syncedItems.filter((e) => e.action === 'play' || e.action === 'complete' || e.action === 'loop').length;
       this.lastSyncedAt = new Date().toISOString();
       this.appendSyncedHistory(syncedItems);
       this.saveQueue(remainingQueue);
       return true;
     } catch {
-      // NE JAMAIS vider la file en cas d'erreur réseau ! Conserver et retenter avec backoff.
+      // Perte réseau détectée sur appel réel : activer immédiatement le mode comptage hors-ligne !
+      this.probeOffline = true;
+      this.offlineSinceIso = this.offlineSinceIso || new Date().toISOString();
       this.consecutiveFailures += 1;
-      this.lastSyncError = 'Serveur injoignable — file hors-ligne préservée pour réessai automatique.';
+      this.lastSyncError = 'Connexion perdue — comptage hors-ligne activé, file préservée pour synchronisation.';
       this.scheduleRetry();
       return false;
     } finally {
@@ -394,14 +493,18 @@ export class OfflineStreamTracker {
   }
 
   public getSnapshot(): SyncStatusSnapshot {
+    const isOnline = this.isEffectivelyOnline();
     return {
       queue: this.getQueue(),
-      isOnline: this.isEffectivelyOnline(),
+      isOnline,
+      offlineCountingActive: !isOnline,
+      offlineSinceIso: isOnline ? null : this.offlineSinceIso,
       simulatedOffline: this.simulatedOffline,
       isSyncing: this.isSyncing,
       totalSyncedCount: this.totalSyncedCount,
       lastSyncedAt: this.lastSyncedAt,
       lastSyncedBatchSize: this.lastSyncedBatchSize,
+      lastValidatedPlaysCount: this.lastValidatedPlaysCount,
       syncedHistory: this.getSyncedHistory(),
       expiredOfflineDroppedCount: this.expiredOfflineDroppedCount,
       lastSyncError: this.lastSyncError,
