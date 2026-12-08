@@ -1,13 +1,12 @@
 import React from 'react';
-import {
-  ListPlus,
-  MicVocal,
-  Video,
-  SlidersHorizontal,
-  ArrowDownToLine,
-  Check,
-} from 'lucide-react';
 import { ProLockBadgeSvg } from './PlayerIcons';
+import {
+  DropEqualizerIcon,
+  DropLyricsIcon,
+  DropPlaylistIcon,
+  DropVaultShieldIcon,
+  DropVideoStudioIcon,
+} from '../../shared/ui/PremiumIcons';
 
 export interface PlayerUtilityDockProps {
   isPro: boolean;
@@ -45,7 +44,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
         aria-label="Ajouter à une sélection"
         title="Ajouter à une sélection"
       >
-        <ListPlus className="w-5 h-5 stroke-[2]" />
+        <DropPlaylistIcon className="w-5 h-5" />
       </button>
 
       {/* 2. Paroles Synchronisées & Score Parolier en Direct */}
@@ -60,7 +59,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
         aria-label="Paroles synchronisées"
         title="Paroles synchronisées & Partage d’extrait"
       >
-        <MicVocal className="w-5 h-5 stroke-[2]" />
+        <DropLyricsIcon className="w-5 h-5" active={lyricsOpen} />
       </button>
 
       {/* 3. BOUTON ROUGE PHARE D'ENREGISTREMENT VIDÉO TREND 30S (Toujours visible et mis en avant) */}
@@ -72,7 +71,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
         title="Créer une vidéo Trend de 30 secondes"
       >
         <span className="relative flex items-center justify-center">
-          <Video className="w-5 h-5 stroke-[2.2] text-white drop-shadow" />
+          <DropVideoStudioIcon className="w-5 h-5 drop-shadow" />
           <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-white shadow-sm" />
         </span>
         <span className="absolute -bottom-1 px-1.5 py-[1.5px] rounded-full bg-[#07090E]/85 text-amber-300 text-[8.5px] font-mono font-bold leading-none border border-amber-400/40 shadow">
@@ -92,7 +91,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
         aria-label="Console"
         title="Console"
       >
-        <SlidersHorizontal className="w-5 h-5 stroke-[2]" />
+        <DropEqualizerIcon className="w-5 h-5" active={isEqCustomOrActive} />
       </button>
 
       {/* 5. Téléchargement Hors-Ligne */}
@@ -117,11 +116,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
             : 'Téléchargement hors-ligne (Réservé DROP Pro)'
         }
       >
-        {isDownloadedOffline ? (
-          <Check className="w-5 h-5 stroke-[2.4]" />
-        ) : (
-          <ArrowDownToLine className="w-5 h-5 stroke-[2]" />
-        )}
+        <DropVaultShieldIcon className="w-5 h-5" active={isDownloadedOffline} />
         {!isPro && <ProLockBadgeSvg />}
       </button>
     </div>

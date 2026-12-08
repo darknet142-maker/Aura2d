@@ -89,6 +89,14 @@ import {
 } from './services/qrDownloadServer.service.js';
 import { isFfmpegAvailable } from './services/audioTranscoder.service.js';
 import {
+  acknowledgeWelcomeBriefing,
+  awardUserInfluencePoints,
+  getWelcomeBriefingSnapshot,
+  listRealUserDevices,
+  recordUserDeviceHeartbeat,
+  revokeUserDeviceById,
+} from './services/deviceTelemetryServer.service.js';
+import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
   getServerSupabase,
@@ -109,6 +117,42 @@ import type { AlbumNode, Track } from '../src/shared/types/domain.types.js';
 // ============================================================================
 // SCHÉMAS ZOD STRICTS (.strict() BLOQUE TOUT MASS ASSIGNMENT)
 // ============================================================================
+
+const deviceHeartbeatSchema = z
+  .object({
+    deviceFingerprint: z.string().trim().min(6).max(120),
+    deviceLabel: z.string().trim().min(2).max(140),
+    deviceType: z.enum(['MOBILE', 'TABLET', 'DESKTOP']),
+    deviceBrand: z.string().trim().max(60).nullable().optional(),
+    deviceModel: z.string().trim().max(100).nullable().optional(),
+    osName: z.string().trim().min(1).max(60),
+    osVersion: z.string().trim().max(40).nullable().optional(),
+    browserName: z.string().trim().min(1).max(60),
+    browserVersion: z.string().trim().max(40).nullable().optional(),
+    gpuRenderer: z.string().trim().max(120).nullable().optional(),
+    cpuCores: z.number().int().min(1).max(256).nullable().optional(),
+    memoryGb: z.number().min(0.25).max(512).nullable().optional(),
+    screenResolution: z.string().trim().max(48).nullable().optional(),
+    architecture: z.string().trim().max(40).nullable().optional(),
+    isPwa: z.boolean().optional(),
+    timezone: z.string().trim().max(80).nullable().optional(),
+    language: z.string().trim().max(32).nullable().optional(),
+    connectionType: z.string().trim().max(32).nullable().optional(),
+  })
+  .strict();
+
+const welcomeAckSchema = z
+  .object({
+    appliedPoints: z.number().int().min(0).max(1_000_000).optional(),
+    currentRank: z.number().int().min(1).max(10_000_000).optional(),
+  })
+  .strict();
+
+const influenceEventSchema = z
+  .object({
+    action: z.enum(['FULL_LISTEN', 'RECOMMEND', 'COMMENT', 'REACTION_VIDEO']),
+  })
+  .strict();
 
 const registerSchema = z
   .object({
@@ -856,6 +900,68 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', message: 'Toutes les sessions ont été révoquées.' });
   });
 
+  // Télémétrie matérielle réelle de l'appareil connecté (zéro appareil fictif)
+  app.post(
+    '/api/auth/device-heartbeat',
+    requireAuth,
+    validateBody(deviceHeartbeatSchema),
+    async (req, res) => {
+      const vercelCity =
+        typeof req.headers['x-vercel-ip-city'] === 'string'
+          ? req.headers['x-vercel-ip-city']
+          : undefined;
+      const vercelCountry =
+        typeof req.headers['x-vercel-ip-country'] === 'string'
+          ? req.headers['x-vercel-ip-country']
+          : undefined;
+      const forwardedIp =
+        typeof req.headers['x-forwarded-for'] === 'string'
+          ? req.headers['x-forwarded-for']
+          : req.ip;
+
+      const device = await recordUserDeviceHeartbeat({
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email,
+        input: req.body,
+        rawIp: forwardedIp,
+        vercelCity,
+        vercelCountry,
+      });
+
+      res.status(200).json({ status: 'ok', device });
+    }
+  );
+
+  // Briefing de bienvenue Acteur DROP (résumé activité, jours d'absence, classement, points)
+  app.get('/api/auth/welcome-briefing', requireAuth, async (req, res) => {
+    const briefing = await getWelcomeBriefingSnapshot(req.authUser!.id);
+    res.status(200).json({ status: 'ok', briefing });
+  });
+
+  app.post(
+    '/api/auth/welcome-briefing/ack',
+    requireAuth,
+    validateBody(welcomeAckSchema),
+    async (req, res) => {
+      await acknowledgeWelcomeBriefing(
+        req.authUser!.id,
+        req.body.appliedPoints,
+        req.body.currentRank
+      );
+      res.status(200).json({ status: 'ok' });
+    }
+  );
+
+  app.post(
+    '/api/auth/influence-event',
+    requireAuth,
+    validateBody(influenceEventSchema),
+    async (req, res) => {
+      const result = await awardUserInfluencePoints(req.authUser!.id, req.body.action);
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
   // --------------------------------------------------------------------------
   // 3. CATALOGUE PAGINÉ & ÉVÉNEMENTS SSE LÉGERS
   // --------------------------------------------------------------------------
@@ -1527,6 +1633,47 @@ export function createDropApiApp(): express.Express {
 
   app.get('/api/admin/users', requireAuth, requireAdmin, (_req, res) => {
     res.status(200).json({ status: 'ok', users: listServerUsersSummary() });
+  });
+
+  // Parc réel des périphériques détectés (tous ou filtrés par utilisateur / e-mail)
+  app.get('/api/admin/devices', requireAuth, requireAdmin, async (req, res) => {
+    const userId = typeof req.query.userId === 'string' ? req.query.userId.trim() : undefined;
+    const email = typeof req.query.email === 'string' ? req.query.email.trim() : undefined;
+    const devices = await listRealUserDevices({ userId, userEmail: email });
+    res.status(200).json({ status: 'ok', devices });
+  });
+
+  app.get('/api/admin/devices/:userId', requireAuth, requireAdmin, async (req, res) => {
+    const targetUserId = String(req.params.userId || '').trim();
+    const targetEmail =
+      typeof req.query.email === 'string' ? req.query.email.trim() : undefined;
+    const devices = await listRealUserDevices({
+      userId: targetUserId || undefined,
+      userEmail: targetEmail,
+    });
+    res.status(200).json({ status: 'ok', devices });
+  });
+
+  app.post('/api/admin/devices/:deviceId/revoke', requireAuth, requireAdmin, async (req, res) => {
+    const deviceId = decodeURIComponent(String(req.params.deviceId || ''));
+    if (!deviceId || deviceId.length > 240) {
+      res.status(400).json({ status: 'error', message: 'Identifiant appareil invalide.' });
+      return;
+    }
+    const result = await revokeUserDeviceById(deviceId);
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: 'Appareil introuvable.' });
+      return;
+    }
+    recordSecurityAudit({
+      actorId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      action: 'ADMIN_DEVICE_REVOKE',
+      targetResource: deviceId,
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    res.status(200).json({ status: 'ok', device: result.device });
   });
 
   app.post('/api/admin/users/:userId/suspend', requireAuth, requireAdmin, async (req, res) => {

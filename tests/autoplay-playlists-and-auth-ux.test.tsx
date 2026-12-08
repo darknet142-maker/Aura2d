@@ -319,7 +319,7 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
     expect(screen.getByTestId('current-path').textContent).toBe('/auth');
     expect(screen.queryByLabelText(/Commandes de lecture/i)).toBeNull();
 
-    // Une fois authentifié + onboarding complété, l'application s'ouvre ; après logout -> retour immédiat sur /auth
+    // Une fois authentifié + onboarding complété, l'étape de bienvenue Acteur DROP s'affiche, puis ouvre le lecteur
     await act(async () => {
       useAuthStore.setState({
         status: 'authenticated',
@@ -336,6 +336,12 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
         accessToken: 'v1.token',
       });
     });
+
+    const enterStudioBtn = await screen.findByRole('button', {
+      name: /Entrer sur la scène DROP/i,
+    });
+    expect(enterStudioBtn).toBeTruthy();
+    fireEvent.click(enterStudioBtn);
 
     expect(await screen.findByLabelText(/Commandes de lecture/i)).toBeTruthy();
 

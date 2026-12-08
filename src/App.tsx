@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type {
   AppNotification,
@@ -25,6 +25,11 @@ import { UserCelestialStarBackground } from './features/listener/components/User
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
 import { useLiveAppAutoUpdater } from './shared/hooks/useLiveAppAutoUpdater';
+import { reportCurrentDeviceTelemetry } from './shared/services/deviceTelemetry.service';
+import {
+  WelcomeBriefingStage,
+  type WelcomeBriefingActionIntent,
+} from './features/listener/components/WelcomeBriefingStage';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -62,6 +67,7 @@ export function App() {
 
   const authUser = useAuthStore((s) => s.user);
   const authStatus = useAuthStore((s) => s.status);
+  const accessToken = useAuthStore((s) => s.accessToken);
   const effectivePlanId = useAuthStore((s) => s.effectivePlanId);
   const hydrateSession = useAuthStore((s) => s.hydrateSession);
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
@@ -81,6 +87,110 @@ export function App() {
   const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
   const isAccessGranted = isAuthenticated && !needsOnboarding && !isDeactivated;
   const lastDeepLinkRef = useRef<string | null>(null);
+
+  const [welcomeDismissedForUserId, setWelcomeDismissedForUserId] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem('drop_welcome_briefing_seen_uid_v1');
+    } catch {
+      return null;
+    }
+  });
+
+  const showWelcomeBriefing = Boolean(
+    isAccessGranted &&
+      authUser &&
+      ctrl.appView === 'PLAYER' &&
+      welcomeDismissedForUserId !== authUser.id
+  );
+
+  // Télémétrie matérielle réelle de l'appareil connecté (iPhone 13, PC Windows GPU, navigateur, écran...)
+  useEffect(() => {
+    if (!isAccessGranted || !accessToken) return;
+    void reportCurrentDeviceTelemetry(accessToken);
+    const interval = window.setInterval(() => {
+      void reportCurrentDeviceTelemetry(accessToken);
+    }, 10 * 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void reportCurrentDeviceTelemetry(accessToken);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isAccessGranted, accessToken]);
+
+  // Réinitialise l'étape de bienvenue après déconnexion pour qu'elle s'affiche à la reconnexion
+  useEffect(() => {
+    if (authStatus === 'guest') {
+      setWelcomeDismissedForUserId(null);
+      try {
+        window.sessionStorage.removeItem('drop_welcome_briefing_seen_uid_v1');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [authStatus]);
+
+  // Met l'audio en attente pendant le Briefing de bienvenue afin que le clic d'entrée déverrouille 100% l'Autoplay Drop
+  useEffect(() => {
+    if (showWelcomeBriefing && ctrl.isPlaying) {
+      ctrl.setIsPlaying(false);
+    }
+  }, [showWelcomeBriefing, ctrl.isPlaying]);
+
+  const handleCompleteWelcomeBriefing = (
+    intent: WelcomeBriefingActionIntent,
+    selectTrackId?: string
+  ) => {
+    if (authUser) {
+      setWelcomeDismissedForUserId(authUser.id);
+      try {
+        window.sessionStorage.setItem('drop_welcome_briefing_seen_uid_v1', authUser.id);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    if (selectTrackId && ctrl.catalogue.length > 0) {
+      for (let aIdx = 0; aIdx < ctrl.catalogue.length; aIdx++) {
+        const tIdx = ctrl.catalogue[aIdx].tracks.findIndex((t) => t.id === selectTrackId);
+        if (tIdx !== -1) {
+          ctrl.handleSelectAlbumIndex(aIdx, tIdx, false);
+          return;
+        }
+      }
+    }
+
+    if (intent === 'LISTEN_FULL') {
+      ctrl.handlePlayFullTrackFromStart();
+      return;
+    }
+
+    if (intent === 'COMMENT') {
+      ctrl.setSelectedTrackId(ctrl.currentTrack.id);
+    } else if (intent === 'RECOMMEND') {
+      ctrl.pushNotification(
+        'Mission Acteur (+25 pts)',
+        'Touchez l’icône Partager / Recommander ou ouvrez Central pour propulser votre artiste favori.',
+        'COMMUNITY'
+      );
+    } else if (intent === 'REACTION_VIDEO') {
+      ctrl.pushNotification(
+        'Studio Vidéo Réaction (+50 pts)',
+        'Appuyez sur le bouton caméra rouge 30s du lecteur pour filmer votre réaction Drop.',
+        'COMMUNITY'
+      );
+    }
+
+    // Démarre immédiatement la boucle aperçu Drop dans le geste utilisateur (déverrouillage Autoplay garanti)
+    const dropStart = ctrl.currentTrack.dropStart || 0;
+    ctrl.setIsDropMode(true);
+    ctrl.seekAllEngines(dropStart);
+    ctrl.setIsPlaying(true);
+  };
 
   // Hydratation de la session serveur au montage
   useEffect(() => {
@@ -317,6 +427,15 @@ export function App() {
               }}
             />
           </Suspense>
+        </FeatureErrorBoundary>
+      ) : showWelcomeBriefing && authUser ? (
+        <FeatureErrorBoundary scopeLabel="Briefing de Bienvenue DROP">
+          <WelcomeBriefingStage
+            user={authUser}
+            accessToken={accessToken}
+            catalogue={ctrl.catalogue}
+            onComplete={handleCompleteWelcomeBriefing}
+          />
         </FeatureErrorBoundary>
       ) : (
         <>
