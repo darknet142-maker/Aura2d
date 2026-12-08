@@ -1,20 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect } from 'react';
 import {
-  ArrowRight,
-  CheckCircle2,
+  ChevronRight,
   Flame,
-  Headphones,
   Loader2,
-  Lock,
   LogOut,
   PauseCircle,
   PlayCircle,
   ShieldCheck,
-  SlidersHorizontal,
-  WifiOff,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
+import { DropOfficialLogo } from '../../components/CoverArtwork';
 import type { AlbumNode } from '../../shared/types/domain.types';
 import { DropAvatar } from '../../shared/ui/DropAvatar';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../shared/ui/springMotion';
@@ -63,6 +58,57 @@ const GoogleBrandIcon: React.FC = () => (
   </svg>
 );
 
+/**
+ * Arrière-plan rayonnant plein écran (dame au casque DROP, halo ambre & violet).
+ * Préserve intégralement la composition photographique sur Desktop et Mobile.
+ */
+const RadiantAuthBackdrop: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090412]"
+  >
+    <img
+      src="/auth-hero-drop.jpg"
+      alt=""
+      loading="eager"
+      decoding="async"
+      fetchPriority="high"
+      draggable={false}
+      className="w-full h-full object-cover object-[34%_18%] md:object-[32%_center] lg:object-center select-none"
+    />
+    {/* Voile léger uniquement sur le bas mobile et le bord droit desktop pour la lisibilité de la carte verre givré */}
+    <div className="absolute inset-0 bg-gradient-to-t from-[#080410]/85 via-[#080410]/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#090412]/10 lg:to-[#0A0515]/55" />
+  </div>
+);
+
+/**
+ * Cadre en verre givré translucide avec liseré lumineux violet → ambre fidèle à la maquette DROP.
+ */
+const RadiantGlassCard: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div
+    className="w-full max-w-[408px] rounded-[30px] p-[1.5px] shadow-[0_28px_80px_rgba(4,2,12,0.82),0_0_52px_rgba(147,51,234,0.22),0_0_40px_rgba(249,115,22,0.18)]"
+    style={{
+      background:
+        'linear-gradient(135deg, rgba(168,85,247,0.85) 0%, rgba(255,255,255,0.22) 38%, rgba(251,146,60,0.88) 100%)',
+    }}
+  >
+    <div className="relative rounded-[28.5px] bg-[#120A20]/70 backdrop-blur-2xl px-6 py-8 sm:px-8 sm:py-10 overflow-hidden">
+      {/* Reflet lumineux interne discret (angle supérieur droit ambre + coin inférieur gauche violet) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-20 -right-20 w-52 h-52 rounded-full opacity-25 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #FB923C 0%, transparent 70%)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-20 w-52 h-52 rounded-full opacity-25 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #9333EA 0%, transparent 70%)' }}
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  </div>
+);
+
 export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
   setAuthName,
   setAuthEmail,
@@ -100,62 +146,34 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     }
   }, [status, user, effectivePlanId, setAuthName, setAuthEmail, setUserPlan, onQuickEnter]);
 
-  // Vraies pochettes du catalogue pour la scène 3D éditoriale (desktop + aperçu mobile)
-  const showcaseTracks = useMemo(() => {
-    const items: {
-      id: string;
-      cover?: string;
-      artworkType?: AlbumNode['tracks'][number]['artworkType'];
-      title: string;
-      artist: string;
-      category?: string;
-      dropStart: number;
-    }[] = [];
-    for (const album of catalogue) {
-      for (const track of album.tracks || []) {
-        items.push({
-          id: track.id,
-          cover: track.cover,
-          artworkType: track.artworkType,
-          title: track.title,
-          artist: track.artist,
-          category: track.category || album.category,
-          dropStart: track.dropStart || 45,
-        });
-        if (items.length >= 3) break;
-      }
-      if (items.length >= 3) break;
-    }
-    return items;
-  }, [catalogue]);
-
-  const [featuredIdx, setFeaturedIdx] = useState(0);
-  const featuredTrack = showcaseTracks[featuredIdx % Math.max(1, showcaseTracks.length)];
-
-  const formatSec = (sec: number) => {
-    const mins = Math.floor(sec / 60);
-    const rem = Math.floor(sec % 60);
-    return `${mins}:${rem.toString().padStart(2, '0')}`;
+  const handleGoogleAuth = () => {
+    clearError();
+    void signInWithGoogle();
   };
 
   // 1. État de chargement (retour OAuth Google en cours de vérification)
   if (status === 'loading') {
     return (
-      <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4">
-        <div
-          role="status"
-          aria-live="polite"
-          className="w-full max-w-sm rounded-3xl bg-[#0D1017] border border-white/[0.08] p-8 flex flex-col items-center gap-4 text-center shadow-[0_20px_54px_rgba(6,8,14,0.9)]"
-        >
-          <div className="w-11 h-11 rounded-full border-2 border-[#DE1B34] border-t-transparent animate-spin" />
-          <div className="space-y-1">
-            <p className="text-sm font-bold text-[#F5F2EB]">
-              Vérification de votre session Google...
-            </p>
-            <p className="text-xs text-[#A3A9BA]">
-              Synchronisation sécurisée de votre profil DROP
-            </p>
-          </div>
+      <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
+        <RadiantAuthBackdrop />
+        <div className="relative z-10">
+          <RadiantGlassCard>
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col items-center gap-4 text-center py-4"
+            >
+              <div className="w-11 h-11 rounded-full border-2 border-[#FB923C] border-t-transparent animate-spin" />
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-[#F5F2EB]">
+                  Vérification de votre session Google...
+                </p>
+                <p className="text-xs text-[#D1C9E0]">
+                  Synchronisation sécurisée de votre profil DROP
+                </p>
+              </div>
+            </div>
+          </RadiantGlassCard>
         </div>
       </main>
     );
@@ -170,82 +188,92 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       : null;
 
     return (
-      <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-end lg:items-center justify-center lg:justify-end px-4 py-8 sm:px-8 lg:px-14 xl:px-24 overflow-y-auto">
+        <RadiantAuthBackdrop />
+        <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
+          <DropOfficialLogo className="h-[24px] sm:h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
+        </header>
+
         <motion.div
           variants={SUBTLE_ENTRANCE_VARIANTS}
           initial="hidden"
           animate="visible"
-          className="w-full max-w-md rounded-3xl bg-[#0D1017]/95 border border-white/[0.1] p-6 sm:p-8 flex flex-col gap-5 text-center shadow-[0_24px_70px_rgba(6,8,14,0.94)]"
+          className="relative z-10 w-full flex justify-center lg:justify-end"
         >
-          <div className="flex flex-col items-center gap-3">
-            <DropAvatar
-              avatarId={user.avatarUrl}
-              displayName={user.displayName}
-              size="xl"
-            />
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-xs font-semibold text-amber-300">
-              <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              Compte en pause
-            </span>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F2EB]">
-              Votre compte DROP est en pause
-            </h1>
-            <p className="text-sm text-[#A3A9BA] leading-relaxed">
-              {user.username ? `@${user.username} • ` : ''}
-              {formattedPausedDate
-                ? `Désactivé le ${formattedPausedDate}. `
-                : ''}
-              Vos playlists, favoris et préférences vous attendent intacts.
-            </p>
-          </div>
+          <RadiantGlassCard>
+            <div className="flex flex-col gap-5 text-center">
+              <div className="flex flex-col items-center gap-3">
+                <DropAvatar
+                  avatarId={user.avatarUrl}
+                  displayName={user.displayName}
+                  size="xl"
+                />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-xs font-semibold text-amber-200">
+                  <PauseCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  Compte en pause
+                </span>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                  Votre compte DROP est en pause
+                </h1>
+                <p className="text-sm text-[#D6CEE6] leading-relaxed">
+                  {user.username ? `@${user.username} • ` : ''}
+                  {formattedPausedDate ? `Désactivé le ${formattedPausedDate}. ` : ''}
+                  Vos playlists, favoris et préférences vous attendent intacts.
+                </p>
+              </div>
 
-          {errorMessage && (
-            <div
-              role="alert"
-              className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium"
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2.5 pt-1">
-            <motion.button
-              type="button"
-              disabled={isSubmitting}
-              whileTap={{ scale: 0.98 }}
-              transition={SPRING_SNAPPY}
-              onClick={async () => {
-                clearError();
-                const res = await reactivateAccount();
-                if (res.ok) {
-                  onQuickEnter(user.role === 'ADMIN' ? 'ADMIN' : 'PLAYER', user.role === 'ADMIN' ? 'ADMIN' : 'USER');
-                }
-              }}
-              className="w-full min-h-[50px] px-5 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-60 text-sm font-bold text-[#F5F2EB] flex items-center justify-center gap-2 transition"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>Réactivation en cours...</span>
-                </>
-              ) : (
-                <>
-                  <PlayCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Réactiver mon compte</span>
-                </>
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-2xl bg-[#DE1B34]/20 border border-[#DE1B34]/50 text-xs text-white font-medium"
+                >
+                  {errorMessage}
+                </div>
               )}
-            </motion.button>
 
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => void logout()}
-              className="w-full min-h-[46px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] flex items-center justify-center gap-2 transition"
-            >
-              <LogOut className="w-4 h-4" aria-hidden="true" />
-              <span>Se déconnecter</span>
-            </button>
-          </div>
+              <div className="flex flex-col gap-2.5 pt-1">
+                <motion.button
+                  type="button"
+                  disabled={isSubmitting}
+                  whileTap={{ scale: 0.98 }}
+                  transition={SPRING_SNAPPY}
+                  onClick={async () => {
+                    clearError();
+                    const res = await reactivateAccount();
+                    if (res.ok) {
+                      onQuickEnter(
+                        user.role === 'ADMIN' ? 'ADMIN' : 'PLAYER',
+                        user.role === 'ADMIN' ? 'ADMIN' : 'USER'
+                      );
+                    }
+                  }}
+                  className="w-full min-h-[52px] px-5 rounded-full bg-white hover:bg-[#F7F5F2] disabled:opacity-60 text-sm font-bold text-[#0B0D14] flex items-center justify-center gap-2 transition"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Réactivation en cours...</span>
+                    </>
+                  ) : (
+                    <>
+                      <PlayCircle className="w-4 h-4" aria-hidden="true" />
+                      <span>Réactiver mon compte</span>
+                    </>
+                  )}
+                </motion.button>
+
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void logout()}
+                  className="w-full min-h-[46px] px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/20 text-xs font-semibold text-white/90 flex items-center justify-center gap-2 transition"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  <span>Se déconnecter</span>
+                </button>
+              </div>
+            </div>
+          </RadiantGlassCard>
         </motion.div>
       </main>
     );
@@ -271,295 +299,107 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     );
   }
 
-  // 4. Porte d'entrée exclusive Google — Scène studio moderne & attrayante
+  // 4. Porte d'entrée rayonnante exclusive Google (fidèle à la maquette dame au casque)
   return (
-    <main className="relative z-10 flex-1 w-full flex items-center justify-center p-4 sm:p-6 lg:p-10 overflow-y-auto bg-[#07090F]">
-      {/* Éclairage studio discret (Obsidian + Ruby + Broadcast Gold) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div
-          className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full opacity-25 blur-[120px]"
-          style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-36 -right-24 w-[460px] h-[460px] rounded-full opacity-20 blur-[130px]"
-          style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
-        />
-      </div>
+    <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24 overflow-y-auto">
+      <RadiantAuthBackdrop />
 
-      <motion.div
+      {/* Logo DROP flottant en haut à gauche (fidèle à la composition de la maquette) */}
+      <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
+        <DropOfficialLogo className="h-[24px] sm:h-[30px] w-auto max-w-[155px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.72)]" />
+      </header>
+
+      {/* Carte d'authentification translucide en verre givré sur la droite */}
+      <motion.section
+        aria-label="Connexion à DROP"
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="relative w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-[28px] bg-[#0C1018]/92 border border-white/[0.1] shadow-[0_32px_90px_rgba(3,5,10,0.92)] backdrop-blur-2xl overflow-hidden"
+        className="relative z-10 w-full flex justify-center lg:justify-end"
       >
-        {/* Panneau éditorial gauche (Desktop) */}
-        <section
-          aria-label="Présentation DROP"
-          className="hidden lg:flex lg:col-span-7 p-9 xl:p-10 bg-gradient-to-br from-[#101521] via-[#0B0E16] to-[#080A10] border-r border-white/[0.08] flex-col justify-between gap-8"
-        >
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <DropOfficialLogo className="h-[26px] w-auto max-w-[140px]" />
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DE1B34]/14 border border-[#DE1B34]/35 text-[11px] font-bold tracking-wide text-[#FF8A9A]">
-                <Flame className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
-                <span>Démarrage instantané sur le Drop</span>
-              </span>
-            </div>
-
-            <div className="space-y-3 max-w-lg">
-              <h2 className="text-3xl xl:text-[34px] font-black tracking-tight text-[#F5F2EB] leading-[1.12]">
-                Ressentez le <span className="text-[#F59E0B]">Drop</span> dès la première seconde.
-              </h2>
-              <p className="text-sm text-[#A3A9BA] leading-relaxed">
-                Chaque titre se lance directement sur son moment fort. Explorez le meilleur de la scène +241 dans un lecteur 3D pensé pour le son pur.
+        <RadiantGlassCard>
+          <div className="flex flex-col items-center gap-6">
+            {/* Marque DROP centrée en tête de carte */}
+            <div className="flex flex-col items-center gap-2 text-center">
+              <DropOfficialLogo className="h-[34px] sm:h-[38px] w-auto max-w-[175px] drop-shadow-[0_6px_24px_rgba(251,146,60,0.28)]" />
+              <h1 className="sr-only">Connexion à DROP</h1>
+              <p className="text-xs sm:text-[13px] text-[#DED6EC] font-medium">
+                Ressentez chaque Drop dès la première seconde
               </p>
             </div>
-          </div>
 
-          {/* Vitrine 3D interactive des titres en rotation */}
-          {featuredTrack && (
-            <div className="space-y-4">
-              <div className="relative rounded-2xl bg-[#070A10]/90 border border-white/[0.09] p-4 flex items-center gap-4 shadow-[0_18px_40px_rgba(0,0,0,0.55)]">
-                <div className="relative w-24 h-24 rounded-2xl overflow-hidden border border-white/15 shrink-0 shadow-[0_10px_24px_rgba(222,27,52,0.28)]">
-                  <CoverArtwork
-                    coverUrl={featuredTrack.cover}
-                    artworkType={featuredTrack.artworkType}
-                    title={featuredTrack.title}
-                    artist={featuredTrack.artist}
-                    className="w-full h-full"
-                  />
-                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-[#080A0F]/85 border border-[#F59E0B]/40 text-[10px] font-bold text-[#FCD34D]">
-                    DROP {formatSec(featuredTrack.dropStart)}
-                  </span>
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
-                      <span className="w-0.5 h-2 bg-[#DE1B34] rounded-full motion-safe:animate-pulse" />
-                      <span className="w-0.5 h-3 bg-[#F59E0B] rounded-full motion-safe:animate-pulse" />
-                      <span className="w-0.5 h-1.5 bg-[#DE1B34] rounded-full motion-safe:animate-pulse" />
-                      <span className="w-0.5 h-2.5 bg-[#F59E0B] rounded-full motion-safe:animate-pulse" />
-                    </span>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F59E0B]">
-                      {featuredTrack.category || 'En rotation studio'}
-                    </span>
-                  </div>
-                  <p className="text-base font-bold text-[#F5F2EB] truncate">
-                    {featuredTrack.title}
-                  </p>
-                  <p className="text-xs text-[#A3A9BA] truncate">{featuredTrack.artist}</p>
-                  <div className="pt-1 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B]" />
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#CBD5E1] tabular-nums">
-                      -14 LUFS
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {showcaseTracks.length > 1 && (
-                <div className="grid grid-cols-3 gap-2.5">
-                  {showcaseTracks.map((item, idx) => {
-                    const active = idx === featuredIdx % showcaseTracks.length;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setFeaturedIdx(idx)}
-                        className={`p-2 rounded-xl border text-left flex items-center gap-2.5 transition ${
-                          active
-                            ? 'bg-[#151B29] border-[#F59E0B]/50'
-                            : 'bg-[#0A0D14]/80 border-white/[0.06] hover:border-white/[0.14]'
-                        }`}
-                      >
-                        <CoverArtwork
-                          coverUrl={item.cover}
-                          artworkType={item.artworkType}
-                          title={item.title}
-                          artist={item.artist}
-                          className="w-9 h-9 rounded-lg shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-[#F5F2EB] truncate">
-                            {item.title}
-                          </p>
-                          <p className="text-[10px] text-[#A3A9BA] truncate">
-                            {item.artist}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/[0.07]">
-            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
-              <Headphones className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
-              <p className="text-xs font-bold text-[#F5F2EB]">Lecteur 3D Apple</p>
-              <p className="text-[11px] text-[#A3A9BA] leading-snug">
-                Navigation tactile fluide &amp; Drop instantané
-              </p>
-            </li>
-            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
-              <SlidersHorizontal className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-              <p className="text-xs font-bold text-[#F5F2EB]">Son Studio DSP</p>
-              <p className="text-[11px] text-[#A3A9BA] leading-snug">
-                Égaliseur 5 bandes &amp; master -14 LUFS
-              </p>
-            </li>
-            <li className="rounded-xl bg-[#0B0F17] border border-white/[0.06] p-3 space-y-1">
-              <WifiOff className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-              <p className="text-xs font-bold text-[#F5F2EB]">Coffre Hors-Ligne</p>
-              <p className="text-[11px] text-[#A3A9BA] leading-snug">
-                Écoute protégée DRM AES-256 intégrée
-              </p>
-            </li>
-          </ul>
-        </section>
-
-        {/* Panneau d'accès Google droite (Mobile + Desktop) */}
-        <section
-          aria-label="Connexion Google DROP"
-          className="lg:col-span-5 p-6 sm:p-8 xl:p-9 flex flex-col justify-center gap-6 bg-[#0C1018]"
-        >
-          {/* En-tête mobile compact avec aperçu visuel */}
-          <div className="lg:hidden space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <DropOfficialLogo className="h-[22px] w-auto max-w-[125px]" />
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-[10px] font-bold text-[#FF8A9A]">
-                <Flame className="w-3 h-3 text-[#F59E0B]" aria-hidden="true" />
-                <span>Drop Instantané</span>
-              </span>
-            </div>
-            {featuredTrack && (
-              <div className="rounded-2xl bg-[#101521] border border-white/[0.08] p-3 flex items-center gap-3">
-                <CoverArtwork
-                  coverUrl={featuredTrack.cover}
-                  artworkType={featuredTrack.artworkType}
-                  title={featuredTrack.title}
-                  artist={featuredTrack.artist}
-                  className="w-12 h-12 rounded-xl shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#F59E0B]">
-                    En écoute dès l’ouverture
-                  </p>
-                  <p className="text-xs font-bold text-[#F5F2EB] truncate">
-                    {featuredTrack.title}
-                  </p>
-                  <p className="text-[11px] text-[#A3A9BA] truncate">
-                    {featuredTrack.artist}
-                  </p>
-                </div>
+            {errorMessage && (
+              <div
+                role="alert"
+                className="w-full p-3.5 rounded-2xl bg-[#DE1B34]/20 border border-[#DE1B34]/55 text-xs text-white font-medium leading-relaxed text-center"
+              >
+                {errorMessage}
               </div>
             )}
-          </div>
 
-          <div className="space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-semibold text-emerald-300">
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              Accès rapide &amp; sécurisé sans mot de passe
-            </span>
-            <h1 className="text-2xl sm:text-[28px] font-black tracking-tight text-[#F5F2EB] leading-tight">
-              Bienvenue sur DROP
-            </h1>
-            <p className="text-sm text-[#A3A9BA] leading-relaxed">
-              Connectez-vous en un clic avec Google pour débloquer vos playlists synchronisées, vos favoris et votre{' '}
-              <span className="text-[#F5F2EB] font-semibold">@pseudo</span> unique.
-            </p>
-          </div>
-
-          {errorMessage && (
-            <div
-              role="alert"
-              className="p-3.5 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium leading-relaxed"
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          {/* Actions principales */}
-          <div className="space-y-3">
+            {/* Bouton pilule blanc lumineux — Connexion exclusive Google */}
             <motion.button
               type="button"
               disabled={isSubmitting}
-              whileTap={{ scale: 0.98 }}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.985 }}
               transition={SPRING_SNAPPY}
-              onClick={() => {
-                clearError();
-                void signInWithGoogle();
-              }}
-              className="group w-full min-h-[56px] px-5 py-3.5 rounded-2xl bg-white hover:bg-[#F5F2EB] disabled:opacity-65 text-[#080A0F] text-sm font-extrabold flex items-center justify-between gap-3 shadow-[0_14px_34px_-10px_rgba(245,242,235,0.35)] transition-colors"
+              onClick={handleGoogleAuth}
+              className="group w-full min-h-[54px] px-5 py-3 rounded-full bg-white hover:bg-[#F7F5F2] disabled:opacity-65 text-[#0B0D14] text-sm font-bold flex items-center justify-between gap-3 shadow-[0_14px_34px_rgba(0,0,0,0.42)] transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-3">
+              <span className="flex items-center justify-center w-6 h-6 shrink-0">
                 {isSubmitting ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-[#080A0F]" aria-hidden="true" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[#0B0D14]" aria-hidden="true" />
                 ) : (
                   <GoogleBrandIcon />
                 )}
-                <span>
-                  {isSubmitting
-                    ? 'Redirection sécurisée vers Google...'
-                    : 'Continuer avec Google'}
-                </span>
               </span>
-              {!isSubmitting && (
-                <ArrowRight
-                  className="w-4 h-4 text-[#080A0F]/70 group-hover:translate-x-0.5 transition-transform"
-                  aria-hidden="true"
-                />
-              )}
+              <span className="flex-1 text-center tracking-tight">
+                {isSubmitting ? 'Redirection vers Google...' : 'Continuer avec Google'}
+              </span>
+              <ChevronRight
+                className="w-4 h-4 text-[#0B0D14]/70 group-hover:translate-x-0.5 transition-transform shrink-0"
+                aria-hidden="true"
+              />
             </motion.button>
 
-            {/* Accès réservé aux membres authentifiés (zéro contournement invité) */}
-            <div className="rounded-2xl bg-[#101521]/90 border border-white/[0.08] px-4 py-3 flex items-start gap-3">
-              <span className="w-8 h-8 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-[#FF8A9A] flex items-center justify-center shrink-0 mt-0.5">
-                <Lock className="w-4 h-4" aria-hidden="true" />
+            {/* Séparateur fin fidèle à la maquette */}
+            <div className="w-full flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-white/15" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                STUDIO DROP
               </span>
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-[#F5F2EB]">
-                  Espace protégé — connexion Google requise
-                </p>
-                <p className="text-[11px] text-[#A3A9BA] leading-relaxed">
-                  L’authentification protège les œuvres des artistes, vos playlists synchronisées et votre coffre hors-ligne chiffré.
-                </p>
-              </div>
+              <span className="h-px flex-1 bg-white/15" />
             </div>
-          </div>
 
-          {/* Parcours rassurant en 2 étapes */}
-          <div className="p-3.5 rounded-2xl bg-[#101521] border border-white/[0.07] space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A93A8]">
-              Votre mise en route en 20 secondes
+            {/* Deux pilules verre givré (silhouettes fidèles, informatives et honnêtes — zéro faux bouton) */}
+            <ul className="w-full space-y-2.5">
+              <li className="w-full min-h-[46px] px-4 py-2.5 rounded-full bg-white/[0.04] border border-white/[0.16] flex items-center gap-3 text-xs font-medium text-white/90">
+                <Flame className="w-4 h-4 text-[#FB923C] shrink-0" aria-hidden="true" />
+                <span>Aperçu Drop instantané &amp; lecteur 3D immersif</span>
+              </li>
+              <li className="w-full min-h-[46px] px-4 py-2.5 rounded-full bg-white/[0.04] border border-white/[0.16] flex items-center gap-3 text-xs font-medium text-white/90">
+                <ShieldCheck className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
+                <span>Accès exclusif Google • Playlists &amp; hors-ligne protégés</span>
+              </li>
+            </ul>
+
+            {/* Pied de carte fidèle à la maquette : création automatique via Google */}
+            <p className="pt-1 text-xs text-[#CFC7DE] text-center">
+              Pas encore de compte ?{' '}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleGoogleAuth}
+                className="font-semibold text-[#FB923C] hover:text-[#FDBA74] disabled:opacity-60 inline-flex items-center gap-0.5 transition cursor-pointer"
+              >
+                <span>S&apos;inscrire avec Google</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             </p>
-            <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span>
-                <strong className="text-[#F5F2EB]">1. Google OAuth 2.0</strong> — connexion instantanée chiffrée
-              </span>
-            </div>
-            <div className="flex items-center gap-2.5 text-xs text-[#CBD5E1]">
-              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" aria-hidden="true" />
-              <span>
-                <strong className="text-[#F5F2EB]">2. Studio sur-mesure</strong> — @pseudo, avatar hors-ligne et genres
-              </span>
-            </div>
           </div>
-
-          <p className="text-[11px] text-center text-[#8A93A8]">
-            Gratuit • Synchronisé sur tous vos écrans • Contrôle total sur votre compte
-          </p>
-        </section>
-      </motion.div>
+        </RadiantGlassCard>
+      </motion.section>
     </main>
   );
 };
