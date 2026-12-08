@@ -192,9 +192,9 @@ export function computeAllDecoupledStudioRankings(
       const subs =
         artistSubscribers[group.name] ??
         artistSubscribers[group.name.toLowerCase()] ??
-        Math.round(totalPlays * 0.055 + 850);
+        0;
       const conversionRatePct =
-        Math.round((subs / Math.max(1000, totalPlays)) * 1000) / 10;
+        totalPlays > 0 ? Math.round((subs / totalPlays) * 1000) / 10 : 0;
 
       const sortedByPlays = [...allEntityTracks].sort(
         (a, b) => b.realPlays - a.realPlays
@@ -391,7 +391,7 @@ export function computeAllDecoupledStudioRankings(
         Math.min(99, (t.avgRetentionPct ?? 88) + 4);
       const completionRate = t.avgRetentionPct ?? 88;
       const replayRate =
-        ((t.loopPlaysCount ?? 400) / Math.max(1000, t.realPlays)) * 1000;
+        ((t.loopPlaysCount ?? 0) / Math.max(1, t.realPlays)) * 1000;
       const lyricsOpens = t.lyricsOpensCount ?? Math.round(t.realPlays * 0.16);
       const lyricsShares = t.lyricsSharesCount ?? Math.round(t.realPlays * 0.025);
       const longevityDays = t.longevityDays ?? 45;

@@ -23,7 +23,7 @@ export const ADMIN_SPACES_REGISTRY: AdminSpaceDef[] = [
   { id: '01_CATALOGUE', code: '01', name: 'Catalogue musical', subtitle: 'Pistes, albums, artistes & CID', iconName: 'Music' },
   { id: '02_STUDIO', code: '02', name: 'Studio & Audio', subtitle: 'Import, LUFS -14 & publication', iconName: 'Sliders' },
   { id: '03_LISTENERS', code: '03', name: 'Auditeurs', subtitle: 'Comptes, pass & historiques', iconName: 'Users' },
-  { id: '04_PARTNERS', code: '04', name: 'Labels & Partenaires', subtitle: 'Sponsors, jetons & campagnes', iconName: 'Building2', badge: 'Modèle A' },
+  { id: '04_PARTNERS', code: '04', name: 'Labels & Partenaires', subtitle: 'Portails /studio, soumissions, chat & sponsors', iconName: 'Building2', badge: 'Portails' },
   { id: '05_FINANCE', code: '05', name: 'Royalties & Finance', subtitle: 'BUGADA 12%, Master 48%, DGI', iconName: 'Coins' },
   { id: '06_ADS', code: '06', name: 'Publicité', subtitle: 'Bannières Central slideshow', iconName: 'Layers' },
   { id: '07_INFRASTRUCTURE', code: '07', name: 'Infrastructure', subtitle: 'Supabase, SQL & Offline sync', iconName: 'Cpu' },

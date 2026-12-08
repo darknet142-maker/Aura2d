@@ -5,6 +5,10 @@ import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import type { AppUser } from '../../../shared/types/domain.types';
 import { formatLongDuration } from '../../../shared/utils/mediaFormatters';
 import { RankBadge } from '../../../shared/ui/RankBadge';
+import {
+  DropVerifiedBlueBadge,
+  hasDropBlueBadge,
+} from '../../../shared/ui/PremiumIcons';
 
 export interface AdminUsersDirectoryProps {
   users: AppUser[];
@@ -195,6 +199,12 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-[#F8FAFC] truncate">{u.name}</span>
+                    {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
+                      <DropVerifiedBlueBadge
+                        className="w-3.5 h-3.5"
+                        label={u.role === 'ADMIN' ? 'Compte Admin Certifié DROP' : 'Compte Premium Certifié DROP'}
+                      />
+                    )}
                     <span className="px-1.5 py-0.2 rounded text-[8.5px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold shrink-0">
                       GA
                     </span>
@@ -238,6 +248,12 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="text-sm">{u.avatar || '🎧'}</span>
                       <span className="font-bold text-[#F8FAFC]">{u.name}</span>
+                      {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
+                        <DropVerifiedBlueBadge
+                          className="w-3.5 h-3.5"
+                          label={u.role === 'ADMIN' ? 'Compte Admin Certifié DROP' : 'Compte Premium Certifié DROP'}
+                        />
+                      )}
                     </div>
                   </td>
                   <td className="py-2.5 px-3 font-mono text-[#A3A9BA] text-[11px]">{u.id}</td>

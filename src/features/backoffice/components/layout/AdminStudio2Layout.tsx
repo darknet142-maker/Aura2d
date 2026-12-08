@@ -98,11 +98,17 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
             cover: first?.cover,
             artworkType: first?.artworkType,
             tracks,
-            totalPlays: tracks.reduce((sum, t) => sum + (t.realPlays || 0), 0) || 14200,
-            totalLoops: tracks.reduce((sum, t) => sum + (t.consecutiveLoops || 0), 0) || 310,
-            totalLikes: tracks.reduce((sum, t) => sum + (t.likesCount || 0), 0) || 850,
-            totalListenSeconds: tracks.reduce((sum, t) => sum + (t.duration || 0), 0) || 3600,
-            avgRetention: 84.5,
+            totalPlays: tracks.reduce((sum, t) => sum + (t.realPlays || 0), 0),
+            totalLoops: tracks.reduce((sum, t) => sum + (t.consecutiveLoops || 0), 0),
+            totalLikes: tracks.reduce((sum, t) => sum + (t.likesCount || 0), 0),
+            totalListenSeconds: tracks.reduce((sum, t) => sum + (t.totalListenSeconds || 0), 0),
+            avgRetention: tracks.length > 0
+              ? Number(
+                  (
+                    tracks.reduce((sum, t) => sum + (t.avgRetentionPct || 0), 0) / tracks.length
+                  ).toFixed(1)
+                )
+              : 0,
             studioTeam: {
               labels: [],
               beatmakers: [],
@@ -121,10 +127,7 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
       track: ctrl.allTracksFlat.find((t) => t.id === stat.trackId) || ctrl.allTracksFlat[0],
     })).filter((x): x is { stat: UserTrackStat; track: Track } => Boolean(x.track)),
     topLoopedItem: null,
-    favoriteGenres: [
-      { category: 'Afro-Pop / Gabon', seconds: 12400, plays: 48, loops: 12 },
-      { category: 'Hip-Hop 241', seconds: 8900, plays: 32, loops: 8 },
-    ],
+    favoriteGenres: [],
   };
 
   return (

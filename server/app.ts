@@ -104,6 +104,24 @@ import {
   processAndPersistOfflineSyncBatch,
 } from './services/offlineStreamPersistence.service.js';
 import {
+  authenticatePartnerPortal,
+  buildPartnerDashboardPayload,
+  createPartnerPayoutRequest,
+  createPartnerPortalByAdmin,
+  findPartnerPortalById,
+  findPartnerPortalBySlug,
+  listAllPartnerPortalsForAdmin,
+  listPartnerMessages,
+  listPartnerSubmissions,
+  reviewPartnerSubmissionByAdmin,
+  sendPartnerSupportMessage,
+  submitPartnerTrack,
+  updatePartnerOwnSettings,
+  updatePartnerPortalByAdmin,
+  verifyPartnerSessionToken,
+  type PartnerTokenClaims,
+} from './services/partnerPortal.service.js';
+import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
   getServerSupabase,
@@ -158,6 +176,110 @@ const welcomeAckSchema = z
 const influenceEventSchema = z
   .object({
     action: z.enum(['FULL_LISTEN', 'RECOMMEND', 'COMMENT', 'REACTION_VIDEO']),
+  })
+  .strict();
+
+const partnerPortalLoginSchema = z
+  .object({
+    password: z.string().min(4).max(128),
+  })
+  .strict();
+
+const adminCreatePartnerPortalSchema = z
+  .object({
+    entityName: z.string().trim().min(2).max(120),
+    entityType: z.enum(['ARTIST', 'LABEL', 'RECORD_HOUSE']),
+    slug: z.string().trim().max(64).optional(),
+    password: z.string().min(6, 'Mot de passe de 6 caractères minimum requis').max(128),
+    contactEmail: z.string().trim().email().max(160).optional().or(z.literal('')),
+    contactPhone: z.string().trim().max(40).optional().or(z.literal('')),
+    royaltySplitPct: z.number().min(1).max(100).optional(),
+  })
+  .strict();
+
+const adminUpdatePartnerPortalSchema = z
+  .object({
+    newPassword: z.string().min(6).max(128).optional(),
+    isActive: z.boolean().optional(),
+    royaltySplitPct: z.number().min(1).max(100).optional(),
+    contactEmail: z.string().trim().max(160).optional(),
+    contactPhone: z.string().trim().max(40).optional(),
+  })
+  .strict();
+
+const partnerSubmitTrackSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160),
+    artist: z.string().trim().min(1).max(120),
+    featuringArtists: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
+    featuringSplitMode: z.enum(['70_30', '50_50']).default('70_30'),
+    album: z.string().trim().min(1).max(160).default('Single'),
+    category: z.string().trim().min(1).max(80).default('Ntcham'),
+    labelName: z.string().trim().min(1).max(120),
+    copyrightText: z.string().trim().max(240).default(''),
+    beatmakerName: z.string().trim().min(1).max(120),
+    soundEngineerName: z.string().trim().min(1).max(120),
+    recordingEngineerName: z.string().trim().max(120).default(''),
+    mixingEngineerName: z.string().trim().max(120).default(''),
+    masteringEngineerName: z.string().trim().max(120).default(''),
+    lyricistName: z.string().trim().max(120).default(''),
+    isExternalLyricist: z.boolean().default(false),
+    isInstrumental: z.boolean().default(false),
+    audioUrl: z.string().trim().min(1).max(2048),
+    coverUrl: z.string().trim().max(500_000).default(''),
+    audioCodec: z.enum(['OPUS', 'AAC', 'WAV']).default('OPUS'),
+    lufsMasterLevel: z.number().min(-30).max(0).default(-14),
+    duration: z.number().int().min(10).max(7200).default(180),
+    dropStart: z.number().int().min(0).max(7000).default(30),
+    dropDuration: z.number().int().min(5).max(60).default(30),
+    bpm: z.number().int().min(40).max(240).default(120),
+    musicalKey: z.string().trim().max(24).default(''),
+    lyrics: z
+      .array(
+        z.object({
+          time: z.number().min(0).max(7200),
+          text: z.string().max(240),
+        })
+      )
+      .max(400)
+      .default([]),
+    releaseDateTarget: z.string().trim().max(32).nullable().optional(),
+    artistNotes: z.string().trim().max(1000).nullable().optional(),
+  })
+  .strict();
+
+const partnerMessageSchema = z
+  .object({
+    messageText: z.string().trim().min(1).max(2000),
+    category: z.enum(['GENERAL', 'SUBMISSION', 'ROYALTIES', 'RIGHTS', 'TECHNICAL']).default('GENERAL'),
+  })
+  .strict();
+
+const partnerPayoutRequestSchema = z
+  .object({
+    amountFcfa: z.number().int().min(1000).max(50_000_000),
+    payoutOperator: z.enum(['AIRTEL_MONEY', 'MOOV_MONEY', 'BANK_IBAN']),
+    payoutAccount: z.string().trim().min(4).max(80),
+  })
+  .strict();
+
+const partnerSettingsUpdateSchema = z
+  .object({
+    contactEmail: z.string().trim().max(160).optional(),
+    contactPhone: z.string().trim().max(40).optional(),
+    payoutOperator: z.enum(['AIRTEL_MONEY', 'MOOV_MONEY', 'BANK_IBAN']).optional(),
+    payoutAccount: z.string().trim().max(80).optional(),
+    taxRegime: z.string().trim().max(80).optional(),
+    bio: z.string().trim().max(600).optional(),
+    currentPassword: z.string().min(4).max(128).optional(),
+    newPassword: z.string().min(6).max(128).optional(),
+  })
+  .strict();
+
+const adminReviewSubmissionSchema = z
+  .object({
+    decision: z.enum(['APPROVE_PUBLISH', 'REQUEST_CHANGES', 'REJECT']),
+    reviewNote: z.string().trim().max(1000).optional(),
   })
   .strict();
 
@@ -2061,6 +2183,387 @@ export function createDropApiApp(): express.Express {
         return;
       }
       res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  // --------------------------------------------------------------------------
+  // 11. PORTAILS PRIVÉS ARTISTES, LABELS & MAISONS DE DISQUE (/studio/:slug)
+  // --------------------------------------------------------------------------
+  const requirePartnerAuth = (
+    req: Request & { partnerClaims?: PartnerTokenClaims },
+    res: Response,
+    next: NextFunction
+  ) => {
+    const authHeader = String(req.headers.authorization || '');
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const claims = verifyPartnerSessionToken(token);
+    if (!claims) {
+      res.status(401).json({
+        status: 'error',
+        code: 'PARTNER_AUTH_REQUIRED',
+        message: 'Veuillez déverrouiller votre portail Artiste / Label avec votre mot de passe.',
+      });
+      return;
+    }
+    req.partnerClaims = claims;
+    next();
+  };
+
+  app.get('/api/partner/portal/:slug/info', async (req, res) => {
+    const portal = await findPartnerPortalBySlug(String(req.params.slug || ''));
+    if (!portal) {
+      res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    res.status(200).json({
+      status: 'ok',
+      portal: {
+        slug: portal.slug,
+        entityName: portal.entityName,
+        entityType: portal.entityType,
+        isActive: portal.isActive,
+      },
+    });
+  });
+
+  app.post(
+    '/api/partner/portal/:slug/login',
+    authRateLimiter,
+    validateBody(partnerPortalLoginSchema),
+    async (req, res) => {
+      const slug = String(req.params.slug || '');
+      const result = await authenticatePartnerPortal(slug, req.body.password);
+      if (!result.ok) {
+        const status =
+          result.code === 'NOT_FOUND' ? 404 : result.code === 'DISABLED' ? 403 : 401;
+        res.status(status).json({ status: 'error', code: result.code, message: result.error });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: result.portal.id,
+        actorRole: 'ARTIST',
+        action: 'PARTNER_PORTAL_LOGIN',
+        targetResource: result.portal.slug,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(200).json({ status: 'ok', token: result.token, portal: result.portal });
+    }
+  );
+
+  app.get('/api/partner/me/dashboard', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    if (!portal || !portal.isActive) {
+      res.status(403).json({ status: 'error', message: 'Portail désactivé ou introuvable.' });
+      return;
+    }
+    const dashboard = await buildPartnerDashboardPayload(portal, catalogCache);
+    res.status(200).json({ status: 'ok', ...dashboard });
+  });
+
+  app.post(
+    '/api/partner/me/upload-media',
+    requirePartnerAuth,
+    uploadMulter.single('file'),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.length === 0) {
+        res.status(400).json({ status: 'error', message: 'Fichier requis.' });
+        return;
+      }
+      const declaredKind: AllowedMediaKind =
+        String(req.body?.kind || '').toLowerCase() === 'cover' ? 'cover' : 'audio';
+      const verified = detectVerifiedMediaSignature(file.buffer, declaredKind);
+      if (!verified) {
+        res.status(400).json({
+          status: 'error',
+          message: 'Signature binaire non reconnue ou format interdit (SVG/HTML/JS refusés).',
+        });
+        return;
+      }
+
+      const uniqueFileName = verified.safeFilename;
+
+      // Upload direct vers Supabase Storage si disponible (accessible immédiatement en production Vercel)
+      const sb = getServerSupabase();
+      if (sb && process.env.VITEST !== 'true') {
+        try {
+          const bucket = declaredKind === 'cover' ? 'cover_files' : 'audio_files';
+          const folder = declaredKind === 'cover' ? 'covers' : 'tracks';
+          const storagePath = `${folder}/partner_${claims.slug}_${uniqueFileName}`;
+          const { error: uploadErr } = await sb.storage
+            .from(bucket)
+            .upload(storagePath, file.buffer, {
+              contentType: verified.mimeType,
+              upsert: true,
+            });
+          if (!uploadErr) {
+            const { data: pub } = sb.storage.from(bucket).getPublicUrl(storagePath);
+            res.status(201).json({
+              status: 'ok',
+              url: pub.publicUrl,
+              mime: verified.mimeType,
+              sizeBytes: file.buffer.length,
+            });
+            return;
+          }
+        } catch {
+          // Fallback data URL / disque local ci-dessous
+        }
+      }
+
+      if (declaredKind === 'cover' && file.buffer.length <= 1_500_000) {
+        const dataUrl = `data:${verified.mimeType};base64,${file.buffer.toString('base64')}`;
+        res.status(201).json({
+          status: 'ok',
+          url: dataUrl,
+          mime: verified.mimeType,
+          sizeBytes: file.buffer.length,
+        });
+        return;
+      }
+
+      const safeTarget = resolveSafeMediaPath(env.storageRoot, uniqueFileName);
+      if (!safeTarget.valid) {
+        res.status(400).json({ status: 'error', message: safeTarget.error });
+        return;
+      }
+      await fsPromises.mkdir(env.storageRoot, { recursive: true });
+      await fsPromises.writeFile(safeTarget.filePath, file.buffer, { flag: 'wx' });
+      res.status(201).json({
+        status: 'ok',
+        url: `/api/media/${encodeURIComponent(uniqueFileName)}`,
+        mime: verified.mimeType,
+        sizeBytes: file.buffer.length,
+      });
+    }
+  );
+
+  app.post(
+    '/api/partner/me/submissions',
+    requirePartnerAuth,
+    validateBody(partnerSubmitTrackSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(403).json({ status: 'error', message: 'Portail désactivé.' });
+        return;
+      }
+      const submission = await submitPartnerTrack(portal, {
+        ...req.body,
+        releaseDateTarget: req.body.releaseDateTarget ?? null,
+        artistNotes: req.body.artistNotes ?? null,
+      });
+      res.status(201).json({ status: 'ok', submission });
+    }
+  );
+
+  app.get('/api/partner/me/submissions', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const submissions = await listPartnerSubmissions(claims.portalId);
+    res.status(200).json({ status: 'ok', submissions });
+  });
+
+  app.get('/api/partner/me/messages', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const messages = await listPartnerMessages(claims.portalId);
+    res.status(200).json({ status: 'ok', messages });
+  });
+
+  app.post(
+    '/api/partner/me/messages',
+    requirePartnerAuth,
+    validateBody(partnerMessageSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const message = await sendPartnerSupportMessage({
+        portalId: claims.portalId,
+        senderRole: 'PARTNER',
+        senderName: claims.entityName,
+        category: req.body.category,
+        messageText: req.body.messageText,
+      });
+      res.status(201).json({ status: 'ok', message });
+    }
+  );
+
+  app.post(
+    '/api/partner/me/payouts',
+    requirePartnerAuth,
+    validateBody(partnerPayoutRequestSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const dash = await buildPartnerDashboardPayload(portal, catalogCache);
+      const result = await createPartnerPayoutRequest({
+        portal,
+        amountFcfa: req.body.amountFcfa,
+        payoutOperator: req.body.payoutOperator,
+        payoutAccount: req.body.payoutAccount,
+        availableBalanceFcfa: dash.kpis.availableBalanceFcfa,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', payout: result.payout });
+    }
+  );
+
+  app.patch(
+    '/api/partner/me/settings',
+    requirePartnerAuth,
+    validateBody(partnerSettingsUpdateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await updatePartnerOwnSettings(claims.portalId, req.body);
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', portal: result.portal });
+    }
+  );
+
+  // --- Routes Admin pour gérer les Portails Artistes/Labels, Valider les œuvres & Répondre au Chat ---
+  app.get('/api/admin/partner-portals', requireAuth, requireAdmin, async (_req, res) => {
+    const portals = await listAllPartnerPortalsForAdmin();
+    res.status(200).json({ status: 'ok', portals });
+  });
+
+  app.post(
+    '/api/admin/partner-portals',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminCreatePartnerPortalSchema),
+    async (req, res) => {
+      const result = await createPartnerPortalByAdmin({
+        entityName: req.body.entityName,
+        entityType: req.body.entityType,
+        slug: req.body.slug,
+        password: req.body.password,
+        contactEmail: req.body.contactEmail || undefined,
+        contactPhone: req.body.contactPhone || undefined,
+        royaltySplitPct: req.body.royaltySplitPct,
+        adminId: req.authUser!.id,
+      });
+      if (!result.ok) {
+        res.status(409).json({ status: 'error', message: result.error });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action: 'ADMIN_PARTNER_PORTAL_CREATE',
+        targetResource: result.portal.slug,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(201).json({ status: 'ok', portal: result.portal });
+    }
+  );
+
+  app.patch(
+    '/api/admin/partner-portals/:portalId',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminUpdatePartnerPortalSchema),
+    async (req, res) => {
+      const updated = await updatePartnerPortalByAdmin(
+        String(req.params.portalId || ''),
+        req.body
+      );
+      if (!updated) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', portal: updated });
+    }
+  );
+
+  app.get('/api/admin/partner-submissions', requireAuth, requireAdmin, async (_req, res) => {
+    const submissions = await listPartnerSubmissions();
+    res.status(200).json({ status: 'ok', submissions });
+  });
+
+  app.post(
+    '/api/admin/partner-submissions/:submissionId/review',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminReviewSubmissionSchema),
+    async (req, res) => {
+      const result = await reviewPartnerSubmissionByAdmin({
+        submissionId: String(req.params.submissionId || ''),
+        adminId: req.authUser!.id,
+        decision: req.body.decision,
+        reviewNote: req.body.reviewNote,
+        onPublishToCatalog: async (publishedTrack) => {
+          const albIdx = catalogCache.findIndex(
+            (a) => a.artist.toLowerCase() === publishedTrack.artist.toLowerCase()
+          );
+          if (albIdx >= 0) {
+            catalogCache[albIdx].tracks.unshift(publishedTrack);
+          } else {
+            catalogCache.unshift({
+              id: `alb-${publishedTrack.id}`,
+              artist: publishedTrack.artist,
+              albumTitle: publishedTrack.album || `${publishedTrack.artist} — Studio`,
+              category: publishedTrack.category || 'Ntcham',
+              year: String(new Date().getFullYear()),
+              tracks: [publishedTrack],
+            });
+          }
+          catalogVersion += 1;
+          if (process.env.VITEST !== 'true') {
+            await upsertTrackToSupabase(publishedTrack).catch(() => {});
+          }
+        },
+      });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', submission: result.submission });
+    }
+  );
+
+  app.get(
+    '/api/admin/partner-portals/:portalId/messages',
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      const messages = await listPartnerMessages(String(req.params.portalId || ''));
+      res.status(200).json({ status: 'ok', messages });
+    }
+  );
+
+  app.post(
+    '/api/admin/partner-portals/:portalId/messages',
+    requireAuth,
+    requireAdmin,
+    validateBody(partnerMessageSchema),
+    async (req, res) => {
+      const portalId = String(req.params.portalId || '');
+      const portal = await findPartnerPortalById(portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const message = await sendPartnerSupportMessage({
+        portalId,
+        senderRole: 'ADMIN',
+        senderName: req.authUser!.displayName || 'Équipe Admin DROP',
+        category: req.body.category,
+        messageText: req.body.messageText,
+      });
+      res.status(201).json({ status: 'ok', message });
     }
   );
 

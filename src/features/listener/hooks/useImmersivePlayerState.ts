@@ -565,7 +565,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
       artistSubscribers[name] ??
       artistSubscribers[targetLower] ??
       decoupledRanking?.subscribersCount ??
-      Math.round(totalPlays * 0.065 + 420);
+      0;
 
     return {
       entityName: name,
@@ -1374,10 +1374,8 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   const currentArtistSubscribersCount =
     artistSubscribers[currentTrack.artist] ??
     artistSubscribers[currentTrack.artist.toLowerCase()] ??
-    Math.round(currentTrack.realPlays * 0.065 + 420);
-  const currentRecsCount =
-    currentTrack.recommendationsCount ??
-    Math.max(14, Math.round(currentTrack.realPlays * 0.018));
+    0;
+  const currentRecsCount = currentTrack.recommendationsCount ?? 0;
   const isCurrentRecommended = !!recommendedTrackIds[currentTrack.id];
   const currentLyricist = currentTrack.lyricistName || currentTrack.artist;
 

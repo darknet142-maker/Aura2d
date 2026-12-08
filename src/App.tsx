@@ -50,6 +50,12 @@ const LazyAdminBackofficeScreen = lazy(() =>
   }))
 );
 
+const LazyPartnerStudioPortalScreen = lazy(() =>
+  import('./features/partner-portal/PartnerStudioPortalScreen').then((m) => ({
+    default: m.PartnerStudioPortalScreen,
+  }))
+);
+
 function ScreenLoadingFallback({ label }: { label: string }) {
   return (
     <div
@@ -95,6 +101,8 @@ export function App() {
   const isDeactivated = isAuthenticated && authUser?.accountStatus === 'DEACTIVATED';
   const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
   const isAccessGranted = isAuthenticated && !needsOnboarding && !isDeactivated;
+  const partnerStudioMatch = location.pathname.match(/^\/studio\/([^/]+)/);
+  const partnerStudioSlug = partnerStudioMatch ? decodeURIComponent(partnerStudioMatch[1]) : null;
   const lastDeepLinkRef = useRef<string | null>(null);
 
   const [welcomeDismissedForUserId, setWelcomeDismissedForUserId] = useState<string | null>(() => {
@@ -479,6 +487,19 @@ export function App() {
   useEffect(() => {
     const pathname = location.pathname;
 
+    // Portail dédié Artiste / Label / Maison de Disque (/studio/:slug) — protégé par son propre mot de passe
+    if (partnerStudioSlug) {
+      if (ctrl.isPlaying) ctrl.setIsPlaying(false);
+      if (ctrl.htmlAudioRef.current) {
+        try {
+          ctrl.htmlAudioRef.current.pause();
+        } catch {
+          // Ignore pause error
+        }
+      }
+      return;
+    }
+
     // En cours de vérification de session : ne jamais exposer l'application
     if (authStatus === 'loading') return;
 
@@ -616,6 +637,18 @@ export function App() {
     navigate('/auth', { replace: true });
     ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
   };
+
+  if (partnerStudioSlug) {
+    return (
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
+        <FeatureErrorBoundary scopeLabel="Espace Partenaire Artiste / Label DROP">
+          <Suspense fallback={<ScreenLoadingFallback label="Ouverture de l’espace partenaire sécurisé..." />}>
+            <LazyPartnerStudioPortalScreen slugOverride={partnerStudioSlug} />
+          </Suspense>
+        </FeatureErrorBoundary>
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-hidden flex flex-col">

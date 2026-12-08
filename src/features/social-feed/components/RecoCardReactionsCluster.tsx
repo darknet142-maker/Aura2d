@@ -33,9 +33,7 @@ export const RecoCardReactionsCluster: React.FC<RecoCardReactionsClusterProps> =
 }) => {
   const likesCount = post ? post.likedByUserIds.length : (directLikesCount ?? 0);
   const reDropsCount = post ? post.reDroppedByUserIds.length : (directReDropsCount ?? 0);
-  const uniqueViewsCount = post
-    ? Math.max(trackPlays, (likesCount + reDropsCount + 1) * 42 + 12_400)
-    : (directUniqueViewsCount ?? 1420);
+  const uniqueViewsCount = post ? trackPlays : (directUniqueViewsCount ?? 0);
   const hasLiked = post ? post.likedByUserIds.includes('me') : (directHasLiked ?? false);
 
   return (

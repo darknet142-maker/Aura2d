@@ -45,6 +45,10 @@ import {
 import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
+import {
+  DropVerifiedBlueBadge,
+  hasDropBlueBadge,
+} from '../../../shared/ui/PremiumIcons';
 import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
 import {
   useAuthStore,
@@ -332,6 +336,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   const planSpec = UNIFIED_PLANS[effectivePlanId] ?? UNIFIED_PLANS.FREE;
   const shownName = authUser?.displayName || user?.name || 'Auditeur DROP';
   const shownHandle = authUser?.username ? `@${authUser.username}` : null;
+  const isCertifiedBlue = hasDropBlueBadge({
+    role: authUser?.role || user?.role,
+    effectivePlanId,
+  });
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -431,6 +439,16 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-[#F5F2EB] truncate">
                 {shownName}
               </h2>
+              {isCertifiedBlue && (
+                <DropVerifiedBlueBadge
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
+                  label={
+                    authUser?.role === 'ADMIN' || user?.role === 'ADMIN'
+                      ? 'Compte Administrateur Certifié DROP'
+                      : 'Compte Premium Certifié DROP'
+                  }
+                />
+              )}
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131824] border border-[#F59E0B]/35 text-[11px] font-semibold text-[#FBBF24]">
                 <Crown className="w-3 h-3" aria-hidden="true" />
                 {planSpec.shortLabel}

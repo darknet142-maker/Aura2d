@@ -19,10 +19,12 @@ import {
   DropFlameIcon,
   DropPlayIcon,
   DropTrophyCrestIcon,
+  DropVerifiedBlueBadge,
   DropVideoStudioIcon,
+  hasDropBlueBadge,
 } from '../../../shared/ui/PremiumIcons';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../../shared/ui/springMotion';
-import type { AuthSessionUser } from '../../auth/stores/useAuthStore';
+import { useAuthStore, type AuthSessionUser } from '../../auth/stores/useAuthStore';
 
 export type WelcomeBriefingActionIntent =
   | 'ENTER_PLAYER'
@@ -158,6 +160,8 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
 }) => {
   const [briefing, setBriefing] = useState<WelcomeBriefingData>(DEFAULT_BRIEFING_FALLBACK);
   const [isLoaded, setIsLoaded] = useState(false);
+  const effectivePlanId = useAuthStore((s) => s.effectivePlanId);
+  const isCertifiedBlue = hasDropBlueBadge({ role: user.role, effectivePlanId });
 
   const greeting = useMemo(() => getTimeOfDayGreeting(), []);
   const firstName = useMemo(
@@ -338,8 +342,18 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                       <span className="text-xs font-mono text-[#A3A9BA]">@{user.username}</span>
                     )}
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-                    {greeting} {firstName}.
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight inline-flex items-center gap-2 flex-wrap">
+                    <span>{greeting} {firstName}.</span>
+                    {isCertifiedBlue && (
+                      <DropVerifiedBlueBadge
+                        className="w-5 h-5 sm:w-6 sm:h-6"
+                        label={
+                          user.role === 'ADMIN'
+                            ? 'Compte Administrateur Certifié DROP'
+                            : 'Compte Premium Certifié DROP'
+                        }
+                      />
+                    )}
                   </h1>
                   <p className="text-sm text-[#CBD5E1] leading-relaxed">
                     Nous espérons que vous avez la bonne santé. Voici le résumé de ce qui s’est passé sur la scène DROP depuis votre dernière connexion.

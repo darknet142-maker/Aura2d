@@ -337,3 +337,76 @@ export const DropTrophyCrestIcon: React.FC<PremiumIconProps> = ({ className = 'w
     </svg>
   );
 };
+
+/**
+ * Détermine si un compte mérite le Badge Bleu de Certification DROP :
+ * - TOUS les comptes ADMIN (y compris Super Admin God)
+ * - TOUS les comptes Premium / PRO (effectivePlanId !== 'FREE' ou plan === 'PRO')
+ */
+export function hasDropBlueBadge(params: {
+  role?: string | null;
+  plan?: string | null;
+  effectivePlanId?: string | null;
+}): boolean {
+  if (params.role === 'ADMIN') return true;
+  if (params.plan === 'PRO' || params.plan === 'PREMIUM') return true;
+  if (params.effectivePlanId && params.effectivePlanId !== 'FREE') return true;
+  return false;
+}
+
+export interface DropVerifiedBlueBadgeProps {
+  className?: string;
+  size?: number;
+  label?: string;
+}
+
+/**
+ * Badge Bleu Officiel de Certification DROP (sceau étoilé saphir multi-facettes + coche blanche).
+ */
+export const DropVerifiedBlueBadge: React.FC<DropVerifiedBlueBadgeProps> = ({
+  className = 'w-4 h-4',
+  size,
+  label = 'Compte Certifié DROP',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const sizeStyle = size ? { width: size, height: size } : undefined;
+  return (
+    <span
+      className="inline-flex items-center justify-center shrink-0 align-middle"
+      title={label}
+      aria-label={label}
+      role="img"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        style={sizeStyle}
+        className={`${size ? '' : className} drop-shadow-[0_0_8px_rgba(56,189,248,0.55)]`}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`vb-${uid}`} x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="50%" stopColor="#0EA5E9" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M12 1.8L14.65 3.65L17.85 3.45L19.15 6.35L21.9 8.05L21.2 11.2L22.5 14.1L20.1 16.25L19.6 19.45L16.45 20.05L14.2 22.35L11.2 21.15L8.2 22.35L5.95 20.05L2.8 19.45L2.3 16.25L0.9 14.1L2.2 11.2L1.5 8.05L4.25 6.35L5.55 3.45L8.75 3.65L12 1.8Z"
+          fill={`url(#vb-${uid})`}
+          stroke="#BAE6FD"
+          strokeOpacity="0.65"
+          strokeWidth="0.7"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M7.6 12.2L10.55 15.1L16.55 9.1"
+          stroke="#FFFFFF"
+          strokeWidth="2.35"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+};

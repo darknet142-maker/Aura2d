@@ -85,7 +85,7 @@ export const AdminArtistDrilldownView: React.FC<AdminArtistDrilldownProps> = ({
                 <span className="flex items-center gap-1 text-sky-300">
                   <Users className="w-3 h-3" />
                   {formatCompactCount(
-                    artistSubscribers[selectedArtistAnalytics.artistName] ?? 1200
+                    artistSubscribers[selectedArtistAnalytics.artistName] ?? 0
                   )}{' '}
                   fans
                 </span>

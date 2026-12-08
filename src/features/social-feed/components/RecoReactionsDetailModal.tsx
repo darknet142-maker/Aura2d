@@ -25,14 +25,14 @@ const TABS: { id: ReactionDetailTab; label: string; icon: React.ComponentType<{ 
 ];
 
 export const RecoReactionsDetailModal: React.FC<RecoReactionsDetailModalProps> = ({
-  isOpen, initialTab = 'HEART', post, trackPlays = 100_500, onClose, onOpenUserProfile,
+  isOpen, initialTab = 'HEART', post, trackPlays = 0, onClose, onOpenUserProfile,
 }) => {
   const [activeTab, setActiveTab] = useState<ReactionDetailTab>(initialTab);
   if (!isOpen || !post) return null;
 
   const likesCount = post.likedByUserIds.length;
   const reDropsCount = post.reDroppedByUserIds.length;
-  const uniqueViews = Math.max(trackPlays, (likesCount + reDropsCount + 1) * 42 + 12_400);
+  const uniqueViews = trackPlays;
 
   return (
     <div onClick={onClose} className="fixed inset-0 z-[140] bg-[#07090E]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">

@@ -1,0 +1,1334 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParams } from 'react-router';
+import {
+  BarChart3,
+  CheckCircle2,
+  Coins,
+  Download,
+  Eye,
+  EyeOff,
+  FileAudio,
+  Heart,
+  Loader2,
+  Lock,
+  LogOut,
+  MessageSquare,
+  Play,
+  RefreshCw,
+  Send,
+  Settings,
+  ShieldCheck,
+  Square,
+  UploadCloud,
+  Wallet,
+} from 'lucide-react';
+import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
+import {
+  DropCrownIcon,
+  DropTrophyCrestIcon,
+  DropVerifiedBlueBadge,
+} from '../../shared/ui/PremiumIcons';
+import { PartnerSubmitTrackForm } from './PartnerSubmitTrackForm';
+
+type PortalTab =
+  | 'OVERVIEW'
+  | 'CATALOG'
+  | 'SUBMIT'
+  | 'SUBMISSIONS'
+  | 'FINANCES'
+  | 'CHAT'
+  | 'SETTINGS';
+
+interface PartnerPublicInfo {
+  slug: string;
+  entityName: string;
+  entityType: 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
+  isActive: boolean;
+}
+
+interface PartnerDashboardResponse {
+  portal: PartnerPublicInfo & {
+    id: string;
+    contactEmail: string | null;
+    contactPhone: string | null;
+    payoutOperator: string;
+    payoutAccount: string | null;
+    taxRegime: string;
+    royaltySplitPct: number;
+    bio: string | null;
+  };
+  kpis: {
+    publishedTracksCount: number;
+    pendingSubmissionsCount: number;
+    totalValidatedStreams: number;
+    totalOfflineValidatedStreams: number;
+    totalLikes: number;
+    totalLoops: number;
+    totalRecommendations: number;
+    totalListenSeconds: number;
+    avgRetentionPct: number;
+    estimatedGrossRevenueFcfa: number;
+    estimatedNetRoyaltiesFcfa: number;
+    withdrawnFcfa: number;
+    availableBalanceFcfa: number;
+    rateFcfaPerStream: number;
+    nextCertName: string;
+    nextCertThreshold: number;
+    nextCertProgressPct: number;
+  };
+  tracks: {
+    id: string;
+    title: string;
+    artist: string;
+    featuringArtists: string[];
+    album: string;
+    category: string;
+    labelName: string;
+    cover: string;
+    audioUrl?: string;
+    duration: number;
+    dropStart: number;
+    dropDuration: number;
+    bpm: number;
+    lufsMasterLevel: number;
+    audioCodec: string;
+    beatmakerName: string;
+    soundEngineerName: string;
+    lyricistName: string;
+    dropContentId: string;
+    realPlays: number;
+    offlineValidatedPlays: number;
+    likesCount: number;
+    loopPlaysCount: number;
+    recommendationsCount: number;
+    totalListenSeconds: number;
+    avgRetentionPct: number;
+    grossRevenueFcfa: number;
+    netPartnerRevenueFcfa: number;
+  }[];
+  submissions: {
+    id: string;
+    title: string;
+    artist: string;
+    album: string;
+    category: string;
+    dropStart: number;
+    dropDuration: number;
+    status: string;
+    adminReviewNote: string | null;
+    publishedTrackId: string | null;
+    submittedAtIso: string;
+  }[];
+  messages: {
+    id: string;
+    senderRole: 'PARTNER' | 'ADMIN';
+    senderName: string;
+    category: string;
+    messageText: string;
+    createdAtIso: string;
+  }[];
+  payouts: {
+    id: string;
+    amountFcfa: number;
+    payoutOperator: string;
+    payoutAccount: string;
+    status: string;
+    adminNote: string | null;
+    requestedAtIso: string;
+  }[];
+}
+
+const ENTITY_TYPE_LABELS: Record<'ARTIST' | 'LABEL' | 'RECORD_HOUSE', string> = {
+  ARTIST: 'Artiste Certifié',
+  LABEL: 'Label Officiel',
+  RECORD_HOUSE: 'Maison de Disque',
+};
+
+function formatDurationHm(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m} min`;
+}
+
+export interface PartnerStudioPortalScreenProps {
+  slugOverride?: string;
+}
+
+export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps> = ({
+  slugOverride,
+}) => {
+  const params = useParams<{ slug?: string }>();
+  const slug = (slugOverride || params.slug || '').trim().toLowerCase();
+  const storageKey = `drop_partner_token_v1:${slug}`;
+
+  const [portalInfo, setPortalInfo] = useState<PartnerPublicInfo | null>(null);
+  const [infoLoading, setInfoLoading] = useState(true);
+  const [infoError, setInfoError] = useState<string | null>(null);
+
+  const [token, setToken] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  });
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const [dashboard, setDashboard] = useState<PartnerDashboardResponse | null>(null);
+  const [dashLoading, setDashLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<PortalTab>('OVERVIEW');
+  const [catalogSearch, setCatalogSearch] = useState('');
+
+  // Audio preview d'une œuvre publiée
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const previewElRef = useRef<HTMLAudioElement | null>(null);
+
+  // Messagerie directe Admins DROP
+  const [chatText, setChatText] = useState('');
+  const [chatCategory, setChatCategory] = useState<
+    'GENERAL' | 'SUBMISSION' | 'ROYALTIES' | 'RIGHTS' | 'TECHNICAL'
+  >('GENERAL');
+  const [sendingChat, setSendingChat] = useState(false);
+
+  // Retrait royalties
+  const [payoutAmount, setPayoutAmount] = useState('');
+  const [payoutOperator, setPayoutOperator] = useState<'AIRTEL_MONEY' | 'MOOV_MONEY' | 'BANK_IBAN'>(
+    'AIRTEL_MONEY'
+  );
+  const [payoutAccount, setPayoutAccount] = useState('');
+  const [payoutFeedback, setPayoutFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
+    null
+  );
+  const [requestingPayout, setRequestingPayout] = useState(false);
+
+  // Paramètres & Mot de passe
+  const [settingsEmail, setSettingsEmail] = useState('');
+  const [settingsPhone, setSettingsPhone] = useState('');
+  const [settingsBio, setSettingsBio] = useState('');
+  const [currentPwd, setCurrentPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [settingsFeedback, setSettingsFeedback] = useState<{
+    kind: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!slug) {
+      setInfoError('Lien de portail invalide.');
+      setInfoLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setInfoLoading(true);
+    fetch(`/api/partner/portal/${encodeURIComponent(slug)}/info`)
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as {
+          portal?: PartnerPublicInfo;
+          message?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok || !data.portal) {
+          setInfoError(data.message || 'Ce portail Artiste / Label est introuvable.');
+          setPortalInfo(null);
+        } else {
+          setPortalInfo(data.portal);
+          setInfoError(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setInfoError('Impossible de joindre le serveur DROP.');
+      })
+      .finally(() => {
+        if (!cancelled) setInfoLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const fetchDashboard = useCallback(async () => {
+    if (!token) return;
+    setDashLoading(true);
+    try {
+      const res = await fetch('/api/partner/me/dashboard', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) {
+        setToken(null);
+        setDashboard(null);
+        try {
+          window.sessionStorage.removeItem(storageKey);
+        } catch {
+          // ignore
+        }
+        return;
+      }
+      const data = (await res.json()) as PartnerDashboardResponse;
+      setDashboard(data);
+      setSettingsEmail(data.portal.contactEmail || '');
+      setSettingsPhone(data.portal.contactPhone || '');
+      setSettingsBio(data.portal.bio || '');
+      setPayoutAccount(data.portal.payoutAccount || data.portal.contactPhone || '');
+      if (
+        data.portal.payoutOperator === 'MOOV_MONEY' ||
+        data.portal.payoutOperator === 'BANK_IBAN'
+      ) {
+        setPayoutOperator(data.portal.payoutOperator);
+      }
+    } finally {
+      setDashLoading(false);
+    }
+  }, [token, storageKey]);
+
+  useEffect(() => {
+    if (!token) return;
+    void fetchDashboard();
+    const timer = window.setInterval(() => {
+      void fetchDashboard();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [token, fetchDashboard]);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
+    try {
+      const res = await fetch(`/api/partner/portal/${encodeURIComponent(slug)}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passwordInput }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        message?: string;
+      };
+      if (!res.ok || !data.token) {
+        setLoginError(data.message || 'Mot de passe invalide.');
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(storageKey, data.token);
+      } catch {
+        // ignore
+      }
+      setToken(data.token);
+      setPasswordInput('');
+    } catch {
+      setLoginError('Connexion serveur interrompue.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleLockPortal = () => {
+    previewElRef.current?.pause();
+    setPlayingTrackId(null);
+    setToken(null);
+    setDashboard(null);
+    try {
+      window.sessionStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !chatText.trim()) return;
+    setSendingChat(true);
+    try {
+      const res = await fetch('/api/partner/me/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ messageText: chatText.trim(), category: chatCategory }),
+      });
+      if (res.ok) {
+        setChatText('');
+        await fetchDashboard();
+      }
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  const handleRequestPayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setPayoutFeedback(null);
+    setRequestingPayout(true);
+    try {
+      const res = await fetch('/api/partner/me/payouts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          amountFcfa: Math.round(Number(payoutAmount) || 0),
+          payoutOperator,
+          payoutAccount: payoutAccount.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setPayoutFeedback({ kind: 'err', text: data.message || 'Demande refusée.' });
+        return;
+      }
+      setPayoutFeedback({
+        kind: 'ok',
+        text: 'Demande de retrait transmise à la trésorerie DROP.',
+      });
+      setPayoutAmount('');
+      await fetchDashboard();
+    } finally {
+      setRequestingPayout(false);
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setSettingsFeedback(null);
+    const res = await fetch('/api/partner/me/settings', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        contactEmail: settingsEmail.trim(),
+        contactPhone: settingsPhone.trim(),
+        payoutOperator,
+        payoutAccount: payoutAccount.trim(),
+        bio: settingsBio.trim(),
+        ...(newPwd.trim() ? { currentPassword: currentPwd, newPassword: newPwd.trim() } : {}),
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    if (!res.ok) {
+      setSettingsFeedback({ kind: 'err', text: data.message || 'Échec de mise à jour.' });
+      return;
+    }
+    setCurrentPwd('');
+    setNewPwd('');
+    setSettingsFeedback({ kind: 'ok', text: 'Paramètres du portail enregistrés.' });
+    await fetchDashboard();
+  };
+
+  const handleExportCsv = () => {
+    if (!dashboard) return;
+    const headers = [
+      'ID',
+      'Titre',
+      'Artiste',
+      'Album',
+      'Genre',
+      'Streams ECG Validés',
+      'Hors-Ligne Validés',
+      'Likes',
+      'Boucles',
+      'Revenu Brut (FCFA)',
+      'Part Nette Ayant-Droit (FCFA)',
+    ];
+    const rows = dashboard.tracks.map((t) => [
+      t.id,
+      `"${t.title.replace(/"/g, '""')}"`,
+      `"${t.artist.replace(/"/g, '""')}"`,
+      `"${t.album.replace(/"/g, '""')}"`,
+      t.category,
+      t.realPlays,
+      t.offlineValidatedPlays,
+      t.likesCount,
+      t.loopPlaysCount,
+      t.grossRevenueFcfa,
+      t.netPartnerRevenueFcfa,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `drop-studio-${dashboard.portal.slug}-rapport.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filteredTracks = useMemo(() => {
+    if (!dashboard) return [];
+    const q = catalogSearch.trim().toLowerCase();
+    if (!q) return dashboard.tracks;
+    return dashboard.tracks.filter((t) =>
+      `${t.title} ${t.artist} ${t.album} ${t.category}`.toLowerCase().includes(q)
+    );
+  }, [dashboard, catalogSearch]);
+
+  // 1. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug)
+  if (!token || !dashboard) {
+    return (
+      <main className="relative min-h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 overflow-hidden"
+        >
+          <div
+            className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full opacity-25 blur-[130px]"
+            style={{ background: 'radial-gradient(circle, #DE1B34 0%, transparent 70%)' }}
+          />
+          <div
+            className="absolute -bottom-32 -right-24 w-[460px] h-[460px] rounded-full opacity-20 blur-[130px]"
+            style={{ background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)' }}
+          />
+        </div>
+
+        <div
+          className="relative z-10 w-full max-w-md rounded-[28px] p-[1.5px] shadow-[0_28px_80px_rgba(3,5,12,0.92)]"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(222,27,52,0.75) 0%, rgba(255,255,255,0.18) 45%, rgba(245,158,11,0.8) 100%)',
+          }}
+        >
+          <div className="rounded-[26.5px] bg-[#0D1018]/96 backdrop-blur-2xl p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between gap-2">
+              <DropOfficialLogo className="h-[24px] w-auto max-w-[130px]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-bold text-sky-300">
+                <Lock className="w-3 h-3" aria-hidden="true" />
+                <span>Espace Pro Privé</span>
+              </span>
+            </div>
+
+            {infoLoading ? (
+              <div className="py-8 flex flex-col items-center gap-3 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-amber-400" aria-hidden="true" />
+                <p className="text-xs text-[#A3A9BA]">Vérification du portail Studio...</p>
+              </div>
+            ) : infoError || !portalInfo ? (
+              <div role="alert" className="p-4 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-sm text-white text-center space-y-2">
+                <p className="font-bold">Portail introuvable</p>
+                <p className="text-xs text-[#CBD5E1]">{infoError}</p>
+              </div>
+            ) : (
+              <form onSubmit={handleUnlock} className="space-y-5">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    {ENTITY_TYPE_LABELS[portalInfo.entityType]}
+                  </span>
+                  <h1 className="text-2xl font-black text-white flex items-center gap-2">
+                    <span>{portalInfo.entityName}</span>
+                    <DropVerifiedBlueBadge className="w-5 h-5" label="Portail Artiste / Label Officiel DROP" />
+                  </h1>
+                  <p className="text-xs text-[#A3A9BA] leading-relaxed">
+                    Accès protégé par mot de passe. Consultez vos statistiques réelles, vos revenus FCFA, soumettez vos œuvres et discutez directement avec les admins DROP.
+                  </p>
+                </div>
+
+                {loginError && (
+                  <div role="alert" className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-rose-200 font-medium">
+                    {loginError}
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="partner-pwd" className="text-xs font-semibold text-[#CBD5E1] block">
+                    Mot de passe d’accès privé
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="partner-pwd"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="Saisissez le mot de passe fourni par DROP"
+                      className="w-full min-h-[48px] pl-4 pr-11 rounded-xl bg-[#080B12] border border-white/15 focus:border-amber-400 text-sm text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#A3A9BA] hover:text-white flex items-center justify-center cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loginLoading || !passwordInput}
+                  className="w-full min-h-[52px] rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B] hover:brightness-110 disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(222,27,52,0.35)] cursor-pointer transition"
+                >
+                  {loginLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Vérification...</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                      <span>Déverrouiller mon Studio</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // 2. TABLEAU DE BORD COMPLET ARTISTE / LABEL / MAISON DE DISQUE
+  const { portal, kpis } = dashboard;
+  const tabs: { id: PortalTab; label: string; badge?: number; icon: React.ReactNode }[] = [
+    { id: 'OVERVIEW', label: 'Vue d’Ensemble', icon: <BarChart3 className="w-4 h-4" /> },
+    {
+      id: 'CATALOG',
+      label: 'Mes Œuvres',
+      badge: kpis.publishedTracksCount,
+      icon: <FileAudio className="w-4 h-4" />,
+    },
+    { id: 'SUBMIT', label: 'Soumettre une Œuvre', icon: <UploadCloud className="w-4 h-4" /> },
+    {
+      id: 'SUBMISSIONS',
+      label: 'Suivi Soumissions',
+      badge: kpis.pendingSubmissionsCount || undefined,
+      icon: <CheckCircle2 className="w-4 h-4" />,
+    },
+    { id: 'FINANCES', label: 'Revenus & Retraits', icon: <Wallet className="w-4 h-4" /> },
+    {
+      id: 'CHAT',
+      label: 'Assistance Admin',
+      badge: dashboard.messages.length || undefined,
+      icon: <MessageSquare className="w-4 h-4" />,
+    },
+    { id: 'SETTINGS', label: 'Paramètres', icon: <Settings className="w-4 h-4" /> },
+  ];
+
+  return (
+    <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex flex-col overflow-hidden">
+      <audio
+        ref={previewElRef}
+        onEnded={() => setPlayingTrackId(null)}
+        className="hidden"
+      >
+        <track kind="captions" />
+      </audio>
+
+      {/* Top Header Studio */}
+      <header className="shrink-0 border-b border-white/[0.08] bg-[#0B0E17]/95 backdrop-blur-xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <DropOfficialLogo className="h-[22px] w-auto max-w-[115px] shrink-0" />
+          <div className="h-6 w-px bg-white/10 hidden sm:block" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm sm:text-base font-black text-white truncate">
+                {portal.entityName}
+              </h1>
+              <DropVerifiedBlueBadge className="w-4 h-4" label="Compte Pro Certifié DROP" />
+              <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-bold text-amber-300">
+                {ENTITY_TYPE_LABELS[portal.entityType]}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#8A93A8] truncate">
+              Part droits : {portal.royaltySplitPct}% • 100 % données réelles vérifiées ECG
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void fetchDashboard()}
+            className="min-h-[38px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${dashLoading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Actualiser</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleLockPortal}
+            className="min-h-[38px] px-3 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/35 text-xs font-bold text-rose-200 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Verrouiller</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Navigation par onglets */}
+      <nav
+        aria-label="Navigation Studio Partenaire"
+        className="shrink-0 border-b border-white/[0.07] bg-[#0A0D15] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
+      >
+        {tabs.map((t) => {
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shrink-0 cursor-pointer transition ${
+                active
+                  ? 'bg-[#DE1B34] text-white shadow-[0_6px_18px_rgba(222,27,52,0.35)]'
+                  : 'bg-white/[0.03] hover:bg-white/[0.08] text-[#A3A9BA] hover:text-white border border-white/[0.06]'
+              }`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+              {typeof t.badge === 'number' && t.badge > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-black/35 text-[10px] font-mono">
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Contenu scrollable */}
+      <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-6xl mx-auto space-y-6 pb-12">
+          {/* 1. VUE D'ENSEMBLE */}
+          {activeTab === 'OVERVIEW' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-1">
+                  <span className="text-[11px] text-[#8A93A8]">Streams ECG Validés</span>
+                  <p className="text-2xl font-black text-white tabular-nums">
+                    {kpis.totalValidatedStreams.toLocaleString('fr-FR')}
+                  </p>
+                  <p className="text-[11px] text-emerald-400">
+                    dont {kpis.totalOfflineValidatedStreams} hors-ligne vérifiés
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#0D1018] border border-amber-400/25 p-4 space-y-1">
+                  <span className="text-[11px] text-amber-200/80">Revenus Nets ({portal.royaltySplitPct}%)</span>
+                  <p className="text-2xl font-black text-amber-300 tabular-nums">
+                    {kpis.estimatedNetRoyaltiesFcfa.toLocaleString('fr-FR')} FCFA
+                  </p>
+                  <p className="text-[11px] text-[#A3A9BA]">
+                    Disponible : {kpis.availableBalanceFcfa.toLocaleString('fr-FR')} FCFA
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-1">
+                  <span className="text-[11px] text-[#8A93A8]">Likes &amp; Recommandations</span>
+                  <p className="text-2xl font-black text-rose-400 tabular-nums">
+                    {kpis.totalLikes.toLocaleString('fr-FR')}
+                  </p>
+                  <p className="text-[11px] text-[#A3A9BA]">
+                    {kpis.totalRecommendations} recommandations • {kpis.totalLoops} boucles
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-1">
+                  <span className="text-[11px] text-[#8A93A8]">Temps d’Écoute &amp; Rétention</span>
+                  <p className="text-2xl font-black text-sky-300 tabular-nums">
+                    {formatDurationHm(kpis.totalListenSeconds)}
+                  </p>
+                  <p className="text-[11px] text-[#A3A9BA]">
+                    Rétention moyenne : {kpis.avgRetentionPct}%
+                  </p>
+                </div>
+              </div>
+
+              {/* Progression Certification DROP */}
+              <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <DropTrophyCrestIcon className="w-5 h-5" />
+                    <div>
+                      <h2 className="text-sm font-extrabold text-white">
+                        Progression vers : {kpis.nextCertName}
+                      </h2>
+                      <p className="text-xs text-[#A3A9BA]">
+                        {kpis.totalValidatedStreams.toLocaleString('fr-FR')} / {kpis.nextCertThreshold.toLocaleString('fr-FR')} streams ECG validés
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-sm font-black text-amber-300 tabular-nums">
+                    {kpis.nextCertProgressPct}%
+                  </span>
+                </div>
+                <div className="h-2.5 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B]"
+                    style={{ width: `${Math.max(2, kpis.nextCertProgressPct)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Actions rapides */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('SUBMIT')}
+                  className="p-4 rounded-2xl bg-gradient-to-br from-[#DE1B34]/20 to-[#0D1018] border border-[#DE1B34]/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                >
+                  <UploadCloud className="w-5 h-5 text-[#FF8A9A]" />
+                  <p className="text-sm font-bold text-white">Soumettre une nouvelle œuvre</p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Uploadez votre master, réglez votre Drop et remplissez les crédits BUGADA.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('FINANCES')}
+                  className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-[#0D1018] border border-amber-400/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                >
+                  <Coins className="w-5 h-5 text-amber-300" />
+                  <p className="text-sm font-bold text-white">Suivre mes revenus &amp; retirer</p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Détail transparent par titre en FCFA + demandes Airtel Money / Moov Money.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('CHAT')}
+                  className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 to-[#0D1018] border border-sky-400/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                >
+                  <MessageSquare className="w-5 h-5 text-sky-300" />
+                  <p className="text-sm font-bold text-white">Assistance directe Admin DROP</p>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Discutez directement avec les administrateurs pour vos sorties ou paiements.
+                  </p>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 2. CATALOGUE & ANALYTIQUE DÉTAILLÉE PAR ŒUVRE */}
+          {activeTab === 'CATALOG' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <input
+                  type="search"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Rechercher une de mes œuvres publiées..."
+                  className="flex-1 min-w-[220px] max-w-md min-h-[42px] px-3.5 rounded-xl bg-[#0D1018] border border-white/10 text-sm text-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="min-h-[42px] px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-amber-300" />
+                  <span>Exporter rapport CSV</span>
+                </button>
+              </div>
+
+              {filteredTracks.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center space-y-2">
+                  <p className="text-sm font-bold text-white">
+                    Aucune œuvre publiée associée à « {portal.entityName} » pour l’instant
+                  </p>
+                  <p className="text-xs text-[#A3A9BA]">
+                    Soumettez votre premier titre via l’onglet « Soumettre une Œuvre » pour apparaître sur DROP.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredTracks.map((t) => {
+                    const isPlaying = playingTrackId === t.id;
+                    return (
+                      <div
+                        key={t.id}
+                        className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <CoverArtwork
+                              coverUrl={t.cover}
+                              title={t.title}
+                              artist={t.artist}
+                              className="w-14 h-14 rounded-xl shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-extrabold text-white truncate">
+                                {t.title}
+                              </h3>
+                              <p className="text-xs text-[#A3A9BA] truncate">
+                                {t.artist} • {t.album} • {t.category} • {t.audioCodec} ({t.lufsMasterLevel} LUFS)
+                              </p>
+                              <p className="text-[11px] font-mono text-[#8A93A8]">
+                                CID : {t.dropContentId} • Drop : {t.dropStart}s (+{t.dropDuration}s) • {t.bpm} BPM
+                              </p>
+                            </div>
+                          </div>
+
+                          {t.audioUrl && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const el = previewElRef.current;
+                                if (!el) return;
+                                if (isPlaying) {
+                                  el.pause();
+                                  setPlayingTrackId(null);
+                                } else {
+                                  el.src = t.audioUrl!;
+                                  el.currentTime = t.dropStart;
+                                  el.play().catch(() => {});
+                                  setPlayingTrackId(t.id);
+                                }
+                              }}
+                              className="min-h-[40px] px-3.5 rounded-xl bg-[#DE1B34]/20 hover:bg-[#DE1B34]/35 border border-[#DE1B34]/45 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              {isPlaying ? (
+                                <>
+                                  <Square className="w-3.5 h-3.5 fill-current" />
+                                  <span>Stop Drop</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="w-3.5 h-3.5 fill-current" />
+                                  <span>Écouter Drop</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                            <span className="text-[10px] text-[#8A93A8] block">Streams ECG</span>
+                            <strong className="text-white tabular-nums">{t.realPlays}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                            <span className="text-[10px] text-[#8A93A8] block">Hors-Ligne</span>
+                            <strong className="text-emerald-300 tabular-nums">{t.offlineValidatedPlays}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                            <span className="text-[10px] text-[#8A93A8] block">Likes</span>
+                            <strong className="text-rose-300 tabular-nums inline-flex items-center gap-1">
+                              <Heart className="w-3 h-3" /> {t.likesCount}
+                            </strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                            <span className="text-[10px] text-[#8A93A8] block">Boucles</span>
+                            <strong className="text-white tabular-nums">{t.loopPlaysCount}</strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                            <span className="text-[10px] text-[#8A93A8] block">Revenu Brut</span>
+                            <strong className="text-[#CBD5E1] tabular-nums">
+                              {t.grossRevenueFcfa.toLocaleString('fr-FR')} F
+                            </strong>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-[#080B12] border border-amber-400/25">
+                            <span className="text-[10px] text-amber-200/80 block">Ma Part Nette</span>
+                            <strong className="text-amber-300 tabular-nums">
+                              {t.netPartnerRevenueFcfa.toLocaleString('fr-FR')} FCFA
+                            </strong>
+                          </div>
+                        </div>
+
+                        <p className="text-[11px] text-[#8A93A8]">
+                          Crédits enregistrés — Beatmaker : <span className="text-[#CBD5E1]">{t.beatmakerName}</span> • Ingé Son : <span className="text-[#CBD5E1]">{t.soundEngineerName}</span> • Parolier : <span className="text-[#CBD5E1]">{t.lyricistName}</span> • Label : <span className="text-[#CBD5E1]">{t.labelName}</span>
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 3. SOUMETTRE UNE ŒUVRE (MÊME MOTEUR QUE L'ADMIN DROP) */}
+          {activeTab === 'SUBMIT' && (
+            <PartnerSubmitTrackForm
+              partnerToken={token}
+              defaultEntityName={portal.entityName}
+              entityType={portal.entityType}
+              onSubmitted={() => {
+                void fetchDashboard();
+                setActiveTab('SUBMISSIONS');
+              }}
+            />
+          )}
+
+          {/* 4. SUIVI DES SOUMISSIONS */}
+          {activeTab === 'SUBMISSIONS' && (
+            <div className="space-y-3">
+              <h2 className="text-base font-extrabold text-white">
+                Historique &amp; statut de vos œuvres soumises ({dashboard.submissions.length})
+              </h2>
+              {dashboard.submissions.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center text-xs text-[#A3A9BA]">
+                  Aucune œuvre soumise depuis ce portail pour le moment.
+                </div>
+              ) : (
+                dashboard.submissions.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="p-4 rounded-2xl bg-[#0D1018] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-white">{sub.title}</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            sub.status === 'APPROVED_PUBLISHED'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                              : sub.status === 'REJECTED'
+                                ? 'bg-rose-500/15 text-rose-300 border-rose-400/35'
+                                : sub.status === 'CHANGES_REQUESTED'
+                                  ? 'bg-amber-500/15 text-amber-300 border-amber-400/35'
+                                  : 'bg-sky-500/15 text-sky-300 border-sky-400/35'
+                          }`}
+                        >
+                          {sub.status === 'APPROVED_PUBLISHED'
+                            ? 'Publié sur DROP'
+                            : sub.status === 'REJECTED'
+                              ? 'Refusé'
+                              : sub.status === 'CHANGES_REQUESTED'
+                                ? 'Modifications demandées'
+                                : 'En attente de validation Admin'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#A3A9BA]">
+                        {sub.artist} • {sub.album} ({sub.category}) • Drop à {sub.dropStart}s ({sub.dropDuration}s)
+                      </p>
+                      {sub.adminReviewNote && (
+                        <p className="text-xs text-amber-200 bg-amber-500/10 border border-amber-400/25 rounded-lg px-2.5 py-1.5 mt-1">
+                          Note Admin DROP : {sub.adminReviewNote}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-[11px] font-mono text-[#8A93A8]">
+                      Soumis le {new Date(sub.submittedAtIso).toLocaleDateString('fr-FR')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* 5. FINANCES, ROYALTIES & RETRAITS */}
+          {activeTab === 'FINANCES' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="rounded-2xl bg-[#0D1018] border border-amber-400/30 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-extrabold text-white flex items-center gap-2">
+                      <DropCrownIcon className="w-5 h-5" />
+                      <span>Relevé Financier Transparent (FCFA)</span>
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      className="text-xs text-amber-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" /> CSV
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                      <span className="text-[#8A93A8] block">Revenu Brut</span>
+                      <strong className="text-sm text-white tabular-nums">
+                        {kpis.estimatedGrossRevenueFcfa.toLocaleString('fr-FR')} F
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                      <span className="text-[#8A93A8] block">Ma Part ({portal.royaltySplitPct}%)</span>
+                      <strong className="text-sm text-amber-300 tabular-nums">
+                        {kpis.estimatedNetRoyaltiesFcfa.toLocaleString('fr-FR')} F
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-[#080B12] border border-white/[0.06]">
+                      <span className="text-[#8A93A8] block">Déjà retiré</span>
+                      <strong className="text-sm text-[#CBD5E1] tabular-nums">
+                        {kpis.withdrawnFcfa.toLocaleString('fr-FR')} F
+                      </strong>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/35">
+                      <span className="text-emerald-200 block">Solde Disponible</span>
+                      <strong className="text-sm text-emerald-300 tabular-nums">
+                        {kpis.availableBalanceFcfa.toLocaleString('fr-FR')} FCFA
+                      </strong>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#8A93A8]">
+                    Barème de calcul transparence : {kpis.rateFcfaPerStream} FCFA par stream ECG organique validé (en ligne + hors-ligne vérifié) × votre part contractuelle de {portal.royaltySplitPct}%.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-white">
+                    Historique des demandes de versement ({dashboard.payouts.length})
+                  </h3>
+                  {dashboard.payouts.length === 0 ? (
+                    <p className="text-xs text-[#8A93A8]">Aucune demande de retrait enregistrée.</p>
+                  ) : (
+                    dashboard.payouts.map((pay) => (
+                      <div
+                        key={pay.id}
+                        className="p-3 rounded-xl bg-[#080B12] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-white tabular-nums">
+                            {pay.amountFcfa.toLocaleString('fr-FR')} FCFA via {pay.payoutOperator}
+                          </p>
+                          <p className="text-[11px] text-[#8A93A8]">
+                            Compte : {pay.payoutAccount} • {new Date(pay.requestedAtIso).toLocaleDateString('fr-FR')}
+                          </p>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10px] font-bold">
+                          {pay.status}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleRequestPayout}
+                className="lg:col-span-5 rounded-2xl bg-[#0D1018] border border-white/[0.09] p-5 space-y-4 h-fit"
+              >
+                <h3 className="text-sm font-extrabold text-white">Demander un versement</h3>
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Montant (FCFA — min 1 000)</span>
+                  <input
+                    type="number"
+                    min={1000}
+                    max={Math.max(1000, kpis.availableBalanceFcfa)}
+                    value={payoutAmount}
+                    onChange={(e) => setPayoutAmount(e.target.value)}
+                    placeholder="Ex : 25000"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Canal de paiement</span>
+                  <select
+                    value={payoutOperator}
+                    onChange={(e) =>
+                      setPayoutOperator(
+                        e.target.value as 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'BANK_IBAN'
+                      )
+                    }
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  >
+                    <option value="AIRTEL_MONEY">Airtel Money (+241)</option>
+                    <option value="MOOV_MONEY">Moov Money (+241)</option>
+                    <option value="BANK_IBAN">Virement Bancaire (IBAN)</option>
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Numéro Mobile Money ou IBAN</span>
+                  <input
+                    type="text"
+                    required
+                    value={payoutAccount}
+                    onChange={(e) => setPayoutAccount(e.target.value)}
+                    placeholder="+241 074..."
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+                {payoutFeedback && (
+                  <p
+                    role={payoutFeedback.kind === 'err' ? 'alert' : 'status'}
+                    className={`text-xs font-semibold ${
+                      payoutFeedback.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {payoutFeedback.text}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={requestingPayout || kpis.availableBalanceFcfa < 1000}
+                  className="w-full min-h-[46px] rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-[#080A0F] text-xs font-extrabold cursor-pointer transition"
+                >
+                  {requestingPayout ? 'Transmission...' : 'Demander mon virement'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* 6. MESSAGERIE DIRECTE AVEC LES ADMINS DROP */}
+          {activeTab === 'CHAT' && (
+            <div className="rounded-2xl bg-[#0D1018] border border-white/[0.09] flex flex-col h-[560px] overflow-hidden">
+              <div className="p-4 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <span>Assistance Directe Équipe Admin DROP</span>
+                    <DropVerifiedBlueBadge className="w-4 h-4" />
+                  </h2>
+                  <p className="text-xs text-[#A3A9BA]">
+                    Posez vos questions sur vos œuvres, vos droits, votre mise en avant ou vos paiements.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {dashboard.messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center text-xs text-[#8A93A8] space-y-1">
+                    <MessageSquare className="w-6 h-6 text-sky-400" />
+                    <p className="font-semibold text-[#CBD5E1]">Démarrez la conversation avec DROP</p>
+                    <p>Votre message arrive directement dans la console des administrateurs.</p>
+                  </div>
+                ) : (
+                  dashboard.messages.map((m) => {
+                    const isMine = m.senderRole === 'PARTNER';
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div
+                          className={`max-w-[82%] rounded-2xl px-4 py-2.5 space-y-1 text-xs ${
+                            isMine
+                              ? 'bg-[#DE1B34]/25 border border-[#DE1B34]/45 text-white'
+                              : 'bg-[#141A29] border border-sky-400/35 text-[#F5F2EB]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                            <span className={isMine ? 'text-rose-200' : 'text-sky-300'}>
+                              {m.senderName}
+                            </span>
+                            {!isMine && <DropVerifiedBlueBadge className="w-3 h-3" />}
+                            <span className="text-[#8A93A8] font-normal">
+                              • {new Date(m.createdAtIso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          <p className="leading-relaxed whitespace-pre-wrap">{m.messageText}</p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form
+                onSubmit={handleSendChat}
+                className="p-3 border-t border-white/[0.08] bg-[#090C13] flex flex-wrap sm:flex-nowrap items-center gap-2"
+              >
+                <select
+                  aria-label="Sujet du message"
+                  value={chatCategory}
+                  onChange={(e) =>
+                    setChatCategory(
+                      e.target.value as
+                        | 'GENERAL'
+                        | 'SUBMISSION'
+                        | 'ROYALTIES'
+                        | 'RIGHTS'
+                        | 'TECHNICAL'
+                    )
+                  }
+                  className="min-h-[42px] px-2.5 rounded-xl bg-[#111622] border border-white/10 text-xs text-white"
+                >
+                  <option value="GENERAL">Général</option>
+                  <option value="SUBMISSION">Soumission</option>
+                  <option value="ROYALTIES">Royalties</option>
+                  <option value="RIGHTS">Droits</option>
+                  <option value="TECHNICAL">Technique</option>
+                </select>
+                <input
+                  type="text"
+                  value={chatText}
+                  onChange={(e) => setChatText(e.target.value)}
+                  placeholder="Écrivez votre message aux admins DROP..."
+                  className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#111622] border border-white/10 text-sm text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingChat || !chatText.trim()}
+                  className="min-h-[42px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Envoyer</span>
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* 7. PARAMÈTRES & SÉCURITÉ DU PORTAIL */}
+          {activeTab === 'SETTINGS' && (
+            <form
+              onSubmit={handleSaveSettings}
+              className="rounded-2xl bg-[#0D1018] border border-white/[0.09] p-5 space-y-4 max-w-2xl"
+            >
+              <h2 className="text-base font-extrabold text-white">
+                Coordonnées, Paiement &amp; Mot de Passe du Portail
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">E-mail de contact</span>
+                  <input
+                    type="email"
+                    value={settingsEmail}
+                    onChange={(e) => setSettingsEmail(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Téléphone / WhatsApp</span>
+                  <input
+                    type="text"
+                    value={settingsPhone}
+                    onChange={(e) => setSettingsPhone(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+              </div>
+              <label className="block">
+                <span className="text-xs text-[#A3A9BA] block mb-1">Bio officielle / Présentation</span>
+                <textarea
+                  rows={3}
+                  value={settingsBio}
+                  onChange={(e) => setSettingsBio(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-[#080B12] border border-white/10 text-xs text-white"
+                />
+              </label>
+              <div className="pt-3 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Mot de passe actuel (si changement)</span>
+                  <input
+                    type="password"
+                    value={currentPwd}
+                    onChange={(e) => setCurrentPwd(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs text-[#A3A9BA] block mb-1">Nouveau mot de passe (6+ car.)</span>
+                  <input
+                    type="password"
+                    value={newPwd}
+                    onChange={(e) => setNewPwd(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
+                  />
+                </label>
+              </div>
+              {settingsFeedback && (
+                <p
+                  role={settingsFeedback.kind === 'err' ? 'alert' : 'status'}
+                  className={`text-xs font-semibold ${
+                    settingsFeedback.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {settingsFeedback.text}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="min-h-[44px] px-6 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-bold cursor-pointer"
+              >
+                Enregistrer les paramètres
+              </button>
+            </form>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};

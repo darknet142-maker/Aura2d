@@ -316,36 +316,21 @@ export function useDropPlatformController() {
     }
   }, [catalogue]);
   const [likedTrackIds, setLikedTrackIds] = useState<Record<string, boolean>>(
-    () =>
-      loadUserLibraryStateFromStorage()?.liked_track_ids || {
-        't-main-1': true,
-        't-101': true,
-        't-201': true,
-        't-301': true,
-      }
+    () => loadUserLibraryStateFromStorage()?.liked_track_ids || {}
   );
   const [recommendedTrackIds, setRecommendedTrackIds] = useState<
     Record<string, boolean>
   >(
-    () =>
-      loadUserLibraryStateFromStorage()?.recommended_track_ids || {
-        't-301': true,
-        't-main-1': true,
-      }
+    () => loadUserLibraryStateFromStorage()?.recommended_track_ids || {}
   );
   const [subscribedArtists, setSubscribedArtists] = useState<
     Record<string, boolean>
   >(
-    () =>
-      loadUserLibraryStateFromStorage()?.subscribed_artists || {
-        "Emma'a": true,
-        "Ba'ponga": true,
-        "L'Oiseau Rare": true,
-      }
+    () => loadUserLibraryStateFromStorage()?.subscribed_artists || {}
   );
   const [artistSubscribers, setArtistSubscribers] = useState<Record<string, number>>(() => {
     try {
-      const saved = window.localStorage.getItem('drop_artist_subscribers_v1');
+      const saved = window.localStorage.getItem('drop_artist_subscribers_v2');
       if (saved) return JSON.parse(saved);
     } catch {
       // ignore
@@ -355,7 +340,7 @@ export function useDropPlatformController() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('drop_artist_subscribers_v1', JSON.stringify(artistSubscribers));
+      window.localStorage.setItem('drop_artist_subscribers_v2', JSON.stringify(artistSubscribers));
     } catch {
       // ignore
     }
@@ -3362,7 +3347,7 @@ export function useDropPlatformController() {
       [cleanName]: !isSub,
     }));
     setArtistSubscribers((prev) => {
-      const currentCount = prev[cleanName] ?? 950;
+      const currentCount = prev[cleanName] ?? 0;
       return {
         ...prev,
         [cleanName]: isSub ? Math.max(0, currentCount - 1) : currentCount + 1,

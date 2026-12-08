@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { Ban, Calendar, CheckCircle, Loader2, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
+import {
+  DropVerifiedBlueBadge,
+  hasDropBlueBadge,
+} from '../../../../../shared/ui/PremiumIcons';
 import { useAuthStore } from '../../../../auth/stores/useAuthStore';
 
 export interface UserIdentityAndActionsCardProps {
@@ -71,6 +75,16 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-black text-[#F5F2EB]">{user.name}</h3>
+              {hasDropBlueBadge({ role: user.role, plan: user.plan }) && (
+                <DropVerifiedBlueBadge
+                  className="w-4 h-4"
+                  label={
+                    user.role === 'ADMIN'
+                      ? 'Compte Administrateur Certifié DROP'
+                      : 'Compte Premium Certifié DROP'
+                  }
+                />
+              )}
               <span
                 className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
                   accountStatus === 'ACTIVE'

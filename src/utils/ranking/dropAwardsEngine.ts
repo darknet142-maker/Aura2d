@@ -161,7 +161,7 @@ export function computeDropAwardsCategories(
       juryScore: Math.round(jury100 * 10) / 10,
       publicScore: Math.round(public100 * 10) / 10,
       finalHybridScore: Math.round(finalHybrid * 10) / 10,
-      publicVotesCount: 1420 - rankIdx * 210 + extraVotes,
+      publicVotesCount: extraVotes,
     };
   };
 
