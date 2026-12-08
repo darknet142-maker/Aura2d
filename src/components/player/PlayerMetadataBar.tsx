@@ -204,7 +204,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
                 !isCurrentLiked ? 'bg-rose-500' : 'bg-zinc-400'
               );
             }}
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center relative shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] px-2.5 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center gap-1.5 relative shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
             aria-label={isCurrentLiked ? 'Retirer des favoris' : 'Ajouter aux favoris'}
             aria-pressed={isCurrentLiked}
           >
@@ -218,6 +218,11 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
                   : 'text-[#CBD5E1] stroke-[2]'
               }`}
             />
+            {(currentTrack.likesCount ?? 0) > 0 && (
+              <span className="text-xs font-mono font-bold text-[#F8FAFC] tabular-nums">
+                {formatCompactPlays(currentTrack.likesCount ?? 0)}
+              </span>
+            )}
           </motion.button>
         </div>
       </div>
@@ -385,15 +390,15 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
             <span>DROP {formatTime(currentTrack.dropStart)}</span>
           </motion.button>
 
-          {/* Badge Dynamique d'Écoute Sponsorisée ECG (Zéro pollution d'en-tête) */}
-          {activeMission && (
+          {/* Badge Mission 30s affiché UNIQUEMENT sur un contenu sponsorisé en écoute réelle */}
+          {activeMission && !isDropMode && (
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center gap-1 border shrink-0 transition ${
                 activeMission.isCompleted || currentTime >= 30
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
                   : 'bg-amber-400/15 text-amber-300 border-amber-400/35'
               }`}
-              title={`Mission Label : Écoutez 30s complètes pour remporter +${activeMission.rewardPerMission} Jetons`}
+              title={`Contenu sponsorisé : Écoutez 30s complètes pour remporter +${activeMission.rewardPerMission} Jetons`}
             >
               <Zap className="w-2.5 h-2.5 fill-current shrink-0" />
               <span>

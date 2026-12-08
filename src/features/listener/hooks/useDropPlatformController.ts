@@ -999,6 +999,30 @@ export function useDropPlatformController() {
                       waveformPeaks: peaks,
                       dropContentId: cid,
                       isBeatDownloadable: Boolean(matchedRow.is_instrumental),
+                      realPlays: Math.max(
+                        Math.floor(t.realPlays || 0),
+                        Math.floor(Number(matchedRow.real_plays ?? 0))
+                      ),
+                      likesCount: Math.max(
+                        0,
+                        Number(matchedRow.likes_count ?? t.likesCount ?? 0)
+                      ),
+                      recommendationsCount: Math.max(
+                        Math.floor(t.recommendationsCount || 0),
+                        Math.floor(Number(matchedRow.shares_count ?? 0))
+                      ),
+                      loopPlaysCount: Math.max(
+                        Math.floor(t.loopPlaysCount || 0),
+                        Math.floor(Number(matchedRow.loop_plays_count ?? 0))
+                      ),
+                      totalListenSeconds: Math.max(
+                        Math.floor(t.totalListenSeconds || 0),
+                        Math.floor(Number(matchedRow.total_listen_seconds ?? 0))
+                      ),
+                      listenSessions: Math.max(
+                        Math.floor(t.listenSessions || 0),
+                        Math.floor(Number(matchedRow.listen_sessions ?? 0))
+                      ),
                     };
                   }
                   return t;
@@ -1080,7 +1104,7 @@ export function useDropPlatformController() {
               algoPoints: 0,
               likesCount: Number(row.likes_count ?? 0),
               loopPlaysCount: Number(row.loop_plays_count ?? 0),
-              recommendationsCount: 0,
+              recommendationsCount: Number(row.shares_count ?? 0),
               lyricsOpensCount: 0,
               lyricsSharesCount: 0,
               longevityDays: 1,
@@ -1564,7 +1588,8 @@ export function useDropPlatformController() {
           ...alb,
           tracks: alb.tracks.map((t) => {
             if (t.id !== trackId) return t;
-            const nextRealPlays = Math.round((t.realPlays + ecgDelta) * 10) / 10;
+            const playCountIncrement = updates.addValidatedPlay || ecgDelta > 0 ? 1 : 0;
+            const nextRealPlays = Math.max(0, Math.floor(t.realPlays || 0) + playCountIncrement);
             const nextListenSeconds = t.totalListenSeconds + (updates.addListenSeconds || 0);
             const nextLoopPlays = t.loopPlaysCount + (updates.addLoop ? 1 : 0);
             const nextConsecutiveLoops = updates.resetConsecutiveLoops
@@ -2226,24 +2251,31 @@ export function useDropPlatformController() {
         ? 1
         : Math.max(0, Math.min(1, (masterVolume / 100) * Math.min(1.15, Math.max(0.45, targetNormGain))));
 
-      // Si hors-ligne détecté : privilégier immédiatement le coffre chiffré in-app DRP2 (zéro attente réseau)
+      // Si hors-ligne détecté : privilégier immédiatement le coffre chiffré in-app DRP2 (zéro concurrence réseau)
       if (!streamTracker.isEffectivelyOnline()) {
         openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id)
           .then((decrypted) => {
-            if (decrypted && htmlAudioRef.current) {
+            if (!htmlAudioRef.current) return;
+            if (decrypted) {
               if (activeOfflineRevokeRef.current) {
                 activeOfflineRevokeRef.current();
               }
               activeOfflineRevokeRef.current = decrypted.revoke;
               htmlAudioRef.current.src = decrypted.blobUrl;
               pendingSeekSecRef.current = currentTime;
-              const p = htmlAudioRef.current.play();
-              if (p && typeof p.catch === 'function') {
-                p.catch(() => {});
-              }
+            }
+            const p = htmlAudioRef.current.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {});
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            const p = audio.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => {});
+            }
+          });
+        return;
       }
 
       const playPromise = audio.play();
@@ -2934,7 +2966,27 @@ export function useDropPlatformController() {
         return;
       }
 
-      if (!isDropMode && manualSessionRef.current.active) {
+      if (!isDropMode) {
+        // Auto-arme proprement la session d'écoute si la lecture intégrale a repris (F5, file d'attente ou hors-ligne)
+        if (!manualSessionRef.current.active || manualSessionRef.current.trackId !== currentTrack.id) {
+          manualSessionRef.current = {
+            trackId: currentTrack.id,
+            active: true,
+            listenedSeconds: 0,
+            playCountedAtOneSec: false,
+            ecgValidatedAt30Sec: false,
+            sessionPointsEarned: 0,
+          };
+        }
+
+        // Ne pas compter les secondes si un élément audio réel est explicitement en pause/buffering
+        const isAudioActuallyPaused = Boolean(
+          hasActiveAudio && audio && audio.paused && audio.readyState > 0
+        );
+        if (isAudioActuallyPaused) {
+          return;
+        }
+
         manualSessionRef.current.listenedSeconds += 1;
         const listenedSec = manualSessionRef.current.listenedSeconds;
         // Seuil unifié client/serveur pour pistes courtes < 60s
@@ -2966,13 +3018,10 @@ export function useDropPlatformController() {
           manualSessionRef.current.playCountedAtOneSec = true;
           const trackId = currentTrack.id;
 
-          // Vérification mission sponsorisée & séparation stricte SPONSORED_STREAM vs ORGANIC_STREAM
+          // Vérification mission sponsorisée : UNIQUEMENT sur un contenu explicitement sponsorisé
           const activeCampaigns = getSponsorCampaigns('ACTIVE');
           const targetCampaign = activeCampaigns.find(
-            (c) =>
-              c.targetTrackId === trackId ||
-              (c.targetArtistName &&
-                c.targetArtistName.toLowerCase() === currentTrack.artist.toLowerCase())
+            (c) => c.status === 'ACTIVE' && c.targetTrackId === trackId
           );
 
           const isSponsoredPlay = Boolean(
@@ -3014,7 +3063,8 @@ export function useDropPlatformController() {
               : ecgAudit.statusMessage
           );
 
-          if (!isSponsoredPlay && ecgAudit.countedInChartsAndCerts && ecgAudit.ecgEarned > 0) {
+          const isValidListen = ecgAudit.countedInChartsAndCerts && ecgAudit.ecgEarned > 0;
+          if (isValidListen) {
             dailyUserTrackPlaysRef.current[trackId] = prevDailyCount + 1;
 
             streamTracker.trackAction('play', trackId, {
@@ -3026,12 +3076,14 @@ export function useDropPlatformController() {
               masterVolumePct: masterVolume,
               deviceFingerprint: getOrCreateDeviceFingerprint(),
               listenedOffline: !streamTracker.isEffectivelyOnline(),
+              streamCategory: isSponsoredPlay ? 'SPONSORED_STREAM' : 'ORGANIC_STREAM',
+              campaignId: isSponsoredPlay ? targetCampaign?.id : undefined,
             });
 
             recordUserAndTrackStats(trackId, {
               addValidatedPlay: true,
-              addValidatedEcgWeight: ecgAudit.ecgEarned,
-              pointsDelta: ecgAudit.ecgEarned * 0.35,
+              addValidatedEcgWeight: isSponsoredPlay ? 0 : ecgAudit.ecgEarned,
+              pointsDelta: isSponsoredPlay ? 0 : ecgAudit.ecgEarned * 0.35,
             });
           }
         }
@@ -3548,6 +3600,14 @@ export function useDropPlatformController() {
       ...prev,
       [trackId]: true,
     }));
+
+    // Persistance réelle (en ligne & hors-ligne) du compteur de partages/recommandations vers Supabase
+    if (!alreadyRec || isLyricExcerpt) {
+      streamTracker.trackAction('recommend', trackId, {
+        userId: currentUser.id,
+        pointsDelta: isLyricExcerpt ? 0.45 : 0.35,
+      });
+    }
 
     setCatalogue((prev) =>
       prev.map((alb) => ({

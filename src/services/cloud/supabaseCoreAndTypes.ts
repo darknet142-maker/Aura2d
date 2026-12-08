@@ -154,6 +154,8 @@ export interface SupabaseTrackRow {
   real_plays: number;
   loop_plays_count: number;
   likes_count: number;
+  shares_count?: number;
+  comments_count?: number;
   total_listen_seconds: number;
   listen_sessions: number;
   avg_retention_pct: number;

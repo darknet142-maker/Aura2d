@@ -453,11 +453,32 @@ export function formatTime(sec: number): string {
   return `${m}:${rem < 10 ? '0' : ''}${rem}`;
 }
 
-export function formatCompactPlays(realPlays: number, preset?: string): string {
-  if (preset && realPlays <= 76000) return preset;
-  if (realPlays >= 1000000) return `${(realPlays / 1000000).toFixed(2).replace(/\.00$/, '')}M`;
-  if (realPlays >= 1000) return `${Math.round(realPlays / 1000)}K`;
-  return String(realPlays);
+/**
+ * Formateur compact unifié pour tous les compteurs réels (écoutes validées, partages, likes, abonnés).
+ * - < 1 000        -> entier exact (ex: 0, 14, 999)
+ * - 1 000..99 999  -> format K avec 1 décimale si non nulle (ex: 1 K, 1,2 K, 14,8 K)
+ * - 100 000..999K  -> format K entier (ex: 125 K)
+ * - >= 1 000 000   -> format M (ex: 1 M, 1,4 M)
+ */
+export function formatCompactPlays(realPlays: number, _preset?: string): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(realPlays) ? realPlays : 0));
+  if (safe >= 1_000_000) {
+    const tenths = Math.floor(safe / 100_000) / 10;
+    const formatted =
+      tenths >= 100
+        ? String(Math.floor(tenths))
+        : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    return `${formatted} M`;
+  }
+  if (safe >= 1_000) {
+    const tenths = Math.floor(safe / 100) / 10;
+    const formatted =
+      tenths >= 100
+        ? String(Math.floor(tenths))
+        : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    return `${formatted} K`;
+  }
+  return String(safe);
 }
 
 export function getArtworkDominantColors(artworkType?: ArtworkType): {

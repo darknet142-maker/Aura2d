@@ -7,23 +7,12 @@ const INITIAL_SPONSORS: SponsorAccount[] = [
   { id: 'sp-khavap-records', name: 'Khavap Mawa Records', legalEntity: 'Khavap Music Group', role: 'ARTIST', isVerified: true, contactEmail: 'contact@khavapmawa.ga', createdAtIso: '2026-03-01T12:00:00Z' },
 ];
 
-const INITIAL_CAMPAIGNS: SponsorCampaign[] = [
-  {
-    id: 'camp-khavap-01', sponsorId: 'sp-khavap-records', title: 'Découverte Titre Phare Khavap Mawa — Tcham 4',
-    targetTrackId: 't-1793630114895', targetArtistName: 'Khavap Mawa', totalBudgetTokens: 50_000,
-    reservedTokens: 50_000, distributedTokens: 0, rewardPerMission: 50, maxParticipants: 1000,
-    missionType: 'LISTEN_1_TRACK', status: 'ACTIVE', startDateIso: '2026-11-01T00:00:00Z', endDateIso: '2026-12-31T23:59:59Z',
-  },
-  {
-    id: 'camp-chansa-02', sponsorId: 'sp-sony-bugada', title: 'Mission Afro-Pop & Rumba — AKALEZE (Chans\'A)',
-    targetTrackId: 't-1793635636298', targetArtistName: 'Chans\'A', totalBudgetTokens: 100_000,
-    reservedTokens: 100_000, distributedTokens: 0, rewardPerMission: 75, maxParticipants: 1333,
-    missionType: 'DISCOVER_ARTIST', status: 'ACTIVE', startDateIso: '2026-11-05T00:00:00Z', endDateIso: '2026-12-31T23:59:59Z',
-  },
-];
+// Zéro fausse campagne sponsorisée active par défaut : seules les vraies campagnes créées
+// par un administrateur/sponsor déclenchent une mission 30s sur les contenus sponsorisés.
+const INITIAL_CAMPAIGNS: SponsorCampaign[] = [];
 
-let sponsorsRegistry: SponsorAccount[] = [...INITIAL_SPONSORS];
-let campaignsRegistry: SponsorCampaign[] = [...INITIAL_CAMPAIGNS];
+const sponsorsRegistry: SponsorAccount[] = [...INITIAL_SPONSORS];
+const campaignsRegistry: SponsorCampaign[] = [...INITIAL_CAMPAIGNS];
 
 // Initialise un solde initial pour les sponsors partenaires afin de supporter les réservations
 applyTokenTransaction({ idempotencyKey: 'seed-sp-sony-init', sourceBucket: 'SYSTEM_PLATFORM', destinationBucket: 'SPONSOR_FUNDING', amountTokens: 250_000, sponsorId: 'sp-sony-bugada', reason: 'FUNDING' });

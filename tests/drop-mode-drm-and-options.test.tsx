@@ -137,16 +137,16 @@ describe('Fondamental 1 — Démarrage sur le Drop par défaut & désactivation 
       />
     );
 
-    // En mode aperçu Drop, le bandeau indique "Hors stream" et le bouton Play central lance le titre entier dès 0:00
-    expect(screen.getByText(/Aperçu Drop en boucle • Hors stream/i)).toBeTruthy();
+    // En mode aperçu Drop, le bouton inutile "Drop · Aperçu" n'est plus affiché ; seul le bouton Play central lance le titre entier dès 0:00
+    expect(screen.queryByText(/Drop · Aperçu/i)).toBeNull();
+    expect(screen.queryByText(/Aperçu Drop en boucle • Hors stream/i)).toBeNull();
+    expect(screen.queryByText(/Écouter dès 0:00/i)).toBeNull();
     const mainPlayBtn = screen.getByRole('button', {
       name: /Écouter la chanson entière depuis le début/i,
     });
     fireEvent.click(mainPlayBtn);
     expect(onTogglePlayDock).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByText(/Écouter dès 0:00/i));
-    expect(onPlayFullTrack).toHaveBeenCalledTimes(1);
+    expect(onPlayFullTrack).not.toHaveBeenCalled();
   });
 });
 

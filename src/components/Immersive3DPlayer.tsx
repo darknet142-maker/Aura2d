@@ -207,12 +207,11 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
   }, [currentUser?.id]);
 
   const activeMission = React.useMemo(() => {
+    // La Mission 30s s'affiche UNIQUEMENT sur un contenu réellement sponsorisé
+    // (campagne active ciblant explicitement ce titre).
     const campaigns = getSponsorCampaigns('ACTIVE');
     const target = campaigns.find(
-      (c) =>
-        c.targetTrackId === currentTrack.id ||
-        (c.targetArtistName &&
-          c.targetArtistName.toLowerCase() === currentTrack.artist.toLowerCase())
+      (c) => c.status === 'ACTIVE' && c.targetTrackId === currentTrack.id
     );
     if (!target) return null;
     const isDone = hasUserCompletedCampaign(currentUser?.id || 'usr-default', target.id);
@@ -220,7 +219,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
       rewardPerMission: target.rewardPerMission,
       isCompleted: isDone,
     };
-  }, [currentTrack.id, currentTrack.artist, currentUser?.id]);
+  }, [currentTrack.id, currentUser?.id]);
 
   return (
     <div className="relative h-[100dvh] w-screen bg-transparent flex items-center justify-center overflow-hidden">

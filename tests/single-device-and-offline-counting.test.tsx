@@ -14,6 +14,10 @@ import { resetProofOfListenForTests } from '../server/services/proofOfListen.ser
 import { SessionTakeoverModal } from '../src/features/auth/components/SessionTakeoverModal';
 import { ActiveDeviceHandoverApprovalModal } from '../src/features/auth/components/ActiveDeviceHandoverApprovalModal';
 import { OfflineStreamTracker } from '../src/services/offlineStreamTracker';
+import { formatCompactPlays } from '../src/components/player/playerEngineHelpers';
+import { PlayerMetadataBar } from '../src/components/player/PlayerMetadataBar';
+import { getSponsorCampaigns } from '../src/features/tokens/services/sponsor-campaign.service';
+import { getTrackCertification } from '../src/utils/rankingEngine';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -279,5 +283,174 @@ describe('Exclusivité mono-appareil, comptage hors-ligne à la seconde & suppre
     );
     expect(playerSource).not.toContain('Station Studio 2D');
     expect(playerSource).not.toContain('Activer Station Studio 2D');
+  });
+
+  it('formate les compteurs réels en K/M, crédite écoutes + likes + partages en base/catalogue et limite Mission 30s aux contenus sponsorisés', async () => {
+    // 1. Format compact K/M sans jamais masquer derrière un preset statique
+    expect(formatCompactPlays(0, '75K')).toBe('0');
+    expect(formatCompactPlays(42, '75K')).toBe('42');
+    expect(formatCompactPlays(999)).toBe('999');
+    expect(formatCompactPlays(1000)).toBe('1 K');
+    expect(formatCompactPlays(1250)).toBe('1,2 K');
+    expect(formatCompactPlays(14500)).toBe('14,5 K');
+    expect(formatCompactPlays(125400)).toBe('125 K');
+    expect(formatCompactPlays(1_450_000)).toBe('1,4 M');
+
+    // 2. Zéro fausse campagne sponsorisée pré-active par défaut
+    expect(getSponsorCampaigns('ACTIVE')).toHaveLength(0);
+
+    // 3. PlayerMetadataBar : Mission 30s masquée si non sponsorisé ou en aperçu Drop, affichée UNIQUEMENT si sponsorisé en écoute réelle
+    const baseTrack = {
+      id: 't-1793635636298',
+      title: 'AKALEZE',
+      artist: "Chans'A",
+      album: 'Single',
+      category: 'Afro-Pop',
+      labelName: 'Indépendant',
+      copyrightText: '© Drop — Mmedia Universe',
+      beatmakerName: 'Prod',
+      soundEngineerName: 'Ingé',
+      lyricistName: "Chans'A",
+      audioCodec: 'OPUS' as const,
+      lufsMasterLevel: -14,
+      cover: '',
+      artworkType: 'creative_yellow' as const,
+      ambientPrimary: '#f59e0b',
+      ambientSecondary: '#ef4444',
+      duration: 200,
+      dropStart: 35,
+      dropDuration: 15,
+      baseFreq: 120,
+      bpm: 118,
+      realPlays: 1250,
+      likesCount: 2400,
+      recommendationsCount: 1500,
+      loopPlaysCount: 0,
+      totalListenSeconds: 0,
+      listenSessions: 0,
+      avgRetentionPct: 0,
+      retention30sPct: 0,
+      algoPoints: 0,
+      lyricsOpensCount: 0,
+      lyricsSharesCount: 0,
+      longevityDays: 1,
+      consecutiveLoops: 0,
+      baselineRank: 1,
+      waveformPeaks: [],
+      dropContentId: 'DROP-CID-1',
+      isBeatDownloadable: false,
+      lyrics: [],
+      lastActivityAgo: 'à l’instant',
+    };
+    const baseCert = getTrackCertification(1250, 90, 't-1793635636298');
+
+    const { rerender } = render(
+      <PlayerMetadataBar
+        currentTrack={baseTrack}
+        currentTrackCert={baseCert}
+        isPro={true}
+        currentArtistSubscribed={false}
+        currentArtistSubscribersCount={0}
+        isCurrentRecommended={false}
+        currentRecsCount={1500}
+        onOpenRecommendModal={vi.fn()}
+        isCurrentLiked={true}
+        onToggleLike={vi.fn()}
+        onOpenTrackSheet={vi.fn()}
+        onOpenArtistProfile={vi.fn()}
+        safeRankInfo={{ rank: 1, delta: 0 }}
+        isDropMode={false}
+        currentTime={12}
+        onSeek={vi.fn()}
+        formatTime={(s) => `0:${String(Math.floor(s)).padStart(2, '0')}`}
+        formatCompactPlays={formatCompactPlays}
+        onToast={vi.fn()}
+        activeMission={null}
+      />
+    );
+    expect(screen.queryByText(/Mission 30s/i)).toBeNull();
+    expect(screen.getByText('1,2 K')).toBeTruthy(); // écoutes
+    expect(screen.getByText('1,5 K')).toBeTruthy(); // partages
+    expect(screen.getByText('2,4 K')).toBeTruthy(); // likes
+
+    // Avec un contenu sponsorisé en écoute réelle -> Mission 30s visible
+    rerender(
+      <PlayerMetadataBar
+        currentTrack={baseTrack}
+        currentTrackCert={baseCert}
+        isPro={true}
+        currentArtistSubscribed={false}
+        currentArtistSubscribersCount={0}
+        isCurrentRecommended={false}
+        currentRecsCount={1500}
+        onOpenRecommendModal={vi.fn()}
+        isCurrentLiked={true}
+        onToggleLike={vi.fn()}
+        onOpenTrackSheet={vi.fn()}
+        onOpenArtistProfile={vi.fn()}
+        safeRankInfo={{ rank: 1, delta: 0 }}
+        isDropMode={false}
+        currentTime={12}
+        onSeek={vi.fn()}
+        formatTime={(s) => `0:${String(Math.floor(s)).padStart(2, '0')}`}
+        formatCompactPlays={formatCompactPlays}
+        onToast={vi.fn()}
+        activeMission={{ rewardPerMission: 50, isCompleted: false }}
+      />
+    );
+    expect(screen.getByText(/Mission 30s \(12s\/30s\)/i)).toBeTruthy();
+
+    // 4. Persistance serveur complète (/api/sync-metrics -> /api/catalogue) pour écoutes hors-ligne, likes et partages
+    const app = createDropApiApp();
+    const reg = await request(app).post('/api/auth/register').send({
+      displayName: 'Auditeur Compteurs',
+      email: 'counters-e2e@drop.ga',
+      password: 'Password241!',
+    });
+    const token = reg.body.accessToken as string;
+    const nowIso = new Date().toISOString();
+
+    const syncRes = await request(app)
+      .post('/api/sync-metrics')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        events: [
+          {
+            eventId: 'evt-real-play-1',
+            action: 'play',
+            trackId: 't-1793635636298',
+            timestamp: nowIso,
+            durationPlayedSeconds: 42,
+            masterVolumePct: 90,
+            listenedOffline: true,
+            streamCategory: 'ORGANIC_STREAM',
+          },
+          {
+            eventId: 'evt-real-like-1',
+            action: 'like',
+            trackId: 't-1793635636298',
+            timestamp: nowIso,
+          },
+          {
+            eventId: 'evt-real-share-1',
+            action: 'recommend',
+            trackId: 't-1793635636298',
+            timestamp: nowIso,
+          },
+        ],
+      });
+    expect(syncRes.status).toBe(200);
+    expect(syncRes.body.validatedPlays).toBe(1);
+    expect(syncRes.body.accepted).toBe(3);
+
+    const catRes = await request(app).get('/api/catalogue');
+    expect(catRes.status).toBe(200);
+    const allTracks = (
+      catRes.body.catalogue as Array<{ tracks: Array<Record<string, unknown>> }>
+    ).flatMap((a) => a.tracks);
+    const updatedTrack = allTracks.find((t) => t.id === 't-1793635636298');
+    expect(Number(updatedTrack?.realPlays)).toBeGreaterThanOrEqual(1);
+    expect(Number(updatedTrack?.likesCount)).toBeGreaterThanOrEqual(1);
+    expect(Number(updatedTrack?.recommendationsCount)).toBeGreaterThanOrEqual(1);
   });
 });

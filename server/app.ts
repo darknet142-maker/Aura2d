@@ -1713,12 +1713,38 @@ export function createDropApiApp(): express.Express {
           }
           return undefined;
         },
-        onCreditValidatedTrackPlay: (tid, ecgValue) => {
+        onCreditTrackEngagement: (tid, delta) => {
           for (const alb of catalogCache) {
             const trk = alb.tracks.find((t) => t.id === tid);
             if (trk) {
-              trk.realPlays = (trk.realPlays || 0) + 1;
-              trk.algoPoints = Number(((trk.algoPoints || 0) + ecgValue * 0.35).toFixed(2));
+              if (delta.realPlaysDelta !== 0) {
+                trk.realPlays = Math.max(0, (trk.realPlays || 0) + delta.realPlaysDelta);
+                trk.listenSessions = Math.max(0, (trk.listenSessions || 0) + delta.realPlaysDelta);
+              }
+              if (delta.likesDelta !== 0) {
+                trk.likesCount = Math.max(0, (trk.likesCount || 0) + delta.likesDelta);
+              }
+              if (delta.sharesDelta !== 0) {
+                trk.recommendationsCount = Math.max(
+                  0,
+                  (trk.recommendationsCount || 0) + delta.sharesDelta
+                );
+              }
+              if (delta.loopsDelta !== 0) {
+                trk.loopPlaysCount = Math.max(0, (trk.loopPlaysCount || 0) + delta.loopsDelta);
+              }
+              if (delta.listenSecondsDelta !== 0) {
+                trk.totalListenSeconds = Math.max(
+                  0,
+                  (trk.totalListenSeconds || 0) + delta.listenSecondsDelta
+                );
+              }
+              if (delta.ecgPointsDelta !== 0) {
+                trk.algoPoints = Math.max(
+                  0,
+                  Number(((trk.algoPoints || 0) + delta.ecgPointsDelta).toFixed(2))
+                );
+              }
               break;
             }
           }

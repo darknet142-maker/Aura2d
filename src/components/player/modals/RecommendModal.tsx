@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, Video, Mic } from 'lucide-react';
+import { X, Video, Mic, Share2, Check } from 'lucide-react';
 import { CoverArtwork, DropOfficialLogo } from '../../CoverArtwork';
 import { CertificationBadgeSvg } from '../../ReusableAnalyticsSheets';
 import { CertificationInfo } from '../../../utils/rankingEngine';
+import { formatCompactPlays } from '../playerEngineHelpers';
 import { PlayerTrackItem } from '../types';
 
 export interface RecommendModalProps {
@@ -35,8 +36,34 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
   onOpenArtistProfile,
 }) => {
   const [recommendNote, setRecommendNote] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleShareTrackLink = async () => {
+    const shareUrl = `${window.location.origin}/track/${encodeURIComponent(currentTrack.id)}`;
+    const shareTitle = `${currentTrack.title} — ${currentTrack.artist} sur Drop`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: shareTitle, url: shareUrl });
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+    } catch {
+      // L'utilisateur peut avoir annulé la feuille native ; on tente le presse-papiers en secours
+      try {
+        await navigator.clipboard?.writeText(shareUrl);
+      } catch {
+        // Ignore
+      }
+    }
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2500);
+    onPublishRecommendation(
+      recommendNote.trim() || `A partagé le lien de « ${currentTrack.title} » (${currentTrack.artist})`
+    );
+    setRecommendNote('');
+  };
 
   return (
     <div
@@ -96,7 +123,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               >
                 {currentTrack.artist}
               </span>{' '}
-              • {currentRecsCount} recommandations
+              • {formatCompactPlays(currentRecsCount)} partages
             </p>
           </div>
           <CertificationBadgeSvg cert={currentTrackCert} compact />
@@ -114,6 +141,25 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
             className="w-full bg-[#07090E]/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
           />
         </div>
+
+        {/* Partage direct du lien + Studio Vidéo 30s */}
+        <button
+          type="button"
+          onClick={() => void handleShareTrackLink()}
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.14] text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+        >
+          {linkCopied ? (
+            <>
+              <Check className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Lien copié &amp; partage comptabilisé</span>
+            </>
+          ) : (
+            <>
+              <Share2 className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <span>Partager le lien du titre</span>
+            </>
+          )}
+        </button>
 
         {/* Studio Vidéo 30s 1080×1920 : Sur le Drop ou Avis Micro Sans Musique */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

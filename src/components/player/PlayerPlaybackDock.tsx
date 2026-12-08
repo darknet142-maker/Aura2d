@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Volume2, VolumeX, Disc3 } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { PlayerUtilityDock, PlayerUtilityDockProps } from './PlayerUtilityDock';
 import {
   DropPauseIcon,
@@ -32,7 +32,6 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   repeatMode,
   masterVolume = 85,
   onChangeMasterVolume,
-  onPlayFullTrack,
   onTogglePlay,
   onNavigateTrack,
   onToggleShuffle,
@@ -46,28 +45,6 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
   return (
     <section className="relative z-20 px-4 sm:px-5 pb-1.5 shrink-0" aria-label="Commandes de lecture">
       <div className="glass-dock px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
-        {/* Bandeau explicite Mode Drop : aperçu automatique en boucle (hors comptage stream) */}
-        {isDropMode && onPlayFullTrack && (
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-amber-400/12 border border-amber-400/30">
-            <span className="text-xs font-mono text-amber-200 flex items-center gap-1.5 truncate">
-              <Disc3 className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-              <span className="sm:hidden truncate font-semibold">Drop · Aperçu</span>
-              <span className="hidden sm:inline truncate">Aperçu Drop en boucle • Hors stream</span>
-            </span>
-            <button
-              type="button"
-              onClick={onPlayFullTrack}
-              aria-label="Écouter la chanson entière dès 0:00"
-              title="Écouter la chanson entière dès 0:00"
-              className="min-h-[34px] px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold shrink-0 transition cursor-pointer inline-flex items-center gap-1"
-            >
-              <DropPlayIcon className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Écouter dès 0:00</span>
-              <span className="sm:hidden">0:00</span>
-            </button>
-          </div>
-        )}
-
         {/* Rangée 1 : Contrôles de transport principaux */}
         <div className="relative z-10 flex items-center justify-between px-1">
           <button

@@ -103,7 +103,7 @@ export function mapSupabaseRowToTrack(r: Record<string, unknown>): Track {
     algoPoints: 0,
     likesCount: Number(r.likes_count ?? 0),
     loopPlaysCount: Number(r.loop_plays_count ?? 0),
-    recommendationsCount: 0,
+    recommendationsCount: Number(r.shares_count ?? 0),
     lyricsOpensCount: 0,
     lyricsSharesCount: 0,
     longevityDays: 1,
