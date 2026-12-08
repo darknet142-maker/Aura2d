@@ -319,15 +319,15 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
     expect(screen.getByTestId('current-path').textContent).toBe('/auth');
     expect(screen.queryByLabelText(/Commandes de lecture/i)).toBeNull();
 
-    // Une fois authentifié + onboarding complété, l'étape de bienvenue Acteur DROP s'affiche, puis ouvre le lecteur
+    // Une fois authentifié + onboarding complété (sans longue absence >= 48h), accès direct au lecteur
     await act(async () => {
       useAuthStore.setState({
         status: 'authenticated',
         user: {
           id: 'usr-auth-ok',
           email: 'membre@gmail.com',
-          displayName: 'Membre DROP',
-          username: 'membre_241',
+          displayName: 'Membre Drop',
+          username: 'membre_drop',
           avatarUrl: 'preset:vinyl-ruby',
           onboardingCompleted: true,
           accountStatus: 'ACTIVE',
@@ -337,13 +337,8 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
       });
     });
 
-    const enterStudioBtn = await screen.findByRole('button', {
-      name: /Entrer sur la scène DROP/i,
-    });
-    expect(enterStudioBtn).toBeTruthy();
-    fireEvent.click(enterStudioBtn);
-
     expect(await screen.findByLabelText(/Commandes de lecture/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Entrer sur la scène Drop/i })).toBeNull();
 
     await act(async () => {
       await useAuthStore.getState().logout();

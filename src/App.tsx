@@ -1,5 +1,4 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { RefreshCw, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import type {
   AppNotification,
@@ -38,8 +37,11 @@ import {
 } from './services/realtimeSync';
 import {
   WelcomeBriefingStage,
+  evaluateReturnBriefingEligibility,
+  markUserActiveVisit,
   type WelcomeBriefingActionIntent,
 } from './features/listener/components/WelcomeBriefingStage';
+import { MandatoryAppUpdateModal } from './shared/ui/MandatoryAppUpdateModal';
 import { SessionTakeoverModal } from './features/auth/components/SessionTakeoverModal';
 import { ActiveDeviceHandoverApprovalModal } from './features/auth/components/ActiveDeviceHandoverApprovalModal';
 import { resolveLegalDocFromPathname } from './features/legal/legalDocuments.data';
@@ -116,13 +118,10 @@ export function App() {
   const publicLegalDocId = resolveLegalDocFromPathname(location.pathname);
   const lastDeepLinkRef = useRef<string | null>(null);
 
-  const [welcomeDismissedForUserId, setWelcomeDismissedForUserId] = useState<string | null>(() => {
-    try {
-      return window.sessionStorage.getItem('drop_welcome_briefing_seen_uid_v1');
-    } catch {
-      return null;
-    }
-  });
+  const [returnBriefingActiveForUserId, setReturnBriefingActiveForUserId] = useState<string | null>(
+    null
+  );
+  const evaluatedBriefingUserIdRef = useRef<string | null>(null);
 
   // Verrou d'exclusivité mono-appareil (1 compte = 1 seul appareil connecté à la fois)
   const [clientSessionId] = useState<string>(() => {
@@ -514,12 +513,49 @@ export function App() {
     };
   }, [isAccessGranted, authUser?.id, accessToken, deviceLockStatus, clientSessionId]);
 
+  // Évalue l'affichage du Briefing de retour UNE seule fois par session :
+  // affiché UNIQUEMENT après une absence réelle (>= 48 heures), jamais à chaque reconnexion.
+  useEffect(() => {
+    if (!isAccessGranted || deviceLockStatus !== 'GRANTED' || !authUser) {
+      return;
+    }
+    if (evaluatedBriefingUserIdRef.current === authUser.id) {
+      return;
+    }
+    evaluatedBriefingUserIdRef.current = authUser.id;
+    const { shouldShow } = evaluateReturnBriefingEligibility(authUser.id);
+    setReturnBriefingActiveForUserId(shouldShow ? authUser.id : null);
+  }, [isAccessGranted, deviceLockStatus, authUser]);
+
+  // Maintient le timestamp de visite active à jour tant que l'utilisateur utilise Drop
+  useEffect(() => {
+    if (!isAccessGranted || deviceLockStatus !== 'GRANTED' || !authUser) return;
+    if (returnBriefingActiveForUserId === authUser.id) return;
+
+    markUserActiveVisit(authUser.id);
+    const keepAliveTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        markUserActiveVisit(authUser.id);
+      }
+    }, 5 * 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        markUserActiveVisit(authUser.id);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(keepAliveTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isAccessGranted, deviceLockStatus, authUser, returnBriefingActiveForUserId]);
+
   const showWelcomeBriefing = Boolean(
     isAccessGranted &&
       deviceLockStatus === 'GRANTED' &&
       authUser &&
       ctrl.appView === 'PLAYER' &&
-      welcomeDismissedForUserId !== authUser.id
+      returnBriefingActiveForUserId === authUser.id
   );
 
   // Télémétrie matérielle réelle de l'appareil connecté (iPhone 13, PC Windows GPU, navigateur, écran...)
@@ -541,19 +577,15 @@ export function App() {
     };
   }, [isAccessGranted, accessToken]);
 
-  // Réinitialise l'étape de bienvenue après déconnexion pour qu'elle s'affiche à la reconnexion
+  // À la déconnexion, réinitialise le marqueur d'évaluation de session sans effacer l'historique d'activité localStorage
   useEffect(() => {
     if (authStatus === 'guest') {
-      setWelcomeDismissedForUserId(null);
-      try {
-        window.sessionStorage.removeItem('drop_welcome_briefing_seen_uid_v1');
-      } catch {
-        // Ignore storage errors
-      }
+      evaluatedBriefingUserIdRef.current = null;
+      setReturnBriefingActiveForUserId(null);
     }
   }, [authStatus]);
 
-  // Met l'audio en attente pendant le Briefing de bienvenue afin que le clic d'entrée déverrouille 100% l'Autoplay Drop
+  // Met l'audio en attente pendant le Briefing de retour afin que le clic d'entrée déverrouille 100% l'Autoplay Drop
   useEffect(() => {
     if (showWelcomeBriefing && ctrl.isPlaying) {
       ctrl.setIsPlaying(false);
@@ -565,12 +597,8 @@ export function App() {
     selectTrackId?: string
   ) => {
     if (authUser) {
-      setWelcomeDismissedForUserId(authUser.id);
-      try {
-        window.sessionStorage.setItem('drop_welcome_briefing_seen_uid_v1', authUser.id);
-      } catch {
-        // Ignore storage errors
-      }
+      markUserActiveVisit(authUser.id);
+      setReturnBriefingActiveForUserId(null);
     }
 
     if (selectTrackId && ctrl.catalogue.length > 0) {
@@ -1006,45 +1034,13 @@ export function App() {
         </div>
       )}
 
-      {/* Pilule d'invitation non intrusive à mettre à jour l'application (jamais d'arrêt brutal) */}
-      {liveUpdater.showUpdatePill && (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="drop-update-invitation-pill"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[160] max-w-[calc(100vw-1.5rem)] px-3.5 py-2 rounded-full bg-[#0D1017]/96 border border-white/[0.16] shadow-[0_14px_34px_-8px_rgba(0,0,0,0.85)] backdrop-blur-xl flex items-center gap-2.5 text-xs text-[#F5F2EB]"
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-          <span className="font-semibold truncate">
-            {liveUpdater.isApplyingUpdate
-              ? 'Mise à jour en cours — reprise de votre session...'
-              : liveUpdater.staleChunkDetected
-                ? 'Mise à jour requise pour ouvrir cette vue'
-                : 'Nouvelle version DROP disponible'}
-          </span>
-          {!liveUpdater.isApplyingUpdate && (
-            <>
-              <button
-                type="button"
-                onClick={liveUpdater.applyNow}
-                className="min-h-[32px] px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-[#080A0F] font-extrabold text-[11px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition"
-              >
-                <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                <span>Mettre à jour</span>
-              </button>
-              <button
-                type="button"
-                onClick={liveUpdater.dismissForNow}
-                aria-label="Reporter la mise à jour à plus tard"
-                title="Plus tard"
-                className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-[#A3A9BA] hover:text-[#F5F2EB] flex items-center justify-center shrink-0 cursor-pointer transition"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      {/* Carte modale de mise à jour OBLIGATOIRE centrée avec cover Drop et animation de chargement */}
+      <MandatoryAppUpdateModal
+        isOpen={liveUpdater.showUpdateModal}
+        isApplying={liveUpdater.isApplyingUpdate}
+        staleChunkDetected={liveUpdater.staleChunkDetected}
+        onConfirmUpdate={liveUpdater.applyNow}
+      />
 
       <NotificationSystem
         activeToast={ctrl.activeToast}

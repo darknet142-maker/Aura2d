@@ -26,6 +26,8 @@ import {
   patchResumeState,
 } from '../src/shared/services/resumeState.service';
 import { useLiveAppAutoUpdater } from '../src/shared/hooks/useLiveAppAutoUpdater';
+import { MandatoryAppUpdateModal } from '../src/shared/ui/MandatoryAppUpdateModal';
+import { SubscriptionCheckoutModal } from '../src/features/payments/components/SubscriptionCheckoutModal';
 import { useAuthStore } from '../src/features/auth/stores/useAuthStore';
 import type { AppNotification } from '../src/shared/types/domain.types';
 
@@ -209,12 +211,12 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
     expect(loadResumeState()).toBeNull();
   });
 
-  it('6. Affiche la pilule d’invitation de mise à jour sans jamais arrêter ou recharger brutalement l’app', () => {
+  it('6. Affiche la carte de mise à jour obligatoire centrée avec cover Drop, impossible à ignorer et avec animation de chargement', () => {
     const { result } = renderHook(() =>
       useLiveAppAutoUpdater({ isPlaying: true })
     );
 
-    expect(result.current.showUpdatePill).toBe(false);
+    expect(result.current.showUpdateModal).toBe(false);
 
     // Simulation d'un module lazy périmé après déploiement (vite:preloadError)
     act(() => {
@@ -222,13 +224,67 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
       window.dispatchEvent(ev);
     });
 
-    expect(result.current.showUpdatePill).toBe(true);
+    expect(result.current.showUpdateModal).toBe(true);
     expect(result.current.staleChunkDetected).toBe(true);
 
-    // L'utilisateur peut reporter à plus tard sans couper la lecture
-    act(() => {
-      result.current.dismissForNow();
-    });
-    expect(result.current.showUpdatePill).toBe(false);
+    // Rendu de la carte obligatoire centrée : impossible à fermer (aucun bouton fermer/Plus tard, Escape & clic extérieur sans effet)
+    const onConfirm = vi.fn();
+    const { rerender } = render(
+      <MandatoryAppUpdateModal
+        isOpen={true}
+        isApplying={false}
+        staleChunkDetected={true}
+        onConfirmUpdate={onConfirm}
+      />
+    );
+
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    const coverImg = screen.getByAltText(/Nouvelle mise à jour Drop/i);
+    expect(coverImg.getAttribute('src')).toBe('/drop-update-cover.jpg');
+    expect(screen.queryByRole('button', { name: /Plus tard|Fermer/i })).toBeNull();
+
+    // Clic sur le backdrop ou Escape ne déclenche aucune fermeture
+    fireEvent.click(screen.getByTestId('drop-mandatory-update-backdrop'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+
+    // Validation de la mise à jour -> animation de progression fluide
+    fireEvent.click(screen.getByRole('button', { name: /Mettre à jour maintenant/i }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MandatoryAppUpdateModal
+        isOpen={true}
+        isApplying={true}
+        staleChunkDetected={true}
+        onConfirmUpdate={onConfirm}
+      />
+    );
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.getByText(/Mise à jour de Drop en cours/i)).toBeTruthy();
+  });
+
+  it('7. Affiche la nouvelle feuille d’abonnement Drop épurée (cartes principales + grille 2×2 + étape paiement)', () => {
+    render(
+      <SubscriptionCheckoutModal
+        isOpen={true}
+        onClose={vi.fn()}
+        userBalance={120}
+        onActivatePass={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Drop Mensuel \(Sans publicité\)/i)).toBeTruthy();
+    expect(screen.getByText(/Pass 7 jours \(Sans publicité\)/i)).toBeTruthy();
+    expect(screen.getByText(/500 jetons/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Continuer · 1\s?500 FCFA/i })).toBeTruthy();
+
+    // Passage en mode Jetons via la grille 2×2
+    fireEvent.click(screen.getByRole('button', { name: /150 jetons/i }));
+    expect(screen.getByRole('button', { name: /Débloquer avec 150 jetons/i })).toBeTruthy();
+
+    // Ouverture de l'étape 2 (formulaire dédié avec retour)
+    fireEvent.click(screen.getByRole('button', { name: /Débloquer avec 150 jetons/i }));
+    expect(screen.getByRole('button', { name: /Offres/i })).toBeTruthy();
   });
 });

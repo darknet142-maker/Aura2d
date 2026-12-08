@@ -15,8 +15,11 @@ import {
   resolveAdvancedDeviceProfile,
 } from '../src/shared/services/deviceTelemetry.service';
 import {
+  RETURN_BRIEFING_ABSENCE_MS,
   WelcomeBriefingStage,
+  evaluateReturnBriefingEligibility,
   getTimeOfDayGreeting,
+  markUserActiveVisit,
 } from '../src/features/listener/components/WelcomeBriefingStage';
 import { AVATAR_PRESETS } from '../src/shared/constants/avatarPresets';
 import { DropAvatar } from '../src/shared/ui/DropAvatar';
@@ -224,6 +227,26 @@ describe('Télémétrie matérielle réelle, Briefing de Bienvenue Acteur & Avat
     fireEvent.click(screen.getByRole('button', { name: /Entrer sur la scène DROP/i }));
     expect(onComplete).toHaveBeenCalledWith('ENTER_PLAYER', undefined);
     expect(fetchMock).toHaveBeenCalled();
+
+    // Règle d'absence >= 48h : ne s'affiche JAMAIS à chaque reconnexion
+    window.localStorage.clear();
+    const t0 = 1_800_000_000_000;
+    expect(evaluateReturnBriefingEligibility('usr-chloe', t0).shouldShow).toBe(false);
+    // Retour après 6 heures -> pas affiché
+    expect(
+      evaluateReturnBriefingEligibility('usr-chloe', t0 + 6 * 60 * 60 * 1000).shouldShow
+    ).toBe(false);
+    // Retour après 47 heures -> pas affiché
+    markUserActiveVisit('usr-chloe', t0);
+    expect(
+      evaluateReturnBriefingEligibility('usr-chloe', t0 + 47 * 60 * 60 * 1000).shouldShow
+    ).toBe(false);
+    // Retour après >= 48 heures -> affiché !
+    markUserActiveVisit('usr-chloe', t0);
+    expect(
+      evaluateReturnBriefingEligibility('usr-chloe', t0 + RETURN_BRIEFING_ABSENCE_MS + 1000)
+        .shouldShow
+    ).toBe(true);
   });
 
   it('rend les 12 avatars médaillons SVG haute définition (viewBox 96×96, dégradés) et les icônes premium sans image externe', () => {

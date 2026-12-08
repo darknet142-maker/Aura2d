@@ -25,17 +25,16 @@ export interface UseLiveAppAutoUpdaterOptions {
 
 /**
  * Orchestrateur résilient de mise à jour en direct :
- * 1) Ne coupe JAMAIS l'application ni la lecture lors d'un changement de réglage ou d'un déploiement.
+ * 1) Ne coupe JAMAIS l'application brutalement pendant la lecture.
  * 2) Détecte automatiquement les nouvelles versions via `/version.json` (no-store) + Service Worker
- *    et affiche une pilule d'invitation non intrusive ("Mettre à jour" / "Plus tard").
+ *    et affiche la carte modale obligatoire centrée (impossible à ignorer ou fermer).
  * 3) Intercepte `vite:preloadError` (chunk périmé après déploiement) sans crasher l'interface.
- * 4) Sauvegarde l'état exact de reprise (`requestImmediateResumeFlush()`) juste avant l'actualisation
- *    pour que l'utilisateur reprenne exactement où il était.
+ * 4) Joue une transition de chargement fluide (~1.6s) pendant le nettoyage du cache,
+ *    sauvegarde l'état exact de reprise (`requestImmediateResumeFlush()`) et recharge proprement.
  */
 export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
   const { onSyncLiveData } = options;
   const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
-  const [dismissedBuildId, setDismissedBuildId] = useState<string | null>(null);
   const [staleChunkDetected, setStaleChunkDetected] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
 
@@ -44,7 +43,7 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
   const lastDataSyncMsRef = useRef<number>(0);
 
   const applyPendingUpdate = useCallback(async (targetBuildId?: string) => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || isApplyingUpdate) return;
     const effectiveBuild = targetBuildId || pendingBuildId || `refresh-${Date.now()}`;
     try {
       window.sessionStorage.setItem(AUTO_UPDATE_STORAGE_KEY, effectiveBuild);
@@ -52,26 +51,34 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       // Ignore storage restrictions
     }
 
-    // Flusher l'état exact de lecture & navigation avant l'actualisation forcée
+    // Flusher l'état exact de lecture & navigation avant l'actualisation
     requestImmediateResumeFlush();
     setIsApplyingUpdate(true);
 
-    try {
-      if ('caches' in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((k) => window.caches.delete(k)));
-      }
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg?.waiting) {
-          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    const minAnimationPromise = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 1650);
+    });
+
+    const cleanupPromise = (async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((k) => window.caches.delete(k)));
         }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg?.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+        }
+      } catch {
+        // Best-effort cache cleanup
       }
-    } catch {
-      // Best-effort cache cleanup
-    }
+    })();
+
+    await Promise.all([minAnimationPromise, cleanupPromise]);
     window.location.reload();
-  }, [pendingBuildId]);
+  }, [pendingBuildId, isApplyingUpdate]);
 
   const checkForNewDeployment = useCallback(async () => {
     if (typeof window === 'undefined' || !import.meta.env.PROD) return;
@@ -134,7 +141,6 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
     const handlePreloadError = (event: Event) => {
       event.preventDefault();
       setStaleChunkDetected(true);
-      setDismissedBuildId(null);
       setPendingBuildId((prev) => prev || `update-${Date.now()}`);
     };
 
@@ -164,21 +170,17 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
     };
   }, [checkForNewDeployment]);
 
-  const showUpdatePill = Boolean(
-    pendingBuildId && (staleChunkDetected || dismissedBuildId !== pendingBuildId)
-  );
+  // Mise à jour obligatoire : dès qu'une nouvelle version est détectée, la carte reste active jusqu'à validation
+  const showUpdateModal = Boolean(pendingBuildId);
 
   return {
     pendingBuildId,
-    showUpdatePill,
+    showUpdateModal,
+    showUpdatePill: showUpdateModal,
     staleChunkDetected,
     isApplyingUpdate,
     applyNow: () => {
       void applyPendingUpdate(pendingBuildId ?? undefined);
-    },
-    dismissForNow: () => {
-      if (pendingBuildId) setDismissedBuildId(pendingBuildId);
-      setStaleChunkDetected(false);
     },
   };
 }

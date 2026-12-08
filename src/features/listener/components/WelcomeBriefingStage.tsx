@@ -65,6 +65,57 @@ interface TopArtistEntry {
   tracksCount: number;
 }
 
+export const RETURN_BRIEFING_ABSENCE_MS = 48 * 60 * 60 * 1000; // 48 heures d'absence réelle
+
+export function getReturnBriefingLastVisitKey(userId: string): string {
+  return `drop_last_active_visit_ms_v1:${userId}`;
+}
+
+export function markUserActiveVisit(userId: string, nowMs = Date.now()): void {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(getReturnBriefingLastVisitKey(userId), String(nowMs));
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
+/**
+ * Détermine si l'écran de retour (Briefing Acteur) doit s'afficher.
+ * Règle produit : JAMAIS à chaque reconnexion — uniquement lorsque l'utilisateur
+ * revient après une vraie période d'absence (>= 48 heures).
+ */
+export function evaluateReturnBriefingEligibility(
+  userId: string,
+  nowMs = Date.now(),
+  absenceThresholdMs = RETURN_BRIEFING_ABSENCE_MS
+): { shouldShow: boolean; elapsedMs: number } {
+  if (!userId || typeof window === 'undefined') {
+    return { shouldShow: false, elapsedMs: 0 };
+  }
+  try {
+    const key = getReturnBriefingLastVisitKey(userId);
+    const raw = window.localStorage.getItem(key);
+    if (!raw) {
+      window.localStorage.setItem(key, String(nowMs));
+      return { shouldShow: false, elapsedMs: 0 };
+    }
+    const lastVisitMs = Number(raw);
+    if (!Number.isFinite(lastVisitMs) || lastVisitMs <= 0) {
+      window.localStorage.setItem(key, String(nowMs));
+      return { shouldShow: false, elapsedMs: 0 };
+    }
+    const elapsedMs = Math.max(0, nowMs - lastVisitMs);
+    if (elapsedMs >= absenceThresholdMs) {
+      return { shouldShow: true, elapsedMs };
+    }
+    window.localStorage.setItem(key, String(nowMs));
+    return { shouldShow: false, elapsedMs };
+  } catch {
+    return { shouldShow: false, elapsedMs: 0 };
+  }
+}
+
 export function getTimeOfDayGreeting(hour = new Date().getHours()): 'Bonjour' | 'Bonsoir' {
   return hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
 }
@@ -283,97 +334,95 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
         className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 pb-12"
       >
         {/* Barre supérieure épurée */}
-        <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <DropOfficialLogo className="h-[22px] sm:h-[26px] w-auto max-w-[132px]" />
+        <header className="flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <DropOfficialLogo className="h-[22px] sm:h-[26px] w-auto max-w-[120px] shrink-0" />
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.1] text-[11px] font-semibold text-[#FDE68A]">
               <DropFlameIcon className="w-3.5 h-3.5" />
-              <span>Briefing Acteur DROP</span>
+              <span>Bon retour sur Drop</span>
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => handleProceed('ENTER_PLAYER')}
-            className="min-h-[40px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer"
+            className="min-h-[40px] px-3.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
           >
             <span>Accéder au lecteur</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </header>
 
-        {/* Carte Hero : Salutation chaleureuse & Statut d'Acteur */}
+        {/* Carte Hero : Salutation chaleureuse & Statut d'Acteur (100 % fluide mobile 320px+ -> desktop) */}
         <section
           aria-label="Votre résumé personnel"
-          className="rounded-[26px] p-[1.5px] shadow-[0_24px_70px_rgba(3,5,12,0.85)]"
+          className="rounded-3xl p-[1px]"
           style={{
             background:
-              'linear-gradient(135deg, rgba(222,27,52,0.65) 0%, rgba(255,255,255,0.16) 45%, rgba(245,158,11,0.68) 100%)',
+              'linear-gradient(135deg, rgba(222,27,52,0.5) 0%, rgba(255,255,255,0.12) 48%, rgba(245,158,11,0.5) 100%)',
           }}
         >
-          <div className="rounded-[24.5px] bg-[#0D111B]/95 backdrop-blur-xl p-5 sm:p-7 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <DropAvatar
-                  avatarId={user.avatarUrl}
-                  displayName={user.displayName}
-                  size="xl"
-                  className="ring-2 ring-[#F59E0B]/45"
-                />
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[11px] font-bold text-[#FDE68A]">
-                      <DropCrownIcon className="w-3.5 h-3.5" />
-                      <span>{briefing.tierLabel}</span>
-                    </span>
-                    {user.username && (
-                      <span className="text-xs font-mono text-[#A3A9BA]">@{user.username}</span>
-                    )}
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight inline-flex items-center gap-2 flex-wrap">
-                    <span>{greeting} {firstName}.</span>
-                    {isCertifiedBlue && (
-                      <DropVerifiedBlueBadge
-                        className="w-5 h-5 sm:w-6 sm:h-6"
-                        label={
-                          user.role === 'ADMIN'
-                            ? 'Compte Administrateur Certifié Drop'
-                            : 'Compte Certifié Drop'
-                        }
-                      />
-                    )}
-                  </h1>
-                  <p className="text-sm text-[#CBD5E1] leading-relaxed">
-                    Nous espérons que vous avez la bonne santé. Voici le résumé de ce qui s’est passé sur la scène DROP depuis votre dernière connexion.
-                  </p>
+          <div className="rounded-[23px] bg-[#0D111B] p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+              <DropAvatar
+                avatarId={user.avatarUrl}
+                displayName={user.displayName}
+                size="lg"
+                className="ring-1 ring-[#F59E0B]/40 shrink-0"
+              />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[11px] font-bold text-[#FDE68A]">
+                    <DropCrownIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{briefing.tierLabel}</span>
+                  </span>
+                  {user.username && (
+                    <span className="text-xs font-mono text-[#A3A9BA]">@{user.username}</span>
+                  )}
                 </div>
+                <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white leading-tight flex items-center gap-2 flex-wrap">
+                  <span>{greeting} {firstName}.</span>
+                  {isCertifiedBlue && (
+                    <DropVerifiedBlueBadge
+                      className="w-5 h-5 sm:w-6 sm:h-6 shrink-0"
+                      label={
+                        user.role === 'ADMIN'
+                          ? 'Compte Administrateur Certifié Drop'
+                          : 'Compte Certifié Drop'
+                      }
+                    />
+                  )}
+                </h1>
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                  Nous espérons que vous avez la bonne santé. Voici le résumé de ce qui s’est passé sur Drop depuis votre dernière visite.
+                </p>
               </div>
             </div>
 
-            {/* Encadré Classement & Évolution des points (perte si inactivité OU élan actif) */}
+            {/* Encadré Classement & Évolution des points (pile verticale mobile -> ligne desktop, zéro compression de texte) */}
             <div
-              className={`rounded-2xl p-4 sm:p-5 border space-y-3 ${
+              className={`rounded-2xl p-4 sm:p-5 border space-y-4 ${
                 hasInactivityLoss
                   ? 'bg-[#DE1B34]/10 border-[#DE1B34]/35'
                   : 'bg-[#121826] border-white/[0.09]'
               }`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0 flex-1">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                <div className="flex items-start gap-3 w-full md:flex-1 min-w-0">
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                       hasInactivityLoss
                         ? 'bg-[#DE1B34]/20 border-[#DE1B34]/45 text-[#FF8A9A]'
                         : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
                     }`}
                   >
                     {hasInactivityLoss ? (
-                      <TrendingDown className="w-5 h-5" aria-hidden="true" />
+                      <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                     ) : (
-                      <TrendingUp className="w-5 h-5" aria-hidden="true" />
+                      <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
                     )}
                   </div>
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0 flex-1 break-words">
                     {hasInactivityLoss ? (
                       <p className="text-sm sm:text-[15px] text-[#F5F2EB] leading-relaxed">
                         Vous occupez désormais la place{' '}
@@ -403,14 +452,14 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                         .
                       </p>
                     )}
-                    <p className="text-xs text-[#A3A9BA] leading-relaxed">
-                      Sur DROP, vous n’êtes pas un simple consommateur : vos écoutes complètes, recommandations, commentaires et vidéos de réaction font grandir ou basculer la carrière des artistes.
+                    <p className="text-xs sm:text-[13px] text-[#A3A9BA] leading-relaxed">
+                      Sur Drop, vous n’êtes pas un simple consommateur : vos écoutes complètes, recommandations, commentaires et vidéos de réaction font grandir ou basculer la carrière des artistes.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="px-3 py-2 rounded-xl bg-[#080A10] border border-white/[0.08] text-right">
+                <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#080A10] border border-white/[0.08] text-left sm:text-right">
                     <span className="block text-[10px] uppercase tracking-wider text-[#8A93A8]">
                       Votre Rang
                     </span>
@@ -418,7 +467,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                       #{briefing.currentRank}
                     </span>
                   </div>
-                  <div className="px-3 py-2 rounded-xl bg-[#080A10] border border-white/[0.08] text-right">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-[#080A10] border border-white/[0.08] text-left sm:text-right">
                     <span className="block text-[10px] uppercase tracking-wider text-[#8A93A8]">
                       Points Acteur
                     </span>
@@ -431,7 +480,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
 
               {/* Jauge vers le palier d'influence suivant */}
               <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-[11px] text-[#CBD5E1]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#CBD5E1]">
                   <span>Palier actuel : {briefing.tierLabel}</span>
                   <span className="text-[#FDE68A] font-semibold">
                     {briefing.pointsToNextTier > 0
@@ -462,7 +511,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                 <DropTrophyCrestIcon className="w-5 h-5 shrink-0" />
                 <div>
                   <h2 className="text-base font-extrabold text-white">
-                    Top 10 des meilleurs artistes DROP
+                    Top 10 des meilleurs artistes Drop
                   </h2>
                   <p className="text-xs text-[#A3A9BA]">
                     Classement temps réel façonné par la communauté — cliquez pour écouter un Drop
@@ -575,7 +624,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
           </section>
         </div>
 
-        {/* Bouton d'entrée principal lumineux (déverrouille également l'Autoplay Drop navigateur !) */}
+        {/* Bouton d'entrée principal propre (déverrouille également l'Autoplay Drop navigateur) */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
           <motion.button
             type="button"
@@ -583,9 +632,9 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
             whileTap={{ scale: 0.98 }}
             transition={SPRING_SNAPPY}
             onClick={() => handleProceed('ENTER_PLAYER')}
-            className="w-full sm:w-auto min-w-[300px] min-h-[56px] px-8 py-3.5 rounded-full bg-gradient-to-r from-[#DE1B34] via-[#E53E2F] to-[#F59E0B] hover:brightness-110 text-white text-sm sm:text-[15px] font-extrabold shadow-[0_16px_42px_rgba(222,27,52,0.42)] flex items-center justify-center gap-2.5 transition cursor-pointer"
+            className="w-full sm:w-auto sm:min-w-[280px] min-h-[52px] px-7 py-3 rounded-full bg-[#DE1B34] hover:bg-[#c5172e] text-white text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2.5 transition cursor-pointer"
           >
-            <span>Entrer sur la scène DROP</span>
+            <span>Entrer sur la scène Drop</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </motion.button>
         </div>
