@@ -1,34 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { DownloadCloud, Sparkles } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { SPRING_DRAWER, SPRING_SNAPPY } from './springMotion';
+import { SPRING_DRAWER } from './springMotion';
+import { DropEntitySignature } from './DropEntitySignature';
 
 export interface MandatoryAppUpdateModalProps {
   isOpen: boolean;
   isApplying: boolean;
   staleChunkDetected?: boolean;
-  signatureText?: string;
   onConfirmUpdate: () => void;
 }
 
 const LOADING_STEPS = [
   'Sauvegarde de votre lecture et de votre position…',
-  'Téléchargement des nouveautés Drop…',
-  'Synchronisation du moteur audio haute fidélité…',
-  'Finalisation et lancement de la nouvelle version…',
+  'Chargement de la nouvelle version…',
+  'Synchronisation du moteur audio…',
+  'Finalisation et ouverture de Drop…',
 ] as const;
 
 /**
  * Carte modale de mise à jour OBLIGATOIRE centrée à l'écran :
- * - Cover promotionnelle Drop (studio casque + ondes or & rubis)
- * - Impossible à fermer, ignorer ou contourner (aucun bouton fermer, clic extérieur bloqué, Escape bloqué)
- * - Animation de chargement fluide et agréable pendant l'installation de la mise à jour
+ * - Rendue dans un portail `document.body` avec `pointer-events-auto` et `z-[9999]`
+ *   (jamais bloquée par un Dialog Radix ou un overlay sous-jacent)
+ * - Cover promo WebP ultra-légère (8,5 Ko) préchargée pour affichage instantané même en faible connexion
+ * - Zéro icône générique/IA, zéro bouton fermer / Plus tard, clic extérieur et Escape neutralisés
+ * - Animation de chargement fluide pendant la mise à jour
  */
 export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = ({
   isOpen,
   isApplying,
   staleChunkDetected = false,
-  signatureText = 'Drop, une entité de Mmedia Universe',
   onConfirmUpdate,
 }) => {
   const [progressPct, setProgressPct] = useState(0);
@@ -53,11 +54,11 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
       return;
     }
 
-    setProgressPct(14);
-    const t1 = window.setTimeout(() => setProgressPct(42), 340);
-    const t2 = window.setTimeout(() => setProgressPct(74), 760);
-    const t3 = window.setTimeout(() => setProgressPct(94), 1200);
-    const t4 = window.setTimeout(() => setProgressPct(100), 1520);
+    setProgressPct(16);
+    const t1 = window.setTimeout(() => setProgressPct(44), 320);
+    const t2 = window.setTimeout(() => setProgressPct(76), 720);
+    const t3 = window.setTimeout(() => setProgressPct(95), 1120);
+    const t4 = window.setTimeout(() => setProgressPct(100), 1450);
 
     return () => {
       window.clearTimeout(t1);
@@ -72,16 +73,17 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
   const activeStepIndex =
     progressPct >= 90 ? 3 : progressPct >= 65 ? 2 : progressPct >= 35 ? 1 : 0;
 
-  return (
+  const modalContent = (
     <div
       role="presentation"
       data-testid="drop-mandatory-update-backdrop"
       onClick={(e) => {
-        // Impossible d'ignorer la mise à jour en cliquant en dehors
-        e.preventDefault();
-        e.stopPropagation();
+        if (e.target === e.currentTarget) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
-      className="fixed inset-0 z-[220] bg-[#06080D]/88 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-[9999] pointer-events-auto bg-[#06080D]/88 backdrop-blur-md flex items-center justify-center p-4"
     >
       <motion.div
         role="alertdialog"
@@ -89,53 +91,64 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         aria-labelledby="drop-mandatory-update-title"
         aria-describedby="drop-mandatory-update-desc"
         data-testid="drop-mandatory-update-modal"
-        initial={{ opacity: 0, scale: 0.94, y: 14 }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-[28px] overflow-hidden bg-[#0D1017] border border-white/[0.12] shadow-[0_28px_80px_rgba(0,0,0,0.9)] text-[#F5F2EB]"
+        className="w-full max-w-[408px] pointer-events-auto rounded-[28px] overflow-hidden bg-[#0D1017] border border-white/[0.12] shadow-[0_28px_80px_rgba(0,0,0,0.92)] text-[#F5F2EB]"
       >
-        {/* Cover éditoriale promo Drop */}
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#080A0F]">
-          <img
-            src="/drop-update-cover.jpg"
-            alt="Nouvelle mise à jour Drop"
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className={`w-full h-full object-cover transition-transform duration-700 ${
-              isApplying ? 'scale-105' : 'scale-100'
-            }`}
-          />
+        {/* Cover promo ultra-légère (8,5 Ko WebP + fallback 12 Ko JPG) avec fond dégradé instantané */}
+        <div
+          className="relative aspect-[16/9] w-full overflow-hidden"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 42%, #241914 0%, #0D1017 72%, #080A0F 100%)',
+          }}
+        >
+          <picture>
+            <source srcSet="/drop-update-cover.webp" type="image/webp" />
+            <img
+              src="/drop-update-cover.jpg"
+              alt="Nouvelle mise à jour Drop"
+              loading="eager"
+              decoding="sync"
+              fetchPriority="high"
+              draggable={false}
+              className={`w-full h-full object-cover transition-transform duration-700 ${
+                isApplying ? 'scale-105' : 'scale-100'
+              }`}
+            />
+          </picture>
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/25 to-black/20"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/20 to-black/15"
           />
 
-          {/* Logo Drop + pastille mise à jour */}
-          <div className="absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2">
-            <img
-              src="/drop-logo.png"
-              alt="Drop"
-              draggable={false}
-              className="h-[24px] w-auto max-w-[110px] object-contain"
-            />
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#080A0F]/80 backdrop-blur-md border border-amber-400/35 text-[11px] font-bold text-[#FDE68A]">
-              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span>Mise à jour</span>
+          {/* Logo Drop + pastille texte pure (zéro icône inutile) */}
+          <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2">
+            <picture>
+              <source srcSet="/drop-logo.webp" type="image/webp" />
+              <img
+                src="/drop-logo.png"
+                alt="DROP"
+                draggable={false}
+                className="h-[22px] w-auto max-w-[105px] object-contain"
+              />
+            </picture>
+            <span className="px-2.5 py-1 rounded-full bg-[#080A0F]/82 backdrop-blur-md border border-white/[0.14] text-[11px] font-semibold tracking-wide text-[#F5E6C8]">
+              Mise à jour
             </span>
           </div>
 
-          {/* Ondes audio subtiles animées uniquement pendant le chargement */}
+          {/* Ondes audio minimalistes animées uniquement pendant le chargement */}
           {isApplying && (
             <div
               aria-hidden="true"
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-end gap-1.5 h-6"
+              className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex items-end gap-1.5 h-6"
             >
               {[0, 1, 2, 3, 4].map((bar) => (
                 <motion.span
                   key={bar}
-                  className="w-1 rounded-full bg-gradient-to-t from-[#DE1B34] to-[#F59E0B]"
+                  className="w-1 rounded-full bg-gradient-to-t from-[#DE1B34] to-[#F4C97A]"
                   animate={{
                     height: ['8px', '22px', '10px', '18px', '8px'],
                   }}
@@ -159,8 +172,8 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
               className="text-lg sm:text-xl font-extrabold tracking-tight text-white"
             >
               {isApplying
-                ? 'Mise à jour de Drop en cours'
-                : 'Une nouvelle version de Drop est prête'}
+                ? 'Mise à jour en cours'
+                : 'Une nouvelle version est disponible'}
             </h2>
             <p
               id="drop-mandatory-update-desc"
@@ -169,8 +182,8 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
               {isApplying
                 ? LOADING_STEPS[activeStepIndex]
                 : staleChunkDetected
-                  ? 'Installez cette mise à jour maintenant pour profiter de la dernière version et continuer sans interruption.'
-                  : 'Profitez des dernières améliorations audio et nouveautés. Votre position et votre lecture seront restaurées automatiquement.'}
+                  ? 'Installez cette mise à jour maintenant pour continuer sans interruption.'
+                  : 'Profitez des dernières améliorations. Votre lecture et votre position seront restaurées automatiquement.'}
             </p>
           </div>
 
@@ -186,35 +199,37 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
             >
               <div className="h-2.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F59E0B] to-[#FDE68A]"
-                  initial={{ width: '8%' }}
+                  className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F59E0B] to-[#F4C97A]"
+                  initial={{ width: '10%' }}
                   animate={{ width: `${Math.max(12, progressPct)}%` }}
-                  transition={{ duration: 0.38, ease: 'easeOut' }}
+                  transition={{ duration: 0.35, ease: 'easeOut' }}
                 />
               </div>
               <div className="flex items-center justify-between text-[11px] font-semibold text-[#CBD5E1] tabular-nums">
                 <span>Installation sécurisée</span>
-                <span className="text-[#FDE68A]">{progressPct}%</span>
+                <span className="text-[#F4C97A]">{progressPct}%</span>
               </div>
             </div>
           ) : (
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.98 }}
-              transition={SPRING_SNAPPY}
-              onClick={onConfirmUpdate}
-              className="w-full min-h-[50px] px-5 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              onClick={() => onConfirmUpdate()}
+              className="w-full min-h-[50px] px-5 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] active:scale-[0.985] text-white text-sm font-extrabold flex items-center justify-center transition cursor-pointer touch-manipulation"
             >
-              <DownloadCloud className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Mettre à jour maintenant</span>
-            </motion.button>
+              Mettre à jour maintenant
+            </button>
           )}
 
-          <p className="text-[10px] text-[#7A8399] pt-0.5">
-            {signatureText}
-          </p>
+          <div className="pt-0.5 flex justify-center">
+            <DropEntitySignature className="text-[10.5px] text-[#7E869B]" logoClassName="h-[10px] w-auto" />
+          </div>
         </div>
       </motion.div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };

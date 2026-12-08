@@ -18,7 +18,6 @@ import {
   Mic,
   Music,
   Radio,
-  Sparkles,
   User,
   Volume2,
   Waves,
@@ -940,10 +939,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <span>Enregistrement...</span>
                 </>
               ) : (
-                <>
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>Lancer mon expérience DROP</span>
-                </>
+                <span>Lancer mon expérience Drop</span>
               )}
             </motion.button>
           )}

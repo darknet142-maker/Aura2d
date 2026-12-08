@@ -18,7 +18,6 @@ import {
 } from '../src/services/cloud/audioMultiBitrateTranscoder.service';
 import {
   DROP_FOUNDER_CEO,
-  DROP_OFFICIAL_SIGNATURE,
   DROP_WHATSAPP_SUPPORT_NUMBER,
   DROP_WHATSAPP_SUPPORT_URL,
   LEGAL_DOCUMENTS,
@@ -186,7 +185,7 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
       </MemoryRouter>
     );
     expect(screen.getByRole('heading', { name: /Politique de Confidentialité/i })).toBeTruthy();
-    expect(screen.getByText(DROP_OFFICIAL_SIGNATURE)).toBeTruthy();
+    expect(screen.getByLabelText(/DROP, une entité de Mmedia Universe/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Support WhatsApp/i }).getAttribute('href')).toBe(
       DROP_WHATSAPP_SUPPORT_URL
     );
@@ -206,7 +205,7 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
         catalogue={REAL_CATALOGUE_SEED}
       />
     );
-    expect(screen.getByText(new RegExp(DROP_OFFICIAL_SIGNATURE, 'i'))).toBeTruthy();
+    expect(screen.getByLabelText(/DROP, une entité de Mmedia Universe/i)).toBeTruthy();
     expect(screen.getByRole('link', { name: /Support WhatsApp/i }).getAttribute('href')).toBe(
       DROP_WHATSAPP_SUPPORT_URL
     );
@@ -271,7 +270,7 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
     expect(screen.getByRole('link', { name: /Contacter sur WhatsApp/i }).getAttribute('href')).toBe(
       DROP_WHATSAPP_SUPPORT_URL
     );
-    expect(screen.getByText(DROP_OFFICIAL_SIGNATURE)).toBeTruthy();
+    expect(screen.getByLabelText(/DROP, une entité de Mmedia Universe/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /^CGU$/i }));
     expect(screen.getByRole('dialog')).toBeTruthy();

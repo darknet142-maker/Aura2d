@@ -51,33 +51,58 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       // Ignore storage restrictions
     }
 
-    // Flusher l'état exact de lecture & navigation avant l'actualisation
+    // Flusher l'état exact de lecture & navigation avant le rechargement
     requestImmediateResumeFlush();
     setIsApplyingUpdate(true);
 
     const minAnimationPromise = new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 1650);
+      window.setTimeout(resolve, 1550);
     });
 
-    const cleanupPromise = (async () => {
+    // Nettoyage strictement borné à 950 ms max : ne peut JAMAIS bloquer le rechargement !
+    const cleanupWork = (async () => {
       try {
         if ('caches' in window) {
           const keys = await window.caches.keys();
           await Promise.all(keys.map((k) => window.caches.delete(k)));
         }
         if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg?.waiting) {
-            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-          }
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(
+            regs.map(async (reg) => {
+              try {
+                if (reg.waiting) {
+                  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                await reg.unregister();
+              } catch {
+                // Ignore individual SW unregister error
+              }
+            })
+          );
         }
       } catch {
         // Best-effort cache cleanup
       }
     })();
 
-    await Promise.all([minAnimationPromise, cleanupPromise]);
-    window.location.reload();
+    const boundedCleanup = Promise.race([
+      cleanupWork,
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 950);
+      }),
+    ]);
+
+    await Promise.all([minAnimationPromise, boundedCleanup]);
+
+    // Navigation cache-bustée fiable sur iOS Safari, Brave Mobile, Chrome & PWA
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('_drop_v', Date.now().toString(36));
+      window.location.replace(nextUrl.toString());
+    } catch {
+      window.location.reload();
+    }
   }, [pendingBuildId, isApplyingUpdate]);
 
   const checkForNewDeployment = useCallback(async () => {
@@ -111,6 +136,17 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    // Nettoie proprement le paramètre cache-buster `_drop_v` de la barre d'adresse après la mise à jour
+    try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.has('_drop_v')) {
+        currentUrl.searchParams.delete('_drop_v');
+        window.history.replaceState(null, '', currentUrl.toString());
+      }
+    } catch {
+      // Ignore history API errors
+    }
 
     const triggerLiveDataSync = () => {
       const now = Date.now();

@@ -19,10 +19,9 @@ import {
   useAuthStore,
   type CompleteOnboardingPayload,
 } from '../auth/stores/useAuthStore';
+import { DropEntitySignature } from '../../shared/ui/DropEntitySignature';
 import { LegalDocumentModal } from '../legal/LegalDocumentModal';
 import {
-  DROP_OFFICIAL_SIGNATURE,
-  DROP_ORIGIN_SHORT,
   DROP_WHATSAPP_SUPPORT_URL,
   type LegalDocumentId,
 } from '../legal/legalDocuments.data';
@@ -447,9 +446,12 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                   <span>Support WhatsApp</span>
                 </a>
               </nav>
-              <p className="text-[10px] text-[#CFC7DE]/65 leading-relaxed">
-                {DROP_OFFICIAL_SIGNATURE} • Développée à {DROP_ORIGIN_SHORT}
-              </p>
+              <div className="flex justify-center pt-0.5">
+                <DropEntitySignature
+                  className="text-[10.5px] text-[#CFC7DE]/75"
+                  logoClassName="h-[10px] w-auto"
+                />
+              </div>
             </div>
           </div>
         </RadiantGlassCard>

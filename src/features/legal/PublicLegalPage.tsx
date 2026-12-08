@@ -2,9 +2,9 @@ import React from 'react';
 import { ArrowLeft, FileText, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { DropOfficialLogo } from '../../components/CoverArtwork';
+import { DropEntitySignature } from '../../shared/ui/DropEntitySignature';
 import {
   DROP_FOUNDER_CEO,
-  DROP_OFFICIAL_SIGNATURE,
   DROP_ORIGIN_DETAIL,
   DROP_WHATSAPP_SUPPORT_DISPLAY,
   DROP_WHATSAPP_SUPPORT_URL,
@@ -94,7 +94,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({ docId }) => {
 
         <footer className="rounded-3xl bg-[#0D1017] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs font-bold text-[#F5F2EB]">{DROP_OFFICIAL_SIGNATURE}</p>
+            <DropEntitySignature className="text-xs font-bold text-[#F5F2EB]" logoClassName="h-[12px] w-auto" />
             <p className="text-[11px] text-[#A3A9BA]">
               Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO} • Développée à {DROP_ORIGIN_DETAIL}.
             </p>

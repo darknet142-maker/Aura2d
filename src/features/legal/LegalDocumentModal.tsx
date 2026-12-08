@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { FileText, MessageCircle, Scale, ShieldCheck, X } from 'lucide-react';
 import { AccessibleModal } from '../../shared/ui/AccessibleModal';
+import { DropEntitySignature } from '../../shared/ui/DropEntitySignature';
 import {
-  DROP_OFFICIAL_SIGNATURE,
   DROP_ORIGIN_SHORT,
   DROP_WHATSAPP_SUPPORT_DISPLAY,
   DROP_WHATSAPP_SUPPORT_URL,
@@ -123,7 +123,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
           </section>
         ))}
         <div className="pt-2 border-t border-white/[0.06] text-[11px] text-[#8A93A8] flex flex-wrap items-center justify-between gap-2">
-          <span>{DROP_OFFICIAL_SIGNATURE}</span>
+          <DropEntitySignature className="text-[11px] text-[#CBD5E1]" logoClassName="h-[11px] w-auto" />
           <span>Développée à {DROP_ORIGIN_SHORT}</span>
         </div>
       </div>

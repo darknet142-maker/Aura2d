@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Download, Headphones, Lock, Radio, Sparkles } from 'lucide-react';
+import { Check, Download, Headphones, Lock, Radio } from 'lucide-react';
 import {
   DROP_AUDIO_QUALITY_TIERS,
   estimateAudioDownloadMb,
@@ -187,11 +187,7 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
                   </span>
                   {tier.badge && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-extrabold text-amber-300">
-                      {locked ? (
-                        <Lock className="w-2.5 h-2.5" aria-hidden="true" />
-                      ) : (
-                        <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
-                      )}
+                      {locked && <Lock className="w-2.5 h-2.5" aria-hidden="true" />}
                       <span>{tier.badge}</span>
                     </span>
                   )}

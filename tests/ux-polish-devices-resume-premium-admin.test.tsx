@@ -241,6 +241,7 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     const coverImg = screen.getByAltText(/Nouvelle mise à jour Drop/i);
     expect(coverImg.getAttribute('src')).toBe('/drop-update-cover.jpg');
+    expect(screen.getByLabelText(/DROP, une entité de Mmedia Universe/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Plus tard|Fermer/i })).toBeNull();
 
     // Clic sur le backdrop ou Escape ne déclenche aucune fermeture
@@ -261,7 +262,7 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
       />
     );
     expect(screen.getByRole('progressbar')).toBeTruthy();
-    expect(screen.getByText(/Mise à jour de Drop en cours/i)).toBeTruthy();
+    expect(screen.getByText(/Mise à jour en cours/i)).toBeTruthy();
   });
 
   it('7. Affiche la nouvelle feuille d’abonnement Drop épurée (cartes principales + grille 2×2 + étape paiement)', () => {

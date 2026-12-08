@@ -49,6 +49,7 @@ import {
 import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
+import { DropEntitySignature } from '../../../shared/ui/DropEntitySignature';
 import { AudioQualitySettingsPanel } from '../components/AudioQualitySettingsPanel';
 import {
   DROP_AUDIO_QUALITY_TIERS,
@@ -66,9 +67,6 @@ import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTel
 import { loadResumeState, patchResumeState } from '../../../shared/services/resumeState.service';
 import { LegalDocumentModal } from '../../legal/LegalDocumentModal';
 import {
-  DROP_FOUNDER_CEO,
-  DROP_OFFICIAL_SIGNATURE,
-  DROP_ORIGIN_DETAIL,
   DROP_WHATSAPP_SUPPORT_DISPLAY,
   DROP_WHATSAPP_SUPPORT_URL,
   LEGAL_DOCUMENTS_LIST,
@@ -1126,16 +1124,11 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {/* Signature officielle de l'application */}
-          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center space-y-1">
-            <p className="text-xs font-bold text-[#F5F2EB]">
-              {DROP_OFFICIAL_SIGNATURE}
-            </p>
-            <p className="text-[11px] text-[#8A93A8] leading-relaxed">
-              Développée à {DROP_ORIGIN_DETAIL}.
-            </p>
-            <p className="text-[11px] text-[#8A93A8]">
-              Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO}
-            </p>
+          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center flex items-center justify-center">
+            <DropEntitySignature
+              className="text-xs font-semibold text-[#CBD5E1]"
+              logoClassName="h-[12px] w-auto"
+            />
           </footer>
         </div>
       )}
@@ -1708,16 +1701,11 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {/* Signature officielle de l'application */}
-          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center space-y-1">
-            <p className="text-xs font-bold text-[#F5F2EB]">
-              {DROP_OFFICIAL_SIGNATURE}
-            </p>
-            <p className="text-[11px] text-[#8A93A8] leading-relaxed">
-              Développée à {DROP_ORIGIN_DETAIL}.
-            </p>
-            <p className="text-[11px] text-[#8A93A8]">
-              Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO}
-            </p>
+          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center flex items-center justify-center">
+            <DropEntitySignature
+              className="text-xs font-semibold text-[#CBD5E1]"
+              logoClassName="h-[12px] w-auto"
+            />
           </footer>
         </div>
       )}
