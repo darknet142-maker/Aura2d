@@ -301,6 +301,16 @@ const adminReviewSubmissionSchema = z
   .object({
     decision: z.enum(['APPROVE_PUBLISH', 'REQUEST_CHANGES', 'REJECT']),
     reviewNote: z.string().trim().max(1000).optional(),
+    publishedTrackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/).optional(),
+    masterAudioUrl: z.string().max(2048).optional(),
+    audioVariants: z
+      .object({
+        lossless: z.string().max(2048).optional(),
+        opus192: z.string().max(2048).optional(),
+        opus128: z.string().max(2048).optional(),
+        opus64: z.string().max(2048).optional(),
+      })
+      .optional(),
   })
   .strict();
 
@@ -2797,6 +2807,9 @@ export function createDropApiApp(): express.Express {
         adminId: req.authUser!.id,
         decision: req.body.decision,
         reviewNote: req.body.reviewNote,
+        publishedTrackId: req.body.publishedTrackId,
+        masterAudioUrl: req.body.masterAudioUrl,
+        audioVariants: req.body.audioVariants,
         onPublishToCatalog: async (publishedTrack) => {
           const albIdx = catalogCache.findIndex(
             (a) => a.artist.toLowerCase() === publishedTrack.artist.toLowerCase()

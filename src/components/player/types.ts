@@ -161,7 +161,7 @@ export const EQ_PRESETS: EqPreset[] = [
   },
   {
     id: 'afro-ntcham-241',
-    name: 'Afro-Ntcham +241',
+    name: 'Afro-Ntcham',
     description: 'Kick percutant 60Hz, présence rythmique 4kHz & air 12kHz',
     gains: [6.5, 2.5, -1.5, 3.5, 5.0],
   },

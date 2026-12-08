@@ -52,7 +52,7 @@ const INITIAL_ROADMAP: RoadmapActionItem[] = [
     priority: '5. Conception MVP (Phase 2)',
     domain: 'Sécurité User-Centric',
     action:
-      'Plafond unitaire par écoute (Cap per Stream = 15 FCFA) vers Fonds Émergents + allocation des abonnés fantômes (0 écoute) au Catalogue National (+241).',
+      'Plafond unitaire par écoute (Cap per Stream = 15 FCFA) vers Fonds Émergents + allocation des abonnés fantômes (0 écoute) au Catalogue National.',
     impact: 'Neutralise le Single-Stream Hijacking et garantit l’équité mathématique.',
     completed: true,
   },
@@ -130,7 +130,7 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
               value={stkPhone}
               onChange={(e) => setStkPhone(e.target.value)}
               className="bg-[#0D1017] border border-white/15 rounded-xl px-2.5 py-1.5 text-white font-mono text-xs"
-              aria-label="Numéro Mobile Money (+241)"
+              aria-label="Numéro Mobile Money"
             />
             <select
               value={stkOperator}

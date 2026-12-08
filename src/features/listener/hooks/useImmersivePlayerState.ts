@@ -973,7 +973,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     const fallbackPlaylists: UserPlaylist[] = [
       {
         id: 'pl-1',
-        name: 'Hits Gabon 241',
+        name: 'Hits Drop',
         colorTheme: '#e11d38',
         iconType: 'fire',
         trackIds: defaultIds.slice(0, 3),

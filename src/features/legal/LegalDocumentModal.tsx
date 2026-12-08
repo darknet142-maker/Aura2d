@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, FileText, Scale, ShieldCheck, X } from 'lucide-react';
+import { FileText, MessageCircle, Scale, ShieldCheck, X } from 'lucide-react';
 import { AccessibleModal } from '../../shared/ui/AccessibleModal';
 import {
+  DROP_OFFICIAL_SIGNATURE,
+  DROP_ORIGIN_SHORT,
+  DROP_WHATSAPP_SUPPORT_DISPLAY,
+  DROP_WHATSAPP_SUPPORT_URL,
   LEGAL_DOCUMENTS,
   LEGAL_DOCUMENTS_LIST,
   type LegalDocumentId,
@@ -118,18 +122,22 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
             ))}
           </section>
         ))}
+        <div className="pt-2 border-t border-white/[0.06] text-[11px] text-[#8A93A8] flex flex-wrap items-center justify-between gap-2">
+          <span>{DROP_OFFICIAL_SIGNATURE}</span>
+          <span>Développée à {DROP_ORIGIN_SHORT}</span>
+        </div>
       </div>
 
-      {/* Pied de modale */}
+      {/* Pied de modale — 100 % interne avec accès direct support WhatsApp */}
       <div className="px-5 py-3 border-t border-white/[0.08] bg-[#0A0D14] flex flex-wrap items-center justify-between gap-2 shrink-0">
         <a
-          href={doc.slug}
+          href={DROP_WHATSAPP_SUPPORT_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-semibold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1.5"
+          className="min-h-[38px] px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-300 inline-flex items-center gap-2 transition"
         >
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Ouvrir le lien public ({doc.slug})</span>
+          <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>Support WhatsApp · {DROP_WHATSAPP_SUPPORT_DISPLAY}</span>
         </a>
         <button
           type="button"

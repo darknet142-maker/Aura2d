@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Users, Search, CheckCircle2, ChevronRight, LayoutGrid, List, SlidersHorizontal, Plus, ShieldCheck, Clock } from 'lucide-react';
+import { Users, Search, CheckCircle2, ChevronRight, LayoutGrid, List, SlidersHorizontal, Plus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import type { AppUser } from '../../../shared/types/domain.types';
@@ -187,10 +187,11 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
       {viewMode === 'GRID' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {filteredUsers.map((u, idx) => (
-            <div
+            <button
               key={u.id}
+              type="button"
               onClick={() => onSelectUser(u.id)}
-              className="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#07090E] border border-white/[0.06] hover:border-white/20 cursor-pointer transition group"
+              className="w-full text-left flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#07090E] border border-white/[0.06] hover:border-white/20 cursor-pointer transition group"
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center font-bold text-base shrink-0 group-hover:scale-105 transition-transform">
@@ -202,7 +203,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                     {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
                       <DropVerifiedBlueBadge
                         className="w-3.5 h-3.5"
-                        label={u.role === 'ADMIN' ? 'Compte Admin Certifié DROP' : 'Compte Premium Certifié DROP'}
+                        label={u.role === 'ADMIN' ? 'Compte Admin Certifié Drop' : 'Compte Certifié Drop'}
                       />
                     )}
                     <span className="px-1.5 py-0.2 rounded text-[8.5px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold shrink-0">
@@ -219,7 +220,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                 <RankBadge rank={idx + 1} delta={0} />
                 <ChevronRight className="w-4 h-4 text-[#A3A9BA] group-hover:text-white transition-colors" />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       ) : (
@@ -251,7 +252,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                       {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
                         <DropVerifiedBlueBadge
                           className="w-3.5 h-3.5"
-                          label={u.role === 'ADMIN' ? 'Compte Admin Certifié DROP' : 'Compte Premium Certifié DROP'}
+                          label={u.role === 'ADMIN' ? 'Compte Admin Certifié Drop' : 'Compte Certifié Drop'}
                         />
                       )}
                     </div>
@@ -259,7 +260,11 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                   <td className="py-2.5 px-3 font-mono text-[#A3A9BA] text-[11px]">{u.id}</td>
                   <td className="py-2.5 px-3">
                     <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-white">
-                      {u.plan === 'PRO' ? 'DROP PRO' : 'Freemium'}
+                      {hasDropBlueBadge({ role: u.role, plan: u.plan })
+                        ? u.role === 'ADMIN'
+                          ? 'Admin'
+                          : 'Certifié'
+                        : 'Gratuit'}
                     </span>
                   </td>
                   <td className="py-2.5 px-3 font-mono text-emerald-400 font-bold">

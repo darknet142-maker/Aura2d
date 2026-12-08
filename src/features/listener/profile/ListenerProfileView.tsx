@@ -19,6 +19,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  MessageCircle,
   PauseCircle,
   Play,
   Plus,
@@ -65,6 +66,11 @@ import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTel
 import { loadResumeState, patchResumeState } from '../../../shared/services/resumeState.service';
 import { LegalDocumentModal } from '../../legal/LegalDocumentModal';
 import {
+  DROP_FOUNDER_CEO,
+  DROP_OFFICIAL_SIGNATURE,
+  DROP_ORIGIN_DETAIL,
+  DROP_WHATSAPP_SUPPORT_DISPLAY,
+  DROP_WHATSAPP_SUPPORT_URL,
   LEGAL_DOCUMENTS_LIST,
   type LegalDocumentId,
 } from '../../legal/legalDocuments.data';
@@ -471,20 +477,21 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <h2 className="text-base sm:text-lg font-bold text-[#F5F2EB] truncate">
                 {shownName}
               </h2>
-              {isCertifiedBlue && (
+              {isCertifiedBlue ? (
                 <DropVerifiedBlueBadge
                   className="w-4 h-4 sm:w-[18px] sm:h-[18px]"
                   label={
                     authUser?.role === 'ADMIN' || user?.role === 'ADMIN'
-                      ? 'Compte Administrateur Certifié DROP'
-                      : 'Compte Premium Certifié DROP'
+                      ? 'Compte Administrateur Certifié Drop'
+                      : 'Compte Certifié Drop'
                   }
                 />
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131824] border border-white/[0.12] text-[11px] font-semibold text-[#A3A9BA]">
+                  <Crown className="w-3 h-3 text-[#8A93A8]" aria-hidden="true" />
+                  {planSpec.shortLabel}
+                </span>
               )}
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#131824] border border-[#F59E0B]/35 text-[11px] font-semibold text-[#FBBF24]">
-                <Crown className="w-3 h-3" aria-hidden="true" />
-                {isAdminAccount ? 'Admin · Premium' : planSpec.shortLabel}
-              </span>
             </div>
             <p className="text-xs text-[#A3A9BA] truncate">
               {shownHandle ? `${shownHandle} • ` : ''}
@@ -1117,6 +1124,19 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               )}
             </div>
           )}
+
+          {/* Signature officielle de l'application */}
+          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center space-y-1">
+            <p className="text-xs font-bold text-[#F5F2EB]">
+              {DROP_OFFICIAL_SIGNATURE}
+            </p>
+            <p className="text-[11px] text-[#8A93A8] leading-relaxed">
+              Développée à {DROP_ORIGIN_DETAIL}.
+            </p>
+            <p className="text-[11px] text-[#8A93A8]">
+              Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO}
+            </p>
+          </footer>
         </div>
       )}
 
@@ -1426,10 +1446,26 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           {/* Offre & Jetons */}
           <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
-              <p className="text-xs text-[#A3A9BA]">Abonnement actif</p>
-              <p className="text-sm font-bold text-[#F5F2EB] truncate">
-                {isAdminAccount ? 'Administrateur · DROP Premium inclus' : planSpec.label}
-              </p>
+              <p className="text-xs text-[#A3A9BA]">Statut du compte</p>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="text-sm font-bold text-[#F5F2EB] truncate">
+                  {isCertifiedBlue
+                    ? isAdminAccount
+                      ? 'Compte Administrateur Certifié'
+                      : 'Compte Certifié Drop'
+                    : planSpec.label}
+                </p>
+                {isCertifiedBlue && (
+                  <DropVerifiedBlueBadge
+                    className="w-4 h-4 shrink-0"
+                    label={
+                      isAdminAccount
+                        ? 'Compte Administrateur Certifié Drop'
+                        : 'Compte Certifié Drop'
+                    }
+                  />
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131824] border border-[#F59E0B]/30 shrink-0">
               <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
@@ -1529,6 +1565,27 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 );
               })}
             </div>
+          </div>
+
+          {/* Support & Assistance WhatsApp exclusif */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0 flex-1">
+              <p className="text-sm font-semibold text-[#F5F2EB]">
+                Support &amp; Assistance
+              </p>
+              <p className="text-xs text-[#A3A9BA]">
+                Besoin d&apos;aide ? Contactez directement l&apos;équipe Drop sur WhatsApp ({DROP_WHATSAPP_SUPPORT_DISPLAY}).
+              </p>
+            </div>
+            <a
+              href={DROP_WHATSAPP_SUPPORT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-bold text-emerald-300 inline-flex items-center gap-2 transition shrink-0"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Contacter sur WhatsApp</span>
+            </a>
           </div>
 
           {isAuthenticated && (
@@ -1649,6 +1706,19 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               )}
             </div>
           )}
+
+          {/* Signature officielle de l'application */}
+          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center space-y-1">
+            <p className="text-xs font-bold text-[#F5F2EB]">
+              {DROP_OFFICIAL_SIGNATURE}
+            </p>
+            <p className="text-[11px] text-[#8A93A8] leading-relaxed">
+              Développée à {DROP_ORIGIN_DETAIL}.
+            </p>
+            <p className="text-[11px] text-[#8A93A8]">
+              Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO}
+            </p>
+          </footer>
         </div>
       )}
 

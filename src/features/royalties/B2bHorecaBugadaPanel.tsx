@@ -663,7 +663,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
               <span>5. Console « Mode Jukebox Pro » &amp; Catalogue Mixte CHR</span>
             </h4>
             <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold">
-              60% Gabon (+241) / 40% Hits Panafricains
+              60% Gabon / 40% Hits Panafricains
             </span>
           </div>
 

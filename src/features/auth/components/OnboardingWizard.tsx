@@ -58,7 +58,7 @@ interface GenreOption {
 }
 
 const GENRE_OPTIONS: GenreOption[] = [
-  { id: 'NTCHAM', label: 'Ntcham', subtitle: 'Scène Libreville & +241', icon: Flame },
+  { id: 'NTCHAM', label: 'Ntcham', subtitle: 'Scène urbaine & grooves', icon: Flame },
   { id: 'TRADIMODERNE', label: 'Tradimoderne', subtitle: 'Racines & grooves modernes', icon: Radio },
   { id: 'AFROBEATS', label: 'Afrobeats', subtitle: 'Afro-Pop & hits panafricains', icon: Music },
   { id: 'AMAPIANO', label: 'Amapiano', subtitle: 'Log drum & deep groove', icon: Layers },
@@ -96,7 +96,7 @@ const DISCOVERY_OPTIONS: {
   label: string;
   desc: string;
 }[] = [
-  { id: 'LOCAL_SCENE', label: 'Scène locale', desc: 'Priorité aux sorties +241 & CEMAC' },
+  { id: 'LOCAL_SCENE', label: 'Scène locale', desc: 'Priorité aux sorties locales & CEMAC' },
   { id: 'BALANCED', label: 'Mix équilibré', desc: 'Vos favoris + nouvelles pépites' },
   { id: 'BLIND_DISCOVERY', label: 'Découverte pure', desc: 'Nouveaux talents sans biais' },
 ];
@@ -118,7 +118,7 @@ function buildUsernameSuggestions(displayName: string, email: string): string[] 
   const trimmed = base.slice(0, 16);
   const candidates = [
     trimmed,
-    `${trimmed}_241`,
+    `${trimmed}_drop`,
     `${trimmed}.music`,
     `${trimmed}_studio`,
   ].filter((c) => /^[a-z0-9_.]{3,24}$/.test(c));
@@ -359,7 +359,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               Bienvenue, @{username.trim().toLowerCase().replace(/^@+/, '')}
             </h1>
             <p className="text-sm text-[#A3A9BA]">
-              Votre studio DROP est calibré selon vos {selectedGenres.length} univers sonores.
+              Votre espace Drop est calibré selon vos {selectedGenres.length} univers sonores.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-amber-400 font-medium pt-1">

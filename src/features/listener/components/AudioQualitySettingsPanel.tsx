@@ -80,7 +80,7 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
             <span>Qualité audio</span>
           </h3>
           <span className="text-[10.5px] font-mono text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25">
-            {isPremiumUser ? 'Premium actif · Toutes qualités' : 'Contrôle manuel'}
+            {isPremiumUser ? 'Toutes qualités débloquées' : 'Contrôle manuel'}
           </span>
         </div>
         <p className="text-xs text-[#A3A9BA]">

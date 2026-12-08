@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronRight,
   Flame,
   Loader2,
   LogOut,
+  MessageCircle,
   PauseCircle,
   PlayCircle,
   ShieldCheck,
@@ -18,6 +19,13 @@ import {
   useAuthStore,
   type CompleteOnboardingPayload,
 } from '../auth/stores/useAuthStore';
+import { LegalDocumentModal } from '../legal/LegalDocumentModal';
+import {
+  DROP_OFFICIAL_SIGNATURE,
+  DROP_ORIGIN_SHORT,
+  DROP_WHATSAPP_SUPPORT_URL,
+  type LegalDocumentId,
+} from '../legal/legalDocuments.data';
 
 export interface AuthPortalViewProps {
   authMode: 'LOGIN' | 'REGISTER';
@@ -128,6 +136,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     logout,
     clearError,
   } = useAuthStore();
+  const [legalModalDocId, setLegalModalDocId] = useState<LegalDocumentId | null>(null);
 
   // Si l'utilisateur est déjà connecté, actif et a terminé son onboarding → entrée directe
   useEffect(() => {
@@ -367,7 +376,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
             <div className="w-full flex items-center gap-3" aria-hidden="true">
               <span className="h-px flex-1 bg-white/15" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
-                STUDIO DROP
+                Drop
               </span>
               <span className="h-px flex-1 bg-white/15" />
             </div>
@@ -398,26 +407,59 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
               </button>
             </p>
 
-            {/* Liens légaux publics (exigés pour Google OAuth & transparence utilisateurs) */}
-            <nav
-              aria-label="Liens légaux DROP"
-              className="w-full pt-2 border-t border-white/[0.1] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#CFC7DE]/80"
-            >
-              <a href="/cgu" className="hover:text-white underline-offset-2 hover:underline transition">
-                CGU
-              </a>
-              <span aria-hidden="true">·</span>
-              <a href="/confidentialite" className="hover:text-white underline-offset-2 hover:underline transition">
-                Confidentialité
-              </a>
-              <span aria-hidden="true">·</span>
-              <a href="/mentions-legales" className="hover:text-white underline-offset-2 hover:underline transition">
-                Mentions légales
-              </a>
-            </nav>
+            {/* Documents légaux 100 % internes + Support WhatsApp + Signature officielle */}
+            <div className="w-full pt-2 border-t border-white/[0.1] space-y-2 text-center">
+              <nav
+                aria-label="Documents légaux Drop"
+                className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#CFC7DE]/85"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLegalModalDocId('CGU')}
+                  className="hover:text-white underline-offset-2 hover:underline transition cursor-pointer"
+                >
+                  CGU
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalModalDocId('CONFIDENTIALITE')}
+                  className="hover:text-white underline-offset-2 hover:underline transition cursor-pointer"
+                >
+                  Confidentialité
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setLegalModalDocId('MENTIONS_LEGALES')}
+                  className="hover:text-white underline-offset-2 hover:underline transition cursor-pointer"
+                >
+                  Mentions légales
+                </button>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={DROP_WHATSAPP_SUPPORT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 font-semibold transition"
+                >
+                  <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                  <span>Support WhatsApp</span>
+                </a>
+              </nav>
+              <p className="text-[10px] text-[#CFC7DE]/65 leading-relaxed">
+                {DROP_OFFICIAL_SIGNATURE} • Développée à {DROP_ORIGIN_SHORT}
+              </p>
+            </div>
           </div>
         </RadiantGlassCard>
       </motion.section>
+
+      <LegalDocumentModal
+        isOpen={legalModalDocId !== null}
+        initialDocId={legalModalDocId ?? 'CGU'}
+        onClose={() => setLegalModalDocId(null)}
+      />
     </main>
   );
 };

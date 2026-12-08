@@ -532,7 +532,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   </span>
                   <h1 className="text-2xl font-black text-white flex items-center gap-2">
                     <span>{portalInfo.entityName}</span>
-                    <DropVerifiedBlueBadge className="w-5 h-5" label="Portail Artiste / Label Officiel DROP" />
+                    <DropVerifiedBlueBadge className="w-5 h-5" label="Portail Artiste / Label Officiel Drop" />
                   </h1>
                   <p className="text-xs text-[#A3A9BA] leading-relaxed">
                     Accès protégé par mot de passe. Consultez vos statistiques réelles, vos revenus FCFA, soumettez vos œuvres et discutez directement avec les admins DROP.
@@ -642,7 +642,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <h1 className="text-sm sm:text-base font-black text-white truncate">
                 {portal.entityName}
               </h1>
-              <DropVerifiedBlueBadge className="w-4 h-4" label="Compte Pro Certifié DROP" />
+              <DropVerifiedBlueBadge className="w-4 h-4" label="Compte Certifié Drop" />
               <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-bold text-amber-300">
                 {ENTITY_TYPE_LABELS[portal.entityType]}
               </span>
@@ -1133,8 +1133,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     }
                     className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
                   >
-                    <option value="AIRTEL_MONEY">Airtel Money (+241)</option>
-                    <option value="MOOV_MONEY">Moov Money (+241)</option>
+                    <option value="AIRTEL_MONEY">Airtel Money</option>
+                    <option value="MOOV_MONEY">Moov Money</option>
                     <option value="BANK_IBAN">Virement Bancaire (IBAN)</option>
                   </select>
                 </label>
@@ -1145,7 +1145,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     required
                     value={payoutAccount}
                     onChange={(e) => setPayoutAccount(e.target.value)}
-                    placeholder="+241 074..."
+                    placeholder="Numéro Mobile Money ou IBAN"
                     className="w-full min-h-[42px] px-3 rounded-xl bg-[#080B12] border border-white/10 text-sm text-white"
                   />
                 </label>

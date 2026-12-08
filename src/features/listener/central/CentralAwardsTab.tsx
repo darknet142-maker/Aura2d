@@ -139,7 +139,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                         </div>
 
                         <div className="flex items-center gap-2 text-[10.5px] font-mono px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
-                          <span>OTP +241 Vérifié</span>
+                          <span>OTP Vérifié</span>
                           <span>•</span>
                           <span>
                             Quota Vote : {remainingDailyVotes}/{maxDailyVotes}{' '}
@@ -287,7 +287,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                           </div>
                                           <span className="text-[10px] font-mono text-[#A3A9BA] block truncate">
                                             {nom.metricDetail} •{' '}
-                                            {nom.publicVotesCount} votes +241
+                                            {nom.publicVotesCount} votes
                                           </span>
                                         </div>
 
@@ -312,7 +312,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                               }));
                                               setVotesUsedToday((v) => v + 1);
                                               showToast(
-                                                `Vote +241 enregistré pour ${nom.name} !`,
+                                                `Vote enregistré pour ${nom.name} !`,
                                                 'bg-emerald-400'
                                               );
                                             }}

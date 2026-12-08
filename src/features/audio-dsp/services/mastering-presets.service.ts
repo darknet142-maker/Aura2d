@@ -17,7 +17,7 @@ export const DSP_BANDS_SPEC: EqBandSpec[] = [
 export const SPATIAL_AUDIO_PRESETS: SpatialPresetSpec[] = [
   { id: 'studio_nearfield', name: 'Monitor Studio', description: 'Écoute de proximité neutre et précise', stereoWidthPct: 100, roomAmbiencePct: 6 },
   { id: 'binaural_headphone', name: 'Casque 3D Binaural', description: 'Élargissement Mid/Side et recul anti-fatigue au casque', stereoWidthPct: 136, roomAmbiencePct: 26 },
-  { id: 'live_libreville', name: 'Scène Live +241', description: 'Grande ouverture panoramique et réflexions chaudes de salle', stereoWidthPct: 158, roomAmbiencePct: 52 },
+  { id: 'live_libreville', name: 'Scène Live', description: 'Grande ouverture panoramique et réflexions chaudes de salle', stereoWidthPct: 158, roomAmbiencePct: 52 },
   { id: 'club_sub_focus', name: 'Club Sub-Focus', description: 'Sub-basses <180 Hz 100% mono tendues et percussions larges', stereoWidthPct: 128, roomAmbiencePct: 32 },
   { id: 'mono_check', name: 'Contrôle Mono', description: 'Sommation L+R stricte pour vérifier la phase club/radio', stereoWidthPct: 0, roomAmbiencePct: 0 },
 ];
@@ -25,7 +25,7 @@ export const SPATIAL_AUDIO_PRESETS: SpatialPresetSpec[] = [
 export const PRECISION_EQ_PRESETS: PrecisionEqPreset[] = [
   { id: 'flat', name: 'Neutre Mastering', description: 'Référence bit-transparente 0.0 dB fidèle au master -14 LUFS', gains: [0, 0, 0, 0, 0], qFactors: [0.71, 1.0, 1.0, 1.0, 0.71], recommendedPreampDb: 0, spatialPresetId: 'studio_nearfield' },
   { id: 'drop-signature', name: 'DROP Signature', description: 'Assise sub 60 Hz contrôlée, creux anti-boue 1 kHz et air 12 kHz', gains: [4.6, 1.4, -1.5, 2.4, 3.8], qFactors: [0.82, 1.4, 1.85, 1.3, 0.78], recommendedPreampDb: -2.4, spatialPresetId: 'binaural_headphone' },
-  { id: 'afro-ntcham-241', name: 'Afro-Ntcham +241', description: 'Impact kick 60 Hz tendu, attaque percussions 4 kHz & brillance', gains: [5.4, 1.8, -1.8, 3.2, 4.0], qFactors: [0.88, 1.55, 2.1, 1.45, 0.76], recommendedPreampDb: -3.0, spatialPresetId: 'club_sub_focus' },
+  { id: 'afro-ntcham-241', name: 'Afro-Ntcham', description: 'Impact kick 60 Hz tendu, attaque percussions 4 kHz & brillance', gains: [5.4, 1.8, -1.8, 3.2, 4.0], qFactors: [0.88, 1.55, 2.1, 1.45, 0.76], recommendedPreampDb: -3.0, spatialPresetId: 'club_sub_focus' },
   { id: 'amapiano-logdrum', name: 'Log-Drum & Sub', description: 'Fondamentale 60 Hz profonde + harmonique 250 Hz articulée', gains: [6.6, 3.2, -2.4, 1.6, 2.8], qFactors: [0.92, 1.7, 2.35, 1.3, 0.75], recommendedPreampDb: -3.8, spatialPresetId: 'club_sub_focus' },
   { id: 'ndombolo-sebene', name: 'Sebene Cristal', description: 'Guitares ciselées 1–4 kHz, caisse claire vive et grave dégraissé', gains: [2.2, -1.4, 2.0, 4.2, 3.4], qFactors: [0.75, 1.9, 1.35, 1.6, 0.82], recommendedPreampDb: -2.2, spatialPresetId: 'live_libreville' },
   { id: 'vocal-ribbon', name: 'Voix Studio Ruban', description: 'Présence vocale soyeuse, grave nettoyé et sibilances maîtrisées', gains: [-1.8, 0.8, 3.0, 3.6, 2.0], qFactors: [0.71, 1.35, 1.15, 1.25, 0.74], recommendedPreampDb: -1.8, spatialPresetId: 'studio_nearfield' },

@@ -25,6 +25,82 @@ import {
   deleteAudioBlobFromIndexedDb,
 } from './audioIndexedDbAndOpus.service';
 import { transcodeAudioFileToDropVariants } from './audioMultiBitrateTranscoder.service';
+
+/**
+ * Télécharge un master audio distant (ex. soumission Partenaire /studio/:slug),
+ * génère automatiquement ses 3 variantes binaires réelles OPUS 192 / 128 / 64 kbps (.ogg)
+ * et les organise dans Supabase Storage sous `audio_files/variants/<trackId>/`.
+ */
+export async function transcodeRemoteAudioUrlAndUploadVariants(
+  sourceUrl: string,
+  trackId: string
+): Promise<{
+  lossless: string;
+  opus192?: string;
+  opus128?: string;
+  opus64?: string;
+  transcodedCount: number;
+}> {
+  const result: {
+    lossless: string;
+    opus192?: string;
+    opus128?: string;
+    opus64?: string;
+    transcodedCount: number;
+  } = {
+    lossless: sourceUrl,
+    transcodedCount: 0,
+  };
+
+  if (!supabase || !sourceUrl || !sourceUrl.startsWith('http')) {
+    return result;
+  }
+
+  try {
+    const resp = await fetch(sourceUrl);
+    if (!resp.ok) return result;
+    const blob = await resp.blob();
+    const rawFile = new File([blob], `${trackId}.source`, {
+      type: blob.type || 'audio/wav',
+    });
+
+    const transcoded = await transcodeAudioFileToDropVariants(rawFile, trackId);
+    if (!transcoded.supported) return result;
+
+    const entries = (
+      [
+        ['opus192', transcoded.variants.opus192, 'opus-192.ogg'],
+        ['opus128', transcoded.variants.opus128, 'opus-128.ogg'],
+        ['opus64', transcoded.variants.opus64, 'opus-64.ogg'],
+      ] as const
+    ).filter((e) => Boolean(e[1]));
+
+    await Promise.all(
+      entries.map(async ([key, variant, fname]) => {
+        if (!variant || !supabase) return;
+        const variantPath = `variants/${trackId}/${fname}`;
+        const { error: vErr } = await supabase.storage
+          .from('audio_files')
+          .upload(variantPath, variant.file, {
+            cacheControl: '31536000',
+            upsert: true,
+            contentType: 'audio/ogg',
+          });
+        if (!vErr) {
+          const { data: vUrl } = supabase.storage
+            .from('audio_files')
+            .getPublicUrl(variantPath);
+          result[key] = vUrl.publicUrl;
+          result.transcodedCount += 1;
+        }
+      })
+    );
+  } catch {
+    // Non bloquant : la publication reste valide avec le master source
+  }
+
+  return result;
+}
 import { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 export { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 
@@ -296,7 +372,7 @@ export async function uploadLocalTrack(
           album: (metadata.album || 'Single').trim(),
           category: metadata.category || 'Ntcham',
           label_name: (metadata.labelName || 'Indépendant').trim(),
-          copyright_text: (metadata.copyrightText || '© DROP Music').trim(),
+          copyright_text: (metadata.copyrightText || '© Drop — Mmedia Universe').trim(),
           beatmaker_name: (
             metadata.beatmakerName || 'Beatmaker inconnu'
           ).trim(),
@@ -364,7 +440,7 @@ export async function uploadLocalTrack(
     album: (metadata.album || 'Single').trim(),
     category: metadata.category || 'Ntcham',
     label_name: (metadata.labelName || 'Indépendant').trim(),
-    copyright_text: (metadata.copyrightText || '© DROP Music').trim(),
+    copyright_text: (metadata.copyrightText || '© Drop — Mmedia Universe').trim(),
     beatmaker_name: (metadata.beatmakerName || 'Beatmaker inconnu').trim(),
     sound_engineer_name: (
       metadata.soundEngineerName || 'Ingénieur du son'
@@ -452,7 +528,7 @@ export async function addYoutubeTrack(
     album: (metadata.album || 'Single').trim(),
     category: metadata.category || 'Ntcham',
     label_name: (metadata.labelName || 'Indépendant').trim(),
-    copyright_text: (metadata.copyrightText || '© DROP Music').trim(),
+    copyright_text: (metadata.copyrightText || '© Drop — Mmedia Universe').trim(),
     beatmaker_name: (metadata.beatmakerName || 'Beatmaker inconnu').trim(),
     sound_engineer_name: (
       metadata.soundEngineerName || 'Ingénieur du son'

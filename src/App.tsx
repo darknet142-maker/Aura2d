@@ -871,7 +871,7 @@ export function App() {
                 });
                 ctrl.pushNotification(
                   `Bienvenue @${payload.username}`,
-                  `Votre studio DROP est calibré (${payload.preferredGenres.length} genres).`,
+                  `Votre espace Drop est calibré (${payload.preferredGenres.length} genres).`,
                   'COMMUNITY'
                 );
               }}

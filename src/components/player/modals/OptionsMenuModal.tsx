@@ -111,7 +111,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
           <span className="text-xs text-[#A3A9BA]">
             {isPro
               ? 'Pass PRO Actif (Drop libre, Qualité Studio & Coffre DRP2)'
-              : 'Mobile Money Gabon (+241) ou 100 % Jetons'}
+              : 'Mobile Money ou 100 % Jetons'}
           </span>
         </div>
         <button

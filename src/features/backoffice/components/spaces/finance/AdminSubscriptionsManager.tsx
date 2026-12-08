@@ -217,7 +217,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
             <Award className="w-5 h-5 text-white/20 mb-1" />
             <p className="font-bold text-[#F8FAFC]">Aucun abonnement actif pour le moment</p>
             <p className="text-[11px] text-[#A3A9BA]/80 max-w-sm">
-              Les souscriptions Mobile Money (+241) et les pass débloqués 100% en jetons apparaîtront ici en temps réel.
+              Les souscriptions Mobile Money et les pass débloqués 100% en jetons apparaîtront ici en temps réel.
             </p>
           </div>
         ) : (

@@ -10,7 +10,7 @@ const DEFAULT_PARTNER_CATEGORIES = [
   'Ntcham',
   'Afrobeat',
   'Afro-Pop',
-  'Rap / Hip-Hop 241',
+  'Rap / Hip-Hop',
   'Afro-Trap',
   'R&B / Soul',
   'Rumba / Bikutsi',

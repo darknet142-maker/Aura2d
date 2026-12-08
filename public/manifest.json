@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "DROP — Studio Music Streaming",
-  "short_name": "DROP",
-  "description": "Streaming musical haute fidélité avec détection du Drop, égaliseur studio et écoute hors-ligne sécurisée.",
+  "name": "Drop",
+  "short_name": "Drop",
+  "description": "Drop, une entité de Mmedia Universe — streaming musical haute fidélité développé à Épamboa.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

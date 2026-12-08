@@ -108,15 +108,15 @@ export function computeInfluenceTier(points: number): {
 } {
   if (points >= 2500) {
     return {
-      tierLabel: 'Légende Jury +241',
-      nextTierLabel: 'Légende Jury +241 (Sommet atteint)',
+      tierLabel: 'Légende Jury Drop',
+      nextTierLabel: 'Légende Jury Drop (Sommet atteint)',
       pointsToNextTier: 0,
     };
   }
   if (points >= 1200) {
     return {
       tierLabel: 'Faiseur de Carrières',
-      nextTierLabel: 'Légende Jury +241',
+      nextTierLabel: 'Légende Jury Drop',
       pointsToNextTier: 2500 - points,
     };
   }

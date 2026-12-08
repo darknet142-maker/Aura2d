@@ -216,7 +216,7 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
-              Économiseur de Forfait Internet Mobile (+241)
+              Économiseur de Forfait Internet Mobile
             </span>
             <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
               Pourquoi le Premium + Cache Hors-Ligne coûte moins cher que le Gratuit
@@ -323,7 +323,7 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
         ) : userCentricShares.length === 0 ? (
           <p className="text-xs text-zinc-400">
             Aucune écoute certifiée sur la période : conformément à la convention BUGADA, les {formatFcfaPrecise(netBreakdown.rightsHoldersPool)}{' '}
-            de votre pot sont reversés au prorata du Catalogue National Gabonais (+241).
+            de votre pot sont reversés au prorata du Catalogue National Gabonais.
           </p>
         ) : (
           <div className="space-y-1.5">

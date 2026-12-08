@@ -259,7 +259,7 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
               void refreshProfile();
               ctrl.pushNotification(
                 'Abonnement DROP Activé',
-                `${tier === 'PREMIUM_MENSUEL' ? 'Pass Mensuel Premium (1 500 FCFA)' : tier === 'PASS_7J' ? 'Pass Hebdo 7 Jours (500 FCFA)' : 'Pass 24 Heures (150 FCFA)'} activé via ${method === 'DIRECT_PAID' ? 'Mobile Money (+241)' : '100% Jetons Sponsorisés'} (Réf : ${ref}).`,
+                `${tier === 'PREMIUM_MENSUEL' ? 'Pass Mensuel (1 500 FCFA)' : tier === 'PASS_7J' ? 'Pass Hebdo 7 Jours (500 FCFA)' : 'Pass 24 Heures (150 FCFA)'} activé via ${method === 'DIRECT_PAID' ? 'Mobile Money' : '100% Jetons Sponsorisés'} (Réf : ${ref}).`,
                 'CERTIFICATION'
               );
             }}

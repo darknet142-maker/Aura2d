@@ -167,7 +167,7 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
         <label htmlFor={phoneInputId} className="text-xs text-[#A3A9BA] block">
           {operator === 'CARD'
             ? 'Référence titulaire (redirection PSP)'
-            : 'Numéro Mobile Money (Gabon +241)'}
+            : 'Numéro Mobile Money'}
         </label>
         <div className="flex items-center gap-2">
           {operator !== 'CARD' && (

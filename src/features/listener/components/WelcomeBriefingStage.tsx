@@ -337,8 +337,8 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                         className="w-5 h-5 sm:w-6 sm:h-6"
                         label={
                           user.role === 'ADMIN'
-                            ? 'Compte Administrateur Certifié DROP'
-                            : 'Compte Premium Certifié DROP'
+                            ? 'Compte Administrateur Certifié Drop'
+                            : 'Compte Certifié Drop'
                         }
                       />
                     )}

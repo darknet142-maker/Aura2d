@@ -17,6 +17,10 @@ import {
   muxOpusPacketsToOgg,
 } from '../src/services/cloud/audioMultiBitrateTranscoder.service';
 import {
+  DROP_FOUNDER_CEO,
+  DROP_OFFICIAL_SIGNATURE,
+  DROP_WHATSAPP_SUPPORT_NUMBER,
+  DROP_WHATSAPP_SUPPORT_URL,
   LEGAL_DOCUMENTS,
   resolveLegalDocFromPathname,
 } from '../src/features/legal/legalDocuments.data';
@@ -156,23 +160,39 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
     }
   }, 30_000);
 
-  it('3. Expose les pages légales obligatoires (CGU, Confidentialité, Mentions légales) dans Mon Profil, sur /auth et en routes publiques', () => {
+  it('3. Expose identité Drop / Mmedia Universe / Épamboa, support WhatsApp exclusif, légal 100 % interne et badge bleu sans mention Premium redondante', () => {
     expect(resolveLegalDocFromPathname('/cgu')).toBe('CGU');
     expect(resolveLegalDocFromPathname('/confidentialite')).toBe('CONFIDENTIALITE');
     expect(resolveLegalDocFromPathname('/mentions-legales')).toBe('MENTIONS_LEGALES');
     expect(resolveLegalDocFromPathname('/autre')).toBeNull();
     expect(LEGAL_DOCUMENTS.CONFIDENTIALITE.sections.length).toBeGreaterThanOrEqual(4);
 
-    // 3a. Route publique /confidentialite accessible sans connexion
+    // Vérification stricte de l'identité, société mère, fondateur, Épamboa, Google OAuth, zéro email et zéro (+241)
+    const allLegalText = Object.values(LEGAL_DOCUMENTS)
+      .flatMap((d) => [d.fullTitle, d.subtitle, ...d.sections.flatMap((s) => [s.heading, ...s.paragraphs])])
+      .join('\n');
+    expect(allLegalText).toContain('Mmedia Universe');
+    expect(allLegalText).toContain(DROP_FOUNDER_CEO);
+    expect(allLegalText).toContain('Épamboa');
+    expect(allLegalText).toContain('Google OAuth');
+    expect(allLegalText).toContain(DROP_WHATSAPP_SUPPORT_NUMBER);
+    expect(allLegalText).not.toMatch(/dropmusic\.ga/i);
+    expect(allLegalText).not.toContain('(+241)');
+
+    // 3a. Route publique /confidentialite accessible sans connexion + signature + WhatsApp
     const { unmount: unmountPublic } = render(
       <MemoryRouter initialEntries={['/confidentialite']}>
         <PublicLegalPage docId="CONFIDENTIALITE" />
       </MemoryRouter>
     );
     expect(screen.getByRole('heading', { name: /Politique de Confidentialité/i })).toBeTruthy();
+    expect(screen.getByText(DROP_OFFICIAL_SIGNATURE)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Support WhatsApp/i }).getAttribute('href')).toBe(
+      DROP_WHATSAPP_SUPPORT_URL
+    );
     unmountPublic();
 
-    // 3b. Liens légaux visibles sur la page /auth
+    // 3b. Sur /auth : boutons légaux 100 % internes (modale sans lien public sortant) + WhatsApp + signature
     const { unmount: unmountAuth } = render(
       <AuthPortalView
         authMode="LOGIN"
@@ -186,20 +206,39 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
         catalogue={REAL_CATALOGUE_SEED}
       />
     );
-    expect(screen.getByRole('link', { name: 'CGU' }).getAttribute('href')).toBe('/cgu');
-    expect(screen.getByRole('link', { name: 'Confidentialité' }).getAttribute('href')).toBe('/confidentialite');
-    expect(screen.getByRole('link', { name: 'Mentions légales' }).getAttribute('href')).toBe('/mentions-legales');
+    expect(screen.getByText(new RegExp(DROP_OFFICIAL_SIGNATURE, 'i'))).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Support WhatsApp/i }).getAttribute('href')).toBe(
+      DROP_WHATSAPP_SUPPORT_URL
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Mentions légales' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.queryByText(/Ouvrir le lien public/i)).toBeNull();
+    expect(screen.getAllByText(/Ghislain DIYOMBI MEA/i).length).toBeGreaterThanOrEqual(1);
     unmountAuth();
 
-    // 3c. Accès direct depuis Mon Profil -> onglet Compte -> ouverture modale CGU
+    // 3c. Dans Mon Profil (compte certifié Admin) : badge bleu seul (zéro "Admin · Premium" redondant), légal interne, WhatsApp & signature
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: {
+        id: 'usr-admin-certified',
+        email: 'ceo@mmedia.test',
+        displayName: 'Ghislain',
+        role: 'ADMIN',
+        onboardingCompleted: true,
+        accountStatus: 'ACTIVE',
+      },
+      accessToken: 'tok-admin',
+      effectivePlanId: 'PREMIUM_MENSUEL',
+    });
+
     render(
       <MemoryRouter>
         <ListenerProfileView
           user={{
-            id: 'usr-legal-1',
-            name: 'Auditeur Test',
-            email: 'test@drop.ga',
-            role: 'USER',
+            id: 'usr-admin-certified',
+            name: 'Ghislain',
+            email: 'ceo@mmedia.test',
+            role: 'ADMIN',
             joinedAt: '2026',
             avatar: '',
             totalLikes: 0,
@@ -225,9 +264,18 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
       </MemoryRouter>
     );
 
+    // Badge bleu affiché, mais aucune mention redondante "Admin · Premium"
+    expect(screen.getAllByLabelText(/Compte Administrateur Certifié Drop/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/Admin · Premium/i)).toBeNull();
     expect(screen.getByText(/Documents légaux & Conformité/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Contacter sur WhatsApp/i }).getAttribute('href')).toBe(
+      DROP_WHATSAPP_SUPPORT_URL
+    );
+    expect(screen.getByText(DROP_OFFICIAL_SIGNATURE)).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: /^CGU$/i }));
     expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.queryByText(/Ouvrir le lien public/i)).toBeNull();
     expect(screen.getAllByText(/Conditions Générales d’Utilisation \(CGU\)/i).length).toBeGreaterThanOrEqual(1);
   });
 
@@ -290,5 +338,96 @@ describe('Bêta Fermée (Option A) : Transcodage multi-débits, Pages légales &
       role: 'ADMIN',
     });
     expect(adminTicket.success).toBe(true);
+  });
+
+  it('5. La validation Admin d’une soumission Partenaire persiste automatiquement les 4 variantes audio (FLAC/Master + OPUS 192/128/64)', async () => {
+    const app = createDropApiApp();
+    const adminToken = signServerSessionToken({
+      id: 'beta-admin-variants',
+      email: 'admin-variants@drop.ga',
+      displayName: 'Admin Variants',
+      role: 'ADMIN',
+    });
+
+    // 1. Créer un portail partenaire
+    const portalRes = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        entityName: 'Label Épamboa Records',
+        entityType: 'LABEL',
+        slug: 'label-epamboa-records',
+        password: 'PartnerPassword!2026',
+        royaltySplitPct: 70,
+      });
+    expect(portalRes.status).toBe(201);
+
+    // 2. Connexion partenaire
+    const loginRes = await request(app)
+      .post('/api/partner/portal/label-epamboa-records/login')
+      .send({
+        password: 'PartnerPassword!2026',
+      });
+    expect(loginRes.status).toBe(200);
+    const partnerToken = loginRes.body.token as string;
+
+    // 3. Soumission d'un titre par le partenaire
+    const subRes = await request(app)
+      .post('/api/partner/me/submissions')
+      .set('Authorization', `Bearer ${partnerToken}`)
+      .send({
+        title: 'Nuit sur la Ngounié',
+        artist: 'Artiste Épamboa',
+        labelName: 'Label Épamboa Records',
+        beatmakerName: 'Beatmaker Ogoulou',
+        soundEngineerName: 'Ingé Son Mimongo',
+        category: 'Afro-Pop',
+        bpm: 118,
+        duration: 195,
+        dropStart: 42,
+        dropDuration: 15,
+        audioUrl: 'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/master-ngounie.wav',
+      });
+    expect(subRes.status).toBe(201);
+    const submissionId = subRes.body.submission.id as string;
+
+    // 4. Validation Admin avec les 4 variantes auto-transcodées
+    const reviewRes = await request(app)
+      .post(`/api/admin/partner-submissions/${submissionId}/review`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        decision: 'APPROVE_PUBLISH',
+        publishedTrackId: 't-ngounie-auto-1',
+        masterAudioUrl:
+          'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/master-ngounie.wav',
+        audioVariants: {
+          lossless:
+            'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/master-ngounie.wav',
+          opus192:
+            'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/variants/t-ngounie-auto-1/opus-192.ogg',
+          opus128:
+            'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/variants/t-ngounie-auto-1/opus-128.ogg',
+          opus64:
+            'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/variants/t-ngounie-auto-1/opus-64.ogg',
+        },
+      });
+    expect(reviewRes.status).toBe(200);
+    expect(reviewRes.body.submission.status).toBe('APPROVED_PUBLISHED');
+    expect(reviewRes.body.submission.publishedTrackId).toBe('t-ngounie-auto-1');
+
+    // 5. Vérifie dans le catalogue servi par le serveur que les 4 variantes audio sont bien présentes
+    const catRes = await request(app).get('/api/catalogue');
+    expect(catRes.status).toBe(200);
+    const allPublishedTracks = (
+      catRes.body.catalogue as Array<{ tracks: Array<Record<string, unknown>> }>
+    ).flatMap((a) => a.tracks);
+    const published = allPublishedTracks.find((t) => t.id === 't-ngounie-auto-1');
+    expect(published).toBeDefined();
+    expect(String(published?.masterAudioUrl)).toContain('master-ngounie.wav');
+    const variants = published?.audioVariants as Record<string, string>;
+    expect(variants.opus192).toContain('opus-192.ogg');
+    expect(variants.opus128).toContain('opus-128.ogg');
+    expect(variants.opus64).toContain('opus-64.ogg');
+    expect(variants.lossless).toContain('master-ngounie.wav');
   });
 });

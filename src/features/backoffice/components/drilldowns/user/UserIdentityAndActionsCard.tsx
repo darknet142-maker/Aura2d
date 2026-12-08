@@ -80,8 +80,8 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
                   className="w-4 h-4"
                   label={
                     user.role === 'ADMIN'
-                      ? 'Compte Administrateur Certifié DROP'
-                      : 'Compte Premium Certifié DROP'
+                      ? 'Compte Administrateur Certifié Drop'
+                      : 'Compte Certifié Drop'
                   }
                 />
               )}

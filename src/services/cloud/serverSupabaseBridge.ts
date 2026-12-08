@@ -11,6 +11,9 @@ let cachedPublicClient: SupabaseClient | null = null;
  * Retourne null si les variables d'environnement ne sont pas configurées.
  */
 export function getServerSupabaseAdmin(): SupabaseClient | null {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') {
+    return null;
+  }
   if (cachedAdminClient) return cachedAdminClient;
   const env = getServerEnv();
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {

@@ -25,6 +25,7 @@ import {
 import { useAuthStore } from '../../../../../features/auth/stores/useAuthStore';
 import { CoverArtwork } from '../../../../../components/CoverArtwork';
 import { DropVerifiedBlueBadge } from '../../../../../shared/ui/PremiumIcons';
+import { transcodeRemoteAudioUrlAndUploadVariants } from '../../../../../services/cloud/catalogueAndEntitiesCloud.service';
 
 type PartnerEntityType = 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
 type AdminPartnerSubTab = 'PORTALS' | 'SUBMISSIONS' | 'CHAT';
@@ -473,6 +474,37 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
     if (!accessToken) return;
     setReviewingId(submissionId);
     try {
+      let publishedTrackId: string | undefined;
+      let masterAudioUrl: string | undefined;
+      let audioVariants:
+        | { lossless?: string; opus192?: string; opus128?: string; opus64?: string }
+        | undefined;
+      let transcodedFormatsCount = 0;
+
+      // Dès que l'Admin valide la publication, encoder et organiser automatiquement les 3 variantes OPUS 192/128/64
+      if (decision === 'APPROVE_PUBLISH') {
+        const targetSub = submissions.find((s) => s.id === submissionId);
+        if (targetSub?.audioUrl) {
+          publishedTrackId = `t-${Date.now()}`;
+          masterAudioUrl = targetSub.audioUrl;
+          onToast(
+            'Encodage multi-débits en cours',
+            `Création automatique des versions OPUS 192 / 128 / 64 kbps pour « ${targetSub.title} »...`
+          );
+          const encoded = await transcodeRemoteAudioUrlAndUploadVariants(
+            targetSub.audioUrl,
+            publishedTrackId
+          );
+          transcodedFormatsCount = encoded.transcodedCount;
+          audioVariants = {
+            lossless: encoded.lossless,
+            ...(encoded.opus192 ? { opus192: encoded.opus192 } : {}),
+            ...(encoded.opus128 ? { opus128: encoded.opus128 } : {}),
+            ...(encoded.opus64 ? { opus64: encoded.opus64 } : {}),
+          };
+        }
+      }
+
       const res = await fetch(
         `/api/admin/partner-submissions/${encodeURIComponent(submissionId)}/review`,
         {
@@ -481,6 +513,9 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           body: JSON.stringify({
             decision,
             reviewNote: (reviewNotesById[submissionId] || '').trim() || undefined,
+            ...(publishedTrackId ? { publishedTrackId } : {}),
+            ...(masterAudioUrl ? { masterAudioUrl } : {}),
+            ...(audioVariants ? { audioVariants } : {}),
           }),
         }
       );
@@ -496,8 +531,10 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       if (decision === 'APPROVE_PUBLISH') {
         await onRefreshCatalog?.();
         onToast(
-          'Œuvre publiée sur DROP',
-          `« ${data.submission.title} » (${data.submission.artist}) est désormais en ligne avec tous ses compteurs à zéro.`
+          'Œuvre publiée sur Drop',
+          transcodedFormatsCount > 0
+            ? `« ${data.submission.title} » est en ligne avec ses ${transcodedFormatsCount} formats OPUS + Master organisés automatiquement.`
+            : `« ${data.submission.title} » (${data.submission.artist}) est désormais en ligne avec tous ses compteurs à zéro.`
         );
       } else if (decision === 'REQUEST_CHANGES') {
         onToast('Modifications demandées', `Retour envoyé à ${data.submission.artist}.`);

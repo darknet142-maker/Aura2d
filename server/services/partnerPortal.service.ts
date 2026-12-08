@@ -632,6 +632,14 @@ export async function reviewPartnerSubmissionByAdmin(params: {
   adminId: string;
   decision: 'APPROVE_PUBLISH' | 'REQUEST_CHANGES' | 'REJECT';
   reviewNote?: string;
+  publishedTrackId?: string;
+  masterAudioUrl?: string;
+  audioVariants?: {
+    lossless?: string;
+    opus192?: string;
+    opus128?: string;
+    opus64?: string;
+  };
   onPublishToCatalog: (track: Track) => Promise<void>;
 }): Promise<{ ok: true; submission: PartnerTrackSubmissionRecord } | { ok: false; error: string }> {
   const all = await listPartnerSubmissions();
@@ -650,7 +658,14 @@ export async function reviewPartnerSubmissionByAdmin(params: {
         : 'REJECTED';
 
   if (params.decision === 'APPROVE_PUBLISH' && !publishedTrackId) {
-    publishedTrackId = `t-${Date.now()}`;
+    publishedTrackId = params.publishedTrackId || `t-${Date.now()}`;
+    const resolvedMasterUrl = params.masterAudioUrl || target.audioUrl;
+    const resolvedVariants = {
+      lossless: params.audioVariants?.lossless || resolvedMasterUrl,
+      opus192: params.audioVariants?.opus192 || resolvedMasterUrl,
+      opus128: params.audioVariants?.opus128 || resolvedMasterUrl,
+      opus64: params.audioVariants?.opus64 || resolvedMasterUrl,
+    };
     const publishedTrack: Track = {
       id: publishedTrackId,
       title: target.title,
@@ -670,14 +685,9 @@ export async function reviewPartnerSubmissionByAdmin(params: {
       isExternalLyricist: target.isExternalLyricist,
       isInstrumental: target.isInstrumental,
       audioCodec: target.audioCodec,
-      masterAudioUrl: target.audioUrl,
+      masterAudioUrl: resolvedMasterUrl,
       masterFormat: target.audioCodec,
-      audioVariants: {
-        lossless: target.audioUrl,
-        opus192: target.audioUrl,
-        opus128: target.audioUrl,
-        opus64: target.audioUrl,
-      },
+      audioVariants: resolvedVariants,
       lufsMasterLevel: target.lufsMasterLevel,
       cover: target.coverUrl,
       artworkType: 'creative_yellow',
@@ -688,7 +698,7 @@ export async function reviewPartnerSubmissionByAdmin(params: {
       dropDuration: target.dropDuration,
       baseFreq: target.bpm,
       bpm: target.bpm,
-      audioUrl: target.audioUrl,
+      audioUrl: resolvedVariants.opus128 || target.audioUrl,
       realPlays: 0,
       lastActivityAgo: 'Nouvelle sortie',
       totalListenSeconds: 0,

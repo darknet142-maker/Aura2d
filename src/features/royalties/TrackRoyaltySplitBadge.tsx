@@ -106,7 +106,7 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
           onClick={() => setQuickTipOpen((v) => !v)}
           className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#07080C] font-bold text-xs transition"
         >
-          {quickTipOpen ? 'Masquer Soutien' : '♥ Soutenir ce titre (+241)'}
+          {quickTipOpen ? 'Masquer Soutien' : '♥ Soutenir ce titre'}
         </button>
       </div>
 

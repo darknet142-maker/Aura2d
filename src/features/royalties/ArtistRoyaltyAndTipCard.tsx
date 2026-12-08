@@ -195,7 +195,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
-                Soutien Direct des Fans (Tipping +241)
+                Soutien Direct des Fans
               </span>
               <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
                 Envoyer un don Mobile Money à {entityName}

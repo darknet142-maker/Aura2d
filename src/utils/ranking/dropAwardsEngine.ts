@@ -625,7 +625,7 @@ export function computeDropAwardsCategories(
         subtitle: `Meilleure œuvre certifiée de l’année dans le registre ${genre}`,
         criteriaBadge: `Genre Officiel • ${genre}`,
         scoringGrid: 'GRILLE_A_ARTISTIQUE',
-        eligibilityRuleText: `Évalué selon la Grille A (50% Algo ECG, 25% Jury Spécialisé ${genre}, 25% Vote Public +241).`,
+        eligibilityRuleText: `Évalué selon la Grille A (50% Algo ECG, 25% Jury Spécialisé ${genre}, 25% Vote Public).`,
         algoWeightPct: 50,
         juryWeightPct: 25,
         publicWeightPct: 25,

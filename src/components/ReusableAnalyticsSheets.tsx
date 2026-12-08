@@ -1944,7 +1944,7 @@ export const ReusableTrackDetailSheet: React.FC<
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[#A3A9BA]">Rétention &amp; Territoire</span>
                 <span className="text-emerald-400 font-bold">
-                  {track.avgRetentionPct}% rétention • {gabonPct}% Gabon (+241)
+                  {track.avgRetentionPct}% rétention • {gabonPct}% Gabon
                 </span>
               </div>
             </div>
@@ -2872,7 +2872,7 @@ export const ReusableUserProfileSheet: React.FC<
                 },
                 {
                   id: 'PASS',
-                  label: 'Pass +241',
+                  label: 'Pass Drop',
                 },
               ] as const
             ).map((tab) => (
@@ -3383,14 +3383,14 @@ export const ReusableUserProfileSheet: React.FC<
         )}
 
         {/* ================================================================= */}
-        {/* SOUS-VOLET 4 : MON PASS D'ÉCOUTE MOBILE MONEY (+241)              */}
+        {/* SOUS-VOLET 4 : MON PASS D'ÉCOUTE MOBILE MONEY */}
         {/* ================================================================= */}
         {isOwnProfile && profileSectionTab === 'PASS' && (
           <div className="bg-[#07080C] border border-emerald-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3 animate-fade-in">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 block">
-                  Mon Pass d&apos;Écoute &amp; Mobile Money (+241)
+                  Mon Pass d&apos;Écoute &amp; Mobile Money
                 </span>
                 <p className="text-xs text-zinc-300 mt-0.5">
                   Forfait actif :{' '}

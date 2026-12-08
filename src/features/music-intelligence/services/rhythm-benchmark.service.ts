@@ -28,7 +28,7 @@ export interface RhythmBenchmarkReport {
 }
 
 const BENCHMARK_SPECS = [
-  { id: 'ntcham', genre: 'Ntcham (+241)', trueBpm: 126, syncopated: false, subWeight: 0.75, offbeatSnare: 0.45, triplet: false, longIntro: false },
+  { id: 'ntcham', genre: 'Ntcham', trueBpm: 126, syncopated: false, subWeight: 0.75, offbeatSnare: 0.45, triplet: false, longIntro: false },
   { id: 'ndombolo', genre: 'Ndombolo Sebene', trueBpm: 118, syncopated: true, subWeight: 0.35, offbeatSnare: 0.85, triplet: true, longIntro: false },
   { id: 'afrobeats', genre: 'Afrobeats Syncopé', trueBpm: 108, syncopated: true, subWeight: 0.42, offbeatSnare: 0.88, triplet: false, longIntro: false },
   { id: 'amapiano', genre: 'Amapiano Log-Drum', trueBpm: 113, syncopated: true, subWeight: 0.55, offbeatSnare: 0.72, triplet: false, longIntro: false },

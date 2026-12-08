@@ -330,7 +330,7 @@ export function useDropPlatformController() {
   const [networkOperator, setNetworkOperator] =
     useState<GabonNetworkOperator>('AIRTEL_GABON');
   const [lastEcgValidationMsg, setLastEcgValidationMsg] = useState<string>(
-    'Bouclier ECG Gabon (+241) actif • Seuil 30s • Anti-Mute 0% • Validation Serveur HMAC'
+    'Bouclier ECG actif • Seuil 30s • Anti-Mute 0% • Validation Serveur HMAC'
   );
   const dailyUserTrackPlaysRef = useRef<Record<string, number>>({});
   const pendingSeekSecRef = useRef<number | null>(null);

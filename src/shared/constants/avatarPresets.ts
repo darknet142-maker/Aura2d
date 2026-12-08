@@ -69,7 +69,7 @@ export const AVATAR_PRESETS: readonly AvatarPresetDefinition[] = [
   },
   {
     id: 'preset:crown-gold',
-    label: 'Couronne +241',
+    label: 'Couronne Drop',
     bgFrom: '#1E1508',
     bgTo: '#0D1017',
     accent: '#F59E0B',
