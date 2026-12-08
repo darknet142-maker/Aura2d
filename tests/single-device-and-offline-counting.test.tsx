@@ -12,6 +12,7 @@ import {
 } from '../server/services/offlineStreamPersistence.service';
 import { resetProofOfListenForTests } from '../server/services/proofOfListen.service';
 import { SessionTakeoverModal } from '../src/features/auth/components/SessionTakeoverModal';
+import { ActiveDeviceHandoverApprovalModal } from '../src/features/auth/components/ActiveDeviceHandoverApprovalModal';
 import { OfflineStreamTracker } from '../src/services/offlineStreamTracker';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,7 +55,7 @@ describe('Exclusivité mono-appareil, comptage hors-ligne à la seconde & suppre
     expect(claimA.status).toBe(200);
     expect(claimA.body.activeSessionId).toBe('sess-iphone-001');
 
-    // 2. Appareil B (HP Victus) tente de se connecter sans forceTakeover -> 409 CONFLICT
+    // 2. Appareil B (HP Victus) tente de se connecter -> 409 APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE (JAMAIS d'éjection forcée!)
     const claimBConflict = await request(app)
       .post('/api/auth/session/claim')
       .set('Authorization', `Bearer ${token}`)
@@ -62,47 +63,60 @@ describe('Exclusivité mono-appareil, comptage hors-ligne à la seconde & suppre
         deviceFingerprint: 'fp-hp-victus',
         deviceLabel: 'PC Portable Windows 11 • NVIDIA RTX 3050 Laptop',
         sessionId: 'sess-victus-002',
-        forceTakeover: false,
+        forceTakeover: true, // Même avec forceTakeover, B ne peut JAMAIS éjecter A
       });
     expect(claimBConflict.status).toBe(409);
-    expect(claimBConflict.body.code).toBe('SESSION_ACTIVE_ON_OTHER_DEVICE');
+    expect(claimBConflict.body.code).toBe('APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE');
+    const requestId = claimBConflict.body.requestId as string;
+    expect(requestId).toBeTruthy();
     expect(claimBConflict.body.activeDevice.deviceLabel).toBe(
       'iPhone 13 / 12 / 14 (Safari 18)'
     );
 
-    // Tant que B n'a pas confirmé, A reste actif
+    // Appareil A reste actif ET reçoit la demande en attente via /api/auth/session/verify
     const verifyABefore = await request(app)
       .get('/api/auth/session/verify?deviceFingerprint=fp-iphone-13&sessionId=sess-iphone-001')
       .set('Authorization', `Bearer ${token}`);
     expect(verifyABefore.status).toBe(200);
     expect(verifyABefore.body.active).toBe(true);
+    expect(verifyABefore.body.pendingHandover?.requestId).toBe(requestId);
 
-    // 3. Appareil B valide le transfert (forceTakeover = true) -> 200 OK
-    const claimBTakeover = await request(app)
-      .post('/api/auth/session/claim')
+    // Appareil B NE PEUT PAS approuver à la place de A -> 403 NOT_ACTIVE_OWNER
+    const spoofAttempt = await request(app)
+      .post('/api/auth/session/handover-decide')
       .set('Authorization', `Bearer ${token}`)
       .send({
+        requestId,
         deviceFingerprint: 'fp-hp-victus',
-        deviceLabel: 'PC Portable Windows 11 • NVIDIA RTX 3050 Laptop',
         sessionId: 'sess-victus-002',
-        forceTakeover: true,
+        decision: 'APPROVE',
       });
-    expect(claimBTakeover.status).toBe(200);
-    expect(claimBTakeover.body.displacedDeviceLabel).toBe(
-      'iPhone 13 / 12 / 14 (Safari 18)'
-    );
+    expect(spoofAttempt.status).toBe(403);
 
-    // 4. Appareil A est immédiatement détecté comme déplacé (409 DISPLACED_BY_OTHER_DEVICE)
-    const verifyAAfter = await request(app)
-      .get('/api/auth/session/verify?deviceFingerprint=fp-iphone-13&sessionId=sess-iphone-001')
+    // 3. C'est UNIQUEMENT l'appareil A (déjà connecté) qui approuve le transfert -> 200 OK
+    const ownerApprove = await request(app)
+      .post('/api/auth/session/handover-decide')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        requestId,
+        deviceFingerprint: 'fp-iphone-13',
+        sessionId: 'sess-iphone-001',
+        decision: 'APPROVE',
+      });
+    expect(ownerApprove.status).toBe(200);
+    expect(ownerApprove.body.decision).toBe('APPROVE');
+
+    // 4. Appareil B reçoit APPROVED et devient le seul actif
+    const statusB = await request(app)
+      .get(
+        `/api/auth/session/handover-status?requestId=${encodeURIComponent(
+          requestId
+        )}&deviceFingerprint=fp-hp-victus&sessionId=sess-victus-002`
+      )
       .set('Authorization', `Bearer ${token}`);
-    expect(verifyAAfter.status).toBe(409);
-    expect(verifyAAfter.body.code).toBe('DISPLACED_BY_OTHER_DEVICE');
-    expect(verifyAAfter.body.newDeviceLabel).toBe(
-      'PC Portable Windows 11 • NVIDIA RTX 3050 Laptop'
-    );
+    expect(statusB.status).toBe(200);
+    expect(statusB.body.status).toBe('APPROVED');
 
-    // Appareil B est bien le seul actif
     const verifyB = await request(app)
       .get('/api/auth/session/verify?deviceFingerprint=fp-hp-victus&sessionId=sess-victus-002')
       .set('Authorization', `Bearer ${token}`);
@@ -110,33 +124,50 @@ describe('Exclusivité mono-appareil, comptage hors-ligne à la seconde & suppre
     expect(verifyB.body.active).toBe(true);
   });
 
-  it('affiche clairement l’avertissement de déconnexion de l’autre appareil dans SessionTakeoverModal', () => {
-    const onConfirm = vi.fn();
+  it('affiche l’attente de validation propriétaire sur le nouvel appareil et les boutons Refuser/Autoriser sur l’appareil connecté', () => {
+    const onRetry = vi.fn();
     const onCancel = vi.fn();
 
-    render(
+    const { unmount } = render(
       <SessionTakeoverModal
         activeDeviceLabel="iPhone 13 / 12 / 14 (Safari 18)"
         activeDeviceLastSeenIso={new Date().toISOString()}
         currentDeviceLabel="PC Portable Windows 11 • NVIDIA RTX 3050 Laptop"
-        isSubmitting={false}
-        onConfirmTakeover={onConfirm}
+        handoverStatus="PENDING"
+        onRetryRequest={onRetry}
         onCancelLogout={onCancel}
       />
     );
 
-    expect(screen.getByText(/Compte déjà connecté sur un autre appareil/i)).toBeTruthy();
-    expect(screen.getByText(/iPhone 13 \/ 12 \/ 14 \(Safari 18\)/i)).toBeTruthy();
+    expect(screen.getByText(/Validation requise sur votre appareil connecté/i)).toBeTruthy();
+    expect(screen.getAllByText(/iPhone 13 \/ 12 \/ 14 \(Safari 18\)/i).length).toBeGreaterThan(0);
+    // Aucun bouton ne permet d'éjecter de force l'autre appareil
+    expect(screen.queryByRole('button', { name: /Déconnecter l’autre appareil/i })).toBeNull();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Déconnecter l’autre appareil et continuer ici/i })
-    );
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /Annuler et rester sur l’autre appareil/i })
+      screen.getByRole('button', { name: /Annuler et revenir à la connexion/i })
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onDeny = vi.fn();
+    const onApprove = vi.fn();
+    render(
+      <ActiveDeviceHandoverApprovalModal
+        requestingDeviceLabel="iPhone 13 (Safari 18)"
+        requestedAtIso={new Date().toISOString()}
+        currentDeviceLabel="PC Portable Windows 11"
+        isSubmitting={false}
+        onDeny={onDeny}
+        onApprove={onApprove}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Refuser et rester connecté ici/i }));
+    expect(onDeny).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Autoriser et me déconnecter d’ici/i }));
+    expect(onApprove).toHaveBeenCalledTimes(1);
   });
 
   it('détecte immédiatement le passage hors-ligne, enregistre les écoutes et les vérifie puis crédite en base au retour réseau', async () => {

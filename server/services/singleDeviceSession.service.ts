@@ -1,11 +1,16 @@
 /**
- * Service Serveur d'Exclusivité Mono-Appareil (1 compte = 1 appareil actif à la fois).
- * - Empêche toute connexion simultanée sur 2 appareils pour le même compte.
- * - Si un second appareil tente de se connecter, renvoie 409 SESSION_ACTIVE_ON_OTHER_DEVICE
- *   avec l'identité réelle de l'appareil actif.
- * - Sur validation explicite (forceTakeover = true), transfère la session atomiquement
- *   et invalide immédiatement l'ancien appareil (vérifié sur /api/auth/session/verify + Realtime).
+ * Service Serveur d'Exclusivité Mono-Appareil avec Validation Expresse par l'Appareil Connecté.
+ * Règle fondamentale :
+ * - 1 compte = 1 seul appareil actif simultanément.
+ * - On n'interrompt JAMAIS une session active sans la validation expresse de l'appareil DÉJÀ connecté.
+ * - Lorsqu'un nouvel appareil (B) tente de se connecter alors qu'un appareil (A) est actif :
+ *   1. Le serveur enregistre une demande en attente (PENDING) et répond 409 APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE.
+ *   2. L'appareil connecté (A) reçoit immédiatement la demande (via Realtime + /api/auth/session/verify)
+ *      et choisit librement :
+ *      - REFUSER (DENY) : A reste connecté sans aucune coupure ; B est bloqué.
+ *      - AUTORISER (APPROVE) : le verrou est transféré à B et A se déconnecte proprement après son clic.
  */
+import crypto from 'node:crypto';
 import { getServerSupabase } from '../../src/services/cloud/serverSupabaseBridge.js';
 
 export interface ActiveDeviceLock {
@@ -16,16 +21,27 @@ export interface ActiveDeviceLock {
   updatedAtIso: string;
 }
 
+export interface PendingHandoverRecord {
+  requestId: string;
+  userId: string;
+  requestingDeviceFingerprint: string;
+  requestingDeviceLabel: string;
+  requestingSessionId: string;
+  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  requestedAtIso: string;
+  expiresAtIso: string;
+}
+
 export type ClaimSessionResult =
   | {
       ok: true;
       activeSessionId: string;
-      displacedDeviceFingerprint: string | null;
-      displacedDeviceLabel: string | null;
     }
   | {
       ok: false;
-      code: 'SESSION_ACTIVE_ON_OTHER_DEVICE';
+      code: 'APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE';
+      requestId: string;
+      expiresAtIso: string;
       activeDevice: {
         deviceFingerprint: string;
         deviceLabel: string;
@@ -36,18 +52,48 @@ export type ClaimSessionResult =
 export type VerifySessionResult =
   | {
       active: true;
+      pendingHandover: {
+        requestId: string;
+        requestingDeviceLabel: string;
+        requestedAtIso: string;
+        expiresAtIso: string;
+      } | null;
     }
   | {
       active: false;
-      code: 'DISPLACED_BY_OTHER_DEVICE';
+      code: 'HANDOVER_APPROVED_BY_OWNER';
       newDeviceLabel: string;
     };
 
+export type DecideHandoverResult =
+  | {
+      ok: true;
+      decision: 'APPROVE' | 'DENY';
+      requestId: string;
+      newDeviceLabel: string;
+      requestingDeviceFingerprint: string;
+      requestingSessionId: string;
+    }
+  | {
+      ok: false;
+      code: 'NOT_ACTIVE_OWNER' | 'HANDOVER_NOT_FOUND' | 'HANDOVER_EXPIRED';
+      error: string;
+    };
+
+export interface HandoverStatusResult {
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'EXPIRED';
+  activeDeviceLabel: string;
+}
+
 const SESSION_STALE_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 heures
+const HANDOVER_TTL_MS = 5 * 60 * 1000; // 5 minutes pour répondre
+
 const memoryLocks = new Map<string, ActiveDeviceLock>();
+const memoryHandovers = new Map<string, PendingHandoverRecord>();
 
 export function resetSingleDeviceSessionsForTests(): void {
   memoryLocks.clear();
+  memoryHandovers.clear();
 }
 
 function isLockFresh(updatedAtIso: string): boolean {
@@ -56,52 +102,99 @@ function isLockFresh(updatedAtIso: string): boolean {
   return Date.now() - ts < SESSION_STALE_WINDOW_MS;
 }
 
+function isHandoverFresh(requestedAtIso: string): boolean {
+  const ts = Date.parse(requestedAtIso);
+  if (!Number.isFinite(ts)) return false;
+  return Date.now() - ts < HANDOVER_TTL_MS;
+}
+
 function getLiveSupabase() {
   if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
   return getServerSupabase();
 }
 
-async function readActiveLock(userId: string): Promise<ActiveDeviceLock | null> {
+async function readActiveLockAndHandover(userId: string): Promise<{
+  lock: ActiveDeviceLock | null;
+  handover: PendingHandoverRecord | null;
+}> {
   const sb = getLiveSupabase();
   if (sb) {
     try {
       const { data } = await sb
         .from('user_profiles')
         .select(
-          'active_device_fingerprint, active_device_label, active_session_id, active_session_updated_at'
+          'active_device_fingerprint, active_device_label, active_session_id, active_session_updated_at, pending_handover_id, pending_handover_fingerprint, pending_handover_label, pending_handover_session_id, pending_handover_status, pending_handover_requested_at'
         )
         .eq('id', userId)
         .maybeSingle();
 
-      if (
-        data &&
-        typeof data.active_device_fingerprint === 'string' &&
-        data.active_device_fingerprint.length > 0 &&
-        typeof data.active_session_id === 'string' &&
-        data.active_session_id.length > 0
-      ) {
-        const lock: ActiveDeviceLock = {
-          userId,
-          deviceFingerprint: data.active_device_fingerprint,
-          deviceLabel:
-            typeof data.active_device_label === 'string' && data.active_device_label.trim()
-              ? data.active_device_label
-              : 'Autre appareil connecté',
-          sessionId: data.active_session_id,
-          updatedAtIso:
-            typeof data.active_session_updated_at === 'string'
-              ? data.active_session_updated_at
-              : new Date().toISOString(),
-        };
-        memoryLocks.set(userId, lock);
-        return lock;
+      if (data) {
+        let lock: ActiveDeviceLock | null = null;
+        if (
+          typeof data.active_device_fingerprint === 'string' &&
+          data.active_device_fingerprint.length > 0 &&
+          typeof data.active_session_id === 'string' &&
+          data.active_session_id.length > 0
+        ) {
+          lock = {
+            userId,
+            deviceFingerprint: data.active_device_fingerprint,
+            deviceLabel:
+              typeof data.active_device_label === 'string' && data.active_device_label.trim()
+                ? data.active_device_label
+                : 'Autre appareil connecté',
+            sessionId: data.active_session_id,
+            updatedAtIso:
+              typeof data.active_session_updated_at === 'string'
+                ? data.active_session_updated_at
+                : new Date().toISOString(),
+          };
+          memoryLocks.set(userId, lock);
+        }
+
+        let handover: PendingHandoverRecord | null = null;
+        if (
+          typeof data.pending_handover_id === 'string' &&
+          data.pending_handover_id.length > 0 &&
+          typeof data.pending_handover_fingerprint === 'string' &&
+          typeof data.pending_handover_session_id === 'string'
+        ) {
+          const requestedAtIso =
+            typeof data.pending_handover_requested_at === 'string'
+              ? data.pending_handover_requested_at
+              : new Date().toISOString();
+          const st =
+            data.pending_handover_status === 'APPROVED' ||
+            data.pending_handover_status === 'DENIED'
+              ? data.pending_handover_status
+              : 'PENDING';
+          handover = {
+            requestId: data.pending_handover_id,
+            userId,
+            requestingDeviceFingerprint: data.pending_handover_fingerprint,
+            requestingDeviceLabel:
+              typeof data.pending_handover_label === 'string' && data.pending_handover_label.trim()
+                ? data.pending_handover_label
+                : 'Nouvel appareil',
+            requestingSessionId: data.pending_handover_session_id,
+            status: st,
+            requestedAtIso,
+            expiresAtIso: new Date(Date.parse(requestedAtIso) + HANDOVER_TTL_MS).toISOString(),
+          };
+          memoryHandovers.set(userId, handover);
+        }
+
+        return { lock, handover };
       }
     } catch {
       // Fallback mémoire ci-dessous
     }
   }
 
-  return memoryLocks.get(userId) ?? null;
+  return {
+    lock: memoryLocks.get(userId) ?? null,
+    handover: memoryHandovers.get(userId) ?? null,
+  };
 }
 
 async function persistActiveLock(lock: ActiveDeviceLock | null, userId: string): Promise<void> {
@@ -129,14 +222,50 @@ async function persistActiveLock(lock: ActiveDeviceLock | null, userId: string):
   }
 }
 
+async function persistPendingHandover(
+  handover: PendingHandoverRecord | null,
+  userId: string
+): Promise<void> {
+  if (handover) {
+    memoryHandovers.set(userId, handover);
+  } else {
+    memoryHandovers.delete(userId);
+  }
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('user_profiles')
+        .update({
+          pending_handover_id: handover ? handover.requestId : null,
+          pending_handover_fingerprint: handover ? handover.requestingDeviceFingerprint : null,
+          pending_handover_label: handover ? handover.requestingDeviceLabel : null,
+          pending_handover_session_id: handover ? handover.requestingSessionId : null,
+          pending_handover_status: handover ? handover.status : null,
+          pending_handover_requested_at: handover ? handover.requestedAtIso : null,
+        })
+        .eq('id', userId);
+    } catch {
+      // Le cache mémoire reste cohérent
+    }
+  }
+}
+
+/**
+ * Revendique la session exclusive sur cet appareil.
+ * Si un AUTRE appareil est déjà connecté, n'éjecte JAMAIS cet appareil :
+ * ouvre une demande de validation expresse destinée à l'appareil déjà connecté.
+ */
 export async function claimSingleDeviceSession(params: {
   userId: string;
   deviceFingerprint: string;
   deviceLabel: string;
   sessionId: string;
-  forceTakeover?: boolean;
 }): Promise<ClaimSessionResult> {
-  const existing = await readActiveLock(params.userId);
+  const { lock: existing, handover: existingHandover } = await readActiveLockAndHandover(
+    params.userId
+  );
   const nowIso = new Date().toISOString();
 
   const isDifferentDevice =
@@ -144,10 +273,46 @@ export async function claimSingleDeviceSession(params: {
     existing.deviceFingerprint !== params.deviceFingerprint &&
     isLockFresh(existing.updatedAtIso);
 
-  if (isDifferentDevice && !params.forceTakeover) {
+  if (isDifferentDevice) {
+    // Réutilise la demande en cours si le même appareil demandeur rafraîchit pendant l'attente
+    if (
+      existingHandover &&
+      existingHandover.status === 'PENDING' &&
+      existingHandover.requestingDeviceFingerprint === params.deviceFingerprint &&
+      isHandoverFresh(existingHandover.requestedAtIso)
+    ) {
+      return {
+        ok: false,
+        code: 'APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE',
+        requestId: existingHandover.requestId,
+        expiresAtIso: existingHandover.expiresAtIso,
+        activeDevice: {
+          deviceFingerprint: existing.deviceFingerprint,
+          deviceLabel: existing.deviceLabel,
+          lastActiveAtIso: existing.updatedAtIso,
+        },
+      };
+    }
+
+    const requestId = `hnd-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+    const expiresAtIso = new Date(Date.now() + HANDOVER_TTL_MS).toISOString();
+    const record: PendingHandoverRecord = {
+      requestId,
+      userId: params.userId,
+      requestingDeviceFingerprint: params.deviceFingerprint,
+      requestingDeviceLabel: params.deviceLabel,
+      requestingSessionId: params.sessionId,
+      status: 'PENDING',
+      requestedAtIso: nowIso,
+      expiresAtIso,
+    };
+    await persistPendingHandover(record, params.userId);
+
     return {
       ok: false,
-      code: 'SESSION_ACTIVE_ON_OTHER_DEVICE',
+      code: 'APPROVAL_REQUIRED_FROM_ACTIVE_DEVICE',
+      requestId,
+      expiresAtIso,
       activeDevice: {
         deviceFingerprint: existing.deviceFingerprint,
         deviceLabel: existing.deviceLabel,
@@ -156,9 +321,7 @@ export async function claimSingleDeviceSession(params: {
     };
   }
 
-  const displacedFingerprint = isDifferentDevice ? existing.deviceFingerprint : null;
-  const displacedLabel = isDifferentDevice ? existing.deviceLabel : null;
-
+  // Aucun autre appareil actif (ou même appareil qui recharge la page) -> accès accordé
   await persistActiveLock(
     {
       userId: params.userId,
@@ -170,38 +333,29 @@ export async function claimSingleDeviceSession(params: {
     params.userId
   );
 
-  // Si reprise forcée, révoquer l'ancien appareil dans user_devices pour cohérence Admin
-  if (displacedFingerprint) {
-    const sb = getLiveSupabase();
-    if (sb) {
-      try {
-        await sb
-          .from('user_devices')
-          .update({ status: 'REVOKED' })
-          .eq('user_id', params.userId)
-          .eq('device_fingerprint', displacedFingerprint);
-      } catch {
-        // Non bloquant
-      }
-    }
+  // Nettoie une éventuelle ancienne demande terminée si ce même appareil détient déjà le verrou
+  if (existingHandover && existingHandover.status !== 'PENDING') {
+    await persistPendingHandover(null, params.userId);
   }
 
   return {
     ok: true,
     activeSessionId: params.sessionId,
-    displacedDeviceFingerprint: displacedFingerprint,
-    displacedDeviceLabel: displacedLabel,
   };
 }
 
+/**
+ * Vérifie que l'appareil est toujours le titulaire légitime et remonte toute demande
+ * d'autorisation envoyée par un nouvel appareil.
+ */
 export async function verifySingleDeviceSession(params: {
   userId: string;
   deviceFingerprint: string;
   sessionId: string;
 }): Promise<VerifySessionResult> {
-  const existing = await readActiveLock(params.userId);
+  const { lock: existing, handover } = await readActiveLockAndHandover(params.userId);
   if (!existing) {
-    return { active: true };
+    return { active: true, pendingHandover: null };
   }
 
   if (
@@ -210,7 +364,7 @@ export async function verifySingleDeviceSession(params: {
   ) {
     return {
       active: false,
-      code: 'DISPLACED_BY_OTHER_DEVICE',
+      code: 'HANDOVER_APPROVED_BY_OWNER',
       newDeviceLabel: existing.deviceLabel,
     };
   }
@@ -218,18 +372,178 @@ export async function verifySingleDeviceSession(params: {
   // Rafraîchit l'horodatage de vivacité
   const nowIso = new Date().toISOString();
   await persistActiveLock({ ...existing, updatedAtIso: nowIso }, params.userId);
-  return { active: true };
+
+  const pendingForOwner =
+    handover &&
+    handover.status === 'PENDING' &&
+    handover.requestingDeviceFingerprint !== params.deviceFingerprint &&
+    isHandoverFresh(handover.requestedAtIso)
+      ? {
+          requestId: handover.requestId,
+          requestingDeviceLabel: handover.requestingDeviceLabel,
+          requestedAtIso: handover.requestedAtIso,
+          expiresAtIso: handover.expiresAtIso,
+        }
+      : null;
+
+  return { active: true, pendingHandover: pendingForOwner };
+}
+
+/**
+ * Décision EXPRESSE prise UNIQUEMENT par l'appareil DÉJÀ connecté (détenteur du verrou).
+ */
+export async function decideSessionHandoverByOwner(params: {
+  userId: string;
+  ownerDeviceFingerprint: string;
+  ownerSessionId: string;
+  requestId: string;
+  decision: 'APPROVE' | 'DENY';
+}): Promise<DecideHandoverResult> {
+  const { lock: existing, handover } = await readActiveLockAndHandover(params.userId);
+
+  if (
+    !existing ||
+    existing.deviceFingerprint !== params.ownerDeviceFingerprint ||
+    existing.sessionId !== params.ownerSessionId
+  ) {
+    return {
+      ok: false,
+      code: 'NOT_ACTIVE_OWNER',
+      error: 'Seul l’appareil actuellement connecté peut autoriser ou refuser le transfert.',
+    };
+  }
+
+  if (!handover || handover.requestId !== params.requestId || handover.status !== 'PENDING') {
+    return {
+      ok: false,
+      code: 'HANDOVER_NOT_FOUND',
+      error: 'Demande de connexion introuvable ou déjà traitée.',
+    };
+  }
+
+  if (!isHandoverFresh(handover.requestedAtIso)) {
+    await persistPendingHandover(null, params.userId);
+    return {
+      ok: false,
+      code: 'HANDOVER_EXPIRED',
+      error: 'Cette demande de connexion a expiré.',
+    };
+  }
+
+  if (params.decision === 'DENY') {
+    await persistPendingHandover({ ...handover, status: 'DENIED' }, params.userId);
+    return {
+      ok: true,
+      decision: 'DENY',
+      requestId: handover.requestId,
+      newDeviceLabel: handover.requestingDeviceLabel,
+      requestingDeviceFingerprint: handover.requestingDeviceFingerprint,
+      requestingSessionId: handover.requestingSessionId,
+    };
+  }
+
+  // APPROVE : l'utilisateur déjà connecté vient de valider expressément le transfert !
+  const nowIso = new Date().toISOString();
+  await persistActiveLock(
+    {
+      userId: params.userId,
+      deviceFingerprint: handover.requestingDeviceFingerprint,
+      deviceLabel: handover.requestingDeviceLabel,
+      sessionId: handover.requestingSessionId,
+      updatedAtIso: nowIso,
+    },
+    params.userId
+  );
+  await persistPendingHandover({ ...handover, status: 'APPROVED' }, params.userId);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('user_devices')
+        .update({ status: 'REVOKED' })
+        .eq('user_id', params.userId)
+        .eq('device_fingerprint', params.ownerDeviceFingerprint);
+    } catch {
+      // Non bloquant
+    }
+  }
+
+  return {
+    ok: true,
+    decision: 'APPROVE',
+    requestId: handover.requestId,
+    newDeviceLabel: handover.requestingDeviceLabel,
+    requestingDeviceFingerprint: handover.requestingDeviceFingerprint,
+    requestingSessionId: handover.requestingSessionId,
+  };
+}
+
+/**
+ * Statut consulté par le nouvel appareil en attente de validation.
+ */
+export async function getHandoverStatusForRequester(params: {
+  userId: string;
+  requestId: string;
+  deviceFingerprint: string;
+  sessionId: string;
+}): Promise<HandoverStatusResult> {
+  const { lock: existing, handover } = await readActiveLockAndHandover(params.userId);
+  const activeDeviceLabel = existing?.deviceLabel || 'Appareil connecté';
+
+  // Si le verrou appartient déjà au demandeur -> APPROVED
+  if (
+    existing &&
+    existing.deviceFingerprint === params.deviceFingerprint &&
+    existing.sessionId === params.sessionId
+  ) {
+    return { status: 'APPROVED', activeDeviceLabel };
+  }
+
+  if (!handover || handover.requestId !== params.requestId) {
+    return { status: 'EXPIRED', activeDeviceLabel };
+  }
+
+  if (handover.status === 'APPROVED') {
+    return { status: 'APPROVED', activeDeviceLabel };
+  }
+  if (handover.status === 'DENIED') {
+    return { status: 'DENIED', activeDeviceLabel };
+  }
+  if (!isHandoverFresh(handover.requestedAtIso)) {
+    return { status: 'EXPIRED', activeDeviceLabel };
+  }
+  return { status: 'PENDING', activeDeviceLabel };
+}
+
+/**
+ * Annule proprement la demande en attente si le nouvel appareil abandonne.
+ */
+export async function cancelPendingHandoverByRequester(params: {
+  userId: string;
+  requestId: string;
+  deviceFingerprint: string;
+}): Promise<void> {
+  const { handover } = await readActiveLockAndHandover(params.userId);
+  if (
+    handover &&
+    handover.requestId === params.requestId &&
+    handover.requestingDeviceFingerprint === params.deviceFingerprint &&
+    handover.status === 'PENDING'
+  ) {
+    await persistPendingHandover(null, params.userId);
+  }
 }
 
 export async function releaseSingleDeviceSession(
   userId: string,
   deviceFingerprint?: string
 ): Promise<void> {
-  const existing = await readActiveLock(userId);
+  const { lock: existing } = await readActiveLockAndHandover(userId);
   if (!existing) return;
   if (deviceFingerprint && existing.deviceFingerprint !== deviceFingerprint) {
-    // Ne pas libérer le verrou d'un autre appareil qui vient de prendre la main
     return;
   }
   await persistActiveLock(null, userId);
+  await persistPendingHandover(null, userId);
 }

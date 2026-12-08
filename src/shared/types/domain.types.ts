@@ -7,11 +7,14 @@ export interface AppNotification {
   id: string;
   title: string;
   message: string;
-  type: 'PUBLISH' | 'DATABASE' | 'CERTIFICATION' | 'COMMUNITY';
+  type: 'PUBLISH' | 'DATABASE' | 'CERTIFICATION' | 'COMMUNITY' | 'SECURITY' | 'DOWNLOAD';
   audience?: 'ADMIN' | 'USER' | 'ALL';
   createdAt: string;
+  timestampIso?: string;
   read: boolean;
   trackId?: string;
+  actionRoute?: 'TRACK' | 'PROFILE' | 'DOWNLOADS' | 'SECURITY' | 'PASS';
+  actionLabel?: string;
 }
 
 export interface EntityDatabase {
@@ -40,7 +43,15 @@ export interface Track {
   lyricistName: string;
   isExternalLyricist?: boolean;
   isInstrumental?: boolean;
-  audioCodec?: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec?: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
+  masterAudioUrl?: string;
+  masterFormat?: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
+  audioVariants?: {
+    lossless?: string;
+    opus192?: string;
+    opus128?: string;
+    opus64?: string;
+  };
   hasSynchronizedLyrics?: boolean;
   gabonTerritoryPct?: number;
   weeksInTop10?: number;

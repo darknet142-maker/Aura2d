@@ -107,7 +107,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#DE1B34]">
-                    1. Source Audio (Conversion Opus -14.0 LUFS obligatoire) *
+                    1. Source Master Lossless (FLAC / WAV recommandé — -14.0 LUFS) *
                   </span>
                   <div className="flex bg-[#07080C] p-0.5 rounded-lg border border-white/[0.07] text-[11px]">
                     <button
@@ -141,21 +141,21 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                       <Upload className="w-5 h-5 text-[#DE1B34] mb-1.5" />
                       <span className="text-xs font-medium text-[#F5F2EB] truncate max-w-full px-2">
                         {newAudioFileName ||
-                          'Importer un fichier audio (WAV, MP3, FLAC → converti en .opus)'}
+                          'Importer le Master Audio (FLAC / WAV recommandé, ou OPUS, MP3, AAC)'}
                       </span>
                       <span className="text-[10px] text-emerald-400 font-mono mt-1">
-                        Conversion automatique en OPUS • Volume constant -14.0 LUFS
+                        Archivage Master sans perte → génération FLAC Lossless &amp; OPUS 192 / 128 / 64 kbps
                       </span>
                       <input
                         type="file"
-                        accept="audio/*"
+                        accept="audio/*,.flac,.wav,.opus,.ogg,.mp3,.m4a,.aac"
                         onChange={handleAudioFileDrop}
                         className="hidden"
                       />
                     </label>
                     {!newAudioFileName && (
                       <p className="text-[10px] text-zinc-500 font-mono text-center">
-                        Formats acceptés : WAV, MP3, FLAC, AAC, OPUS • Analyse spectrale automatique
+                        Conserve le master FLAC / WAV sans dégradation cumulative • Analyse spectrale &amp; Drop auto
                       </p>
                     )}
                   </div>

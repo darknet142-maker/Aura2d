@@ -10,7 +10,14 @@ import { purgeAllOfflineVaultTracks } from '../../downloads/services/offlineAudi
 
 export type ClientUserRole = 'GUEST' | 'LISTENER' | 'ARTIST' | 'ADMIN';
 export type AcousticEnergyChoice = 'CALM' | 'BALANCED' | 'EXPLOSIVE';
-export type AudioQualityChoice = 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
+export type AudioQualityChoice =
+  | 'FLAC_LOSSLESS'
+  | 'OPUS_192'
+  | 'OPUS_128'
+  | 'OPUS_64'
+  | 'DATA_SAVER_64K'
+  | 'STANDARD_128K'
+  | 'HIRES_256K';
 export type DiscoveryModeChoice = 'LOCAL_SCENE' | 'BALANCED' | 'BLIND_DISCOVERY';
 
 export interface UserPreferencesState {

@@ -136,6 +136,10 @@ import {
 } from '../../notifications/notificationGovernance';
 import type { QrDownloadTicket } from '../../downloads';
 import {
+  loadAudioQualityPrefs,
+  resolveTrackAudioUrlForQuality,
+} from '../../../shared/constants/audioQuality.config';
+import {
   openDecryptedOfflineTrackUrl,
   removeOfflineTrackFromVault,
 } from '../../downloads/services/offlineAudioVault.service';
@@ -503,28 +507,18 @@ export function useDropPlatformController() {
   const [inlineNewEntityField, setInlineNewEntityField] = useState<string | null>(null);
   const [inlineNewEntityValue, setInlineNewEntityValue] = useState<string>('');
 
-  // --- Real-Time Notifications Center State ---
+  // --- Real-Time Notifications Center State (100% réel, zéro notification factice/gadget) ---
   const [notifications, setNotifications] = useState<AppNotification[]>(() => {
     try {
-      const saved = window.localStorage.getItem('drop_notifications_v1');
+      const saved = window.localStorage.getItem('drop_notifications_v2');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed as AppNotification[];
       }
     } catch {
       // Ignore
     }
-    return [
-      {
-        id: 'notif-welcome-beta',
-        title: 'Bienvenue sur DROP',
-        message: 'Plateforme de streaming haute-fidélité Gabon & CEMAC. Données réelles activées.',
-        type: 'INFO',
-        timestampIso: new Date().toISOString(),
-        isRead: false,
-        audience: 'GLOBAL',
-      },
-    ];
+    return [];
   });
   const [showNotificationsModal, setShowNotificationsModal] = useState<boolean>(false);
   const [activeToast, setActiveToast] = useState<AppNotification | null>(null);
@@ -547,7 +541,7 @@ export function useDropPlatformController() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('drop_notifications_v1', JSON.stringify(notifications));
+      window.localStorage.setItem('drop_notifications_v2', JSON.stringify(notifications));
     } catch {
       // Ignore
     }
@@ -559,12 +553,13 @@ export function useDropPlatformController() {
       message: string,
       type: AppNotification['type'] = 'PUBLISH',
       trackId?: string,
-      explicitAudience?: AppNotification['audience']
+      explicitAudience?: AppNotification['audience'],
+      actionMeta?: { actionRoute?: AppNotification['actionRoute']; actionLabel?: string }
     ) => {
       const now = Date.now();
       const sig = `${type}|${title.trim()}|${message.trim()}`;
       const prevTs = recentNotifSigRef.current.get(sig) || 0;
-      if (now - prevTs < 25000) return;
+      if (now - prevTs < 12000) return;
       recentNotifSigRef.current.set(sig, now);
 
       const audience = classifyNotificationAudience(title, message, type, explicitAudience);
@@ -578,10 +573,13 @@ export function useDropPlatformController() {
           hour: '2-digit',
           minute: '2-digit',
         }),
+        timestampIso: new Date().toISOString(),
         read: false,
         trackId,
+        actionRoute: actionMeta?.actionRoute,
+        actionLabel: actionMeta?.actionLabel,
       };
-      setNotifications((prev) => [newNotif, ...prev.slice(0, 39)]);
+      setNotifications((prev) => [newNotif, ...prev.slice(0, 79)]);
 
       if (
         shouldDisplayNotificationToast({
@@ -600,7 +598,7 @@ export function useDropPlatformController() {
 
   useEffect(() => {
     if (!activeToast) return;
-    const t = window.setTimeout(() => setActiveToast(null), 3800);
+    const t = window.setTimeout(() => setActiveToast(null), 4200);
     return () => window.clearTimeout(t);
   }, [activeToast]);
 
@@ -616,6 +614,20 @@ export function useDropPlatformController() {
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  }, []);
+
+  const toggleNotificationRead = useCallback((id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: !n.read } : n))
+    );
+  }, []);
+
+  const deleteNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  const clearReadNotifications = useCallback(() => {
+    setNotifications((prev) => prev.filter((n) => !n.read));
   }, []);
 
   const handleRegisterEntityInDb = useCallback(
@@ -1938,7 +1950,8 @@ export function useDropPlatformController() {
     const audio = htmlAudioRef.current;
     if (!audio) return;
 
-    const targetUrl = currentTrack.audioUrl;
+    const streamingTier = loadAudioQualityPrefs().streamingQuality;
+    const targetUrl = resolveTrackAudioUrlForQuality(currentTrack, streamingTier);
     if (!targetUrl) {
       audio.pause();
       return;
@@ -3645,7 +3658,8 @@ export function useDropPlatformController() {
     notifications, visibleNotifications, isAdminViewer, notificationPrefs, handleChangeNotificationPrefs,
     setNotifications, showNotificationsModal, setShowNotificationsModal,
     activeToast, setActiveToast, pushNotification, unreadNotificationsCount,
-    markAllNotificationsRead, handleRegisterEntityInDb, handleDeleteEntityFromDb,
+    markAllNotificationsRead, toggleNotificationRead, deleteNotification, clearReadNotifications,
+    handleRegisterEntityInDb, handleDeleteEntityFromDb,
     sqlCopiedBanner, setSqlCopiedBanner, showSqlEditorModal, setShowSqlEditorModal,
     htmlAudioRef, uploadPreviewAudioRef, safeAlbumIdx, currentAlbum, safeTrackIdx, currentTrack,
     isRealtimeConnected, handleSaveAndSyncAllAdmin, refreshAllCloudData, allTracksFlat, royaltyLedger,

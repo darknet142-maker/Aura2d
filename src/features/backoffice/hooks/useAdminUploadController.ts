@@ -51,13 +51,19 @@ export function useAdminUploadController(params: {
   masterVolume: number;
   stepCounterRef: React.MutableRefObject<number>;
   triggerSynthNote: (freq: number, step: number, dropActive: boolean, customNotes?: number[], trackBpm?: number) => void;
+  partnerSubmissionConfig?: {
+    partnerToken: string;
+    entityName: string;
+    entityType: 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
+    onSubmitted?: () => void | Promise<void>;
+  };
 }) {
   const {
     allTracksFlat, catalogue, categories, setCategories, setCatalogue, setAlbumIdx, setTrackIdx,
     setIsDropMode, setCurrentTime, setAdminMainTab,
     selectedTrackId, setSelectedTrackId, pushNotification, handleRegisterEntityInDb,
     setIsPlaying, initAudioContext, loudnessNormGainRef, audioCtxRef, computeTrackLoudnessGain,
-    uploadPreviewAudioRef, masterVolume, stepCounterRef, triggerSynthNote,
+    uploadPreviewAudioRef, masterVolume, stepCounterRef, triggerSynthNote, partnerSubmissionConfig,
   } = params;
   const [selectedRawAudioFile, setSelectedRawAudioFile] = useState<File | null>(null);
   const [selectedRawCoverFile, setSelectedRawCoverFile] = useState<File | null>(null);
@@ -67,14 +73,18 @@ export function useAdminUploadController(params: {
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4>(1);
   const [uploadSourceType, setUploadSourceType] = useState<'FILE' | 'STREAM'>('FILE');
   const [newTitle, setNewTitle] = useState<string>('');
-  const [newArtist, setNewArtist] = useState<string>('');
+  const [newArtist, setNewArtist] = useState<string>(
+    partnerSubmissionConfig?.entityType === 'ARTIST' ? partnerSubmissionConfig.entityName : ''
+  );
   const [newFeaturingInput, setNewFeaturingInput] = useState<string>('');
   const [newFeaturingSplitMode, setNewFeaturingSplitMode] =
     useState<FeaturingSplitMode>('70_30');
   const [newAlbum, setNewAlbum] = useState<string>('');
   const [newCategory, setNewCategory] = useState<string>('Ntcham');
   const [customCategoryInput, setCustomCategoryInput] = useState<string>('');
-  const [newLabelName, setNewLabelName] = useState<string>('');
+  const [newLabelName, setNewLabelName] = useState<string>(
+    partnerSubmissionConfig ? partnerSubmissionConfig.entityName : ''
+  );
   const [newBeatmakerName, setNewBeatmakerName] = useState<string>('');
   const [newSoundEngineerName, setNewSoundEngineerName] = useState<string>('');
   const [newRecordingEngineerName, setNewRecordingEngineerName] = useState<string>('');
@@ -90,7 +100,7 @@ export function useAdminUploadController(params: {
   const [newAcousticEnergy, setNewAcousticEnergy] = useState<number>(76);
   const [newGroove, setNewGroove] = useState<number>(84);
   const [newCopyrightText, setNewCopyrightText] = useState<string>('');
-  const [newAudioCodec, setNewAudioCodec] = useState<'OPUS' | 'AAC' | 'WAV'>('OPUS');
+  const [newAudioCodec, setNewAudioCodec] = useState<'FLAC' | 'WAV' | 'OPUS' | 'AAC'>('FLAC');
   const [newGabonTerritoryPct, setNewGabonTerritoryPct] = useState<number>(88);
   const [newCoverFileUrl, setNewCoverFileUrl] = useState<string>('');
   const [newCoverFileName, setNewCoverFileName] = useState<string>('');
@@ -138,10 +148,21 @@ export function useAdminUploadController(params: {
     setSelectedRawAudioFile(file);
     const objectUrl = URL.createObjectURL(file);
     const baseTrackName = file.name.replace(/\.[^/.]+$/, '');
-    const opusFileName = `${baseTrackName}.opus`;
+    const lowerFileName = file.name.toLowerCase();
+    const detectedCodec: 'FLAC' | 'WAV' | 'OPUS' | 'AAC' = lowerFileName.endsWith('.flac')
+      ? 'FLAC'
+      : lowerFileName.endsWith('.wav')
+        ? 'WAV'
+        : lowerFileName.endsWith('.aac') || lowerFileName.endsWith('.m4a')
+          ? 'AAC'
+          : 'OPUS';
+    const opusFileName =
+      detectedCodec === 'FLAC' || detectedCodec === 'WAV'
+        ? file.name
+        : `${baseTrackName}.opus`;
     setNewAudioUrl(objectUrl);
     setNewAudioFileName(opusFileName);
-    setNewAudioCodec('OPUS');
+    setNewAudioCodec(detectedCodec);
     if (!newTitle) {
       setNewTitle(baseTrackName);
     }
@@ -814,6 +835,122 @@ export function useAdminUploadController(params: {
       newDropContentId ||
       generateDropContentId(finalPeaks, parsedNewDuration, newTitle.trim());
 
+    // Mode Soumission Portail Artiste / Label / Maison de Disque (exactement le même moteur assisté)
+    if (partnerSubmissionConfig) {
+      const uploadPartnerFile = async (file: File, kind: 'audio' | 'cover'): Promise<string | null> => {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('kind', kind);
+        const res = await fetch('/api/partner/me/upload-media', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${partnerSubmissionConfig.partnerToken}` },
+          body: form,
+        });
+        if (!res.ok) return null;
+        const data = (await res.json().catch(() => ({}))) as { url?: string };
+        return data.url || null;
+      };
+
+      let partnerCoverUrl = newCoverFileUrl.trim();
+      let partnerAudioUrl = uploadSourceType === 'STREAM' ? newExternalUrl.trim() : newAudioUrl.trim();
+
+      if (selectedRawCoverFile) {
+        setUploadProgress(28);
+        const uploaded = await uploadPartnerFile(selectedRawCoverFile, 'cover').catch(() => null);
+        if (uploaded) partnerCoverUrl = uploaded;
+      }
+
+      if (uploadSourceType === 'FILE' && selectedRawAudioFile) {
+        setUploadProgress(52);
+        const uploaded = await uploadPartnerFile(selectedRawAudioFile, 'audio').catch(() => null);
+        if (uploaded) partnerAudioUrl = uploaded;
+      }
+
+      setUploadProgress(80);
+      const submitRes = await fetch('/api/partner/me/submissions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${partnerSubmissionConfig.partnerToken}`,
+        },
+        body: JSON.stringify({
+          title: newTitle.trim(),
+          artist: artistClean,
+          featuringArtists: parsedFeaturings,
+          featuringSplitMode: newFeaturingSplitMode,
+          album: albumName,
+          category: newCategory,
+          labelName: labelStr,
+          copyrightText:
+            newCopyrightText.trim() ||
+            `© ${new Date().getFullYear()} ${labelStr}. Tous droits réservés.`,
+          beatmakerName: beatmakerClean,
+          soundEngineerName: mixClean,
+          recordingEngineerName: recClean,
+          mixingEngineerName: mixClean,
+          masteringEngineerName: masterClean,
+          lyricistName: lyricistClean,
+          isExternalLyricist:
+            !newIsInstrumental &&
+            newIsExternalLyricist &&
+            lyricistClean.toLowerCase() !== artistClean.toLowerCase(),
+          isInstrumental: newIsInstrumental,
+          audioUrl: partnerAudioUrl || 'synth://partner-studio-master',
+          coverUrl: partnerCoverUrl,
+          audioCodec: newAudioCodec || 'FLAC',
+          lufsMasterLevel: newMeasuredLufs,
+          duration: parsedNewDuration,
+          dropStart: Math.min(newDropStart, Math.max(0, parsedNewDuration - 10)),
+          dropDuration: Math.min(
+            newDropDuration,
+            Math.max(5, parsedNewDuration - Math.min(newDropStart, Math.max(0, parsedNewDuration - 10)))
+          ),
+          bpm: newBpm ?? currentTrackAnalysis?.confirmedBpm ?? currentTrackAnalysis?.detectedBpm ?? 100,
+          musicalKey: newMusicalKey.trim() || 'Do Mineur (Cm)',
+          lyrics: parsedLyrics,
+          artistNotes: null,
+        }),
+      });
+
+      setUploadProgress(100);
+      setIsUploadingFile(false);
+
+      if (!submitRes.ok) {
+        const errData = (await submitRes.json().catch(() => ({}))) as { message?: string };
+        pushNotification(
+          'Soumission refusée',
+          errData.message || 'Vérifiez les champs obligatoires avant de soumettre.',
+          'PUBLISH'
+        );
+        return;
+      }
+
+      setUploadSuccess(
+        `« ${newTitle.trim()} » transmis à l’équipe Admin DROP avec votre calibrage Drop (${formatTime(newDropStart)}) et Master ${newAudioCodec}.`
+      );
+      setNewTitle('');
+      setNewFeaturingInput('');
+      setNewLyricistName('');
+      setNewLyricsText('');
+      setNewIsInstrumental(false);
+      setNewAudioFileName('');
+      setNewAudioUrl('');
+      setNewExternalUrl('');
+      setNewCoverFileUrl('');
+      setNewCoverFileName('');
+      setSelectedRawAudioFile(null);
+      setSelectedRawCoverFile(null);
+      setNewBpm(null);
+      setNewMusicalKey('');
+      setCurrentTrackAnalysis(null);
+      setWaveformPeaks([]);
+      setDetectedHotspotStart(null);
+      setWizardStep(1);
+      await partnerSubmissionConfig.onSubmitted?.();
+      setTimeout(() => setUploadSuccess(null), 6000);
+      return;
+    }
+
     let universalAudioUrl: string | undefined = undefined;
     let universalCoverUrl: string = newCoverFileUrl.trim();
 
@@ -869,7 +1006,15 @@ export function useAdminUploadController(params: {
       grooveScore: newGroove,
       dropContentId: finalContentId,
       waveformPeaks: finalPeaks,
-      audioCodec: newAudioCodec || 'OPUS',
+      audioCodec: newAudioCodec || 'FLAC',
+      masterAudioUrl: universalAudioUrl || (uploadSourceType === 'FILE' && newAudioUrl ? newAudioUrl : undefined),
+      masterFormat: newAudioCodec || 'FLAC',
+      audioVariants: {
+        lossless: universalAudioUrl || (uploadSourceType === 'FILE' && newAudioUrl ? newAudioUrl : undefined),
+        opus192: universalAudioUrl || (uploadSourceType === 'FILE' && newAudioUrl ? newAudioUrl : undefined),
+        opus128: universalAudioUrl || (uploadSourceType === 'FILE' && newAudioUrl ? newAudioUrl : undefined),
+        opus64: universalAudioUrl || (uploadSourceType === 'FILE' && newAudioUrl ? newAudioUrl : undefined),
+      },
       lyrics: parsedLyrics,
       hasSynchronizedLyrics: !newIsInstrumental && parsedLyrics.length > 0,
       gabonTerritoryPct: newGabonTerritoryPct,

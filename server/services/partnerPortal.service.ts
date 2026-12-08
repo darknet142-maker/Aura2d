@@ -63,7 +63,7 @@ export interface PartnerTrackSubmissionRecord {
   isInstrumental: boolean;
   audioUrl: string;
   coverUrl: string;
-  audioCodec: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   lufsMasterLevel: number;
   duration: number;
   dropStart: number;
@@ -265,7 +265,9 @@ function mapSubmissionRow(row: Record<string, unknown>): PartnerTrackSubmissionR
     audioUrl: String(row.audio_url || ''),
     coverUrl: String(row.cover_url || ''),
     audioCodec:
-      row.audio_codec === 'WAV' || row.audio_codec === 'AAC' ? row.audio_codec : 'OPUS',
+      row.audio_codec === 'FLAC' || row.audio_codec === 'WAV' || row.audio_codec === 'AAC'
+        ? row.audio_codec
+        : 'OPUS',
     lufsMasterLevel: Number(row.lufs_master_level ?? -14),
     duration: Number(row.duration ?? 180),
     dropStart: Number(row.drop_start ?? 30),
@@ -668,6 +670,14 @@ export async function reviewPartnerSubmissionByAdmin(params: {
       isExternalLyricist: target.isExternalLyricist,
       isInstrumental: target.isInstrumental,
       audioCodec: target.audioCodec,
+      masterAudioUrl: target.audioUrl,
+      masterFormat: target.audioCodec,
+      audioVariants: {
+        lossless: target.audioUrl,
+        opus192: target.audioUrl,
+        opus128: target.audioUrl,
+        opus64: target.audioUrl,
+      },
       lufsMasterLevel: target.lufsMasterLevel,
       cover: target.coverUrl,
       artworkType: 'creative_yellow',

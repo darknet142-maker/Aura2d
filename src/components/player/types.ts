@@ -51,7 +51,7 @@ export interface PlayerTrackItem {
   musicalKey?: string;
   dropContentId?: string;
   waveformPeaks?: number[];
-  audioCodec?: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec?: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   audioUrl?: string;
   synthNotes?: number[];
   isExternalLyricist?: boolean;

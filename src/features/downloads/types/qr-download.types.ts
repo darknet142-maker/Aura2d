@@ -1,5 +1,11 @@
 export type QrTicketStatus = 'PENDING' | 'SCANNED' | 'CONFIRMED' | 'EXPIRED' | 'REJECTED';
-export type AudioDownloadQuality = 'STANDARD' | 'HIGH';
+export type AudioDownloadQuality =
+  | 'STANDARD'
+  | 'HIGH'
+  | 'FLAC_LOSSLESS'
+  | 'OPUS_192'
+  | 'OPUS_128'
+  | 'OPUS_64';
 
 export interface QrDownloadTicket {
   ticketId: string;

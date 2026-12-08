@@ -49,7 +49,7 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
     setIsPlaying, handleSeekFromPlayer, setIsShuffle, setRepeatMode, toggleLike,
     handleRecommendTrack, handleToggleSubscribeArtist, handleRecordLyricsOpen,
     handleToggleOfflineDownload, unreadNotificationsCount, setShowNotificationsModal,
-    markAllNotificationsRead, handleChangeMasterVolume, handleChangeEqBand, handleChangeBandQ,
+    handleChangeMasterVolume, handleChangeEqBand, handleChangeBandQ,
     handleApplyEqPreset, handleApplyPrecisionPreset,
     handleResetEq, handleToggleEqBypass, handleChangePreampDb, handleChangeEqQFactor,
     handleToggleAutoHeadroom, handleTogglePhaseInvert, handleChangeSpatialConfig, handleChangePlaybackPrefs,
@@ -147,7 +147,6 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
         unreadNotificationsCount={unreadNotificationsCount}
         onOpenNotifications={() => {
           setShowNotificationsModal(true);
-          markAllNotificationsRead();
         }}
         onToggleOfflineSim={() =>
           streamTracker.setSimulatedOffline(!syncSnapshot.simulatedOffline)
@@ -202,8 +201,8 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
               ctrl.handleDownloadConfirmedByQr(ticket);
               ctrl.setIsQrDownloadModalOpen(false);
             }}
-            onToast={(msg, color) => {
-              ctrl.pushNotification('Téléchargement Hors-Ligne', msg, color?.includes('rose') ? 'COMMUNITY' : 'CERTIFICATION');
+            onToast={(msg) => {
+              ctrl.pushNotification('Téléchargement Hors-Ligne', msg, 'DOWNLOAD', currentTrack.id);
             }}
           />
         </Suspense>

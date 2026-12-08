@@ -12,7 +12,14 @@ export interface UserOnboardingPreferences {
   preferredGenres: string[];
   favoriteArtists: string[];
   acousticEnergy: 'CALM' | 'BALANCED' | 'EXPLOSIVE';
-  preferredAudioQuality: 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
+  preferredAudioQuality:
+    | 'FLAC_LOSSLESS'
+    | 'OPUS_192'
+    | 'OPUS_128'
+    | 'OPUS_64'
+    | 'DATA_SAVER_64K'
+    | 'STANDARD_128K'
+    | 'HIRES_256K';
   discoveryMode: 'LOCAL_SCENE' | 'BALANCED' | 'BLIND_DISCOVERY';
 }
 

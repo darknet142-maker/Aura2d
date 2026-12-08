@@ -28,7 +28,7 @@ import {
   DropTrophyCrestIcon,
   DropVerifiedBlueBadge,
 } from '../../shared/ui/PremiumIcons';
-import { PartnerSubmitTrackForm } from './PartnerSubmitTrackForm';
+import { PartnerAssistedUploadWorkspace } from './PartnerAssistedUploadWorkspace';
 
 type PortalTab =
   | 'OVERVIEW'
@@ -940,12 +940,13 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
 
-          {/* 3. SOUMETTRE UNE ŒUVRE (MÊME MOTEUR QUE L'ADMIN DROP) */}
+          {/* 3. SOUMETTRE UNE ŒUVRE (EXACTEMENT LE MÊME MODULE ASSISTÉ 4 ÉTAPES QUE L'ADMIN DROP) */}
           {activeTab === 'SUBMIT' && (
-            <PartnerSubmitTrackForm
+            <PartnerAssistedUploadWorkspace
               partnerToken={token}
-              defaultEntityName={portal.entityName}
+              entityName={portal.entityName}
               entityType={portal.entityType}
+              existingTracks={dashboard.tracks}
               onSubmitted={() => {
                 void fetchDashboard();
                 setActiveTab('SUBMISSIONS');

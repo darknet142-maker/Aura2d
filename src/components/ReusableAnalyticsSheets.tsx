@@ -90,7 +90,7 @@ export interface AnalyticsTrackItem {
   masteringEngineerName?: string;
   lyricistName?: string;
   isInstrumental?: boolean;
-  audioCodec?: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec?: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   audioContainerMime?: string;
   isExternalLyricist?: boolean;
   hasSynchronizedLyrics?: boolean;

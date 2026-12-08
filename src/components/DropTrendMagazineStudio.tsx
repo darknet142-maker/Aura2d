@@ -41,7 +41,7 @@ export interface StudioTrackProp {
   soundEngineerName: string;
   lyricistName?: string;
   isInstrumental?: boolean;
-  audioCodec?: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec?: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   audioUrl?: string;
   cover?: string;
   artworkType?: ArtworkType;

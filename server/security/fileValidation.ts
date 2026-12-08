@@ -10,9 +10,10 @@ export interface VerifiedMediaFile {
   safeFilename: string;
 }
 
-const SAFE_MEDIA_ID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(mp3|ogg|opus|m4a|aac|wav|webp|png|jpg|mp4|webm)$/i;
+const SAFE_MEDIA_ID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(flac|mp3|ogg|opus|m4a|aac|wav|webp|png|jpg|mp4|webm)$/i;
 
 const MIME_BY_EXT: Record<string, string> = {
+  '.flac': 'audio/flac',
   '.mp3': 'audio/mpeg',
   '.ogg': 'audio/ogg',
   '.opus': 'audio/ogg',
@@ -82,6 +83,10 @@ export function detectVerifiedMediaSignature(
     } else if (formatTag === 'WAVE') {
       detected = { ext: '.wav', mimeType: 'audio/wav', kind: 'audio' };
     }
+  }
+  // FLAC Master Lossless: "fLaC" (66 4C 61 43)
+  else if (buffer.subarray(0, 4).toString('ascii') === 'fLaC') {
+    detected = { ext: '.flac', mimeType: 'audio/flac', kind: 'audio' };
   }
   // OGG / OPUS: "OggS"
   else if (buffer.subarray(0, 4).toString('ascii') === 'OggS') {

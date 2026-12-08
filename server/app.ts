@@ -96,7 +96,10 @@ import {
   revokeUserDeviceById,
 } from './services/deviceTelemetryServer.service.js';
 import {
+  cancelPendingHandoverByRequester,
   claimSingleDeviceSession,
+  decideSessionHandoverByOwner,
+  getHandoverStatusForRequester,
   releaseSingleDeviceSession,
   verifySingleDeviceSession,
 } from './services/singleDeviceSession.service.js';
@@ -179,6 +182,22 @@ const influenceEventSchema = z
   })
   .strict();
 
+const handoverDecideSchema = z
+  .object({
+    requestId: z.string().trim().min(6).max(120),
+    deviceFingerprint: z.string().trim().min(6).max(128),
+    sessionId: z.string().trim().min(6).max(128),
+    decision: z.enum(['APPROVE', 'DENY']),
+  })
+  .strict();
+
+const handoverCancelSchema = z
+  .object({
+    requestId: z.string().trim().min(6).max(120),
+    deviceFingerprint: z.string().trim().min(6).max(128),
+  })
+  .strict();
+
 const partnerPortalLoginSchema = z
   .object({
     password: z.string().min(4).max(128),
@@ -227,7 +246,7 @@ const partnerSubmitTrackSchema = z
     isInstrumental: z.boolean().default(false),
     audioUrl: z.string().trim().min(1).max(2048),
     coverUrl: z.string().trim().max(500_000).default(''),
-    audioCodec: z.enum(['OPUS', 'AAC', 'WAV']).default('OPUS'),
+    audioCodec: z.enum(['FLAC', 'WAV', 'OPUS', 'AAC']).default('FLAC'),
     lufsMasterLevel: z.number().min(-30).max(0).default(-14),
     duration: z.number().int().min(10).max(7200).default(180),
     dropStart: z.number().int().min(0).max(7000).default(30),
@@ -324,8 +343,16 @@ const onboardingSchema = z
     favoriteArtists: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
     acousticEnergy: z.enum(['CALM', 'BALANCED', 'EXPLOSIVE']).default('BALANCED'),
     preferredAudioQuality: z
-      .enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K'])
-      .default('STANDARD_128K'),
+      .enum([
+        'FLAC_LOSSLESS',
+        'OPUS_192',
+        'OPUS_128',
+        'OPUS_64',
+        'DATA_SAVER_64K',
+        'STANDARD_128K',
+        'HIRES_256K',
+      ])
+      .default('OPUS_128'),
     discoveryMode: z.enum(['LOCAL_SCENE', 'BALANCED', 'BLIND_DISCOVERY']).default('BALANCED'),
   })
   .strict();
@@ -353,7 +380,15 @@ const updateProfileSchema = z
         favoriteArtists: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
         acousticEnergy: z.enum(['CALM', 'BALANCED', 'EXPLOSIVE']).optional(),
         preferredAudioQuality: z
-          .enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K'])
+          .enum([
+            'FLAC_LOSSLESS',
+            'OPUS_192',
+            'OPUS_128',
+            'OPUS_64',
+            'DATA_SAVER_64K',
+            'STANDARD_128K',
+            'HIRES_256K',
+          ])
           .optional(),
         discoveryMode: z.enum(['LOCAL_SCENE', 'BALANCED', 'BLIND_DISCOVERY']).optional(),
       })
@@ -1047,7 +1082,7 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', message: 'Toutes les sessions ont été révoquées.' });
   });
 
-  // Exclusivité mono-appareil stricte : 1 compte = 1 appareil actif à la fois
+  // Exclusivité mono-appareil stricte : on n'interrompt JAMAIS une session active sans validation expresse de l'appareil connecté
   app.post(
     '/api/auth/session/claim',
     requireAuth,
@@ -1058,40 +1093,123 @@ export function createDropApiApp(): express.Express {
         deviceFingerprint: req.body.deviceFingerprint,
         deviceLabel: req.body.deviceLabel,
         sessionId: req.body.sessionId,
-        forceTakeover: Boolean(req.body.forceTakeover),
       });
 
       if (!result.ok) {
+        recordSecurityAudit({
+          actorId: req.authUser!.id,
+          actorRole: req.authUser!.role,
+          action: 'SESSION_HANDOVER_REQUESTED',
+          targetResource: result.activeDevice.deviceFingerprint,
+          ip: req.ip,
+          outcome: 'ALLOW',
+          metadata: {
+            requestId: result.requestId,
+            activeDeviceLabel: result.activeDevice.deviceLabel,
+            requestingDeviceLabel: req.body.deviceLabel,
+          },
+        });
         res.status(409).json({
-          status: 'conflict',
+          status: 'approval_required',
           code: result.code,
+          requestId: result.requestId,
+          expiresAtIso: result.expiresAtIso,
           message:
-            'Ce compte est déjà connecté sur un autre appareil. Validez pour déconnecter l’autre appareil.',
+            'Ce compte est déjà connecté sur un autre appareil. Une demande de confirmation vient d’être envoyée à l’appareil connecté.',
           activeDevice: result.activeDevice,
         });
         return;
       }
 
-      if (result.displacedDeviceLabel) {
-        recordSecurityAudit({
-          actorId: req.authUser!.id,
-          actorRole: req.authUser!.role,
-          action: 'SESSION_SINGLE_DEVICE_TAKEOVER',
-          targetResource: result.displacedDeviceFingerprint || undefined,
-          ip: req.ip,
-          outcome: 'ALLOW',
-          metadata: {
-            displacedDeviceLabel: result.displacedDeviceLabel,
-            newDeviceLabel: req.body.deviceLabel,
-          },
-        });
-      }
-
       res.status(200).json({
         status: 'ok',
         activeSessionId: result.activeSessionId,
-        displacedDeviceLabel: result.displacedDeviceLabel,
       });
+    }
+  );
+
+  // Décision EXPRESSE prise UNIQUEMENT par l'appareil déjà connecté (APPROVE ou DENY)
+  app.post(
+    '/api/auth/session/handover-decide',
+    requireAuth,
+    validateBody(handoverDecideSchema),
+    async (req, res) => {
+      const result = await decideSessionHandoverByOwner({
+        userId: req.authUser!.id,
+        ownerDeviceFingerprint: req.body.deviceFingerprint,
+        ownerSessionId: req.body.sessionId,
+        requestId: req.body.requestId,
+        decision: req.body.decision,
+      });
+
+      if (!result.ok) {
+        const statusCode = result.code === 'NOT_ACTIVE_OWNER' ? 403 : 404;
+        res.status(statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action:
+          result.decision === 'APPROVE'
+            ? 'SESSION_HANDOVER_APPROVED_BY_OWNER'
+            : 'SESSION_HANDOVER_DENIED_BY_OWNER',
+        targetResource: result.requestingDeviceFingerprint,
+        ip: req.ip,
+        outcome: result.decision === 'APPROVE' ? 'ALLOW' : 'DENY',
+        metadata: {
+          requestId: result.requestId,
+          newDeviceLabel: result.newDeviceLabel,
+        },
+      });
+
+      res.status(200).json({
+        status: 'ok',
+        decision: result.decision,
+        requestId: result.requestId,
+        newDeviceLabel: result.newDeviceLabel,
+      });
+    }
+  );
+
+  // Consulté par le nouvel appareil en attente de la validation de l'appareil connecté
+  app.get('/api/auth/session/handover-status', requireAuth, async (req, res) => {
+    const requestId = String(req.query.requestId || '').trim();
+    const deviceFingerprint = String(req.query.deviceFingerprint || '').trim();
+    const sessionId = String(req.query.sessionId || '').trim();
+    if (!requestId || !deviceFingerprint || !sessionId) {
+      res.status(400).json({ status: 'error', message: 'Paramètres de suivi incomplets.' });
+      return;
+    }
+    const result = await getHandoverStatusForRequester({
+      userId: req.authUser!.id,
+      requestId,
+      deviceFingerprint,
+      sessionId,
+    });
+    res.status(200).json({
+      ok: true,
+      status: result.status,
+      activeDeviceLabel: result.activeDeviceLabel,
+    });
+  });
+
+  app.post(
+    '/api/auth/session/handover-cancel',
+    requireAuth,
+    validateBody(handoverCancelSchema),
+    async (req, res) => {
+      await cancelPendingHandoverByRequester({
+        userId: req.authUser!.id,
+        requestId: req.body.requestId,
+        deviceFingerprint: req.body.deviceFingerprint,
+      });
+      res.status(200).json({ status: 'ok' });
     }
   );
 
@@ -1115,12 +1233,16 @@ export function createDropApiApp(): express.Express {
         active: false,
         code: result.code,
         newDeviceLabel: result.newDeviceLabel,
-        message: `Vous avez été déconnecté car votre compte a été ouvert sur ${result.newDeviceLabel}.`,
+        message: `Session transférée avec votre accord vers ${result.newDeviceLabel}.`,
       });
       return;
     }
 
-    res.status(200).json({ status: 'ok', active: true });
+    res.status(200).json({
+      status: 'ok',
+      active: true,
+      pendingHandover: result.pendingHandover,
+    });
   });
 
   // Télémétrie matérielle réelle de l'appareil connecté (zéro appareil fictif)

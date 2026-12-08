@@ -1,8 +1,10 @@
-import React from 'react';
-import { Flame, Lock, LogIn, Shield, UserRound, Volume2, X, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Flame, Headphones, Lock, LogIn, Shield, UserRound, Volume2, X, Zap } from 'lucide-react';
 import { DropOfficialLogo } from '../../CoverArtwork';
 import { StudioLevelSlider } from '../../../shared/ui/StudioLevelSlider';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import { AudioQualitySettingsPanel } from '../../../features/listener/components/AudioQualitySettingsPanel';
+import { useAudioQualityPreferences } from '../../../shared/constants/audioQuality.config';
 
 export interface OptionsMenuModalProps {
   isOpen: boolean;
@@ -57,6 +59,8 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
   onOpenSubscriptionCheckout,
 }) => {
   const effectiveDropStart = !isPro || dropStartEnabled;
+  const [showAudioQualityPanel, setShowAudioQualityPanel] = useState(false);
+  const { streamingSpec, downloadSpec } = useAudioQualityPreferences();
 
   const handleToggleDropSwitch = () => {
     if (effectiveDropStart) {
@@ -158,6 +162,47 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         >
           <span className="w-5.5 h-5.5 rounded-full bg-[#080A0F] shadow-md block" />
         </button>
+      </div>
+
+      {/* Qualité Audio (Streaming vs Téléchargements séparés — Contrôle utilisateur total) */}
+      <div className="rounded-2xl bg-white/[0.04] border border-white/[0.08] overflow-hidden">
+        <button
+          type="button"
+          aria-expanded={showAudioQualityPanel}
+          onClick={() => setShowAudioQualityPanel((v) => !v)}
+          className="w-full min-h-[54px] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.03] transition cursor-pointer"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Headphones className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-bold text-[#F5F2EB]">Qualité audio (Streaming &amp; Hors-ligne)</span>
+            </div>
+            <p className="text-[11px] text-[#A3A9BA] mt-0.5 truncate">
+              Stream : <strong className="text-white">{streamingSpec.codecLabel}</strong> • Téléch. :{' '}
+              <strong className="text-sky-300">{downloadSpec.codecLabel}</strong>
+            </p>
+          </div>
+          {showAudioQualityPanel ? (
+            <ChevronUp className="w-4 h-4 text-[#A3A9BA] shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#A3A9BA] shrink-0" aria-hidden="true" />
+          )}
+        </button>
+        {showAudioQualityPanel && (
+          <div className="p-3 pt-0">
+            <AudioQualitySettingsPanel
+              compact
+              onQualityChanged={(scope, tier) => {
+                onToast(
+                  scope === 'STREAMING'
+                    ? `Qualité streaming réglée sur ${tier.replace('_', ' ')}`
+                    : `Qualité téléchargements réglée sur ${tier.replace('_', ' ')}`,
+                  'bg-sky-400'
+                );
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Volume Master */}

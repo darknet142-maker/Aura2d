@@ -99,7 +99,7 @@ export interface AdminUploadWizardProps {
   newIsExternalLyricist: boolean;
   setNewIsExternalLyricist: React.Dispatch<React.SetStateAction<boolean>>;
   newDropContentId: string;
-  newAudioCodec: 'OPUS' | 'AAC' | 'WAV';
+  newAudioCodec: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   newMeasuredLufs: number;
   parsedNewDuration: number;
   toggleUploadDropPreview: () => void;
@@ -118,4 +118,6 @@ export interface AdminUploadWizardProps {
   handleReanalyzeAudio?: () => void;
   handleCancelAudioAnalysis?: () => void;
   handlePublishTrack: () => void;
+  step4Title?: string;
+  submitButtonLabel?: string;
 }

@@ -83,9 +83,10 @@ const QUALITY_OPTIONS: {
   label: string;
   desc: string;
 }[] = [
-  { id: 'DATA_SAVER_64K', label: 'Éco-Data 64k', desc: '~28 Mo / heure' },
-  { id: 'STANDARD_128K', label: 'Standard 128k', desc: 'Équilibre mobile optimal' },
-  { id: 'HIRES_256K', label: 'Studio 256k', desc: 'Haute fidélité maximale' },
+  { id: 'FLAC_LOSSLESS', label: 'Sans perte (FLAC · Lossless)', desc: 'Premium audio · Fidélité intégrale' },
+  { id: 'OPUS_192', label: 'Très haute qualité (OPUS 192)', desc: 'Qualité très élevée · Modérée' },
+  { id: 'OPUS_128', label: 'Haute qualité (OPUS 128)', desc: 'Excellent compromis qualité/data' },
+  { id: 'OPUS_64', label: 'Économie de données (OPUS 64)', desc: 'Consommation réduite (~28,8 Mo/h)' },
 ];
 
 const DISCOVERY_OPTIONS: {

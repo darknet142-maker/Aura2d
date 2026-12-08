@@ -5,6 +5,8 @@ export interface NotificationPrefs {
   enableReleases: boolean;
   enableCommunity: boolean;
   enableCertifications: boolean;
+  enableSecurity: boolean;
+  enableDownloads: boolean;
   enableAdminSystem: boolean;
   cooldownSec: 0 | 4 | 10 | 30;
 }
@@ -16,6 +18,8 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   enableReleases: true,
   enableCommunity: true,
   enableCertifications: true,
+  enableSecurity: true,
+  enableDownloads: true,
   enableAdminSystem: true,
   cooldownSec: 4,
 };
@@ -49,6 +53,7 @@ export function classifyNotificationAudience(
   if (explicit) return explicit;
   if (type === 'DATABASE') return 'ADMIN';
   if (ADMIN_SYSTEM_REGEX.test(`${title} ${message}`)) return 'ADMIN';
+  if (type === 'SECURITY' || type === 'DOWNLOAD') return 'USER';
   if (type === 'COMMUNITY' || type === 'CERTIFICATION') return 'USER';
   return 'ALL';
 }
@@ -59,6 +64,8 @@ export function isNotificationCategoryEnabled(
   prefs: NotificationPrefs
 ): boolean {
   if (audience === 'ADMIN') return prefs.enableAdminSystem;
+  if (notif.type === 'SECURITY') return prefs.enableSecurity;
+  if (notif.type === 'DOWNLOAD') return prefs.enableDownloads;
   if (notif.type === 'COMMUNITY') return prefs.enableCommunity;
   if (notif.type === 'CERTIFICATION') return prefs.enableCertifications;
   return prefs.enableReleases;

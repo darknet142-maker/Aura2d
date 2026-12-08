@@ -13,7 +13,10 @@ export type LiveSyncEventType =
   | 'SOCIAL_FEED_UPDATED'
   | 'ADMIN_SETTINGS_UPDATED'
   | 'ADMIN_ANNOUNCEMENT'
-  | 'FORCE_DEVICE_LOGOUT';
+  | 'FORCE_DEVICE_LOGOUT'
+  | 'SESSION_HANDOVER_REQUEST'
+  | 'SESSION_HANDOVER_DECISION'
+  | 'SESSION_HANDOVER_CANCEL';
 
 export interface AdminSettingsUpdatedPayload {
   enableAwardsCeremony?: boolean;
@@ -72,6 +75,29 @@ export interface ForceDeviceLogoutPayload {
   timestamp: string;
 }
 
+export interface SessionHandoverRequestPayload {
+  userId: string;
+  requestId: string;
+  requestingDeviceFingerprint: string;
+  requestingDeviceLabel: string;
+  requestedAtIso: string;
+  expiresAtIso: string;
+}
+
+export interface SessionHandoverDecisionPayload {
+  userId: string;
+  requestId: string;
+  decision: 'APPROVE' | 'DENY';
+  decidedByDeviceLabel: string;
+  timestamp: string;
+}
+
+export interface SessionHandoverCancelPayload {
+  userId: string;
+  requestId: string;
+  timestamp: string;
+}
+
 export type LiveSyncPayload =
   | { type: 'TRACKS_UPDATED'; payload: TracksUpdatedPayload }
   | { type: 'BANNERS_UPDATED'; payload: BannersUpdatedPayload }
@@ -79,7 +105,10 @@ export type LiveSyncPayload =
   | { type: 'PLAYLISTS_UPDATED'; payload: PlaylistsUpdatedPayload }
   | { type: 'ADMIN_SETTINGS_UPDATED'; payload: AdminSettingsUpdatedPayload }
   | { type: 'ADMIN_ANNOUNCEMENT'; payload: AdminAnnouncementPayload }
-  | { type: 'FORCE_DEVICE_LOGOUT'; payload: ForceDeviceLogoutPayload };
+  | { type: 'FORCE_DEVICE_LOGOUT'; payload: ForceDeviceLogoutPayload }
+  | { type: 'SESSION_HANDOVER_REQUEST'; payload: SessionHandoverRequestPayload }
+  | { type: 'SESSION_HANDOVER_DECISION'; payload: SessionHandoverDecisionPayload }
+  | { type: 'SESSION_HANDOVER_CANCEL'; payload: SessionHandoverCancelPayload };
 
 export interface LiveSyncCallbacks {
   onTracksUpdated?: (payload: TracksUpdatedPayload) => void;
@@ -89,6 +118,9 @@ export interface LiveSyncCallbacks {
   onAdminSettingsUpdated?: (payload: AdminSettingsUpdatedPayload) => void;
   onAdminAnnouncement?: (payload: AdminAnnouncementPayload) => void;
   onForceDeviceLogout?: (payload: ForceDeviceLogoutPayload) => void;
+  onSessionHandoverRequest?: (payload: SessionHandoverRequestPayload) => void;
+  onSessionHandoverDecision?: (payload: SessionHandoverDecisionPayload) => void;
+  onSessionHandoverCancel?: (payload: SessionHandoverCancelPayload) => void;
   onConnectionChange?: (status: 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED') => void;
 }
 
@@ -132,6 +164,12 @@ function dispatchToSubscribers(event: LiveSyncPayload) {
         cb.onAdminAnnouncement(event.payload);
       } else if (event.type === 'FORCE_DEVICE_LOGOUT' && cb.onForceDeviceLogout) {
         cb.onForceDeviceLogout(event.payload);
+      } else if (event.type === 'SESSION_HANDOVER_REQUEST' && cb.onSessionHandoverRequest) {
+        cb.onSessionHandoverRequest(event.payload);
+      } else if (event.type === 'SESSION_HANDOVER_DECISION' && cb.onSessionHandoverDecision) {
+        cb.onSessionHandoverDecision(event.payload);
+      } else if (event.type === 'SESSION_HANDOVER_CANCEL' && cb.onSessionHandoverCancel) {
+        cb.onSessionHandoverCancel(event.payload);
       }
     } catch (err) {
       console.warn('[DropRealtime] Erreur dispatch callback:', err);
@@ -182,6 +220,15 @@ export function initRealtimeSync(): void {
     })
     .on('broadcast', { event: 'FORCE_DEVICE_LOGOUT' }, (payload: { payload: ForceDeviceLogoutPayload }) => {
       dispatchToSubscribers({ type: 'FORCE_DEVICE_LOGOUT', payload: payload.payload });
+    })
+    .on('broadcast', { event: 'SESSION_HANDOVER_REQUEST' }, (payload: { payload: SessionHandoverRequestPayload }) => {
+      dispatchToSubscribers({ type: 'SESSION_HANDOVER_REQUEST', payload: payload.payload });
+    })
+    .on('broadcast', { event: 'SESSION_HANDOVER_DECISION' }, (payload: { payload: SessionHandoverDecisionPayload }) => {
+      dispatchToSubscribers({ type: 'SESSION_HANDOVER_DECISION', payload: payload.payload });
+    })
+    .on('broadcast', { event: 'SESSION_HANDOVER_CANCEL' }, (payload: { payload: SessionHandoverCancelPayload }) => {
+      dispatchToSubscribers({ type: 'SESSION_HANDOVER_CANCEL', payload: payload.payload });
     });
 
   // 2. ÉCOUTE DES MODIFICATIONS POSTGRESQL DIRECTES (CDC / REPLICATION)

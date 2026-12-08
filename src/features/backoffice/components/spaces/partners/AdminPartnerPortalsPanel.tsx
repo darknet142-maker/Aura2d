@@ -69,7 +69,7 @@ interface AdminSubmissionItem {
   isInstrumental: boolean;
   audioUrl: string;
   coverUrl: string;
-  audioCodec: 'OPUS' | 'AAC' | 'WAV';
+  audioCodec: 'FLAC' | 'WAV' | 'OPUS' | 'AAC';
   lufsMasterLevel: number;
   duration: number;
   dropStart: number;
@@ -444,7 +444,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       const res = await fetch(`/api/admin/partner-portals/${encodeURIComponent(portalId)}`, {
         method: 'PATCH',
         headers: authHeaders,
-        body: JSON.stringify({ password: resetPwdValue.trim() }),
+        body: JSON.stringify({ newPassword: resetPwdValue.trim() }),
       });
       if (res.ok) {
         const target = portals.find((p) => p.id === portalId);

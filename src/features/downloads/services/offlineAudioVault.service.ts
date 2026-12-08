@@ -23,6 +23,7 @@ export interface EncryptedVaultRecord {
   format: 'DROP-SEALED-V2';
   mimeType: string;
   containerMimeType: typeof DROP_SEALED_MIME;
+  audioQualityTier?: 'FLAC_LOSSLESS' | 'OPUS_192' | 'OPUS_128' | 'OPUS_64';
   byteLength: number;
   iv: Uint8Array;
   salt: Uint8Array;
@@ -38,6 +39,7 @@ export interface OfflineVaultTrackSummary {
   trackId: string;
   format: 'DROP-SEALED-V2';
   mimeType: string;
+  audioQualityTier?: 'FLAC_LOSSLESS' | 'OPUS_192' | 'OPUS_128' | 'OPUS_64';
   byteLength: number;
   downloadedAtIso: string;
   expiresAtIso: string;
@@ -262,6 +264,7 @@ export async function downloadAndEncryptTrackOffline(params: {
   audioUrl: string;
   userId?: string;
   authToken?: string | null;
+  audioQualityTier?: 'FLAC_LOSSLESS' | 'OPUS_192' | 'OPUS_128' | 'OPUS_64';
   onProgress?: (pct: number) => void;
   signal?: AbortSignal;
 }): Promise<OfflineVaultTrackSummary> {
@@ -322,6 +325,7 @@ export async function downloadAndEncryptTrackOffline(params: {
     format: 'DROP-SEALED-V2',
     mimeType,
     containerMimeType: DROP_SEALED_MIME,
+    audioQualityTier: params.audioQualityTier,
     byteLength: sealed.sealedContainer.byteLength,
     iv: sealed.iv,
     salt: sealed.salt,
@@ -347,6 +351,7 @@ export async function downloadAndEncryptTrackOffline(params: {
     trackId: record.trackId,
     format: record.format,
     mimeType: record.mimeType,
+    audioQualityTier: record.audioQualityTier,
     byteLength: record.byteLength,
     downloadedAtIso: new Date(record.downloadedAtMs).toISOString(),
     expiresAtIso: new Date(record.expiresAtMs).toISOString(),

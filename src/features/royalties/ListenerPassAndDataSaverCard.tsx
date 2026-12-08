@@ -40,24 +40,24 @@ const TELECOM_BUNDLES = [
 const AUDIO_PROFILES = [
   {
     id: 'DATA_SAVER_32K' as const,
-    label: 'Économie de Données (Opus 32 kbps)',
-    mbPerHour: 14.4,
-    badge: '-75 % de Data',
-    desc: 'Idéal sur 3G/4G prépayée Airtel & Moov. Seulement 288 Mo pour 20h d’écoute.',
+    label: 'Économie de données (OPUS · 64 kbps)',
+    mbPerHour: 28.8,
+    badge: 'Économie',
+    desc: 'Consommation réduite, avec une perte de fidélité potentielle (~28,8 Mo/h).',
   },
   {
     id: 'STANDARD_96K' as const,
-    label: 'Qualité Standard (Opus 64 / AAC 96 kbps)',
-    mbPerHour: 43.2,
+    label: 'Haute qualité (OPUS · 128 kbps)',
+    mbPerHour: 57.6,
     badge: 'Équilibré',
-    desc: 'Clarté studio standard (-14 LUFS) pour écoute quotidienne en 4G ou Wi-Fi.',
+    desc: 'Excellent compromis entre qualité et consommation (~57,6 Mo/h).',
   },
   {
     id: 'HIRES_256K' as const,
-    label: 'Master Hi-Res Premium (Opus 160 / AAC 256 kbps)',
-    mbPerHour: 115.2,
-    badge: 'Premium & Cache',
-    desc: 'Fidélité maximale recommandée en Wi-Fi ou en téléchargement hors ligne.',
+    label: 'Très haute qualité / Sans perte (OPUS 192 · FLAC)',
+    mbPerHour: 86.4,
+    badge: 'Premium audio',
+    desc: 'Qualité compressée très élevée (OPUS 192) ou FLAC Lossless depuis le master.',
   },
 ];
 

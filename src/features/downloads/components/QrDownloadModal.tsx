@@ -16,6 +16,13 @@ import { createDownloadTicket, getTicketStatus } from '../services/qr-download.s
 import { downloadAndEncryptTrackOffline } from '../services/offlineAudioVault.service';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
+import {
+  DROP_AUDIO_QUALITY_TIERS,
+  estimateAudioDownloadMb,
+  formatEstimatedMbFr,
+  resolveTrackAudioUrlForQuality,
+  useAudioQualityPreferences,
+} from '../../../shared/constants/audioQuality.config';
 
 export interface QrDownloadModalProps {
   isOpen: boolean;
@@ -43,6 +50,13 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const {
+    downloadQuality,
+    downloadSpec,
+    streamingSpec,
+    setDownloadQuality,
+  } = useAudioQualityPreferences();
+  const estimatedDownloadMb = estimateAudioDownloadMb(track.duration, downloadQuality);
 
   const initTicket = useCallback(async () => {
     setVaultError(null);
@@ -136,7 +150,8 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
   }, [ticket?.qrPayload, isOpen]);
 
   const handleEncryptedVaultDownload = async () => {
-    if (!track.audioUrl) {
+    const resolvedAudioUrl = resolveTrackAudioUrlForQuality(track, downloadQuality);
+    if (!resolvedAudioUrl) {
       setVaultError('Aucun flux audio téléchargeable n’est associé à ce titre.');
       return;
     }
@@ -146,9 +161,10 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
     try {
       const summary = await downloadAndEncryptTrackOffline({
         trackId: track.id,
-        audioUrl: track.audioUrl,
+        audioUrl: resolvedAudioUrl,
         userId: currentUserId,
         authToken: accessToken,
+        audioQualityTier: downloadQuality,
         onProgress: (pct) => setDownloadProgress(pct),
       });
 
@@ -166,12 +182,12 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
           qrPayload: '',
         }),
         status: 'CONFIRMED',
-        selectedQuality: 'HIGH',
+        selectedQuality: downloadQuality,
       };
       setTicket(confirmedTicket);
       onDownloadConfirmed?.(confirmedTicket);
       onToast(
-        `« ${track.title} » scellé dans le coffre interne DRP2 (${Math.round(summary.byteLength / 1024)} Ko • auto-destruction hors-app / TTL 14j).`,
+        `« ${track.title} » scellé en ${downloadSpec.codecLabel} dans le coffre DRP2 (${Math.round(summary.byteLength / 1024)} Ko • estimation ${formatEstimatedMbFr(estimatedDownloadMb)} • TTL 14j).`,
         'bg-emerald-400'
       );
     } catch (err) {
@@ -220,6 +236,52 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
               {serverBound
                 ? 'Conteneur propriétaire DRP2 scellé in-app (auto-destructeur hors-app • ticket serveur 120s).'
                 : 'Stockage exclusivement interne en format DRP2 chiffré (illisible hors de DROP, auto-destructeur).'}
+            </p>
+          </div>
+
+          {/* Qualité de téléchargement indépendante + Estimation précise avant téléchargement */}
+          <div className="rounded-2xl bg-[#080A0F] border border-sky-400/25 p-3 text-left space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">
+                Qualité du téléchargement
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[11px] font-mono font-extrabold text-amber-300">
+                ≈ {formatEstimatedMbFr(estimatedDownloadMb)}
+              </span>
+            </div>
+
+            <div
+              role="radiogroup"
+              aria-label="Qualité de téléchargement hors ligne"
+              className="grid grid-cols-2 gap-1.5"
+            >
+              {DROP_AUDIO_QUALITY_TIERS.map((tier) => {
+                const selected = downloadQuality === tier.id;
+                const tierMb = estimateAudioDownloadMb(track.duration, tier.id);
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setDownloadQuality(tier.id)}
+                    className={`p-2 rounded-xl border text-left transition cursor-pointer ${
+                      selected
+                        ? 'bg-sky-500/20 border-sky-400/65 text-white'
+                        : 'bg-[#0D1017] border-white/[0.08] text-[#A3A9BA] hover:border-white/25'
+                    }`}
+                  >
+                    <span className="text-[11px] font-bold block truncate">{tier.title}</span>
+                    <span className="text-[10px] font-mono text-sky-300 block truncate">
+                      {tier.codecLabel} • {formatEstimatedMbFr(tierMb)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-[10px] text-[#8A93A8] leading-snug">
+              Estimation avant téléchargement : <strong className="text-[#F5F2EB]">{formatEstimatedMbFr(estimatedDownloadMb)}</strong> ({downloadSpec.codecLabel}). Indépendant de votre qualité streaming ({streamingSpec.codecLabel}).
             </p>
           </div>
 
@@ -292,7 +354,9 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
             ) : (
               <>
                 <Download className="w-4 h-4" aria-hidden="true" />
-                <span>Télécharger sur cet appareil (AES-256-GCM)</span>
+                <span>
+                  Télécharger ({downloadSpec.codecLabel} • ≈ {formatEstimatedMbFr(estimatedDownloadMb)})
+                </span>
               </>
             )}
           </button>

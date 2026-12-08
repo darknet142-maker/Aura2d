@@ -64,6 +64,26 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
           />
         </label>
 
+        <label className="flex items-center justify-between p-2 rounded-xl bg-[#0D1017] border border-white/[0.07] cursor-pointer">
+          <span className="text-[11px] text-[#F8FAFC] truncate">Sécurité &amp; Connexions</span>
+          <input
+            type="checkbox"
+            checked={prefs.enableSecurity}
+            onChange={(e) => onChangePrefs({ ...prefs, enableSecurity: e.target.checked })}
+            className="w-4 h-4 accent-sky-400 shrink-0"
+          />
+        </label>
+
+        <label className="flex items-center justify-between p-2 rounded-xl bg-[#0D1017] border border-white/[0.07] cursor-pointer">
+          <span className="text-[11px] text-[#F8FAFC] truncate">Téléchargements &amp; Hors-ligne</span>
+          <input
+            type="checkbox"
+            checked={prefs.enableDownloads}
+            onChange={(e) => onChangePrefs({ ...prefs, enableDownloads: e.target.checked })}
+            className="w-4 h-4 accent-emerald-400 shrink-0"
+          />
+        </label>
+
         {isAdminViewer && (
           <label className="flex items-center justify-between p-2 rounded-xl bg-amber-400/10 border border-amber-400/35 cursor-pointer">
             <span className="text-[11px] text-amber-300 font-semibold flex items-center gap-1 truncate">

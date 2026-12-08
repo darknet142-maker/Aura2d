@@ -39,6 +39,7 @@ import {
   type WelcomeBriefingActionIntent,
 } from './features/listener/components/WelcomeBriefingStage';
 import { SessionTakeoverModal } from './features/auth/components/SessionTakeoverModal';
+import { ActiveDeviceHandoverApprovalModal } from './features/auth/components/ActiveDeviceHandoverApprovalModal';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -133,17 +134,116 @@ export function App() {
     deviceLabel: string;
     lastActiveAtIso: string;
   } | null>(null);
+  const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [handoverWaitStatus, setHandoverWaitStatus] = useState<'PENDING' | 'DENIED' | 'EXPIRED'>(
+    'PENDING'
+  );
+  const [incomingHandoverRequest, setIncomingHandoverRequest] = useState<{
+    requestId: string;
+    requestingDeviceLabel: string;
+    requestedAtIso: string;
+    expiresAtIso: string;
+  } | null>(null);
+  const [isDecidingHandover, setIsDecidingHandover] = useState<boolean>(false);
   const [currentDeviceLabel, setCurrentDeviceLabel] = useState<string>('Cet appareil');
-  const [isTakingOverDevice, setIsTakingOverDevice] = useState<boolean>(false);
+  const [isRetryingHandover, setIsRetryingHandover] = useState<boolean>(false);
   const [takeoverError, setTakeoverError] = useState<string | null>(null);
   const claimedForUserIdRef = useRef<string | null>(null);
 
-  // Revendication du verrou mono-appareil dès l'authentification (bloque si déjà actif ailleurs)
+  const requestDeviceSessionClaim = async (signalCancelled?: () => boolean) => {
+    if (!authUser || !accessToken) return;
+    const profile = await collectCurrentDeviceProfile();
+    if (signalCancelled?.()) return;
+    setCurrentDeviceLabel(profile.deviceLabel);
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      claimedForUserIdRef.current = authUser.id;
+      setDeviceLockStatus('GRANTED');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/auth/session/claim', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          deviceFingerprint: profile.deviceFingerprint,
+          deviceLabel: profile.deviceLabel,
+          sessionId: clientSessionId,
+          forceTakeover: false,
+        }),
+      });
+
+      if (signalCancelled?.()) return;
+
+      if (res.status === 409) {
+        const data = (await res.json().catch(() => ({}))) as {
+          requestId?: string;
+          expiresAtIso?: string;
+          activeDevice?: {
+            deviceFingerprint: string;
+            deviceLabel: string;
+            lastActiveAtIso: string;
+          };
+        };
+        ctrl.setIsPlaying(false);
+        if (ctrl.htmlAudioRef.current) {
+          try {
+            ctrl.htmlAudioRef.current.pause();
+          } catch {
+            // Ignore pause error
+          }
+        }
+        const reqId = data.requestId || `hnd-${Date.now().toString(36)}`;
+        setPendingRequestId(reqId);
+        setHandoverWaitStatus('PENDING');
+        setConflictDevice(
+          data.activeDevice || {
+            deviceFingerprint: 'other',
+            deviceLabel: 'Autre appareil connecté',
+            lastActiveAtIso: new Date().toISOString(),
+          }
+        );
+        setDeviceLockStatus('CONFLICT');
+
+        // Réveille immédiatement l'appareil déjà connecté pour afficher la confirmation (< 1s)
+        void broadcastLiveSync({
+          type: 'SESSION_HANDOVER_REQUEST',
+          payload: {
+            userId: authUser.id,
+            requestId: reqId,
+            requestingDeviceFingerprint: profile.deviceFingerprint,
+            requestingDeviceLabel: profile.deviceLabel,
+            requestedAtIso: new Date().toISOString(),
+            expiresAtIso: data.expiresAtIso || new Date(Date.now() + 5 * 60_000).toISOString(),
+          },
+        });
+        return;
+      }
+
+      claimedForUserIdRef.current = authUser.id;
+      setConflictDevice(null);
+      setPendingRequestId(null);
+      setDeviceLockStatus('GRANTED');
+    } catch {
+      if (!signalCancelled?.()) {
+        claimedForUserIdRef.current = authUser.id;
+        setDeviceLockStatus('GRANTED');
+      }
+    }
+  };
+
+  // Revendication du verrou mono-appareil dès l'authentification (JAMAIS d'éjection sans accord de l'appareil connecté)
   useEffect(() => {
-    if (!isAccessGranted || !authUser || !accessToken) {
+    if (!isAccessGranted || !authUser || !accessToken || partnerStudioSlug) {
       claimedForUserIdRef.current = null;
       setDeviceLockStatus('IDLE');
       setConflictDevice(null);
+      setPendingRequestId(null);
+      setIncomingHandoverRequest(null);
       setTakeoverError(null);
       return;
     }
@@ -155,144 +255,152 @@ export function App() {
     let cancelled = false;
     setDeviceLockStatus('CHECKING');
     setTakeoverError(null);
-
-    (async () => {
-      const profile = await collectCurrentDeviceProfile();
-      if (cancelled) return;
-      setCurrentDeviceLabel(profile.deviceLabel);
-
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        // Hors-ligne : autoriser la continuité locale (coffre DRP2) ; re-vérification dès le retour réseau
-        claimedForUserIdRef.current = authUser.id;
-        setDeviceLockStatus('GRANTED');
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/auth/session/claim', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
-            deviceFingerprint: profile.deviceFingerprint,
-            deviceLabel: profile.deviceLabel,
-            sessionId: clientSessionId,
-            forceTakeover: false,
-          }),
-        });
-
-        if (cancelled) return;
-
-        if (res.status === 409) {
-          const data = (await res.json().catch(() => ({}))) as {
-            activeDevice?: {
-              deviceFingerprint: string;
-              deviceLabel: string;
-              lastActiveAtIso: string;
-            };
-          };
-          ctrl.setIsPlaying(false);
-          if (ctrl.htmlAudioRef.current) {
-            try {
-              ctrl.htmlAudioRef.current.pause();
-            } catch {
-              // Ignore pause error
-            }
-          }
-          setConflictDevice(
-            data.activeDevice || {
-              deviceFingerprint: 'other',
-              deviceLabel: 'Autre appareil connecté',
-              lastActiveAtIso: new Date().toISOString(),
-            }
-          );
-          setDeviceLockStatus('CONFLICT');
-          return;
-        }
-
-        claimedForUserIdRef.current = authUser.id;
-        setConflictDevice(null);
-        setDeviceLockStatus('GRANTED');
-      } catch {
-        // Repli résilient si le réseau local ou l'environnement de test ne répond pas
-        if (!cancelled) {
-          claimedForUserIdRef.current = authUser.id;
-          setDeviceLockStatus('GRANTED');
-        }
-      }
-    })();
+    void requestDeviceSessionClaim(() => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, [isAccessGranted, authUser?.id, accessToken, clientSessionId]);
+  }, [isAccessGranted, authUser?.id, accessToken, clientSessionId, partnerStudioSlug]);
 
-  const handleConfirmDeviceTakeover = async () => {
-    if (!authUser || !accessToken) return;
-    setIsTakingOverDevice(true);
+  // Côté NOUVEL appareil (en attente) : écoute la validation ou le refus de l'appareil déjà connecté
+  useEffect(() => {
+    if (
+      !isAccessGranted ||
+      !authUser ||
+      !accessToken ||
+      deviceLockStatus !== 'CONFLICT' ||
+      !pendingRequestId
+    ) {
+      return;
+    }
+
+    const myFp = getOrCreateDeviceFingerprint();
+    let settled = false;
+
+    const grantFromOwnerApproval = () => {
+      if (settled) return;
+      settled = true;
+      claimedForUserIdRef.current = authUser.id;
+      setConflictDevice(null);
+      setPendingRequestId(null);
+      setHandoverWaitStatus('PENDING');
+      setDeviceLockStatus('GRANTED');
+      ctrl.pushNotification(
+        'Connexion autorisée',
+        'Votre appareil connecté a validé le transfert de session vers cet appareil.',
+        'SECURITY'
+      );
+    };
+
+    const unsubscribeRealtime = subscribeToLiveSync({
+      onSessionHandoverDecision: (payload) => {
+        if (payload.userId !== authUser.id || payload.requestId !== pendingRequestId) return;
+        if (payload.decision === 'APPROVE') {
+          grantFromOwnerApproval();
+        } else {
+          setHandoverWaitStatus('DENIED');
+        }
+      },
+    });
+
+    const pollStatus = async () => {
+      if (settled || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+      try {
+        const res = await fetch(
+          `/api/auth/session/handover-status?requestId=${encodeURIComponent(
+            pendingRequestId
+          )}&deviceFingerprint=${encodeURIComponent(myFp)}&sessionId=${encodeURIComponent(
+            clientSessionId
+          )}`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          status?: 'PENDING' | 'APPROVED' | 'DENIED' | 'EXPIRED';
+        };
+        if (data.status === 'APPROVED') {
+          grantFromOwnerApproval();
+        } else if (data.status === 'DENIED') {
+          setHandoverWaitStatus('DENIED');
+        } else if (data.status === 'EXPIRED') {
+          setHandoverWaitStatus('EXPIRED');
+        }
+      } catch {
+        // Continue polling
+      }
+    };
+
+    const pollTimer = window.setInterval(() => {
+      void pollStatus();
+    }, 2_500);
+
+    return () => {
+      unsubscribeRealtime();
+      window.clearInterval(pollTimer);
+    };
+  }, [isAccessGranted, authUser?.id, accessToken, deviceLockStatus, pendingRequestId, clientSessionId]);
+
+  const handleRetryHandoverRequest = async () => {
+    setIsRetryingHandover(true);
     setTakeoverError(null);
     try {
-      const profile = await collectCurrentDeviceProfile();
-      const res = await fetch('/api/auth/session/claim', {
+      await requestDeviceSessionClaim();
+    } finally {
+      setIsRetryingHandover(false);
+    }
+  };
+
+  // Décision EXPRESSE prise par l'appareil DÉJÀ connecté (APPROVE ou DENY)
+  const handleOwnerHandoverDecision = async (decision: 'APPROVE' | 'DENY') => {
+    if (!authUser || !accessToken || !incomingHandoverRequest) return;
+    setIsDecidingHandover(true);
+    const reqTarget = incomingHandoverRequest;
+    const myFp = getOrCreateDeviceFingerprint();
+    try {
+      const res = await fetch('/api/auth/session/handover-decide', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          deviceFingerprint: profile.deviceFingerprint,
-          deviceLabel: profile.deviceLabel,
+          requestId: reqTarget.requestId,
+          deviceFingerprint: myFp,
           sessionId: clientSessionId,
-          forceTakeover: true,
+          decision,
         }),
       });
+
       if (!res.ok) {
-        setTakeoverError('Impossible de transférer la session sur cet appareil. Réessayez.');
-        setIsTakingOverDevice(false);
+        setIncomingHandoverRequest(null);
         return;
       }
 
-      // Déconnexion temps réel instantanée (< 1s) de l'ancien appareil via Broadcast
       void broadcastLiveSync({
-        type: 'FORCE_DEVICE_LOGOUT',
+        type: 'SESSION_HANDOVER_DECISION',
         payload: {
           userId: authUser.id,
-          activeDeviceFingerprint: profile.deviceFingerprint,
-          activeSessionId: clientSessionId,
-          newDeviceLabel: profile.deviceLabel,
+          requestId: reqTarget.requestId,
+          decision,
+          decidedByDeviceLabel: currentDeviceLabel,
           timestamp: new Date().toISOString(),
         },
       });
 
-      claimedForUserIdRef.current = authUser.id;
-      setConflictDevice(null);
-      setDeviceLockStatus('GRANTED');
-      ctrl.pushNotification(
-        'Session transférée ici',
-        'L’autre appareil a été déconnecté avec rigueur.',
-        'COMMUNITY'
-      );
-    } catch {
-      setTakeoverError('Connexion serveur interrompue lors du transfert de session.');
-    } finally {
-      setIsTakingOverDevice(false);
-    }
-  };
+      setIncomingHandoverRequest(null);
 
-  // Surveillance active : déconnecte immédiatement cet appareil si le compte est ouvert ailleurs
-  useEffect(() => {
-    if (!isAccessGranted || !authUser || !accessToken || deviceLockStatus !== 'GRANTED') {
-      return;
-    }
+      if (decision === 'DENY') {
+        ctrl.pushNotification(
+          'Connexion refusée',
+          `Accès refusé à ${reqTarget.requestingDeviceLabel}. Votre session reste active sur cet appareil.`,
+          'SECURITY'
+        );
+        return;
+      }
 
-    const myFp = getOrCreateDeviceFingerprint();
-    let displacedAlready = false;
-
-    const triggerForcedLocalLogout = async (otherDeviceLabel: string) => {
-      if (displacedAlready) return;
-      displacedAlready = true;
+      // L'utilisateur a EXPRESSÉMENT validé le transfert -> déconnexion propre de cet appareil
       ctrl.setIsPlaying(false);
       if (ctrl.htmlAudioRef.current) {
         try {
@@ -306,28 +414,50 @@ export function App() {
       await logout({
         deviceFingerprint: myFp,
         preserveOfflineVault: true,
-        reasonMessage: `Vous avez été déconnecté car votre compte DROP a été ouvert sur un autre appareil (${otherDeviceLabel}).`,
+        reasonMessage: `Transfert validé : votre session DROP est désormais ouverte sur ${reqTarget.requestingDeviceLabel}.`,
       });
       ctrl.setAppView('AUTH');
       navigate('/auth', { replace: true });
-    };
+    } finally {
+      setIsDecidingHandover(false);
+    }
+  };
 
-    // 1. Signal instantané Realtime (< 1 seconde)
+  // Côté appareil DÉJÀ connecté : surveille les demandes entrantes (JAMAIS de déconnexion sans clic ici !)
+  useEffect(() => {
+    if (!isAccessGranted || !authUser || !accessToken || deviceLockStatus !== 'GRANTED') {
+      return;
+    }
+
+    const myFp = getOrCreateDeviceFingerprint();
+
+    // 1. Réception instantanée via Realtime (< 1 seconde)
     const unsubscribeRealtime = subscribeToLiveSync({
-      onForceDeviceLogout: (payload) => {
+      onSessionHandoverRequest: (payload) => {
         if (
           payload.userId === authUser.id &&
-          (payload.activeDeviceFingerprint !== myFp ||
-            payload.activeSessionId !== clientSessionId)
+          payload.requestingDeviceFingerprint !== myFp
         ) {
-          void triggerForcedLocalLogout(payload.newDeviceLabel || 'un autre appareil');
+          setIncomingHandoverRequest({
+            requestId: payload.requestId,
+            requestingDeviceLabel: payload.requestingDeviceLabel,
+            requestedAtIso: payload.requestedAtIso,
+            expiresAtIso: payload.expiresAtIso,
+          });
+        }
+      },
+      onSessionHandoverCancel: (payload) => {
+        if (payload.userId === authUser.id) {
+          setIncomingHandoverRequest((prev) =>
+            prev && prev.requestId === payload.requestId ? null : prev
+          );
         }
       },
     });
 
-    // 2. Vérification serveur périodique + retour réseau / focus
+    // 2. Vérification serveur périodique (5s) + retour réseau / focus
     const verifyLockWithServer = async () => {
-      if (displacedAlready || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
       try {
         const res = await fetch(
           `/api/auth/session/verify?deviceFingerprint=${encodeURIComponent(
@@ -337,18 +467,29 @@ export function App() {
             headers: { Authorization: `Bearer ${accessToken}` },
           }
         );
-        if (res.status === 409) {
-          const data = (await res.json().catch(() => ({}))) as { newDeviceLabel?: string };
-          await triggerForcedLocalLogout(data.newDeviceLabel || 'un autre appareil');
+        if (res.ok) {
+          const data = (await res.json().catch(() => ({}))) as {
+            pendingHandover?: {
+              requestId: string;
+              requestingDeviceLabel: string;
+              requestedAtIso: string;
+              expiresAtIso: string;
+            } | null;
+          };
+          if (data.pendingHandover) {
+            setIncomingHandoverRequest(data.pendingHandover);
+          } else {
+            setIncomingHandoverRequest(null);
+          }
         }
       } catch {
-        // Hors-ligne ou réseau instable : ne pas déconnecter sans preuve serveur
+        // Hors-ligne ou réseau instable : ne jamais interrompre la session active
       }
     };
 
     const verifyTimer = window.setInterval(() => {
       void verifyLockWithServer();
-    }, 12_000);
+    }, 5_000);
     const onFocusOrOnline = () => {
       void verifyLockWithServer();
     };
@@ -728,12 +869,35 @@ export function App() {
           activeDeviceLabel={conflictDevice.deviceLabel}
           activeDeviceLastSeenIso={conflictDevice.lastActiveAtIso}
           currentDeviceLabel={currentDeviceLabel}
-          isSubmitting={isTakingOverDevice}
+          handoverStatus={handoverWaitStatus}
+          isRetrying={isRetryingHandover}
           errorMessage={takeoverError}
-          onConfirmTakeover={() => void handleConfirmDeviceTakeover()}
+          onRetryRequest={() => void handleRetryHandoverRequest()}
           onCancelLogout={() => {
+            const myFp = getOrCreateDeviceFingerprint();
+            if (pendingRequestId && accessToken && authUser) {
+              void fetch('/api/auth/session/handover-cancel', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${accessToken}`,
+                },
+                body: JSON.stringify({
+                  requestId: pendingRequestId,
+                  deviceFingerprint: myFp,
+                }),
+              }).catch(() => {});
+              void broadcastLiveSync({
+                type: 'SESSION_HANDOVER_CANCEL',
+                payload: {
+                  userId: authUser.id,
+                  requestId: pendingRequestId,
+                  timestamp: new Date().toISOString(),
+                },
+              });
+            }
             void logout({
-              deviceFingerprint: getOrCreateDeviceFingerprint(),
+              deviceFingerprint: myFp,
               preserveOfflineVault: true,
             }).then(() => {
               ctrl.setAppView('AUTH');
@@ -774,7 +938,6 @@ export function App() {
                 unreadNotificationsCount={ctrl.unreadNotificationsCount}
                 onOpenNotifications={() => {
                   ctrl.setShowNotificationsModal(true);
-                  ctrl.markAllNotificationsRead();
                 }}
                 syncSnapshot={ctrl.syncSnapshot}
                 isRealtimeConnected={ctrl.isRealtimeConnected}
@@ -790,6 +953,18 @@ export function App() {
             </>
           )}
         </>
+      )}
+
+      {/* Modale de validation sur l'appareil DÉJÀ connecté (jamais d'éjection sans clic exprès ici) */}
+      {isAccessGranted && deviceLockStatus === 'GRANTED' && incomingHandoverRequest && (
+        <ActiveDeviceHandoverApprovalModal
+          requestingDeviceLabel={incomingHandoverRequest.requestingDeviceLabel}
+          requestedAtIso={incomingHandoverRequest.requestedAtIso}
+          currentDeviceLabel={currentDeviceLabel}
+          isSubmitting={isDecidingHandover}
+          onDeny={() => void handleOwnerHandoverDecision('DENY')}
+          onApprove={() => void handleOwnerHandoverDecision('APPROVE')}
+        />
       )}
 
       {/* Indicateur temps réel du comptage hors-ligne (détection à la seconde) */}
@@ -839,6 +1014,10 @@ export function App() {
         showNotificationsModal={ctrl.showNotificationsModal}
         onCloseNotificationsModal={() => ctrl.setShowNotificationsModal(false)}
         notifications={ctrl.visibleNotifications}
+        onMarkAllRead={ctrl.markAllNotificationsRead}
+        onToggleRead={ctrl.toggleNotificationRead}
+        onDeleteNotification={ctrl.deleteNotification}
+        onClearReadNotifications={ctrl.clearReadNotifications}
         onClearAllNotifications={() => ctrl.setNotifications([])}
         onSelectTrackFromNotification={(tid) => ctrl.setSelectedTrackId(tid)}
         isAdminViewer={isAdmin}

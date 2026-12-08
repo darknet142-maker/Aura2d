@@ -18,6 +18,8 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
     canAccessWizardStep,
     uploadSuccess,
     handlePublishTrack,
+    step4Title = '4. Aperçu & Publication',
+    submitButtonLabel = '+ Publier et mettre en ligne',
   } = props;
 
   return (
@@ -25,10 +27,10 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
       <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-2 bg-[#0D1017] border border-white/[0.08] rounded-2xl p-2 shrink-0">
         {(
           [
-            { step: 1, title: '1. Audio Opus & Cover', valid: isWizardStep1Valid },
+            { step: 1, title: '1. Master Audio & Cover', valid: isWizardStep1Valid },
             { step: 2, title: '2. Artiste & Infos', valid: isWizardStep2Valid },
             { step: 3, title: '3. Crédits & Équipe', valid: isWizardStep3Valid },
-            { step: 4, title: '4. Aperçu & Publication', valid: true },
+            { step: 4, title: step4Title, valid: true },
           ] as const
         ).map((s) => {
           const unlocked = canAccessWizardStep(s.step);
@@ -110,10 +112,10 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
             <button
               type="button"
               onClick={handlePublishTrack}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080C] font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20"
+              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07080C] font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>+ Publier et mettre en ligne</span>
+              <span>{submitButtonLabel}</span>
             </button>
           )}
         </div>

@@ -45,6 +45,7 @@ import {
 import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
+import { AudioQualitySettingsPanel } from '../components/AudioQualitySettingsPanel';
 import {
   DropVerifiedBlueBadge,
   hasDropBlueBadge,
@@ -1379,6 +1380,18 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Paramètres complets de Qualité Audio (Streaming vs Téléchargements séparés) */}
+          <AudioQualitySettingsPanel
+            onQualityChanged={(scope, tier) => {
+              onToast?.(
+                scope === 'STREAMING'
+                  ? `Qualité streaming enregistrée (${tier.replace('_', ' ')})`
+                  : `Qualité téléchargement enregistrée (${tier.replace('_', ' ')})`,
+                'bg-sky-400'
+              );
+            }}
+          />
 
           {/* Session Google */}
           <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
