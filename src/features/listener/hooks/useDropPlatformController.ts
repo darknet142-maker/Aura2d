@@ -985,6 +985,13 @@ export function useDropPlatformController() {
                         matchedRow.source_type === 'file' && matchedRow.stream_url
                           ? matchedRow.stream_url
                           : t.audioUrl,
+                      masterAudioUrl:
+                        matchedRow.master_audio_url || t.masterAudioUrl,
+                      audioVariants:
+                        matchedRow.audio_variants &&
+                        Object.keys(matchedRow.audio_variants).length > 0
+                          ? matchedRow.audio_variants
+                          : t.audioVariants,
                       externalStreamId:
                         matchedRow.source_type === 'youtube' && matchedRow.youtube_id
                           ? matchedRow.youtube_id
@@ -1055,6 +1062,11 @@ export function useDropPlatformController() {
               trackAnalysis: row.track_analysis ?? undefined,
               audioUrl:
                 row.source_type === 'file' ? row.stream_url : undefined,
+              masterAudioUrl: row.master_audio_url || undefined,
+              audioVariants:
+                row.audio_variants && Object.keys(row.audio_variants).length > 0
+                  ? row.audio_variants
+                  : undefined,
               externalStreamId:
                 row.source_type === 'youtube'
                   ? row.youtube_id || undefined

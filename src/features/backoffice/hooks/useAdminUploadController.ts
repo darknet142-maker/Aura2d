@@ -1130,6 +1130,12 @@ export function useAdminUploadController(params: {
         );
         if (sbRow && sbRow.stream_url) {
           createdTrack.audioUrl = sbRow.stream_url;
+          if (sbRow.master_audio_url) {
+            createdTrack.masterAudioUrl = sbRow.master_audio_url;
+          }
+          if (sbRow.audio_variants && Object.keys(sbRow.audio_variants).length > 0) {
+            createdTrack.audioVariants = sbRow.audio_variants;
+          }
           if (sbRow.cover_url) {
             createdTrack.cover = sbRow.cover_url;
           }

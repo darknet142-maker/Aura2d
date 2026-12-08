@@ -59,8 +59,10 @@ import {
 } from './services/authStore.service.js';
 import {
   adminFundSponsorAtomic,
+  adminGrantBetaSubscriptionAtomic,
   claimServerDailyReward,
   completeServerSponsoredMission,
+  ensureUserEconomyHydrated,
   getAdminLedgerEntries,
   getOrCreateServerUserWallet,
   getUserActiveSubscription,
@@ -793,8 +795,9 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', user: result.user, accessToken: result.accessToken });
   });
 
-  app.get('/api/auth/me', requireAuth, (req, res) => {
+  app.get('/api/auth/me', requireAuth, async (req, res) => {
     const baseUser = req.authUser!;
+    await ensureUserEconomyHydrated(baseUser.id);
     const localProfile = getLocalOnboardingProfile(baseUser.id);
     const user = localProfile
       ? (() => {
@@ -1722,7 +1725,8 @@ export function createDropApiApp(): express.Express {
   // --------------------------------------------------------------------------
   // 6. JETONS ACID, MISSIONS, ABONNEMENTS & PAIEMENTS MOBILE MONEY (ANTI-IDOR)
   // --------------------------------------------------------------------------
-  app.get('/api/tokens/wallet', requireAuth, (req, res) => {
+  app.get('/api/tokens/wallet', requireAuth, async (req, res) => {
+    await ensureUserEconomyHydrated(req.authUser!.id);
     const userId = req.authUser!.id;
     res.status(200).json({
       status: 'ok',
@@ -1869,11 +1873,13 @@ export function createDropApiApp(): express.Express {
     '/api/downloads/tickets',
     requireAuth,
     validateBody(downloadTicketCreateSchema),
-    (req, res) => {
+    async (req, res) => {
+      await ensureUserEconomyHydrated(req.authUser!.id);
       const result = createSecureDownloadTicket({
         userId: req.authUser!.id,
         trackId: req.body.trackId,
         quality: req.body.quality,
+        role: req.authUser!.role,
       });
       if (!result.success) {
         res.status(result.statusCode).json({ status: 'error', message: result.error });
@@ -2155,9 +2161,92 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', userId: targetId, accountStatus: 'ACTIVE' });
   });
 
+  // Attribution directe d'un Pass / Premium Bêta Fermée par un Admin (persisté dans Supabase user_subscriptions)
+  app.post(
+    '/api/admin/users/:userId/grant-premium',
+    requireAuth,
+    requireAdmin,
+    validateBody(
+      z
+        .object({
+          planId: z.enum(['PASS_24H', 'PASS_7J', 'PREMIUM_MENSUEL']).default('PREMIUM_MENSUEL'),
+          durationDays: z.number().int().min(1).max(365).optional(),
+        })
+        .strict()
+    ),
+    async (req, res) => {
+      const targetId = String(req.params.userId || '');
+      if (!isSafeEntityId(targetId)) {
+        res.status(400).json({ status: 'error', message: 'Identifiant utilisateur invalide.' });
+        return;
+      }
+      const sub = await adminGrantBetaSubscriptionAtomic({
+        userId: targetId,
+        planId: req.body.planId,
+        durationDays: req.body.durationDays,
+      });
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action: 'ADMIN_GRANT_BETA_PREMIUM',
+        targetResource: targetId,
+        ip: req.ip,
+        outcome: 'ALLOW',
+        metadata: { planId: sub.planId, expiresAtIso: sub.expiresAtIso },
+      });
+      res.status(200).json({ status: 'ok', subscription: sub });
+    }
+  );
+
   app.get('/api/admin/audit-logs', requireAuth, requireAdmin, (req, res) => {
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
     res.status(200).json({ status: 'ok', logs: getRecentSecurityAuditLogs(limit) });
+  });
+
+  // Contrôle qualité du catalogue avant ouverture (titres propres, audio valide, variantes OPUS, Drop valide, zéro doublon)
+  app.get('/api/admin/catalogue/launch-audit', requireAuth, requireAdmin, async (_req, res) => {
+    await hydrateServerCatalogFromSupabase().catch(() => {});
+    const tracks = catalogCache.flatMap((alb) => alb.tracks || []);
+    const seenArtistTitle = new Set<string>();
+    const issues: { trackId: string; title: string; artist: string; problems: string[] }[] = [];
+    let withTranscodedVariants = 0;
+    let withCover = 0;
+
+    for (const t of tracks) {
+      const problems: string[] = [];
+      if (!t.audioUrl || !t.audioUrl.trim()) problems.push('AUDIO_MISSING');
+      if (/usesuno\.com|\.mp3$|\.wav$|\.flac$/i.test(t.title)) problems.push('DIRTY_TITLE');
+      if (t.dropStart < 0 || t.dropDuration <= 0 || t.dropStart + t.dropDuration > t.duration) {
+        problems.push('INVALID_DROP_WINDOW');
+      }
+      const key = `${t.artist.trim().toLowerCase()}::${t.title.trim().toLowerCase()}`;
+      if (seenArtistTitle.has(key)) problems.push('DUPLICATE_TITLE');
+      seenArtistTitle.add(key);
+
+      if (t.cover && t.cover.trim().length > 0) withCover += 1;
+      else problems.push('COVER_MISSING');
+
+      const hasVariants = Boolean(
+        t.audioVariants?.opus64 && t.audioVariants?.opus128 && t.audioVariants?.opus192
+      );
+      if (hasVariants) withTranscodedVariants += 1;
+      else problems.push('VARIANTS_NOT_TRANSCODED');
+
+      if (problems.length > 0) {
+        issues.push({ trackId: t.id, title: t.title, artist: t.artist, problems });
+      }
+    }
+
+    res.status(200).json({
+      status: 'ok',
+      summary: {
+        totalTracks: tracks.length,
+        withCover,
+        withTranscodedVariants,
+        issuesCount: issues.length,
+      },
+      issues,
+    });
   });
 
   app.get('/api/admin/tokens/ledger', requireAuth, requireAdmin, (req, res) => {

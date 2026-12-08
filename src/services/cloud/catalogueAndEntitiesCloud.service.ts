@@ -24,6 +24,7 @@ import {
   saveAudioBlobToIndexedDb,
   deleteAudioBlobFromIndexedDb,
 } from './audioIndexedDbAndOpus.service';
+import { transcodeAudioFileToDropVariants } from './audioMultiBitrateTranscoder.service';
 import { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 export { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 
@@ -232,6 +233,60 @@ export async function uploadLocalTrack(
 
         const streamUrl = publicUrlData.publicUrl;
 
+        // Transcodage réel multi-débits OPUS 192 / 128 / 64 kbps (.ogg) + upload Storage
+        const uploadedVariants: {
+          lossless?: string;
+          opus192?: string;
+          opus128?: string;
+          opus64?: string;
+        } = {
+          lossless: streamUrl,
+        };
+
+        try {
+          const transcoded = await transcodeAudioFileToDropVariants(audioFile, appTrackId);
+          if (transcoded.supported) {
+            const entries = (
+              [
+                ['opus192', transcoded.variants.opus192, 'opus-192.ogg'],
+                ['opus128', transcoded.variants.opus128, 'opus-128.ogg'],
+                ['opus64', transcoded.variants.opus64, 'opus-64.ogg'],
+              ] as const
+            ).filter((entry) => Boolean(entry[1]));
+
+            await Promise.all(
+              entries.map(async ([key, variant, fname]) => {
+                if (!variant || !supabase) return;
+                const variantPath = `variants/${appTrackId}/${fname}`;
+                const { error: vErr } = await supabase.storage
+                  .from('audio_files')
+                  .upload(variantPath, variant.file, {
+                    cacheControl: '31536000',
+                    upsert: true,
+                    contentType: 'audio/ogg',
+                  });
+                if (!vErr) {
+                  const { data: vUrl } = supabase.storage
+                    .from('audio_files')
+                    .getPublicUrl(variantPath);
+                  uploadedVariants[key] = vUrl.publicUrl;
+                }
+              })
+            );
+          }
+        } catch {
+          // Non bloquant : la piste reste publiée avec son master source
+        }
+
+        const lowerName = audioFile.name.toLowerCase();
+        const detectedCodec: 'FLAC' | 'WAV' | 'OPUS' | 'AAC' = lowerName.endsWith('.flac')
+          ? 'FLAC'
+          : lowerName.endsWith('.wav')
+            ? 'WAV'
+            : lowerName.endsWith('.m4a') || lowerName.endsWith('.aac')
+              ? 'AAC'
+              : 'OPUS';
+
         const insertPayload = {
           app_track_id: appTrackId,
           title: metadata.title.trim(),
@@ -257,9 +312,11 @@ export async function uploadLocalTrack(
           is_external_lyricist: Boolean(metadata.isExternalLyricist),
           is_instrumental: Boolean(metadata.isInstrumental),
           source_type: 'file' as const,
-          stream_url: streamUrl,
+          stream_url: uploadedVariants.opus128 || streamUrl,
+          master_audio_url: streamUrl,
+          audio_variants: uploadedVariants,
           storage_path: filePath,
-          audio_codec: 'OPUS' as const,
+          audio_codec: detectedCodec,
           lufs_master_level: lufsMasterLevel,
           cover_url: finalCoverUrl,
           cover_storage_path: finalCoverStoragePath,

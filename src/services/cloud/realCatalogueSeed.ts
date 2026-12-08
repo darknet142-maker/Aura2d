@@ -1,7 +1,7 @@
 import type { AlbumNode } from '../../shared/types/domain.types';
 
 /**
- * Semence synchrone authentique du catalogue DROP — 18 pistes réelles synchronisées avec Supabase.
+ * Semence synchrone authentique du catalogue DROP — 17 pistes réelles synchronisées avec Supabase (nettoyées & dédupliquées).
  * Garantit un affichage instantané à 0ms sur tous les appareils (zéro écran blanc, zéro mock track).
  */
 export const REAL_CATALOGUE_SEED: AlbumNode[] = [
@@ -116,57 +116,6 @@ export const REAL_CATALOGUE_SEED: AlbumNode[] = [
         "baselineRank": 0,
         "waveformPeaks": [],
         "dropContentId": "CID-t-1793635636298",
-        "isBeatDownloadable": false,
-        "lyrics": []
-      },
-      {
-        "id": "t-1793694689407",
-        "title": "AKALEZE",
-        "artist": "Chans'A",
-        "releaseStatus": "PENDING",
-        "scheduledPublishDate": "2026-11-20T18:00:00.000Z",
-        "featuringSplitMode": "70_30",
-        "album": "Chans'A — Studio Session",
-        "category": "Tradimoderne",
-        "labelName": "Gloss Company",
-        "copyrightText": "Copyright 2026 Gloss Company. Tous droits réservés",
-        "beatmakerName": "ISAMKB",
-        "soundEngineerName": "Jacob",
-        "recordingEngineerName": "Jacob",
-        "mixingEngineerName": "Jacob",
-        "masteringEngineerName": "Jacob",
-        "lyricistName": "Chans'A",
-        "isExternalLyricist": false,
-        "isInstrumental": false,
-        "audioCodec": "OPUS",
-        "lufsMasterLevel": -19.1,
-        "cover": "",
-        "artworkType": "creative_yellow",
-        "ambientPrimary": "#f59e0b",
-        "ambientSecondary": "#ef4444",
-        "duration": 295,
-        "dropStart": 203,
-        "dropDuration": 30,
-        "baseFreq": 120,
-        "bpm": 124,
-        "audioUrl": "https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/tracks/1793694690030_AKALEZE.mp3",
-        "realPlays": 0,
-        "lastActivityAgo": "Synchronisé Supabase",
-        "totalListenSeconds": 0,
-        "listenSessions": 0,
-        "avgRetentionPct": 0,
-        "retention30sPct": 0,
-        "algoPoints": 0,
-        "likesCount": 0,
-        "loopPlaysCount": 0,
-        "recommendationsCount": 0,
-        "lyricsOpensCount": 0,
-        "lyricsSharesCount": 0,
-        "longevityDays": 0,
-        "consecutiveLoops": 0,
-        "baselineRank": 0,
-        "waveformPeaks": [],
-        "dropContentId": "CID-t-1793694689407",
         "isBeatDownloadable": false,
         "lyrics": []
       }

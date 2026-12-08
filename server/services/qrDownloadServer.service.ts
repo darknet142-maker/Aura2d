@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { UNIFIED_PLANS } from '../../src/shared/constants/plans.config.js';
 import { getUserEffectivePlanId, withExclusiveLock } from './acidTokenEconomy.service.js';
+import { persistDownloadTicketToSupabase } from './betaCloudPersistence.service.js';
 
 export type DownloadQualityTier = 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
 
@@ -33,12 +34,13 @@ export function createSecureDownloadTicket(params: {
   userId: string;
   trackId: string;
   quality?: DownloadQualityTier;
+  role?: string;
   nowMs?: number;
 }): { success: true; ticket: SecureDownloadTicket } | { success: false; statusCode: number; error: string } {
   const nowMs = params.nowMs ?? Date.now();
   evictExpiredTickets(nowMs);
 
-  const planId = getUserEffectivePlanId(params.userId, nowMs);
+  const planId = getUserEffectivePlanId(params.userId, nowMs, params.role);
   const spec = UNIFIED_PLANS[planId];
 
   if (spec.offlineTrackCap === 0) {
@@ -74,6 +76,7 @@ export function createSecureDownloadTicket(params: {
   };
 
   tickets.set(ticketId, ticket);
+  void persistDownloadTicketToSupabase(ticket);
   return { success: true, ticket: { ...ticket } };
 }
 
@@ -122,12 +125,18 @@ export async function confirmSecureDownloadTicket(params: {
     }
 
     const token = crypto.randomBytes(32).toString('base64url');
+    const confirmedAtIso = new Date(nowMs).toISOString();
     ticket.status = 'CONFIRMED';
     ticket.downloadAuthToken = token;
 
     const downloaded = userDownloadedTracks.get(ticket.userId) ?? new Set<string>();
     downloaded.add(ticket.trackId);
     userDownloadedTracks.set(ticket.userId, downloaded);
+
+    void persistDownloadTicketToSupabase({
+      ...ticket,
+      confirmedAtIso,
+    });
 
     return {
       success: true,

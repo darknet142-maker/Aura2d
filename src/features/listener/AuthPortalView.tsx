@@ -397,6 +397,24 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </p>
+
+            {/* Liens légaux publics (exigés pour Google OAuth & transparence utilisateurs) */}
+            <nav
+              aria-label="Liens légaux DROP"
+              className="w-full pt-2 border-t border-white/[0.1] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-[#CFC7DE]/80"
+            >
+              <a href="/cgu" className="hover:text-white underline-offset-2 hover:underline transition">
+                CGU
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="/confidentialite" className="hover:text-white underline-offset-2 hover:underline transition">
+                Confidentialité
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="/mentions-legales" className="hover:text-white underline-offset-2 hover:underline transition">
+                Mentions légales
+              </a>
+            </nav>
           </div>
         </RadiantGlassCard>
       </motion.section>

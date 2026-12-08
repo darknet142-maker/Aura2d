@@ -10,6 +10,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  FileText,
   Heart,
   KeyRound,
   ListMusic,
@@ -21,8 +22,10 @@ import {
   PauseCircle,
   Play,
   Plus,
+  Scale,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   User,
   UserCheck,
@@ -60,6 +63,11 @@ import {
 } from '../../../shared/ui/PremiumIcons';
 import { getOrCreateDeviceFingerprint } from '../../../shared/services/deviceTelemetry.service';
 import { loadResumeState, patchResumeState } from '../../../shared/services/resumeState.service';
+import { LegalDocumentModal } from '../../legal/LegalDocumentModal';
+import {
+  LEGAL_DOCUMENTS_LIST,
+  type LegalDocumentId,
+} from '../../legal/legalDocuments.data';
 import {
   useAuthStore,
   type AcousticEnergyChoice,
@@ -172,6 +180,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   // Protection anti-manipulation accidentelle pour Pause & Suppression
   const [showSensitiveAccountZone, setShowSensitiveAccountZone] = useState(false);
   const [acknowledgeSensitiveAction, setAcknowledgeSensitiveAction] = useState(false);
+  const [legalModalDocId, setLegalModalDocId] = useState<LegalDocumentId | null>(null);
   const sensitiveZoneId = useId();
   const sensitiveAckCheckboxId = useId();
 
@@ -1483,6 +1492,45 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             )}
           </div>
 
+          {/* Documents légaux obligatoires accessibles directement depuis Mon Profil */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#F5F2EB]">
+                  Documents légaux &amp; Conformité
+                </p>
+                <p className="text-xs text-[#A3A9BA]">
+                  CGU, confidentialité, protection des données et droits d’auteur BUGADA
+                </p>
+              </div>
+              <Scale className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {LEGAL_DOCUMENTS_LIST.map((doc) => {
+                const DocIcon =
+                  doc.id === 'CONFIDENTIALITE'
+                    ? ShieldCheck
+                    : doc.id === 'MENTIONS_LEGALES'
+                      ? Scale
+                      : FileText;
+                return (
+                  <button
+                    key={doc.id}
+                    type="button"
+                    onClick={() => setLegalModalDocId(doc.id)}
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[#07090E] hover:bg-[#131824] border border-white/[0.08] hover:border-white/[0.16] text-left flex items-center gap-2 transition cursor-pointer"
+                  >
+                    <DocIcon className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-semibold text-[#F5F2EB] truncate">
+                      {doc.shortTitle}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {isAuthenticated && (
             <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
               <button
@@ -1748,6 +1796,11 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
         </div>
       </AccessibleModal>
+      <LegalDocumentModal
+        isOpen={legalModalDocId !== null}
+        initialDocId={legalModalDocId ?? 'CGU'}
+        onClose={() => setLegalModalDocId(null)}
+      />
     </section>
   );
 };

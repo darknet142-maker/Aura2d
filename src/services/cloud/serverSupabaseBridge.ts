@@ -73,7 +73,7 @@ export function mapSupabaseRowToTrack(r: Record<string, unknown>): Track {
     lyricistName: String(r.lyricist_name || r.artist || 'Parolier'),
     isExternalLyricist: Boolean(r.is_external_lyricist),
     isInstrumental: Boolean(r.is_instrumental),
-    audioCodec: (r.audio_codec as 'OPUS' | 'AAC' | 'WAV') || 'OPUS',
+    audioCodec: (r.audio_codec as 'FLAC' | 'OPUS' | 'AAC' | 'WAV') || 'OPUS',
     lufsMasterLevel: Number(r.lufs_master_level ?? -14.0),
     cover: String(r.cover_url || ''),
     artworkType: 'creative_yellow',
@@ -86,6 +86,11 @@ export function mapSupabaseRowToTrack(r: Record<string, unknown>): Track {
     bpm: r.bpm != null ? Number(r.bpm) : 100,
     trackAnalysis: (r.track_analysis as Track['trackAnalysis']) ?? undefined,
     audioUrl: r.stream_url ? String(r.stream_url) : undefined,
+    masterAudioUrl: r.master_audio_url ? String(r.master_audio_url) : undefined,
+    audioVariants:
+      r.audio_variants && typeof r.audio_variants === 'object'
+        ? (r.audio_variants as Track['audioVariants'])
+        : undefined,
     realPlays: Number(r.real_plays ?? 0),
     lastActivityAgo: 'Synchronisé Cloud',
     totalListenSeconds: Number(r.total_listen_seconds ?? 0),
@@ -151,6 +156,8 @@ export async function upsertTrackToSupabase(track: Track): Promise<boolean> {
       is_instrumental: Boolean(track.isInstrumental),
       source_type: 'file',
       stream_url: track.audioUrl || '',
+      master_audio_url: track.masterAudioUrl || track.audioUrl || null,
+      audio_variants: track.audioVariants || {},
       cover_url: track.cover || null,
       duration: track.duration,
       drop_start: track.dropStart,

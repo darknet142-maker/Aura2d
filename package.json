@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:tokens": "tsx scripts/verify-token-economy-ledger.mjs",
+    "transcode:catalog": "node scripts/transcode-catalog-variants.mjs",
     "check:all": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

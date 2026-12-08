@@ -11,6 +11,7 @@ import {
   withExclusiveLock,
   type ServerSubscription,
 } from './acidTokenEconomy.service.js';
+import { persistPaymentTransactionToSupabase } from './betaCloudPersistence.service.js';
 
 export type PaymentProviderKind = 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'SINGPAY' | 'CARD' | 'SANDBOX';
 
@@ -91,6 +92,20 @@ export async function initiateServerMobileMoneyPayment(params: {
     }
 
     const env = getServerEnv();
+    const isTestRun = process.env.VITEST === 'true' || process.env.NODE_ENV === 'test';
+    if (
+      !isTestRun &&
+      env.isProduction &&
+      env.paymentProvider === 'SINGPAY' &&
+      !process.env.SINGPAY_CLIENT_ID
+    ) {
+      return {
+        success: false,
+        error:
+          'DROP est actuellement en Bêta Fermée : les paiements Mobile Money SingPay seront activés à l’ouverture commerciale. Utilisez vos Jetons DROP ou demandez un accès Premium Bêta à l’équipe.',
+      };
+    }
+
     const spec = UNIFIED_PLANS[validatedPlanId];
     const isSandboxMode = env.paymentProvider === 'SANDBOX' && !env.isProduction;
 
@@ -112,6 +127,7 @@ export async function initiateServerMobileMoneyPayment(params: {
     transactionsById.set(tx.id, tx);
     transactionsByIdem.set(tx.idempotencyKey, tx);
     transactionsByRef.set(tx.providerTxnRef, tx);
+    void persistPaymentTransactionToSupabase(tx);
 
     return { success: true, duplicate: false, transaction: { ...tx } };
   });
@@ -192,11 +208,13 @@ export async function processVerifiedPaymentWebhook(params: {
 
     if (params.status === 'FAILED') {
       tx.status = 'FAILED';
+      void persistPaymentTransactionToSupabase(tx);
       return { success: true, alreadyProcessed: false, transaction: { ...tx } };
     }
 
     tx.status = 'CONFIRMED';
     tx.confirmedAtIso = new Date(params.nowMs ?? Date.now()).toISOString();
+    void persistPaymentTransactionToSupabase(tx);
 
     const sub = grantPaidSubscriptionAtomic({
       userId: tx.userId,

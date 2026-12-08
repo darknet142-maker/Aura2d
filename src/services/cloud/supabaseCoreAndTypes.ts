@@ -131,9 +131,16 @@ export interface SupabaseTrackRow {
   is_instrumental: boolean;
   source_type: 'file' | 'youtube';
   stream_url: string;
+  master_audio_url?: string | null;
+  audio_variants?: {
+    lossless?: string;
+    opus192?: string;
+    opus128?: string;
+    opus64?: string;
+  } | null;
   storage_path?: string | null;
   youtube_id?: string | null;
-  audio_codec: 'OPUS' | 'AAC' | 'WAV';
+  audio_codec: 'FLAC' | 'OPUS' | 'AAC' | 'WAV';
   lufs_master_level: number;
   cover_url?: string | null;
   cover_storage_path?: string | null;

@@ -5,6 +5,14 @@ import {
   type UnifiedPlanId,
 } from '../../src/shared/constants/plans.config.js';
 import { getValidatedSessionForMission } from './proofOfListen.service.js';
+import {
+  hydrateUserEconomyFromSupabase,
+  persistDailyClaimToSupabase,
+  persistMissionCompletionToSupabase,
+  persistTokenLedgerEntryToSupabase,
+  persistUserSubscriptionToSupabase,
+  persistUserWalletToSupabase,
+} from './betaCloudPersistence.service.js';
 
 export interface ServerUserWallet {
   userId: string;
@@ -106,6 +114,38 @@ const dailyClaimsByUser = new Map<
   { lastClaimDateUtc: string; currentStreakDay: number; claimedDates: Set<string> }
 >();
 const userSubscriptions = new Map<string, ServerSubscription[]>();
+const hydratedEconomyUserIds = new Set<string>();
+
+/**
+ * Hydrate portefeuille, abonnements, série quotidienne et missions d'un utilisateur
+ * depuis Supabase lors d'un démarrage à froid Serverless (Vercel).
+ */
+export async function ensureUserEconomyHydrated(userId: string): Promise<void> {
+  if (!userId || hydratedEconomyUserIds.has(userId)) return;
+  hydratedEconomyUserIds.add(userId);
+  const remote = await hydrateUserEconomyFromSupabase(userId);
+  if (!remote) return;
+
+  if (remote.wallet && !userWallets.has(userId)) {
+    userWallets.set(userId, remote.wallet);
+  }
+  if (remote.subscriptions.length > 0 && !userSubscriptions.has(userId)) {
+    userSubscriptions.set(userId, remote.subscriptions);
+  }
+  if (remote.dailyClaims.length > 0 && !dailyClaimsByUser.has(userId)) {
+    const sorted = [...remote.dailyClaims].sort((a, b) =>
+      b.claimDateUtc.localeCompare(a.claimDateUtc)
+    );
+    dailyClaimsByUser.set(userId, {
+      lastClaimDateUtc: sorted[0].claimDateUtc,
+      currentStreakDay: sorted[0].streakDay,
+      claimedDates: new Set(sorted.map((c) => c.claimDateUtc)),
+    });
+  }
+  for (const campId of remote.completedCampaignIds) {
+    missionCompletions.add(`${userId}:${campId}`);
+  }
+}
 
 function seedInitialSponsorsAndCampaigns() {
   if (sponsorWallets.size > 0) return;
@@ -241,6 +281,38 @@ export function grantPaidSubscriptionAtomic(params: {
   const list = userSubscriptions.get(params.userId) ?? [];
   list.unshift(sub);
   userSubscriptions.set(params.userId, list);
+  void persistUserSubscriptionToSupabase(sub);
+  return { ...sub };
+}
+
+/**
+ * Attribution manuelle Bêta Fermée d'un accès DROP Premium / Pass par un Admin,
+ * persistée dans Supabase `public.user_subscriptions`.
+ */
+export async function adminGrantBetaSubscriptionAtomic(params: {
+  userId: string;
+  planId: Exclude<UnifiedPlanId, 'FREE'>;
+  durationDays?: number;
+  nowMs?: number;
+}): Promise<ServerSubscription> {
+  await ensureUserEconomyHydrated(params.userId);
+  const nowMs = params.nowMs ?? Date.now();
+  const spec = UNIFIED_PLANS[params.planId];
+  const days = Math.max(1, Math.min(365, Math.round(params.durationDays ?? spec.durationDays)));
+  const sub: ServerSubscription = {
+    id: crypto.randomUUID(),
+    userId: params.userId,
+    planId: params.planId,
+    fundingSource: 'DIRECT_PAID',
+    status: 'ACTIVE',
+    startsAtIso: new Date(nowMs).toISOString(),
+    expiresAtIso: new Date(nowMs + days * 86_400_000).toISOString(),
+    offlineTrackCap: spec.offlineTrackCap,
+  };
+  const list = userSubscriptions.get(params.userId) ?? [];
+  list.unshift(sub);
+  userSubscriptions.set(params.userId, list);
+  await persistUserSubscriptionToSupabase(sub);
   return { ...sub };
 }
 
@@ -293,6 +365,7 @@ function appendImmutableLedger(params: {
 
   immutableLedger.push(entry);
   idempotencyMap.set(params.idempotencyKey, entry);
+  void persistTokenLedgerEntryToSupabase(entry);
   return { duplicate: false, entry };
 }
 
@@ -306,6 +379,7 @@ export async function claimServerDailyReward(
   | { success: true; streakDay: number; rewardTokens: number; wallet: ServerUserWallet; entry: ImmutableLedgerEntry }
   | { success: false; error: string; alreadyClaimed?: boolean }
 > {
+  await ensureUserEconomyHydrated(userId);
   return withExclusiveLock(`daily:${userId}`, () => {
     const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
     const yesterdayUtc = new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
@@ -356,6 +430,16 @@ export async function claimServerDailyReward(
     record.currentStreakDay = nextStreakDay;
     record.claimedDates.add(todayUtc);
     dailyClaimsByUser.set(userId, record);
+
+    void persistUserWalletToSupabase(wallet);
+    void persistDailyClaimToSupabase({
+      userId,
+      claimDateUtc: todayUtc,
+      streakDay: nextStreakDay,
+      rewardTokens,
+      ledgerTxId: entry.transactionId,
+      claimedAtIso: entry.timestampIso,
+    });
 
     return { success: true, streakDay: nextStreakDay, rewardTokens, wallet: { ...wallet }, entry };
   });
@@ -462,6 +546,16 @@ export async function completeServerSponsoredMission(params: {
       wallet.updatedAtIso = entry.timestampIso;
       userWallets.set(params.userId, wallet);
 
+      void persistUserWalletToSupabase(wallet);
+      void persistMissionCompletionToSupabase({
+        userId: params.userId,
+        campaignId: camp.id,
+        ledgerTxId: entry.transactionId,
+        playbackSessionId: params.playbackSessionId,
+        rewardTokens: camp.rewardPerMission,
+        completedAtIso: entry.timestampIso,
+      });
+
       return {
         success: true,
         rewardTokens: camp.rewardPerMission,
@@ -506,6 +600,7 @@ export async function redeemPassWithTokensAtomic(params: {
     return { success: false, error: 'Clé d’idempotence valide requise.' };
   }
 
+  await ensureUserEconomyHydrated(params.userId);
   return withExclusiveLock(`wallet:${params.userId}`, () => {
     const spec = UNIFIED_PLANS[validatedPlanId];
     const tokenCost = spec.tokenCost;
@@ -591,6 +686,9 @@ export async function redeemPassWithTokensAtomic(params: {
     list.unshift(sub);
     userSubscriptions.set(params.userId, list);
 
+    void persistUserWalletToSupabase(wallet);
+    void persistUserSubscriptionToSupabase(sub);
+
     return {
       success: true,
       duplicate: false,
@@ -661,5 +759,6 @@ export function resetTokenEconomyForTests(): void {
   missionCompletions.clear();
   dailyClaimsByUser.clear();
   userSubscriptions.clear();
+  hydratedEconomyUserIds.clear();
   seedInitialSponsorsAndCampaigns();
 }

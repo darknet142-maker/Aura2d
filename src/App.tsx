@@ -42,6 +42,7 @@ import {
 } from './features/listener/components/WelcomeBriefingStage';
 import { SessionTakeoverModal } from './features/auth/components/SessionTakeoverModal';
 import { ActiveDeviceHandoverApprovalModal } from './features/auth/components/ActiveDeviceHandoverApprovalModal';
+import { resolveLegalDocFromPathname } from './features/legal/legalDocuments.data';
 
 const LazyAuthPortalView = lazy(() =>
   import('./features/listener/AuthPortalView').then((m) => ({ default: m.AuthPortalView }))
@@ -56,6 +57,12 @@ const LazyAdminBackofficeScreen = lazy(() =>
 const LazyPartnerStudioPortalScreen = lazy(() =>
   import('./features/partner-portal/PartnerStudioPortalScreen').then((m) => ({
     default: m.PartnerStudioPortalScreen,
+  }))
+);
+
+const LazyPublicLegalPage = lazy(() =>
+  import('./features/legal/PublicLegalPage').then((m) => ({
+    default: m.PublicLegalPage,
   }))
 );
 
@@ -106,6 +113,7 @@ export function App() {
   const isAccessGranted = isAuthenticated && !needsOnboarding && !isDeactivated;
   const partnerStudioMatch = location.pathname.match(/^\/studio\/([^/]+)/);
   const partnerStudioSlug = partnerStudioMatch ? decodeURIComponent(partnerStudioMatch[1]) : null;
+  const publicLegalDocId = resolveLegalDocFromPathname(location.pathname);
   const lastDeepLinkRef = useRef<string | null>(null);
 
   const [welcomeDismissedForUserId, setWelcomeDismissedForUserId] = useState<string | null>(() => {
@@ -630,8 +638,8 @@ export function App() {
   useEffect(() => {
     const pathname = location.pathname;
 
-    // Portail dédié Artiste / Label / Maison de Disque (/studio/:slug) — protégé par son propre mot de passe
-    if (partnerStudioSlug) {
+    // Portail dédié Artiste / Label (/studio/:slug) ou pages légales publiques (/cgu, /confidentialite, /mentions-legales)
+    if (partnerStudioSlug || publicLegalDocId) {
       if (ctrl.isPlaying) ctrl.setIsPlaying(false);
       if (ctrl.htmlAudioRef.current) {
         try {
@@ -781,6 +789,18 @@ export function App() {
     navigate('/auth', { replace: true });
     ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
   };
+
+  if (publicLegalDocId) {
+    return (
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-y-auto">
+        <FeatureErrorBoundary scopeLabel="Documents légaux DROP">
+          <Suspense fallback={<ScreenLoadingFallback label="Chargement du document légal..." />}>
+            <LazyPublicLegalPage docId={publicLegalDocId} />
+          </Suspense>
+        </FeatureErrorBoundary>
+      </div>
+    );
+  }
 
   if (partnerStudioSlug) {
     return (

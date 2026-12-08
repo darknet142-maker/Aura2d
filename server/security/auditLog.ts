@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { persistSecurityAuditToSupabase } from '../services/betaCloudPersistence.service.js';
 
 export interface SecurityAuditEntry {
   id: string;
@@ -73,6 +74,7 @@ export function recordSecurityAudit(params: {
   if (auditRingBuffer.length > MAX_AUDIT_RING_SIZE) {
     auditRingBuffer.length = MAX_AUDIT_RING_SIZE;
   }
+  void persistSecurityAuditToSupabase(entry);
 
   return entry;
 }

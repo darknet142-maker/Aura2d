@@ -185,3 +185,104 @@ export async function transcodeToAdaptiveHls(params: {
     acousticFingerprintSha256: fingerprint,
   };
 }
+
+export interface DropOpusVariantOutput {
+  tier: 'opus192' | 'opus128' | 'opus64';
+  bitrateKbps: 192 | 128 | 64;
+  filePath: string;
+  sizeBytes: number;
+}
+
+export interface DropMultiBitrateTranscodeResult {
+  transcoded: boolean;
+  sourceSizeBytes: number;
+  variants: Partial<Record<'opus192' | 'opus128' | 'opus64', DropOpusVariantOutput>>;
+  loudness: LoudnessMeasurement;
+  acousticFingerprintSha256: string;
+  reason?: string;
+}
+
+/**
+ * Pipeline d'encodage réel multi-débits DROP via FFmpeg libopus (.ogg) :
+ * - OPUS 192 kbps (Très haute qualité — Premium)
+ * - OPUS 128 kbps (Haute qualité — Standard)
+ * - OPUS 64 kbps  (Économie de données — Réduction réelle du poids)
+ */
+export async function transcodeMasterToDropOpusVariants(params: {
+  inputFilePath: string;
+  outputDir: string;
+  trackKey: string;
+}): Promise<DropMultiBitrateTranscodeResult> {
+  const sourceStat = await fs.stat(params.inputFilePath);
+  const fingerprint = await computeAudioBinaryFingerprint(params.inputFilePath);
+  const loudness = await measureTrueLoudnessBs1770(params.inputFilePath);
+  const hasFfmpeg = await isFfmpegAvailable();
+
+  if (!hasFfmpeg) {
+    return {
+      transcoded: false,
+      sourceSizeBytes: sourceStat.size,
+      variants: {},
+      loudness,
+      acousticFingerprintSha256: fingerprint,
+      reason: 'FFmpeg non présent sur l’hôte serveur (transcodage navigateur WebCodecs utilisé à l’upload).',
+    };
+  }
+
+  const safeKey = params.trackKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const outFolder = path.join(params.outputDir, 'variants', safeKey);
+  await fs.mkdir(outFolder, { recursive: true });
+
+  const specs: { tier: 'opus192' | 'opus128' | 'opus64'; bitrateKbps: 192 | 128 | 64; fileName: string }[] = [
+    { tier: 'opus192', bitrateKbps: 192, fileName: 'opus-192.ogg' },
+    { tier: 'opus128', bitrateKbps: 128, fileName: 'opus-128.ogg' },
+    { tier: 'opus64', bitrateKbps: 64, fileName: 'opus-64.ogg' },
+  ];
+
+  const variants: DropMultiBitrateTranscodeResult['variants'] = {};
+
+  for (const spec of specs) {
+    const outPath = path.join(outFolder, spec.fileName);
+    await execFileAsync(
+      'ffmpeg',
+      [
+        '-hide_banner',
+        '-y',
+        '-i',
+        params.inputFilePath,
+        '-vn',
+        '-map_metadata',
+        '-1',
+        '-c:a',
+        'libopus',
+        '-b:a',
+        `${spec.bitrateKbps}k`,
+        '-vbr',
+        'on',
+        '-compression_level',
+        '10',
+        '-ar',
+        '48000',
+        '-ac',
+        '2',
+        outPath,
+      ],
+      { timeout: 120_000 }
+    );
+    const st = await fs.stat(outPath);
+    variants[spec.tier] = {
+      tier: spec.tier,
+      bitrateKbps: spec.bitrateKbps,
+      filePath: outPath,
+      sizeBytes: st.size,
+    };
+  }
+
+  return {
+    transcoded: true,
+    sourceSizeBytes: sourceStat.size,
+    variants,
+    loudness,
+    acousticFingerprintSha256: fingerprint,
+  };
+}
