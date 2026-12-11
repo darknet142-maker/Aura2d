@@ -5,19 +5,26 @@ import {
   Copyright,
   Eye,
   Flag,
+  ImagePlus,
+  Link2,
   Lock,
   Plus,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Upload,
 } from 'lucide-react';
 import { useAuthStore } from '../../../../auth/stores/useAuthStore';
 import {
+  classifyOvioVideoSource,
   createAdminOvioVideo,
   fetchAdminOvioClaims,
   fetchAdminOvioVideos,
   patchAdminOvioVideo,
+  readLocalVideoDurationSeconds,
   resolveAdminOvioClaim,
+  uploadOvioThumbnailFile,
+  uploadOvioVideoFile,
   OVIO_CATEGORY_LIST,
   OVIO_CLAIM_REASON_LABELS,
   OVIO_COPYRIGHT_BADGES,
@@ -43,14 +50,20 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
   const [loading, setLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // Formulaire publication clip OVIO
+  // Mode source vidéo : UNIQUEMENT Lien YouTube OU Import direct de fichier vidéo
+  const [sourceMode, setSourceMode] = useState<'YOUTUBE' | 'UPLOAD'>('YOUTUBE');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [uploadedVideoUrl, setUploadedVideoUrl] = useState('');
+  const [uploadedFileName, setUploadedFileName] = useState('');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadedThumbUrl, setUploadedThumbUrl] = useState('');
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+
+  // Métadonnées du clip
   const [title, setTitle] = useState('');
   const [artistName, setArtistName] = useState('');
   const [category, setCategory] = useState<OvioVideoCategory>('CLIPS_OFFICIELS');
   const [aspectRatio, setAspectRatio] = useState<'16:9' | '9:16'>('16:9');
-  const [videoUrl, setVideoUrl] = useState('');
-  const [videoUrl4k, setVideoUrl4k] = useState('');
-  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [durationSeconds, setDurationSeconds] = useState('210');
   const [linkedTrackId, setLinkedTrackId] = useState('');
   const [description, setDescription] = useState('');
@@ -69,6 +82,11 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
   const [publishing, setPublishing] = useState(false);
 
   const [resolutionNotes, setResolutionNotes] = useState<Record<string, string>>({});
+
+  const youtubePreview =
+    sourceMode === 'YOUTUBE' && youtubeUrl.trim()
+      ? classifyOvioVideoSource(youtubeUrl)
+      : null;
 
   const loadAll = useCallback(async () => {
     if (!accessToken) {
@@ -92,20 +110,90 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
     void loadAll();
   }, [loadAll]);
 
+  const handleDirectVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !accessToken) return;
+    setUploadingVideo(true);
+    setStatusMessage(null);
+    try {
+      const detectedSec = await readLocalVideoDurationSeconds(file);
+      if (detectedSec > 0) {
+        setDurationSeconds(String(detectedSec));
+      }
+      const res = await uploadOvioVideoFile(file, accessToken);
+      if (res.ok) {
+        setUploadedVideoUrl(res.url);
+        setUploadedFileName(file.name);
+        setStatusMessage({
+          ok: true,
+          text: `Vidéo « ${file.name} » importée et prête à être publiée sur OVIO.`,
+        });
+      } else {
+        setStatusMessage({ ok: false, text: res.error });
+      }
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleThumbnailFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !accessToken) return;
+    setUploadingThumb(true);
+    setStatusMessage(null);
+    try {
+      const res = await uploadOvioThumbnailFile(file, accessToken);
+      if (res.ok) {
+        setUploadedThumbUrl(res.url);
+      } else {
+        setStatusMessage({ ok: false, text: res.error });
+      }
+    } finally {
+      setUploadingThumb(false);
+    }
+  };
+
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!accessToken) return;
-    setPublishing(true);
     setStatusMessage(null);
+
+    let resolvedVideoUrl = '';
+    let resolvedThumbUrl = uploadedThumbUrl;
+    let resolvedAspect = aspectRatio;
+
+    if (sourceMode === 'YOUTUBE') {
+      const parsed = classifyOvioVideoSource(youtubeUrl);
+      if (parsed.kind !== 'YOUTUBE') {
+        setStatusMessage({
+          ok: false,
+          text: 'Veuillez coller un lien YouTube valide (youtube.com/watch?v=..., youtu.be/... ou youtube.com/shorts/...).',
+        });
+        return;
+      }
+      resolvedVideoUrl = parsed.canonicalUrl;
+      if (!resolvedThumbUrl) resolvedThumbUrl = parsed.thumbnailUrl;
+      if (parsed.isShort) resolvedAspect = '9:16';
+    } else {
+      if (!uploadedVideoUrl) {
+        setStatusMessage({
+          ok: false,
+          text: 'Veuillez d’abord importer un fichier vidéo (MP4, WebM ou MOV) depuis votre appareil.',
+        });
+        return;
+      }
+      resolvedVideoUrl = uploadedVideoUrl;
+    }
+
+    setPublishing(true);
     try {
       const res = await createAdminOvioVideo(accessToken, {
         title: title.trim(),
         artistName: artistName.trim(),
         category,
-        aspectRatio,
-        videoUrl: videoUrl.trim(),
-        videoUrl4k: videoUrl4k.trim() || null,
-        thumbnailUrl: thumbnailUrl.trim(),
+        aspectRatio: resolvedAspect,
+        videoUrl: resolvedVideoUrl,
+        thumbnailUrl: resolvedThumbUrl,
         durationSeconds: Math.max(0, parseInt(durationSeconds, 10) || 0),
         linkedTrackId: linkedTrackId || null,
         description: description.trim(),
@@ -126,9 +214,10 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
         setVideos((prev) => [res.video!, ...prev]);
         setTitle('');
         setArtistName('');
-        setVideoUrl('');
-        setVideoUrl4k('');
-        setThumbnailUrl('');
+        setYoutubeUrl('');
+        setUploadedVideoUrl('');
+        setUploadedFileName('');
+        setUploadedThumbUrl('');
         setDescription('');
         setCopyrightHolder('');
         setDirectorName('');
@@ -199,7 +288,7 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
         <div className="space-y-1">
           <OvioLogo showTagline />
           <p className="text-[11px] text-[#A3A9BA]">
-            Publication de clips officiels, gestion des ayants droit (Artiste / Réalisateur / Label / BUGADA) et arbitrage DMCA.
+            Publication de clips via lien YouTube officiel ou import direct de fichier vidéo, gestion des droits d’auteur et modération DMCA.
           </p>
         </div>
         <button
@@ -305,12 +394,13 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
             <div className="p-6 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-center space-y-2">
               <p className="text-white font-bold">Aucune vidéo OVIO publiée pour le moment.</p>
               <p className="text-[#A3A9BA]">
-                Cliquez sur « Publier un Clip / Vidéo » pour ajouter votre premier clip officiel avec ses droits d’auteur.
+                Publiez votre premier clip depuis un lien YouTube ou en important directement votre fichier vidéo.
               </p>
             </div>
           ) : (
             videos.map((v) => {
               const cBadge = OVIO_COPYRIGHT_BADGES[v.copyrightStatus];
+              const src = classifyOvioVideoSource(v.videoUrl);
               return (
                 <div
                   key={v.id}
@@ -320,16 +410,15 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
                     <div className="flex items-center gap-2 flex-wrap">
                       <strong className="text-sm text-white">{v.title}</strong>
                       <span className="text-amber-300 font-bold">{v.artistName}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[#CBD5E1] text-[10px]">
+                        {src.kind === 'YOUTUBE' ? 'YouTube' : 'Vidéo importée'}
+                      </span>
                       <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${cBadge.cls}`}>
                         {cBadge.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px]">
-                        {v.status}
-                      </span>
                     </div>
                     <p className="text-[11px] text-[#A3A9BA]">
-                      CID: {v.contentId} • Ayant droit: {v.copyrightHolder} • {OVIO_LICENSE_LABELS[v.licenseType]} •{' '}
-                      {v.realViews} vues • {v.realLikes} likes
+                      CID: {v.contentId} • Ayant droit: {v.copyrightHolder} • {v.realViews} vues • {v.realLikes} likes
                     </p>
                   </div>
 
@@ -379,7 +468,7 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
         </div>
       )}
 
-      {/* ONGLET 2 : PUBLICATION */}
+      {/* ONGLET 2 : PUBLICATION (UNIQUEMENT YOUTUBE OU UPLOAD DIRECT DE FICHIER) */}
       {subTab === 'PUBLISH' && (
         <form
           onSubmit={(e) => void handlePublish(e)}
@@ -387,12 +476,132 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
         >
           <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
             <Clapperboard className="w-4 h-4 text-[#DE1B34]" />
-            <span>Publier un nouveau clip sur OVIO</span>
+            <span>Publier un clip sur OVIO</span>
           </h3>
+
+          {/* Sélecteur strict de source : YouTube OU Fichier Vidéo */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSourceMode('YOUTUBE')}
+              className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition ${
+                sourceMode === 'YOUTUBE'
+                  ? 'bg-[#DE1B34]/15 border-[#DE1B34] text-white'
+                  : 'bg-[#07090E] border-white/10 text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              <Link2 className="w-4 h-4 text-[#DE1B34] shrink-0" />
+              <div>
+                <strong className="block text-xs">Lien YouTube officiel</strong>
+                <span className="text-[10.5px] opacity-80">Clip, Session Live ou YouTube Short</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSourceMode('UPLOAD')}
+              className={`p-3 rounded-xl border text-left flex items-center gap-2.5 cursor-pointer transition ${
+                sourceMode === 'UPLOAD'
+                  ? 'bg-amber-400/15 border-amber-400 text-white'
+                  : 'bg-[#07090E] border-white/10 text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              <Upload className="w-4 h-4 text-amber-400 shrink-0" />
+              <div>
+                <strong className="block text-xs">Importer une vidéo (MP4 / WebM / MOV)</strong>
+                <span className="text-[10.5px] opacity-80">Téléversement direct depuis votre appareil</span>
+              </div>
+            </button>
+          </div>
+
+          {/* Zone Source selon mode choisi */}
+          {sourceMode === 'YOUTUBE' ? (
+            <div className="p-3.5 rounded-xl bg-[#07090E] border border-white/[0.08] space-y-3">
+              <label className="space-y-1 block">
+                <span className="text-[10.5px] text-[#A3A9BA] block">
+                  Collez le lien YouTube *
+                </span>
+                <input
+                  type="url"
+                  required
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#0D1017] border border-white/10 text-white"
+                />
+              </label>
+
+              {youtubePreview && youtubePreview.kind === 'YOUTUBE' && (
+                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30">
+                  <img
+                    src={youtubePreview.thumbnailUrl}
+                    alt="Aperçu miniature YouTube"
+                    className="w-24 aspect-video rounded-lg object-cover shrink-0 bg-black"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-emerald-300 font-bold block">
+                      Vidéo YouTube reconnue ({youtubePreview.isShort ? 'Format Short 9:16' : 'Format Cinéma 16:9'})
+                    </span>
+                    <span className="text-[10.5px] text-[#CBD5E1] block">
+                      ID : {youtubePreview.youtubeId} · Miniature HD récupérée automatiquement
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {youtubePreview && youtubePreview.kind === 'INVALID' && (
+                <p className="text-xs text-rose-300 font-bold">{youtubePreview.reason}</p>
+              )}
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-xl bg-[#07090E] border border-white/[0.08] space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="p-3 rounded-xl border border-dashed border-amber-400/40 hover:border-amber-400 bg-[#0D1017] flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition">
+                  <Upload className="w-5 h-5 text-amber-400" />
+                  <span className="text-xs font-bold text-white">
+                    {uploadingVideo
+                      ? 'Import vidéo en cours...'
+                      : uploadedFileName || 'Choisir un fichier vidéo (MP4 / WebM / MOV)'}
+                  </span>
+                  <span className="text-[10px] text-[#A3A9BA]">
+                    {uploadedVideoUrl ? 'Fichier prêt sur DROP' : 'Durée détectée automatiquement'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    onChange={(e) => void handleDirectVideoFileChange(e)}
+                    disabled={uploadingVideo}
+                    className="sr-only"
+                  />
+                </label>
+
+                <label className="p-3 rounded-xl border border-dashed border-white/20 hover:border-white/40 bg-[#0D1017] flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition">
+                  <ImagePlus className="w-5 h-5 text-[#CBD5E1]" />
+                  <span className="text-xs font-bold text-white">
+                    {uploadingThumb
+                      ? 'Compression WebP...'
+                      : uploadedThumbUrl
+                        ? 'Miniature WebP prête'
+                        : 'Importer une miniature (optionnel)'}
+                  </span>
+                  <span className="text-[10px] text-[#A3A9BA]">
+                    Convertie automatiquement en WebP léger (&lt; 75 Ko)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleThumbnailFileChange(e)}
+                    disabled={uploadingThumb}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1">
-              <span className="text-[10.5px] text-[#A3A9BA] block">Titre de la vidéo *</span>
+              <span className="text-[10.5px] text-[#A3A9BA] block">Titre du clip *</span>
               <input
                 type="text"
                 required
@@ -437,41 +646,6 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
                 <option value="16:9">16:9 Cinéma / Paysage</option>
                 <option value="9:16">9:16 Vertical / Short</option>
               </select>
-            </label>
-            <label className="space-y-1 sm:col-span-2">
-              <span className="text-[10.5px] text-[#A3A9BA] block">
-                URL Master Vidéo (MP4 / WebM / Supabase Storage) *
-              </span>
-              <input
-                type="url"
-                required
-                value={videoUrl}
-                onChange={(e) => setVideoUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10.5px] text-[#A3A9BA] block">
-                URL Variante 4K HDR (Premium, optionnel)
-              </span>
-              <input
-                type="url"
-                value={videoUrl4k}
-                onChange={(e) => setVideoUrl4k(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[10.5px] text-[#A3A9BA] block">URL Miniature WebP</span>
-              <input
-                type="url"
-                value={thumbnailUrl}
-                onChange={(e) => setThumbnailUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white"
-              />
             </label>
             <label className="space-y-1">
               <span className="text-[10.5px] text-[#A3A9BA] block">Durée (secondes)</span>
@@ -638,7 +812,7 @@ export const AdminOvioWorkspace: React.FC<AdminOvioWorkspaceProps> = ({ ctrl }) 
 
           <button
             type="submit"
-            disabled={publishing}
+            disabled={publishing || uploadingVideo}
             className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-white font-extrabold cursor-pointer transition disabled:opacity-50"
           >
             {publishing ? 'Publication en cours...' : 'Publier sur OVIO'}

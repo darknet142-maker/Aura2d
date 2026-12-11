@@ -51,6 +51,7 @@ import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
 import { DropEntitySignature } from '../../../shared/ui/DropEntitySignature';
+import { DropPointsAndBenefitsCard } from './DropPointsAndBenefitsCard';
 import { AudioQualitySettingsPanel } from '../components/AudioQualitySettingsPanel';
 import {
   DROP_AUDIO_QUALITY_TIERS,
@@ -1400,6 +1401,15 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
       {mainTab === 'COMPTE' && (
         <div role="tabpanel" aria-label="Gestion du compte" className="space-y-3.5">
+          {/* Points d'utilisation DROP réels & avantages échangeables */}
+          {isAuthenticated && (
+            <DropPointsAndBenefitsCard
+              onSubscriptionGranted={() => {
+                onToast?.('Avantage activé avec succès sur votre compte DROP.', 'bg-emerald-400');
+              }}
+            />
+          )}
+
           {/* Coffre Fragment Gardien furtif : affiché UNIQUEMENT aux 4 sous-comptes dépositaires */}
           {guardianShard && (
             <div className="rounded-2xl bg-[#0D1017] border border-amber-400/40 p-4 space-y-2.5">

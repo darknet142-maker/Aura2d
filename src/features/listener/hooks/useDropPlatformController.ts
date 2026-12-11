@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { globalAudioCoordinator } from '../../../services/globalAudioCoordinator';
+import { earnDropPoints } from '../../../shared/services/dropPointsClient.service';
 import {
   streamTracker,
   SyncStatusSnapshot,
@@ -3085,6 +3086,26 @@ export function useDropPlatformController() {
               addValidatedEcgWeight: isSponsoredPlay ? 0 : ecgAudit.ecgEarned,
               pointsDelta: isSponsoredPlay ? 0 : ecgAudit.ecgEarned * 0.35,
             });
+
+            // Crédit serveur officiel des Points d'Utilisation DROP (écoutes organiques uniquement)
+            if (!isSponsoredPlay) {
+              const liveToken = useAuthStore.getState().accessToken;
+              void earnDropPoints({
+                accessToken: liveToken,
+                actionCode: 'TRACK_FULL_LISTEN',
+                targetId: trackId,
+                detailLabel: currentTrack.title,
+                listenSeconds: Math.round(listenedSec),
+              });
+              if (currentTrack.artist) {
+                void earnDropPoints({
+                  accessToken: liveToken,
+                  actionCode: 'NEW_ARTIST_DISCOVERY',
+                  targetId: currentTrack.artist,
+                  detailLabel: currentTrack.artist,
+                });
+              }
+            }
           }
         }
       }
@@ -3474,6 +3495,14 @@ export function useDropPlatformController() {
       pointsDelta: nextLiked ? 0.25 : 0,
     });
 
+    if (nextLiked) {
+      void earnDropPoints({
+        accessToken: useAuthStore.getState().accessToken,
+        actionCode: 'LIKE_CONTENT',
+        targetId: trackId,
+      });
+    }
+
     setCatalogue((prev) =>
       prev.map((alb) => ({
         ...alb,
@@ -3607,6 +3636,22 @@ export function useDropPlatformController() {
         userId: currentUser.id,
         pointsDelta: isLyricExcerpt ? 0.45 : 0.35,
       });
+      const liveToken = useAuthStore.getState().accessToken;
+      void earnDropPoints({
+        accessToken: liveToken,
+        actionCode: 'SHARE_CONTENT',
+        targetId: trackId,
+        detailLabel: targetTrack.title,
+      });
+      if (commentOrExcerpt && commentOrExcerpt.trim().length >= 10) {
+        void earnDropPoints({
+          accessToken: liveToken,
+          actionCode: 'COMMENT_CONSTRUCTIVE',
+          targetId: trackId,
+          detailLabel: targetTrack.title,
+          commentLength: commentOrExcerpt.trim().length,
+        });
+      }
     }
 
     setCatalogue((prev) =>
@@ -3743,6 +3788,12 @@ export function useDropPlatformController() {
       };
     });
     if (!isSub) {
+      void earnDropPoints({
+        accessToken: useAuthStore.getState().accessToken,
+        actionCode: 'FOLLOW_ARTIST',
+        targetId: cleanName,
+        detailLabel: cleanName,
+      });
       pushNotification(
         `Abonnement activé`,
         `Vous suivez désormais les sorties de ${cleanName}.`,

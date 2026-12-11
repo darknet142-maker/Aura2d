@@ -11,6 +11,7 @@ import { UserListeningHistoryTable } from './user/UserListeningHistoryTable';
 import { UserCompletedMissionsCard } from './user/UserCompletedMissionsCard';
 import { UserContestationsCard } from './user/UserContestationsCard';
 import { AdminSessionAudit24x7Panel } from '../spaces/listeners/AdminSessionAudit24x7Panel';
+import { DropPointsAndBenefitsCard } from '../../../listener/profile/DropPointsAndBenefitsCard';
 import type { AppUser } from '../../../../shared/types/domain.types';
 import type { ConsumerAnalyticsData } from './drilldown.types';
 
@@ -121,7 +122,12 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
       {tab === 'SESSIONS_247' && (
         <AdminSessionAudit24x7Panel filterUserId={selectedConsumerUser.id} />
       )}
-      {tab === 'MISSIONS' && <UserCompletedMissionsCard user={selectedConsumerUser} />}
+      {tab === 'MISSIONS' && (
+        <div className="space-y-4">
+          <DropPointsAndBenefitsCard adminInspectUserId={selectedConsumerUser.id} />
+          <UserCompletedMissionsCard user={selectedConsumerUser} />
+        </div>
+      )}
       {tab === 'DEVICES' && <AuditorDevicesTable user={selectedConsumerUser} />}
       {tab === 'CONTESTATIONS' && <UserContestationsCard user={selectedConsumerUser} onToast={onToast} />}
       {tab === 'DRM' && <AuditorDrmLicensesCard user={selectedConsumerUser} />}

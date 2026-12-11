@@ -20,6 +20,7 @@ import { formatCompactPlays } from '../../../components/player/playerEngineHelpe
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 import type { PremiumFeatureId } from '../../../shared/config/premiumEntitlements';
 import { OvioLogo } from './OvioLogo';
+import { classifyOvioVideoSource } from '../utils/videoSource';
 import {
   fetchOvioComments,
   postOvioComment,
@@ -103,6 +104,8 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
 
   const watchedSecondsRef = useRef(0);
   const viewReportedRef = useRef(false);
+  const classifiedSource = classifyOvioVideoSource(video.videoUrl);
+  const isYouTubeSource = classifiedSource.kind === 'YOUTUBE';
 
   useEffect(() => {
     watchedSecondsRef.current = 0;
@@ -110,6 +113,9 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
     setLiked(false);
     setShowClaimForm(false);
     setClaimFeedback(null);
+    if (isYouTubeSource) {
+      onPauseDropAudio?.();
+    }
     let cancelled = false;
     void fetchOvioComments(video.id).then((list) => {
       if (!cancelled) setComments(list);
@@ -117,7 +123,7 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [video.id]);
+  }, [video.id, isYouTubeSource, onPauseDropAudio]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -169,14 +175,18 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
     }
   };
 
-  // Comptabilisation stricte des vues réelles (après >= 15s ou 40% de lecture réelle)
+  // Comptabilisation stricte des vues réelles (après >= 15s ou 40% de lecture réelle) + crédit Points DROP
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const el = videoRef.current;
-      if (!el || el.paused || el.ended) return;
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (!isYouTubeSource) {
+        const el = videoRef.current;
+        if (!el || el.paused || el.ended) return;
+      }
       watchedSecondsRef.current += 1;
-      const threshold =
-        video.durationSeconds > 0
+      const threshold = isYouTubeSource
+        ? 30
+        : video.durationSeconds > 0
           ? Math.min(30, Math.max(10, Math.floor(video.durationSeconds * 0.4)))
           : 15;
       if (!viewReportedRef.current && watchedSecondsRef.current >= threshold) {
@@ -188,12 +198,13 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
         }).then((res) => {
           if (res.counted && typeof res.realViews === 'number') {
             onVideoUpdated({ ...video, realViews: res.realViews });
+            onToast?.('Vue OVIO validée · Points DROP crédités', 'bg-emerald-400');
           }
         });
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [video, accessToken, onVideoUpdated]);
+  }, [video, accessToken, isYouTubeSource, onVideoUpdated, onToast]);
 
   const handleLikeClick = async () => {
     if (!accessToken) {
@@ -326,7 +337,7 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
         <div className="max-w-[1320px] mx-auto grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
           {/* Colonne Principale */}
           <div className="space-y-4 min-w-0">
-            {/* Scène Vidéo */}
+            {/* Scène Vidéo : YouTube Officiel OU Fichier Vidéo Importé Directement */}
             <div
               className={`relative w-full rounded-2xl overflow-hidden bg-black border border-white/[0.1] shadow-[0_24px_70px_rgba(0,0,0,0.85)] ${
                 video.aspectRatio === '9:16'
@@ -334,68 +345,81 @@ export const OvioWatchModal: React.FC<OvioWatchModalProps> = ({
                   : 'aspect-video'
               }`}
             >
-              <video
-                ref={videoRef}
-                key={resolvedVideoSrc}
-                src={resolvedVideoSrc}
-                poster={video.thumbnailUrl || undefined}
-                controls
-                playsInline
-                controlsList="nodownload"
-                onPlay={() => onPauseDropAudio?.()}
-                className="w-full h-full object-contain bg-black"
-              >
-                <track kind="captions" srcLang="fr" label="Sous-titres français" />
-              </video>
+              {classifiedSource.kind === 'YOUTUBE' ? (
+                <iframe
+                  src={classifiedSource.embedUrl}
+                  title={`${video.title} — ${video.artistName}`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  className="w-full h-full border-0 bg-black"
+                />
+              ) : (
+                <video
+                  ref={videoRef}
+                  key={resolvedVideoSrc}
+                  src={resolvedVideoSrc}
+                  poster={video.thumbnailUrl || undefined}
+                  controls
+                  playsInline
+                  controlsList="nodownload"
+                  onPlay={() => onPauseDropAudio?.()}
+                  className="w-full h-full object-contain bg-black"
+                >
+                  <track kind="captions" srcLang="fr" label="Sous-titres français" />
+                </video>
+              )}
             </div>
 
-            {/* Barre Qualité / Vitesse / PiP */}
-            <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-              <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Qualité vidéo OVIO">
-                {QUALITY_OPTIONS.map((opt) => {
-                  const locked = opt.premiumOnly && !isPremium;
-                  const active = quality === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => handleQualityPick(opt)}
-                      className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
-                        active
-                          ? 'bg-[#DE1B34] text-white'
-                          : locked
-                            ? 'bg-white/[0.04] text-[#9AA2B5] border border-amber-400/25 hover:border-amber-400/50'
-                            : 'bg-white/[0.05] text-[#CBD5E1] hover:bg-white/[0.1]'
-                      }`}
-                    >
-                      {locked && <Lock className="w-3 h-3 text-amber-400" aria-hidden="true" />}
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Barre Qualité / Vitesse / PiP (uniquement pour les vidéos hébergées directement) */}
+            {!isYouTubeSource && (
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+                <div className="flex items-center gap-1 flex-wrap" role="group" aria-label="Qualité vidéo OVIO">
+                  {QUALITY_OPTIONS.map((opt) => {
+                    const locked = opt.premiumOnly && !isPremium;
+                    const active = quality === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleQualityPick(opt)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition ${
+                          active
+                            ? 'bg-[#DE1B34] text-white'
+                            : locked
+                              ? 'bg-white/[0.04] text-[#9AA2B5] border border-amber-400/25 hover:border-amber-400/50'
+                              : 'bg-white/[0.05] text-[#CBD5E1] hover:bg-white/[0.1]'
+                        }`}
+                      >
+                        {locked && <Lock className="w-3 h-3 text-amber-400" aria-hidden="true" />}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleSpeedCycle}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-mono font-bold text-[#F5F2EB] cursor-pointer transition"
-                  title="Changer la vitesse de lecture"
-                >
-                  {playbackRate}x
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleTogglePiP()}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-bold text-[#F5F2EB] flex items-center gap-1 cursor-pointer transition"
-                  title="Image dans l'image (Premium)"
-                >
-                  {!isPremium && <Lock className="w-3 h-3 text-amber-400" aria-hidden="true" />}
-                  <PictureInPicture2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">PiP</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSpeedCycle}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-mono font-bold text-[#F5F2EB] cursor-pointer transition"
+                    title="Changer la vitesse de lecture"
+                  >
+                    {playbackRate}x
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleTogglePiP()}
+                    className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-bold text-[#F5F2EB] flex items-center gap-1 cursor-pointer transition"
+                    title="Image dans l'image (Premium)"
+                  >
+                    {!isPremium && <Lock className="w-3 h-3 text-amber-400" aria-hidden="true" />}
+                    <PictureInPicture2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">PiP</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Métadonnées & Compteurs 100 % Réels */}
             <div className="space-y-3">

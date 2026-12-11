@@ -46,6 +46,10 @@ import {
   type PremiumFeatureId,
 } from '../../../shared/config/premiumEntitlements';
 import {
+  earnDropPoints,
+  getCachedBonusPlaylistSlots,
+} from '../../../shared/services/dropPointsClient.service';
+import {
   loadResumeState,
   patchResumeState,
   type ResumeHubTabId,
@@ -1085,7 +1089,11 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   ): string | undefined => {
     const clean = name.trim();
     if (!clean) return undefined;
-    const quota = evaluatePlaylistCreationQuota(playlistsRef.current.length, isPro);
+    const quota = evaluatePlaylistCreationQuota(
+      playlistsRef.current.length,
+      isPro,
+      getCachedBonusPlaylistSlots()
+    );
     if (!quota.allowed) {
       setProGateFeature({
         title: quota.spec.title,
@@ -1104,6 +1112,12 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     const next = [newPl, ...playlistsRef.current];
     setPlaylists(next);
     persistPlaylistsNow(next);
+    void earnDropPoints({
+      accessToken: useAuthStore.getState().accessToken,
+      actionCode: 'PLAYLIST_CURATION',
+      targetId: newPl.id,
+      detailLabel: clean,
+    });
     showToast(`Playlist « ${clean} » créée dans votre profil !`, 'bg-emerald-400');
     return newPl.id;
   };

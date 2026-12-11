@@ -172,15 +172,17 @@ export function evaluatePremiumEntitlement(
 
 export function evaluatePlaylistCreationQuota(
   currentPlaylistsCount: number,
-  isPremium: boolean
+  isPremium: boolean,
+  bonusPlaylistSlots = 0
 ): {
   allowed: boolean;
   maxFree: number;
   spec: PremiumFeatureSpec;
 } {
+  const effectiveCap = FREE_MAX_PLAYLISTS + Math.max(0, Math.floor(bonusPlaylistSlots));
   return {
-    allowed: isPremium || currentPlaylistsCount < FREE_MAX_PLAYLISTS,
-    maxFree: FREE_MAX_PLAYLISTS,
+    allowed: isPremium || currentPlaylistsCount < effectiveCap,
+    maxFree: effectiveCap,
     spec: PREMIUM_FEATURE_CATALOG.UNLIMITED_PLAYLISTS,
   };
 }

@@ -146,6 +146,14 @@ import {
   updateOvioVideoByAdmin,
 } from './services/ovioPlatform.service.js';
 import {
+  awardDropPointsForAction,
+  getUserDropPointsSnapshot,
+  redeemDropPointsForBenefit,
+  type DropPointsActionCode,
+  type DropPointsBenefitId,
+} from './services/dropPointsEngine.service.js';
+import { classifyOvioVideoSource } from '../src/features/ovio/utils/videoSource.js';
+import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
   getServerSupabase,
@@ -338,6 +346,38 @@ const ovioResolveClaimSchema = z
   .object({
     decision: z.enum(['UPHELD_TAKEDOWN', 'UPHELD_DEMONETIZED', 'REJECTED']),
     adminResolutionNote: z.string().trim().min(3).max(1000),
+  })
+  .strict();
+
+const dropPointsEarnSchema = z
+  .object({
+    actionCode: z.enum([
+      'DAILY_PRESENCE',
+      'TRACK_FULL_LISTEN',
+      'NEW_ARTIST_DISCOVERY',
+      'OVIO_VIDEO_WATCH',
+      'LIKE_CONTENT',
+      'SHARE_CONTENT',
+      'COMMENT_CONSTRUCTIVE',
+      'FOLLOW_ARTIST',
+      'PLAYLIST_CURATION',
+    ]),
+    targetId: z.string().trim().max(160).nullable().optional(),
+    detailLabel: z.string().trim().max(180).optional(),
+    listenSeconds: z.number().int().min(0).max(36_000).optional(),
+    commentLength: z.number().int().min(0).max(5_000).optional(),
+  })
+  .strict();
+
+const dropPointsRedeemSchema = z
+  .object({
+    benefitId: z.enum([
+      'EXTRA_PLAYLISTS_2',
+      'PASS_24H_REWARD',
+      'CONCERT_PRESALE_PASS',
+      'PASS_7J_REWARD',
+      'PREMIUM_30J_REWARD',
+    ]),
   })
   .strict();
 
@@ -3072,7 +3112,19 @@ export function createDropApiApp(): express.Express {
         vercelCity: req.headers['x-vercel-ip-city'] as string | undefined,
         vercelCountry: req.headers['x-vercel-ip-country'] as string | undefined,
       });
-      res.status(200).json({ status: 'ok', session });
+      const isPrem =
+        req.authUser!.role === 'ADMIN' || getUserEffectivePlanId(req.authUser!.id) !== 'FREE';
+      const presencePoints = await awardDropPointsForAction({
+        userId: req.authUser!.id,
+        actionCode: 'DAILY_PRESENCE',
+        targetId: new Date().toISOString().slice(0, 10),
+        isPremiumSubscriber: isPrem,
+      }).catch(() => null);
+      res.status(200).json({
+        status: 'ok',
+        session,
+        pointsAdded: (presencePoints?.pointsAdded ?? 0) + (presencePoints?.bonusPointsAdded ?? 0),
+      });
     }
   );
 
@@ -3153,7 +3205,26 @@ export function createDropApiApp(): express.Express {
         res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
         return;
       }
-      res.status(200).json({ status: 'ok', counted: result.counted, realViews: result.video.realViews });
+      let pointsAdded = 0;
+      if (result.counted && req.authUser) {
+        const isPrem =
+          req.authUser.role === 'ADMIN' || getUserEffectivePlanId(req.authUser.id) !== 'FREE';
+        const ptsRes = await awardDropPointsForAction({
+          userId: req.authUser.id,
+          actionCode: 'OVIO_VIDEO_WATCH',
+          targetId: videoId,
+          detailLabel: result.video.title,
+          listenSeconds: req.body.watchedSeconds,
+          isPremiumSubscriber: isPrem,
+        }).catch(() => null);
+        pointsAdded = (ptsRes?.pointsAdded ?? 0) + (ptsRes?.bonusPointsAdded ?? 0);
+      }
+      res.status(200).json({
+        status: 'ok',
+        counted: result.counted,
+        realViews: result.video.realViews,
+        pointsAdded,
+      });
     }
   );
 
@@ -3164,7 +3235,19 @@ export function createDropApiApp(): express.Express {
       res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
       return;
     }
-    res.status(200).json({ status: 'ok', ...result });
+    let pointsAdded = 0;
+    if (result.liked) {
+      const isPrem =
+        req.authUser!.role === 'ADMIN' || getUserEffectivePlanId(req.authUser!.id) !== 'FREE';
+      const ptsRes = await awardDropPointsForAction({
+        userId: req.authUser!.id,
+        actionCode: 'LIKE_CONTENT',
+        targetId: `ovio:${videoId}`,
+        isPremiumSubscriber: isPrem,
+      }).catch(() => null);
+      pointsAdded = (ptsRes?.pointsAdded ?? 0) + (ptsRes?.bonusPointsAdded ?? 0);
+    }
+    res.status(200).json({ status: 'ok', ...result, pointsAdded });
   });
 
   app.post('/api/ovio/videos/:videoId/share', optionalAuth, async (req, res) => {
@@ -3174,7 +3257,19 @@ export function createDropApiApp(): express.Express {
       res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
       return;
     }
-    res.status(200).json({ status: 'ok', ...result });
+    let pointsAdded = 0;
+    if (req.authUser) {
+      const isPrem =
+        req.authUser.role === 'ADMIN' || getUserEffectivePlanId(req.authUser.id) !== 'FREE';
+      const ptsRes = await awardDropPointsForAction({
+        userId: req.authUser.id,
+        actionCode: 'SHARE_CONTENT',
+        targetId: `ovio:${videoId}`,
+        isPremiumSubscriber: isPrem,
+      }).catch(() => null);
+      pointsAdded = (ptsRes?.pointsAdded ?? 0) + (ptsRes?.bonusPointsAdded ?? 0);
+    }
+    res.status(200).json({ status: 'ok', ...result, pointsAdded });
   });
 
   app.get('/api/ovio/videos/:videoId/comments', optionalAuth, async (req, res) => {
@@ -3189,14 +3284,26 @@ export function createDropApiApp(): express.Express {
     async (req, res) => {
       const videoId = String(req.params.videoId || '');
       const effectivePlan = getUserEffectivePlanId(req.authUser!.id);
+      const isPrem = req.authUser!.role === 'ADMIN' || effectivePlan !== 'FREE';
       const comment = await addOvioComment({
         videoId,
         userId: req.authUser!.id,
         authorName: req.authUser!.displayName || req.authUser!.email.split('@')[0],
-        authorIsVerified: req.authUser!.role === 'ADMIN' || effectivePlan !== 'FREE',
+        authorIsVerified: isPrem,
         body: req.body.body,
       });
-      res.status(201).json({ status: 'ok', comment });
+      const ptsRes = await awardDropPointsForAction({
+        userId: req.authUser!.id,
+        actionCode: 'COMMENT_CONSTRUCTIVE',
+        targetId: `ovio-cmt:${videoId}`,
+        commentLength: req.body.body.trim().length,
+        isPremiumSubscriber: isPrem,
+      }).catch(() => null);
+      res.status(201).json({
+        status: 'ok',
+        comment,
+        pointsAdded: (ptsRes?.pointsAdded ?? 0) + (ptsRes?.bonusPointsAdded ?? 0),
+      });
     }
   );
 
@@ -3238,13 +3345,26 @@ export function createDropApiApp(): express.Express {
     requireAdmin,
     validateBody(ovioCreateVideoSchema),
     async (req, res) => {
-      const videoUrlCheck = validateSafeExternalUrl(req.body.videoUrl);
-      if (!videoUrlCheck.valid && !req.body.videoUrl.startsWith('/')) {
-        res.status(400).json({ status: 'error', message: 'URL vidéo invalide ou non sécurisée.' });
+      const source = classifyOvioVideoSource(req.body.videoUrl);
+      if (source.kind === 'INVALID') {
+        res.status(400).json({ status: 'error', message: source.reason });
         return;
       }
+
+      const normalizedVideoUrl = source.kind === 'YOUTUBE' ? source.canonicalUrl : source.url;
+      const normalizedThumbnail =
+        req.body.thumbnailUrl?.trim() ||
+        (source.kind === 'YOUTUBE' ? source.thumbnailUrl : '');
+      const normalizedAspectRatio =
+        req.body.aspectRatio || (source.kind === 'YOUTUBE' && source.isShort ? '9:16' : '16:9');
+
       const video = await createOvioVideo({
         ...req.body,
+        videoUrl: normalizedVideoUrl,
+        videoUrlHd: null,
+        videoUrl4k: null,
+        thumbnailUrl: normalizedThumbnail,
+        aspectRatio: normalizedAspectRatio,
         submittedByUserId: req.authUser!.id,
       });
       res.status(201).json({ status: 'ok', video });
@@ -3290,6 +3410,87 @@ export function createDropApiApp(): express.Express {
       res.status(200).json({ status: 'ok', claim: resolved });
     }
   );
+
+  // ============================================================================
+  // MOTEUR OFFICIEL DE POINTS D'UTILISATION DROP & AVANTAGES CONCRETS
+  // ============================================================================
+
+  app.get('/api/points/me', requireAuth, async (req, res) => {
+    const isPrem =
+      req.authUser!.role === 'ADMIN' || getUserEffectivePlanId(req.authUser!.id) !== 'FREE';
+    const snapshot = await getUserDropPointsSnapshot({
+      userId: req.authUser!.id,
+      isPremiumSubscriber: isPrem,
+    });
+    res.status(200).json({ status: 'ok', snapshot });
+  });
+
+  app.post(
+    '/api/points/earn',
+    requireAuth,
+    validateBody(dropPointsEarnSchema),
+    async (req, res) => {
+      const isPrem =
+        req.authUser!.role === 'ADMIN' || getUserEffectivePlanId(req.authUser!.id) !== 'FREE';
+      const result = await awardDropPointsForAction({
+        userId: req.authUser!.id,
+        actionCode: req.body.actionCode as DropPointsActionCode,
+        targetId: req.body.targetId ?? null,
+        detailLabel: req.body.detailLabel,
+        listenSeconds: req.body.listenSeconds,
+        commentLength: req.body.commentLength,
+        isPremiumSubscriber: isPrem,
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/points/redeem',
+    requireAuth,
+    validateBody(dropPointsRedeemSchema),
+    async (req, res) => {
+      const isPrem =
+        req.authUser!.role === 'ADMIN' || getUserEffectivePlanId(req.authUser!.id) !== 'FREE';
+      const result = await redeemDropPointsForBenefit({
+        userId: req.authUser!.id,
+        benefitId: req.body.benefitId as DropPointsBenefitId,
+        isPremiumSubscriber: isPrem,
+        onGrantSubscriptionPass: async (planId, durationDays) => {
+          await adminGrantBetaSubscriptionAtomic({
+            userId: req.authUser!.id,
+            planId,
+            durationDays,
+          });
+        },
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({
+        status: 'ok',
+        benefit: result.benefit,
+        voucherCode: result.voucherCode,
+        message: result.message,
+        snapshot: result.snapshot,
+      });
+    }
+  );
+
+  app.get('/api/admin/points/user/:userId', requireAuth, requireAdmin, async (req, res) => {
+    const targetUserId = String(req.params.userId || '');
+    if (!targetUserId) {
+      res.status(400).json({ status: 'error', message: 'Identifiant utilisateur requis.' });
+      return;
+    }
+    const isPrem = getUserEffectivePlanId(targetUserId) !== 'FREE';
+    const snapshot = await getUserDropPointsSnapshot({
+      userId: targetUserId,
+      isPremiumSubscriber: isPrem,
+    });
+    res.status(200).json({ status: 'ok', snapshot });
+  });
 
   // Toute route /api/* inconnue renvoie un 404 JSON propre (jamais index.html !)
   app.use('/api', (_req, res) => {
