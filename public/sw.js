@@ -1,7 +1,7 @@
 // ============================================================================
 // DROP — Service Worker PWA Production (App Shell + Hors-Ligne Fiable)
 // ============================================================================
-const CACHE_VERSION = 'drop-pwa-v3';
+const CACHE_VERSION = 'drop-pwa-v4';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 
@@ -11,16 +11,17 @@ const APP_SHELL_URLS = [
   '/manifest.json',
   '/drop-logo.webp',
   '/drop-update-cover.webp',
+  '/auth-hero-drop.webp',
   '/icon-192.png',
   '/icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
+  // N'appelle JAMAIS self.skipWaiting() automatiquement : attend explicitement le clic utilisateur (SKIP_WAITING).
   event.waitUntil(
     caches
       .open(APP_SHELL_CACHE)
       .then((cache) => cache.addAll(APP_SHELL_URLS))
-      .then(() => self.skipWaiting())
   );
 });
 

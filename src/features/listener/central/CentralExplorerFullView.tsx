@@ -1,8 +1,7 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import { Play, Pause } from 'lucide-react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
+import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
 import { CertificationBadgeSvg } from '../../../components/ReusableAnalyticsSheets';
 import { getTrackCertification } from '../../../utils/rankingEngine';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
@@ -54,7 +53,15 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
             .map((ent) => (
               <div key={ent.key} className="depth-3d-parent">
                 <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openUserEntitySheet(ent.name, ent.role)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openUserEntitySheet(ent.name, ent.role);
+                    }
+                  }}
                   style={{
                     '--card-glow': `${centralFullPageView.accentColor}44`,
                     '--circle-tint': `${centralFullPageView.accentColor}25`,
@@ -83,7 +90,9 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                   </div>
                   <div className="depth-3d-content absolute bottom-3 left-3 right-3">
                     <p className="text-sm sm:text-base font-extrabold text-white truncate drop-shadow">{ent.name}</p>
-                    <span className="text-[11px] text-white/80 font-medium block truncate">{ent.primaryMetricValue}</span>
+                    <span className="text-[11px] text-amber-200 font-semibold block truncate tabular-nums">
+                      {formatCompactPlays(ent.totalPlays)} {ent.totalPlays === 1 ? 'écoute' : 'écoutes'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -107,7 +116,15 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
               return (
                 <div key={t.id} className="depth-3d-parent">
                   <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handlePlayOrToggleSpecificTrack(albumIndex, trackIndex)}
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        handlePlayOrToggleSpecificTrack(albumIndex, trackIndex);
+                      }
+                    }}
                     style={{
                       '--card-glow': `${t.ambientPrimary || '#f59e0b'}44`,
                       '--circle-tint': `${t.ambientPrimary || '#f59e0b'}25`,
@@ -198,7 +215,15 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
             return (
               <div key={t.id} className="depth-3d-parent">
                 <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handlePlayOrToggleSpecificTrack(albumIndex, trackIndex)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      handlePlayOrToggleSpecificTrack(albumIndex, trackIndex);
+                    }
+                  }}
                   style={{
                     '--card-glow': `${t.ambientPrimary || '#e11d38'}44`,
                     '--circle-tint': `${t.ambientPrimary || '#e11d38'}25`,
@@ -275,7 +300,15 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
             return (
               <div key={alb.id} className="depth-3d-parent">
                 <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handlePlayOrToggleSpecificTrack(aIdx, 0)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      handlePlayOrToggleSpecificTrack(aIdx, 0);
+                    }
+                  }}
                   style={{
                     '--card-glow': 'rgba(245, 158, 11, 0.4)',
                     '--circle-tint': 'rgba(245, 158, 11, 0.2)',

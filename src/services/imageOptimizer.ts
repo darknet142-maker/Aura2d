@@ -227,12 +227,12 @@ export async function optimizeImageAuto(
 
 /**
  * Optimise un fichier avant upload Supabase :
- * Compresse en WebP si l'image fait plus de 150 Ko ou dépasse 1080px.
+ * Compresse en WebP <= 720px / <= 75 Ko pour un affichage quasi instantané même sur faible connexion.
  */
 export async function optimizeForStorageUpload(
   file: File,
-  maxWidth = 1080,
-  maxHeight = 1080
+  maxWidth = 720,
+  maxHeight = 720
 ): Promise<{
   fileToUpload: File;
   dataUrl: string;
@@ -242,8 +242,8 @@ export async function optimizeForStorageUpload(
     const result = await optimizeImageAuto(file, {
       maxWidth,
       maxHeight,
-      quality: 0.84,
-      targetMaxKBytes: 300,
+      quality: 0.78,
+      targetMaxKBytes: 75,
     });
 
     // On utilise le fichier compressé dès lors qu'il fait gagner du poids ou normalise le format

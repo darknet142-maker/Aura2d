@@ -18,6 +18,8 @@ export interface PlayerCoverFlowProps {
   children?: React.ReactNode;
 }
 
+const preloadedCoverUrls = new Set<string>();
+
 function projectAppleMomentum(velocityPxPerSec: number, decelerationRate = 0.992): number {
   return (velocityPxPerSec / 1000) * (decelerationRate / (1 - decelerationRate));
 }
@@ -72,6 +74,24 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
     );
     return byIndices !== -1 ? byIndices : 0;
   }, [allCards, currentTrack.id, albumIdx, trackIdx]);
+
+  // Préchargement anticipé des pochettes voisines (activeIndex - 2 .. + 2) pour un affichage instantané (0 ms) au swipe
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof Image === 'undefined' || allCards.length === 0) {
+      return;
+    }
+    const len = allCards.length;
+    for (let offset = -2; offset <= 2; offset += 1) {
+      const idx = (activeIndex + offset + len) % len;
+      const url = allCards[idx]?.track?.cover;
+      if (url && !preloadedCoverUrls.has(url)) {
+        preloadedCoverUrls.add(url);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+      }
+    }
+  }, [allCards, activeIndex]);
 
   // Drag / Swipe state
   const [isDragging, setIsDragging] = useState(false);
@@ -564,46 +584,37 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
           })}
         </div>
 
-        {/* Indicateur de piste placé proprement SOUS la pochette (zéro chevauchement) */}
-        <div className="relative z-20 h-5 mt-1 shrink-0 flex items-center justify-center">
-          {currentAlbum &&
+        {/* Indicateur discret par points uniquement pour mini-EP (2 à 6 titres) — zéro compteur "2 / 15" */}
+        {currentAlbum &&
           currentAlbum.tracks.length > 1 &&
-          currentAlbum.tracks.length <= 6 ? (
-            <div
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]"
-              role="group"
-              aria-label="Sélecteur de piste de l'album"
-            >
-              {currentAlbum.tracks.map((t, tIdx) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => onSelectTrackIndex(tIdx)}
-                  aria-label={`Piste ${tIdx + 1}: ${t.title}`}
-                  aria-current={tIdx === trackIdx ? 'true' : undefined}
-                  className="p-1.5 flex items-center justify-center rounded-full hover:bg-white/[0.08] transition"
-                >
-                  <span
-                    className={`h-1.5 rounded-full transition-all ${
-                      tIdx === trackIdx
-                        ? 'w-4 bg-amber-400'
-                        : 'w-1.5 bg-white/35 hover:bg-white/75'
-                    }`}
-                  />
-                </button>
-              ))}
+          currentAlbum.tracks.length <= 6 && (
+            <div className="relative z-20 h-5 mt-1 shrink-0 flex items-center justify-center">
+              <div
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]"
+                role="group"
+                aria-label="Sélecteur de piste de l'album"
+              >
+                {currentAlbum.tracks.map((t, tIdx) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => onSelectTrackIndex(tIdx)}
+                    aria-label={`Piste ${tIdx + 1}: ${t.title}`}
+                    aria-current={tIdx === trackIdx ? 'true' : undefined}
+                    className="p-1.5 flex items-center justify-center rounded-full hover:bg-white/[0.08] transition"
+                  >
+                    <span
+                      className={`h-1.5 rounded-full transition-all ${
+                        tIdx === trackIdx
+                          ? 'w-4 bg-amber-400'
+                          : 'w-1.5 bg-white/35 hover:bg-white/75'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
-          ) : allCards.length > 1 ? (
-            <span
-              data-testid="carousel-position-indicator"
-              className="px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[10.5px] font-mono font-semibold text-[#CBD5E1] tracking-tight tabular-nums"
-            >
-              {currentAlbum && currentAlbum.tracks.length > 1
-                ? `${trackIdx + 1} / ${currentAlbum.tracks.length}`
-                : `${activeIndex + 1} / ${allCards.length}`}
-            </span>
-          ) : null}
-        </div>
+          )}
       </div>
 
       {children}

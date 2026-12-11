@@ -9,15 +9,8 @@ import {
   X,
   Check,
   Plus,
-  Share2,
-  Heart,
-  UserPlus,
-  UserCheck,
-  ArrowDownToLine,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
-  Lock,
 } from 'lucide-react';
 import {
   CoverArtwork,
@@ -193,11 +186,25 @@ export function formatLongListenDuration(totalSec: number): string {
   return `${rem}s`;
 }
 
-export function formatCompactNumber(val: number, preset?: string): string {
-  if (preset && val <= 76000) return preset;
-  if (val >= 1000000) return `${(val / 1000000).toFixed(2).replace(/\.00$/, '')}M`;
-  if (val >= 1000) return `${Math.round(val / 1000)}K`;
-  return String(val);
+export function formatCompactNumber(val: number, _preset?: string): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(val) ? val : 0));
+  if (safe >= 1_000_000) {
+    const tenths = Math.floor(safe / 100_000) / 10;
+    const formatted =
+      tenths >= 100
+        ? String(Math.floor(tenths))
+        : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    return `${formatted} M`;
+  }
+  if (safe >= 1_000) {
+    const tenths = Math.floor(safe / 100) / 10;
+    const formatted =
+      tenths >= 100
+        ? String(Math.floor(tenths))
+        : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+    return `${formatted} K`;
+  }
+  return String(safe);
 }
 
 /**
@@ -635,14 +642,19 @@ export const CertificationBadgeSvg: React.FC<{
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            role="presentation"
             onClick={(e) => {
               e.stopPropagation();
-              setOpenPopup(false);
+              if (e.target === e.currentTarget) {
+                setOpenPopup(false);
+              }
             }}
             className="fixed inset-0 z-[9999] bg-[#07090E]/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
           >
             <div
-              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={cert.label || styleMap.tierTitle}
               className="w-full max-w-md rounded-3xl bg-[#0B0E17] border border-white/15 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.9)] text-white space-y-4"
             >
               <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3.5">
@@ -729,9 +741,10 @@ export const CertificationBadgeSvg: React.FC<{
               </div>
 
               {/* Section QR Code & Certificat cliquable pour ouvrir la fiche officielle */}
-              <div
+              <button
+                type="button"
                 onClick={() => setOpenDossier(true)}
-                className="p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] border border-amber-400/30 flex items-center justify-between gap-3 cursor-pointer group transition"
+                className="w-full text-left p-3 rounded-2xl bg-white/[0.03] hover:bg-white/[0.08] border border-amber-400/30 flex items-center justify-between gap-3 cursor-pointer group transition"
               >
                 <div className="space-y-1 min-w-0">
                   <span className="text-xs font-bold text-white group-hover:text-amber-300 transition flex items-center gap-1.5">
@@ -749,7 +762,7 @@ export const CertificationBadgeSvg: React.FC<{
                   hash={cert.certificateHash || 'DROP-GA-CERT'}
                   size={68}
                 />
-              </div>
+              </button>
 
               {/* Section Pro (limitée si compte Basic) */}
               <div className="p-3 rounded-2xl bg-gradient-to-r from-amber-500/10 to-rose-500/10 border border-amber-400/30">
@@ -913,7 +926,15 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onExpandPlayer}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onExpandPlayer();
+        }
+      }}
       className="relative overflow-hidden rounded-2xl bg-zinc-900/95 border border-white/15 shadow-[0_12px_32px_rgba(0,0,0,0.75)] cursor-pointer hover:border-white/25 transition group"
     >
       {/* Barre de progression synchronisée en haut du Mini-Lecteur avec segment Drop */}
@@ -932,7 +953,8 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
 
       <div className="p-2.5 sm:p-3 flex items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div
+          <button
+            type="button"
             onClick={(e) => {
               if (onOpenTrackSheet) {
                 e.stopPropagation();
@@ -940,7 +962,8 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               }
             }}
             title="Inspecter la fiche analytique et les paramètres du titre"
-            className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10 hover:ring-2 hover:ring-amber-400 transition"
+            aria-label={`Ouvrir la fiche du titre ${currentTrack.title}`}
+            className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10 hover:ring-2 hover:ring-amber-400 transition cursor-pointer"
           >
             <CoverArtwork
               artworkType={currentTrack.artworkType}
@@ -948,23 +971,24 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               title={currentTrack.title}
               artist={currentTrack.artist}
             />
-          </div>
+          </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <div
+              <button
+                type="button"
                 onClick={(e) => {
                   if (onOpenTrackSheet) {
                     e.stopPropagation();
                     onOpenTrackSheet();
                   }
                 }}
-                className="min-w-0 flex-1 hover:text-amber-300 transition"
+                className="min-w-0 flex-1 text-left hover:text-amber-300 transition cursor-pointer"
               >
                 <AutoMarqueeText
                   text={currentTrack.title}
                   className="text-xs sm:text-sm font-bold text-white flex-1"
                 />
-              </div>
+              </button>
               {isDropMode && (
                 <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/40 shrink-0">
                   DROP
@@ -977,17 +1001,18 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               )}
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-zinc-400 mt-0.5 min-w-0">
-              <div
+              <button
+                type="button"
                 onClick={(e) => {
                   if (onOpenArtistProfile) {
                     e.stopPropagation();
                     onOpenArtistProfile();
                   }
                 }}
-                className="min-w-0 flex-1 hover:text-amber-300 hover:underline transition"
+                className="min-w-0 flex-1 text-left hover:text-amber-300 hover:underline transition cursor-pointer"
               >
                 <AutoMarqueeText text={artistLine} className="flex-1" />
-              </div>
+              </button>
               <span className="shrink-0">•</span>
               <span className="font-mono text-zinc-300 shrink-0">
                 {formatShortTime(currentTime)} /{' '}
@@ -998,13 +1023,13 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
         </div>
 
         {/* Contrôles de transport fixes */}
-        <div
-          className="flex items-center gap-1 shrink-0"
-          onClick={(e) => e.stopPropagation()}
-        >
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => onNavigateTrack(-1)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigateTrack(-1);
+            }}
             className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition"
             aria-label="Titre précédent"
           >
@@ -1013,7 +1038,10 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
 
           <button
             type="button"
-            onClick={onTogglePlay}
+            onClick={(e) => {
+              e.stopPropagation();
+              onTogglePlay();
+            }}
             className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#e11d38] hover:bg-[#f02845] text-white flex items-center justify-center shadow-[0_4px_14px_rgba(225,29,56,0.5)] active:scale-90 transition"
             aria-label={
               isFullPlayActive
@@ -1035,7 +1063,10 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
 
           <button
             type="button"
-            onClick={() => onNavigateTrack(1)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigateTrack(1);
+            }}
             className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition"
             aria-label="Titre suivant"
           >
@@ -1998,13 +2029,14 @@ export const ReusableTrackDetailSheet: React.FC<
               {album.tracks.map((albTrack, tIdx) => {
                 const isSelected = albTrack.id === track.id;
                 return (
-                  <div
+                  <button
                     key={albTrack.id}
+                    type="button"
                     onClick={() => {
                       onPlayOrToggleTrack(albumIndex, tIdx);
                       onSelectTrackDetail?.(albTrack.id);
                     }}
-                    className={`flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer transition ${
+                    className={`w-full text-left flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer transition ${
                       isSelected
                         ? 'bg-amber-400/15 border-amber-400/45 text-white'
                         : 'bg-[#0D1017] hover:bg-white/[0.06] border-white/[0.06] text-zinc-300'
@@ -2021,7 +2053,7 @@ export const ReusableTrackDetailSheet: React.FC<
                     <span className="text-[10px] font-mono text-[#A3A9BA] shrink-0">
                       {formatShortTime(albTrack.duration)}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -2287,23 +2319,31 @@ export const ReusableArtistDetailSheet: React.FC<
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
             <div className="px-3 py-1.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-center">
               <span className="text-[10px] text-[#A3A9BA] block">Écoutes</span>
-              <span className="font-mono text-xs font-bold text-white">
+              <span className="font-mono text-xs font-bold text-white tabular-nums">
                 {formatCompactNumber(analytics.totalPlays)}
               </span>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-center">
               <span className="text-[10px] text-[#A3A9BA] block">Favoris</span>
-              <span className="font-mono text-xs font-bold text-rose-300">
+              <span className="font-mono text-xs font-bold text-rose-300 tabular-nums">
                 {formatCompactNumber(analytics.totalLikes)}
               </span>
             </div>
             <div className="px-3 py-1.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-center">
-              <span className="text-[10px] text-[#A3A9BA] block">Boucles</span>
-              <span className="font-mono text-xs font-bold text-amber-300">
-                {formatCompactNumber(analytics.totalLoops)}
+              <span className="text-[10px] text-[#A3A9BA] block">Partages</span>
+              <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
+                {formatCompactNumber(
+                  analytics.tracks.reduce((sum, item) => sum + (item.track.recommendationsCount || 0), 0)
+                )}
+              </span>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-center">
+              <span className="text-[10px] text-[#A3A9BA] block">Abonnés</span>
+              <span className="font-mono text-xs font-bold text-emerald-300 tabular-nums">
+                {formatCompactNumber(analytics.subscribersCount ?? 0)}
               </span>
             </div>
           </div>
@@ -2375,7 +2415,15 @@ export const ReusableArtistDetailSheet: React.FC<
               return (
                 <div
                   key={t.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectTrackDetail(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      onSelectTrackDetail(t.id);
+                    }
+                  }}
                   className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.06] hover:border-amber-400/40 cursor-pointer transition"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -2979,9 +3027,17 @@ export const ReusableUserProfileSheet: React.FC<
                 return (
                   <div
                     key={pl.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() =>
                       setExpandedPlaylistId(isExpanded ? null : pl.id)
                     }
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        setExpandedPlaylistId(isExpanded ? null : pl.id);
+                      }
+                    }}
                     className={`group relative aspect-square rounded-2xl overflow-hidden border cursor-pointer transition-transform active:scale-[0.98] ${
                       isExpanded
                         ? 'border-amber-400 ring-2 ring-amber-400/40'
@@ -3188,9 +3244,17 @@ export const ReusableUserProfileSheet: React.FC<
                           return (
                             <div
                               key={t.id}
+                              role="button"
+                              tabIndex={0}
                               onClick={() =>
                                 onPlayOrToggleTrack(albumIndex, trackIndex)
                               }
+                              onKeyDown={(e) => {
+                                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                  e.preventDefault();
+                                  onPlayOrToggleTrack(albumIndex, trackIndex);
+                                }
+                              }}
                               className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0D1017] hover:bg-white/[0.06] border border-white/[0.06] cursor-pointer transition"
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -3317,9 +3381,17 @@ export const ReusableUserProfileSheet: React.FC<
                     return (
                       <div
                         key={t.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() =>
                           onPlayOrToggleTrack(albumIndex, trackIndex)
                         }
+                        onKeyDown={(e) => {
+                          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            onPlayOrToggleTrack(albumIndex, trackIndex);
+                          }
+                        }}
                         className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#0D1017] hover:bg-white/[0.06] border border-white/[0.06] cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -3516,9 +3588,17 @@ export const ReusableUserProfileSheet: React.FC<
                 </span>
                 {topLoopedItem ? (
                   <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() =>
                       onSelectTrackDetail(topLoopedItem.track.id)
                     }
+                    onKeyDown={(e) => {
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        onSelectTrackDetail(topLoopedItem.track.id);
+                      }
+                    }}
                     className="flex items-center justify-between gap-3 p-2 rounded-xl bg-[#0D1017] border border-white/[0.06] hover:border-amber-400/40 cursor-pointer transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -3625,7 +3705,15 @@ export const ReusableUserProfileSheet: React.FC<
                     return (
                       <div
                         key={track.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => onSelectTrackDetail(track.id)}
+                        onKeyDown={(e) => {
+                          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            onSelectTrackDetail(track.id);
+                          }
+                        }}
                         className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.05] hover:border-white/20 cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">

@@ -185,8 +185,11 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
             aria-label="Partager ou recommander ce titre"
             title="Partager en vidéo Trend 30s ou recommander dans le Fil DROP"
           >
-            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.1]" />
-            <span className="text-xs font-mono font-bold">
+            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.1]" aria-hidden="true" />
+            <span
+              data-testid="player-shares-counter"
+              className="text-xs font-mono font-bold tabular-nums"
+            >
               {formatCompactPlays(currentRecsCount)}
             </span>
           </motion.button>
@@ -218,11 +221,12 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
                   : 'text-[#CBD5E1] stroke-[2]'
               }`}
             />
-            {(currentTrack.likesCount ?? 0) > 0 && (
-              <span className="text-xs font-mono font-bold text-[#F8FAFC] tabular-nums">
-                {formatCompactPlays(currentTrack.likesCount ?? 0)}
-              </span>
-            )}
+            <span
+              data-testid="player-likes-counter"
+              className="text-xs font-mono font-bold text-[#F8FAFC] tabular-nums"
+            >
+              {formatCompactPlays(currentTrack.likesCount ?? 0)}
+            </span>
           </motion.button>
         </div>
       </div>
@@ -410,10 +414,17 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[#A3A9BA] shrink-0">
-          <Play className="w-3 h-3 text-[#F8FAFC] fill-current" />
-          <span className="font-bold text-[#F8FAFC] font-mono text-xs">
-            {formatCompactPlays(currentTrack.realPlays, currentTrack.displayPlaysFormatted)}
+        <div
+          data-testid="player-plays-counter"
+          title={`${Math.max(0, Math.floor(currentTrack.realPlays || 0)).toLocaleString('fr-FR')} écoutes réelles validées`}
+          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-[#E2E8F0] shrink-0"
+        >
+          <Play className="w-3 h-3 text-[#F8FAFC] fill-current shrink-0" aria-hidden="true" />
+          <span className="font-bold text-[#F8FAFC] font-mono text-xs tabular-nums">
+            {formatCompactPlays(currentTrack.realPlays)}
+          </span>
+          <span className="text-[11px] text-[#A3A9BA] font-medium">
+            {Math.floor(currentTrack.realPlays || 0) === 1 ? 'écoute' : 'écoutes'}
           </span>
         </div>
       </div>

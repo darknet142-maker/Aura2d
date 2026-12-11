@@ -12,6 +12,7 @@ import {
   DropOfficialLogo,
   RankMedalSvg,
 } from '../../../components/CoverArtwork';
+import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
 import type { AlbumNode } from '../../../shared/types/domain.types';
 import { DropAvatar } from '../../../shared/ui/DropAvatar';
 import {
@@ -147,7 +148,7 @@ export function buildTop10ArtistsFromCatalogue(catalogue: AlbumNode[]): TopArtis
     for (const track of album.tracks || []) {
       const artistName = (track.artist || album.artist || 'Artiste DROP').trim();
       const key = artistName.toLowerCase();
-      const plays = Math.max(0, Number(track.realPlays || 0)) + Math.max(0, Number(track.algoPoints || 0));
+      const plays = Math.max(0, Math.floor(Number(track.realPlays || 0)));
       const existing = map.get(key);
       if (!existing) {
         map.set(key, {
@@ -563,8 +564,9 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                             <p className="text-xs sm:text-[13px] font-bold text-[#F5F2EB] truncate group-hover:text-[#FDE68A] transition-colors">
                               {artist.artist}
                             </p>
-                            <p className="text-[11px] text-[#A3A9BA] truncate">
-                              {artist.topTrackTitle}
+                            <p className="text-[11px] text-[#A3A9BA] truncate tabular-nums">
+                              {artist.topTrackTitle} • {formatCompactPlays(artist.totalPlays)}{' '}
+                              {artist.totalPlays === 1 ? 'écoute' : 'écoutes'}
                             </p>
                           </div>
                         </div>

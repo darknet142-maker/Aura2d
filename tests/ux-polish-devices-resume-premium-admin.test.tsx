@@ -28,6 +28,10 @@ import {
 import { useLiveAppAutoUpdater } from '../src/shared/hooks/useLiveAppAutoUpdater';
 import { MandatoryAppUpdateModal } from '../src/shared/ui/MandatoryAppUpdateModal';
 import { SubscriptionCheckoutModal } from '../src/features/payments/components/SubscriptionCheckoutModal';
+import { computeAllDecoupledStudioRankings } from '../src/utils/ranking/antiHaloStudioEngine';
+import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed';
+import fs from 'node:fs';
+import path from 'node:path';
 import { useAuthStore } from '../src/features/auth/stores/useAuthStore';
 import type { AppNotification } from '../src/shared/types/domain.types';
 
@@ -287,5 +291,29 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
     // Ouverture de l'étape 2 (formulaire dédié avec retour)
     fireEvent.click(screen.getByRole('button', { name: /Débloquer avec 150 jetons/i }));
     expect(screen.getByRole('button', { name: /Offres/i })).toBeTruthy();
+  });
+
+  it('8. Interdit tout rechargement ou skipWaiting automatique et expose les écoutes réelles par artiste (sans 0K ECG)', () => {
+    const mainSrc = fs.readFileSync(path.resolve(__dirname, '../src/main.tsx'), 'utf8');
+    expect(mainSrc).not.toContain('window.location.reload()');
+
+    const swSrc = fs.readFileSync(path.resolve(__dirname, '../public/sw.js'), 'utf8');
+    const installBlock = swSrc
+      .slice(swSrc.indexOf("addEventListener('install'"), swSrc.indexOf("addEventListener('activate'"))
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+    expect(installBlock).not.toContain('skipWaiting');
+
+    const sampleTracks = REAL_CATALOGUE_SEED.flatMap((a) => a.tracks).map((t, idx) =>
+      idx === 0 ? { ...t, realPlays: 1250 } : { ...t, realPlays: 42 }
+    );
+    const rankings = computeAllDecoupledStudioRankings(sampleTracks, {}, 'MONTHLY_30D');
+    const artists = rankings.filter((r) => r.role === 'ARTIST');
+    expect(artists.length).toBeGreaterThanOrEqual(2);
+    for (const art of artists) {
+      expect(art.primaryMetricValue).not.toContain('0K ECG');
+      expect(art.primaryMetricValue).toMatch(/écoute/i);
+      expect(art.totalPlays).toBeGreaterThan(0);
+    }
   });
 });

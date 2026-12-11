@@ -74,15 +74,18 @@ const RadiantAuthBackdrop: React.FC = () => (
     aria-hidden="true"
     className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090412]"
   >
-    <img
-      src="/auth-hero-drop.jpg"
-      alt=""
-      loading="eager"
-      decoding="async"
-      fetchPriority="high"
-      draggable={false}
-      className="w-full h-full object-cover object-[34%_18%] md:object-[32%_center] lg:object-center select-none"
-    />
+    <picture className="w-full h-full block">
+      <source srcSet="/auth-hero-drop.webp" type="image/webp" />
+      <img
+        src="/auth-hero-drop.jpg"
+        alt=""
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
+        draggable={false}
+        className="w-full h-full object-cover object-[34%_18%] md:object-[32%_center] lg:object-center select-none"
+      />
+    </picture>
     {/* Voile léger uniquement sur le bas mobile et le bord droit desktop pour la lisibilité de la carte verre givré */}
     <div className="absolute inset-0 bg-gradient-to-t from-[#080410]/85 via-[#080410]/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#090412]/10 lg:to-[#0A0515]/55" />
   </div>

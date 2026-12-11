@@ -1,69 +1,17 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
-import {
-  ChevronRight,
-  ChevronLeft,
-  Bell,
-  Share2,
-  Heart,
-  UserPlus,
-  UserCheck,
-  ListPlus,
-  MicVocal,
-  Video,
-  SlidersHorizontal,
-  ArrowDownToLine,
-  Check,
-  X,
-  Search,
-  Compass,
-  ChartNoAxesColumn,
-  MessageCircle,
-  UserRound,
-  Trophy,
-  Lock,
-  Plus,
-  Minus,
-  Shuffle,
-  Repeat,
-  Repeat1,
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  Flame,
-  Radio,
-  Download,
-} from 'lucide-react';
-import {
-  CoverArtwork,
-  DropOfficialLogo,
-  RankMedalSvg,
-} from '../../../components/CoverArtwork';
+import { ChevronRight, X, Plus, Play, Pause } from 'lucide-react';
+import { CoverArtwork } from '../../../components/CoverArtwork';
 import {
   StudioEntityRole,
-  SynchronizedMiniPlayer,
-  ReusableTrackDetailSheet,
-  ReusableArtistDetailSheet,
-  ReusableUserProfileSheet,
-  RankBadgeSvg,
   CertificationBadgeSvg,
-  OfficialQrCodeSvg,
 } from '../../../components/ReusableAnalyticsSheets';
 import {
-  ChartTimeframe,
-  computeTrackExplosionScore,
   getTrackCertification,
   getAlbumCertification,
 } from '../../../utils/rankingEngine';
 import {
   CentralAdSlideshowBanner,
-  formatTime,
   formatCompactPlays,
-  highlightMatchedText,
-  PlaylistVectorIcon,
 } from '../../../components/player/playerEngineHelpers';
 import {
   MusicIntelligenceSearchBanner,
@@ -74,30 +22,30 @@ import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePla
 
 export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerState }> = ({ state }) => {
   const {
-    catalogue, albumIdx, trackIdx, currentTrack, currentTime, isPlaying, isDropMode,
-    likedTrackIds, recommendedTrackIds, subscribedArtists, artistSubscribers,
-    communityRecommendations, trackRankMap, users, currentUser, categories,
-    userPlan, subscriptionPass, onChangeSubscriptionPass, networkOperator,
-    onChangeNetworkOperator, lastEcgValidationMsg, unreadNotificationsCount,
-    onOpenNotifications, adBanners, adBannerSettings, enableAwardsCeremony,
-    rightsLines, payoutStatements, royaltySettings, onToggleUserPlan, onTogglePlay,
-    onSelectAlbumIndex, onNavigateTrack, onToggleLike, onRecommendTrack,
-    onToggleSubscribeArtist, onOpenAdminStudio, onConfirmCreditHandshake,
-    onOpenCreditDispute, onResolveCreditDispute, safeRankInfo, isPro,
-    setActiveModal, hubTab, setHubTab, centralFullPageView, setCentralFullPageView,
-    hubGenreFilter, setHubGenreFilter, hubRankDimension, setHubRankDimension,
-    chartTimeframe, setChartTimeframe, awardsSubView, setAwardsSubView,
-    blindRoleFilter, setBlindRoleFilter, customJuryScores, setCustomJuryScores,
-    blindCriteriaDraft, setBlindCriteriaDraft, customPublicVotes, setCustomPublicVotes,
-    votesUsedToday, setVotesUsedToday, hubTeamRoleFilter, setHubTeamRoleFilter,
-    hubSearchQuery, setHubSearchQuery, searchInputRef, showToast,
-    openUserTrackSheet, openUserEntitySheet, openUserListenerSheet,
-    closeAllAnalyticsSheets, handlePlayOrToggleSpecificTrack, analyticsCatalogue,
-    allTracksFlat, availableGenres, decoupledStudioRankings, blindTestDossiers,
-    dropAwardsList, maxDailyVotes, remainingDailyVotes, activeTrackSheetData,
-    activeEntitySheetData, activeUserSheetData, instantSearchResults, playlists,
-    newPlaylistInput, setNewPlaylistInput, handleCreatePlaylist, handleDeletePlaylist,
-    handleToggleTrackInPlaylist, hasOpenAnalyticsSheet,
+    currentTrack,
+    isPlaying,
+    likedTrackIds,
+    adBanners,
+    adBannerSettings,
+    onSelectAlbumIndex,
+    setActiveModal,
+    hubTab,
+    setHubTab,
+    centralFullPageView,
+    setCentralFullPageView,
+    hubGenreFilter,
+    setHubGenreFilter,
+    hubSearchQuery,
+    setHubSearchQuery,
+    showToast,
+    openUserTrackSheet,
+    openUserEntitySheet,
+    handlePlayOrToggleSpecificTrack,
+    analyticsCatalogue,
+    allTracksFlat,
+    availableGenres,
+    decoupledStudioRankings,
+    playlists,
   } = state;
   return (
     <>
@@ -234,7 +182,8 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 ] as const
                               ).map((catCard) => (
                                 <div key={catCard.id} className="depth-3d-parent shrink-0 py-2">
-                                  <div
+                                  <button
+                                    type="button"
                                     onClick={() =>
                                       setCentralFullPageView({
                                         type: 'ROLE',
@@ -247,7 +196,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       '--card-glow': `${catCard.color}44`,
                                       '--circle-tint': `${catCard.color}25`,
                                     } as React.CSSProperties}
-                                    className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none"
+                                    className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none block"
                                   >
                                     {/* Base Artwork */}
                                     <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
@@ -291,7 +240,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         {catCard.title}
                                       </span>
                                     </div>
-                                  </div>
+                                  </button>
                                 </div>
                               ))}
 
@@ -311,7 +260,8 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 const gColor = palette[gIdx % palette.length];
                                 return (
                                   <div key={genre} className="depth-3d-parent shrink-0 py-2">
-                                    <div
+                                    <button
+                                      type="button"
                                       onClick={() =>
                                         setCentralFullPageView({
                                           type: 'GENRE',
@@ -324,7 +274,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         '--card-glow': `${gColor}44`,
                                         '--circle-tint': `${gColor}25`,
                                       } as React.CSSProperties}
-                                      className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none"
+                                      className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none block"
                                     >
                                       {genreTrack && (
                                         <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
@@ -369,7 +319,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           {genre}
                                         </span>
                                       </div>
-                                    </div>
+                                    </button>
                                   </div>
                                 );
                               })}
@@ -436,12 +386,26 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                   return (
                                     <div key={t.id} className="depth-3d-parent shrink-0 py-2">
                                       <div
+                                        role="button"
+                                        tabIndex={0}
                                         onClick={() =>
                                           handlePlayOrToggleSpecificTrack(
                                             albumIndex,
                                             trackIndex
                                           )
                                         }
+                                        onKeyDown={(e) => {
+                                          if (
+                                            e.target === e.currentTarget &&
+                                            (e.key === 'Enter' || e.key === ' ')
+                                          ) {
+                                            e.preventDefault();
+                                            handlePlayOrToggleSpecificTrack(
+                                              albumIndex,
+                                              trackIndex
+                                            );
+                                          }
+                                        }}
                                         style={{
                                           '--card-glow': `${cardColor}44`,
                                           '--circle-tint': `${cardColor}25`,
@@ -580,12 +544,26 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     return (
                                       <div key={t.id} className="depth-3d-parent shrink-0 py-2">
                                         <div
+                                          role="button"
+                                          tabIndex={0}
                                           onClick={() =>
                                             handlePlayOrToggleSpecificTrack(
                                               albumIndex,
                                               trackIndex
                                             )
                                           }
+                                          onKeyDown={(e) => {
+                                            if (
+                                              e.target === e.currentTarget &&
+                                              (e.key === 'Enter' || e.key === ' ')
+                                            ) {
+                                              e.preventDefault();
+                                              handlePlayOrToggleSpecificTrack(
+                                                albumIndex,
+                                                trackIndex
+                                              );
+                                            }
+                                          }}
                                           style={{
                                             '--card-glow': 'rgba(6, 182, 212, 0.4)',
                                             '--circle-tint': 'rgba(6, 182, 212, 0.2)',
@@ -752,6 +730,10 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       <span className="text-xs font-extrabold text-white truncate max-w-full">
                                         {ent.name}
                                       </span>
+                                      <span className="text-[10.5px] font-mono text-[#A3A9BA] truncate max-w-full tabular-nums">
+                                        {formatCompactPlays(ent.totalPlays)}{' '}
+                                        {ent.totalPlays === 1 ? 'écoute' : 'écoutes'}
+                                      </span>
                                     </button>
                                   );
                                 })}
@@ -899,9 +881,20 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 return (
                                   <div
                                     key={alb.id}
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() =>
                                       handlePlayOrToggleSpecificTrack(aIdx, 0)
                                     }
+                                    onKeyDown={(e) => {
+                                      if (
+                                        e.target === e.currentTarget &&
+                                        (e.key === 'Enter' || e.key === ' ')
+                                      ) {
+                                        e.preventDefault();
+                                        handlePlayOrToggleSpecificTrack(aIdx, 0);
+                                      }
+                                    }}
                                     className="group relative aspect-square rounded-2xl overflow-hidden border border-white/15 hover:border-amber-400 cursor-pointer transition-transform active:scale-[0.98] shadow-lg"
                                   >
                                     <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">

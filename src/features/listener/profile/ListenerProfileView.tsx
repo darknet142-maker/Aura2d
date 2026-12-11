@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { CoverArtwork } from '../../../components/CoverArtwork';
+import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
 import type {
   AnalyticsAppUser,
   AnalyticsTrackItem,
@@ -424,6 +425,19 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     allTracksFlat.forEach((item) => {
       map.set(item.track.id, item);
     });
+    return map;
+  }, [allTracksFlat]);
+
+  const artistStatsByLowerName = useMemo(() => {
+    const map = new Map<string, { plays: number; tracks: number }>();
+    for (const { track } of allTracksFlat) {
+      const key = (track.artist || '').trim().toLowerCase();
+      if (!key) continue;
+      const prev = map.get(key) || { plays: 0, tracks: 0 };
+      prev.plays += Math.max(0, Math.floor(track.realPlays || 0));
+      prev.tracks += 1;
+      map.set(key, prev);
+    }
     return map;
   }, [allTracksFlat]);
 
@@ -1091,45 +1105,49 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   Vous ne suivez encore aucun artiste sur DROP.
                 </p>
               ) : (
-                followedArtists.map((artistName) => (
-                  <div
-                    key={artistName}
-                    className="p-3.5 flex items-center justify-between gap-3"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onOpenEntityProfile(artistName, 'ARTIST')}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                followedArtists.map((artistName) => {
+                  const stats = artistStatsByLowerName.get(artistName.trim().toLowerCase()) || {
+                    plays: 0,
+                    tracks: 0,
+                  };
+                  return (
+                    <div
+                      key={artistName}
+                      className="p-3.5 flex items-center justify-between gap-3"
                     >
-                      <DropAvatar displayName={artistName} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#F5F2EB] truncate">
-                          {artistName}
-                        </p>
-                        <p className="text-xs text-[#A3A9BA]">Voir le profil artiste</p>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleSubscribeArtist?.(artistName)}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] hover:text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
-                    >
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                      <span>Suivi</span>
-                    </button>
-                  </div>
-                ))
+                      <button
+                        type="button"
+                        onClick={() => onOpenEntityProfile(artistName, 'ARTIST')}
+                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
+                      >
+                        <DropAvatar displayName={artistName} size="sm" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#F5F2EB] truncate">
+                            {artistName}
+                          </p>
+                          <p className="text-xs text-[#A3A9BA] tabular-nums">
+                            {formatCompactPlays(stats.plays)}{' '}
+                            {stats.plays === 1 ? 'écoute' : 'écoutes'}
+                            {stats.tracks > 0
+                              ? ` • ${stats.tracks} titre${stats.tracks > 1 ? 's' : ''}`
+                              : ''}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSubscribeArtist?.(artistName)}
+                        className="min-h-[40px] px-3 rounded-xl bg-[#131824] border border-white/[0.1] text-xs font-semibold text-[#CBD5E1] hover:text-[#F5F2EB] inline-flex items-center gap-1.5 transition shrink-0"
+                      >
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                        <span>Suivi</span>
+                      </button>
+                    </div>
+                  );
+                })
               )}
             </div>
           )}
-
-          {/* Signature officielle de l'application */}
-          <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center flex items-center justify-center">
-            <DropEntitySignature
-              className="text-xs font-semibold text-[#CBD5E1]"
-              logoClassName="h-[12px] w-auto"
-            />
-          </footer>
         </div>
       )}
 

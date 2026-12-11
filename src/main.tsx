@@ -19,17 +19,10 @@ const queryClient = new QueryClient({
 });
 
 if (typeof window !== 'undefined') {
-  // Récupération transparente si un chunk lazy Vite a changé après un déploiement live
+  // Aucun rechargement automatique : vite:preloadError est intercepté par useLiveAppAutoUpdater
+  // qui affiche la carte modale de mise à jour et attend EXCLUSIVEMENT le clic de l'utilisateur.
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
-    try {
-      const lastRecover = Number(window.sessionStorage.getItem('drop_preload_recover_ts') || 0);
-      if (Date.now() - lastRecover < 15_000) return;
-      window.sessionStorage.setItem('drop_preload_recover_ts', String(Date.now()));
-    } catch {
-      // Ignore storage errors
-    }
-    window.location.reload();
   });
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -37,6 +30,7 @@ if (typeof window !== 'undefined') {
       navigator.serviceWorker
         .register('/sw.js', { updateViaCache: 'none' })
         .then((registration) => {
+          // Vérifie uniquement la disponibilité en arrière-plan (n'active JAMAIS sans clic utilisateur)
           window.setInterval(() => {
             registration.update().catch(() => {});
           }, 30_000);

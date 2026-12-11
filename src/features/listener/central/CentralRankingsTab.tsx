@@ -1,100 +1,39 @@
 import React from 'react';
+import { ChevronRight, Play, Pause } from 'lucide-react';
+import { CoverArtwork } from '../../../components/CoverArtwork';
 import {
-  ChevronRight,
-  ChevronLeft,
-  Bell,
-  Share2,
-  Heart,
-  UserPlus,
-  UserCheck,
-  ListPlus,
-  MicVocal,
-  Video,
-  SlidersHorizontal,
-  ArrowDownToLine,
-  Check,
-  X,
-  Search,
-  Compass,
-  ChartNoAxesColumn,
-  MessageCircle,
-  UserRound,
-  Trophy,
-  Lock,
-  Plus,
-  Minus,
-  Shuffle,
-  Repeat,
-  Repeat1,
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  Flame,
-  Radio,
-  Download,
-} from 'lucide-react';
-import {
-  CoverArtwork,
-  DropOfficialLogo,
-  RankMedalSvg,
-} from '../../../components/CoverArtwork';
-import {
-  triggerBeatAudioDownload,
-} from '../../../services/musicService';
-import {
-  StudioEntityRole,
-  SynchronizedMiniPlayer,
-  ReusableTrackDetailSheet,
-  ReusableArtistDetailSheet,
-  ReusableUserProfileSheet,
   RankBadgeSvg,
   CertificationBadgeSvg,
-  OfficialQrCodeSvg,
 } from '../../../components/ReusableAnalyticsSheets';
 import {
   ChartTimeframe,
   computeTrackExplosionScore,
   getTrackCertification,
-  getAlbumCertification,
 } from '../../../utils/rankingEngine';
-import {
-  CentralAdSlideshowBanner,
-  formatTime,
-  formatCompactPlays,
-  highlightMatchedText,
-  PlaylistVectorIcon,
-} from '../../../components/player/playerEngineHelpers';
+import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
 import { ScoutsLeaderboardPanel } from '../../social-feed';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
 export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerState }> = ({ state }) => {
   const {
-    catalogue, albumIdx, trackIdx, currentTrack, currentTime, isPlaying, isDropMode,
-    likedTrackIds, recommendedTrackIds, subscribedArtists, artistSubscribers,
-    communityRecommendations, trackRankMap, users, currentUser, categories,
-    userPlan, subscriptionPass, onChangeSubscriptionPass, networkOperator,
-    onChangeNetworkOperator, lastEcgValidationMsg, unreadNotificationsCount,
-    onOpenNotifications, adBanners, adBannerSettings, enableAwardsCeremony,
-    rightsLines, payoutStatements, royaltySettings, onToggleUserPlan, onTogglePlay,
-    onSelectAlbumIndex, onNavigateTrack, onToggleLike, onRecommendTrack,
-    onToggleSubscribeArtist, onOpenAdminStudio, onConfirmCreditHandshake,
-    onOpenCreditDispute, onResolveCreditDispute, safeRankInfo, isPro,
-    setActiveModal, hubTab, setHubTab, centralFullPageView, setCentralFullPageView,
-    hubGenreFilter, setHubGenreFilter, hubRankDimension, setHubRankDimension,
-    chartTimeframe, setChartTimeframe, awardsSubView, setAwardsSubView,
-    blindRoleFilter, setBlindRoleFilter, customJuryScores, setCustomJuryScores,
-    blindCriteriaDraft, setBlindCriteriaDraft, customPublicVotes, setCustomPublicVotes,
-    votesUsedToday, setVotesUsedToday, hubTeamRoleFilter, setHubTeamRoleFilter,
-    hubSearchQuery, setHubSearchQuery, searchInputRef, showToast,
-    openUserTrackSheet, openUserEntitySheet, openUserListenerSheet,
-    closeAllAnalyticsSheets, handlePlayOrToggleSpecificTrack, analyticsCatalogue,
-    allTracksFlat, availableGenres, decoupledStudioRankings, blindTestDossiers,
-    dropAwardsList, maxDailyVotes, remainingDailyVotes, activeTrackSheetData,
-    activeEntitySheetData, activeUserSheetData, instantSearchResults, playlists,
-    newPlaylistInput, setNewPlaylistInput, handleCreatePlaylist, handleDeletePlaylist,
-    handleToggleTrackInPlaylist, hasOpenAnalyticsSheet,
+    currentTrack,
+    isPlaying,
+    trackRankMap,
+    currentUser,
+    hubTab,
+    setHubTab,
+    setHubGenreFilter,
+    hubRankDimension,
+    setHubRankDimension,
+    chartTimeframe,
+    setChartTimeframe,
+    openUserTrackSheet,
+    openUserEntitySheet,
+    openUserListenerSheet,
+    handlePlayOrToggleSpecificTrack,
+    allTracksFlat,
+    availableGenres,
+    decoupledStudioRankings,
   } = state;
   return (
     <>
@@ -190,7 +129,6 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                   track: t,
                                   albumIndex,
                                   trackIndex,
-                                  explosion,
                                   cert,
                                 },
                                 idx
@@ -204,12 +142,26 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 return (
                                   <div
                                     key={t.id}
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() =>
                                       handlePlayOrToggleSpecificTrack(
                                         albumIndex,
                                         trackIndex
                                       )
                                     }
+                                    onKeyDown={(e) => {
+                                      if (
+                                        e.target === e.currentTarget &&
+                                        (e.key === 'Enter' || e.key === ' ')
+                                      ) {
+                                        e.preventDefault();
+                                        handlePlayOrToggleSpecificTrack(
+                                          albumIndex,
+                                          trackIndex
+                                        );
+                                      }
+                                    }}
                                     className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#07090E]/90 hover:bg-white/[0.08] border border-white/10 cursor-pointer transition"
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -248,11 +200,6 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                             cert={cert}
                                             compact
                                           />
-                                          {false && (
-                                            <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[9px] font-mono shrink-0">
-                                              Usure : -{explosion.decayPenaltyPct}%
-                                            </span>
-                                          )}
                                         </div>
                                         <p className="text-[11px] text-[#A3A9BA] truncate flex items-center gap-1">
                                           <button
@@ -385,32 +332,21 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                             : 'Écurie Indé (<3 art.)'}
                                         </span>
                                       )}
-                                      {false &&
-                                        ent.role !== 'LABEL' && (
-                                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9.5px] font-mono">
-                                            Cap{' '}
-                                            {ent.role === 'ENGINEER'
-                                              ? '20%'
-                                              : '25%'}{' '}
-                                            • Polyvalence x
-                                            {ent.versatilityMultiplier.toFixed(
-                                              2
-                                            )}
-                                          </span>
-                                        )}
                                       {ent.hasEscrowDispute && (
                                         <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-mono font-bold">
                                           Litige Séquestre
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-[11px] text-zinc-300 truncate mt-0.5">
+                                    <p className="text-[11px] text-zinc-300 truncate mt-0.5 tabular-nums">
                                       <span className="text-amber-300 font-semibold">
-                                        {ent.primaryMetricLabel} :{' '}
-                                        {ent.primaryMetricValue}
+                                        {formatCompactPlays(ent.totalPlays)}{' '}
+                                        {ent.totalPlays === 1 ? 'écoute' : 'écoutes'}
                                       </span>{' '}
-                                      • {ent.secondaryMetricLabel} :{' '}
-                                      {ent.secondaryMetricValue}
+                                      • {ent.tracksCount} titre{ent.tracksCount > 1 ? 's' : ''}
+                                      {ent.role === 'ARTIST' && ent.subscribersCount !== undefined
+                                        ? ` • ${formatCompactPlays(ent.subscribersCount)} abonnés`
+                                        : ''}
                                     </p>
                                   </div>
                                 </div>

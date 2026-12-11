@@ -85,6 +85,7 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
               referrerPolicy="no-referrer"
               loading="eager"
               decoding="async"
+              fetchPriority="high"
               onError={() => setImgError(true)}
               className="w-full h-full object-cover"
               style={{

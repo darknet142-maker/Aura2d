@@ -1,6 +1,5 @@
 import type { StudioEntityRole } from '../../components/ReusableAnalyticsSheets';
 import type {
-  ArtisanTrackContribution,
   ChartTimeframe,
   CreditHandshakeStatus,
   DecoupledEntityRanking,
@@ -12,8 +11,20 @@ import {
   computeTrackExplosionScore,
   getArtisanCareerCertification,
   getOfficialVersatilityMultiplier,
-  getTrackCertification,
 } from './certificationsAndExplosionEngine';
+
+function formatCompactStudioPlays(val: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(val) ? val : 0));
+  if (safe >= 1_000_000) {
+    const tenths = Math.floor(safe / 100_000) / 10;
+    return `${tenths >= 100 ? String(Math.floor(tenths)) : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',')} M`;
+  }
+  if (safe >= 1_000) {
+    const tenths = Math.floor(safe / 100) / 10;
+    return `${tenths >= 100 ? String(Math.floor(tenths)) : tenths.toFixed(1).replace(/\.0$/, '').replace('.', ',')} K`;
+  }
+  return String(safe);
+}
 
 export function computeAllDecoupledStudioRankings(
   tracks: RankableTrack[],
@@ -241,7 +252,7 @@ export function computeAllDecoupledStudioRankings(
         distinctArtistsCount: distinctArtists,
         distinctProjectsCount: distinctProjects,
         distinctGenresCount: distinctGenres,
-        totalPlays: weightedArtistEcg,
+        totalPlays,
         totalLoops,
         avgRetention,
         decoupledScore,
@@ -250,12 +261,12 @@ export function computeAllDecoupledStudioRankings(
         maxSingleTrackSharePct: Math.round(topTrackDominance * 100),
         maxSingleArtistSharePct: 100,
         antiOneHitWonderApplied: topTrackDominance > 0.95,
-        primaryMetricLabel: 'ECG Pondérées (70/30 Feat)',
-        primaryMetricValue: `${Math.round(weightedArtistEcg / 1000)}K ECG`,
-        secondaryMetricLabel: 'Profondeur Catalogue (30%)',
-        secondaryMetricValue: `${catalogueDepthPct}% (${allEntityTracks.length} titres)`,
-        tertiaryMetricLabel: 'Fidélité & Abonnés (30%)',
-        tertiaryMetricValue: `${subs.toLocaleString('fr-FR')} fans (${conversionRatePct}%)`,
+        primaryMetricLabel: 'Écoutes',
+        primaryMetricValue: `${formatCompactStudioPlays(totalPlays)} ${totalPlays === 1 ? 'écoute' : 'écoutes'}`,
+        secondaryMetricLabel: 'Catalogue',
+        secondaryMetricValue: `${allEntityTracks.length} ${allEntityTracks.length > 1 ? 'titres' : 'titre'}`,
+        tertiaryMetricLabel: 'Abonnés',
+        tertiaryMetricValue: `${formatCompactStudioPlays(subs)} abonnés`,
         formulaSummary:
           '40% Volume ECG (70/30 Feat) + 30% Profondeur Catalogue + 30% Fidélisation & Conversion Abonnés',
         trackContributions: [],

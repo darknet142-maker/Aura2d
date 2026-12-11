@@ -78,9 +78,9 @@ describe('Carrousel 3D Apple Depth Map & Zéro chevauchement', () => {
     expect(container.querySelector('.cover-depth-bg')).not.toBeNull();
     expect(container.querySelector('.cover-depth-fg')).not.toBeNull();
 
-    // Indicateur de piste sous la pochette (> 6 pistes -> compteur sobre centré)
-    const pos = screen.getByTestId('carousel-position-indicator');
-    expect(pos.textContent).toBe('1 / 8');
+    // Zéro compteur "1 / 8" ni "2 / 15" sous la pochette
+    expect(screen.queryByTestId('carousel-position-indicator')).toBeNull();
+    expect(screen.queryByText('1 / 8')).toBeNull();
 
     // Interactions clavier du carrousel (sans forcer startFullPlay afin de respecter le mode Drop)
     const stage = screen.getByLabelText(/Pochette active : Tcham 1 par Khavap Mawa/i);
@@ -200,6 +200,11 @@ describe('PlayerMetadataBar épuré & interactions complètes', () => {
 
     fireEvent.click(screen.getByText('Famous Records Island'));
     expect(onOpenEntityProfile).toHaveBeenCalledWith('Famous Records Island', 'LABEL');
+
+    // Compteurs réels toujours visibles sur le lecteur (écoutes, likes, partages)
+    expect(screen.getByTestId('player-plays-counter').textContent).toMatch(/4200\s*écoutes/i);
+    expect(screen.getByTestId('player-likes-counter').textContent).toBe('0');
+    expect(screen.getByTestId('player-shares-counter').textContent).toBe('0');
 
     // Partage, Favori, Cue DROP & Scrubber clavier
     fireEvent.click(screen.getByLabelText('Partager ou recommander ce titre'));
