@@ -1018,7 +1018,55 @@ input[type='range'].fat-slider::-moz-range-thumb {
   }
 }
 
+/* ========================================================================== */
+/* PERFORMANCE : SKELETON SHIMMER GPU & CONTENT-VISIBILITY                    */
+/* ========================================================================== */
+@keyframes dropSkeletonShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.drop-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.drop-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.06) 50%,
+    transparent 100%
+  );
+  animation: dropSkeletonShimmer 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.cv-auto-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 68px;
+}
+
+.cv-auto-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .drop-skeleton-shimmer::after {
+    display: none !important;
+    animation: none !important;
+  }
+
   .drop-marquee-track,
   .vinyl-spin-slow,
   .cover-depth-ambient.is-playing {

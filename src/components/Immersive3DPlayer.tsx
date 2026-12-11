@@ -10,16 +10,31 @@ import { PlayerCoverFlow } from './player/PlayerCoverFlow';
 import { PlayerLyricsPanel } from './player/PlayerLyricsPanel';
 import { PlayerMetadataBar } from './player/PlayerMetadataBar';
 import { PlayerPlaybackDock } from './player/PlayerPlaybackDock';
-import { PlaylistModal } from './player/modals/PlaylistModal';
-import { QueueModal } from './player/modals/QueueModal';
-import { OptionsMenuModal } from './player/modals/OptionsMenuModal';
-import { RecommendModal } from './player/modals/RecommendModal';
-import { FullscreenLyricsModal } from './player/modals/FullscreenLyricsModal';
 import { ProFeatureGateModal } from '../features/listener/components/ProFeatureGateModal';
 import { AssistiveFloatingMenu } from '../features/listener/components/AssistiveFloatingMenu';
 import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { validateSafeExternalUrl } from '../shared/utils/securitySanitizers';
 
+const LazyPlaylistModal = lazy(() =>
+  import('./player/modals/PlaylistModal').then((m) => ({ default: m.PlaylistModal }))
+);
+const LazyQueueModal = lazy(() =>
+  import('./player/modals/QueueModal').then((m) => ({ default: m.QueueModal }))
+);
+const LazyOptionsMenuModal = lazy(() =>
+  import('./player/modals/OptionsMenuModal').then((m) => ({ default: m.OptionsMenuModal }))
+);
+const LazyRecommendModal = lazy(() =>
+  import('./player/modals/RecommendModal').then((m) => ({ default: m.RecommendModal }))
+);
+const LazyFullscreenLyricsModal = lazy(() =>
+  import('./player/modals/FullscreenLyricsModal').then((m) => ({
+    default: m.FullscreenLyricsModal,
+  }))
+);
+const LazyProfileQuotaCleanupModal = lazy(() =>
+  import('../features/social-feed').then((m) => ({ default: m.ProfileQuotaCleanupModal }))
+);
 const LazyDropTrendMagazineStudio = lazy(() =>
   import('./DropTrendMagazineStudio').then((m) => ({ default: m.DropTrendMagazineStudio }))
 );
@@ -41,8 +56,8 @@ export {
 } from './player/playerEngineHelpers';
 import { useImmersivePlayerState } from '../features/listener/hooks/useImmersivePlayerState';
 import { CentralHubWorkspace } from '../features/listener/central/CentralHubWorkspace';
-import { ProfileQuotaCleanupModal } from '../features/social-feed';
-import { getSponsorCampaigns, hasUserCompletedCampaign } from '../features/tokens';
+import { getSponsorCampaigns } from '../features/tokens/services/sponsor-campaign.service';
+import { hasUserCompletedCampaign } from '../features/tokens/services/mission-execution.service';
 import { useAuthStore } from '../features/auth/stores/useAuthStore';
 
 export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
@@ -109,6 +124,9 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     royaltySettings,
     safeRankInfo,
     isPro,
+    proGateFeature,
+    setProGateFeature,
+    requestPremiumFeature,
     fullBleed,
     desktopSplitMode,
     lyricsOpen,
@@ -152,7 +170,6 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     onOpenSubscriptionCheckout,
   } = state;
 
-  const [proGateFeature, setProGateFeature] = React.useState<{ title: string; reason?: string } | null>(null);
   const isDesktopViewport = useMediaQuery('(min-width: 1024px)');
   const authStatus = useAuthStore((s) => s.status);
   const authUser = useAuthStore((s) => s.user);
@@ -161,7 +178,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
   const dropStartEnabled = !isPro || props.playbackPrefs?.defaultStartMode !== 'FULL_NONSTOP';
 
   const openCentralTab = (
-    tab?: 'EXPLORER' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
+    tab?: 'EXPLORER' | 'OVIO' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
   ) => {
     closeAllAnalyticsSheets();
     if (tab) {
@@ -253,6 +270,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           {/* 1. EN-TÊTE STUDIO & TÉLÉMÉTRIE MATÉRIELLE 2D */}
           <PlayerHeader
             onOpenCentral={() => openCentralTab()}
+            onOpenOvio={() => openCentralTab('OVIO')}
             onOpenQueue={() => setActiveModal('QUEUE')}
             onOpenOptions={() => setActiveModal('OPTIONS')}
             onOpenNotifications={onOpenNotifications}
@@ -416,13 +434,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 isPro={isPro}
                 lyricsOpen={lyricsOpen}
                 onToggleLyrics={() => {
-                  if (!isPro) {
-                    setProGateFeature({
-                      title: 'Paroles Plein Écran',
-                      reason: 'Profitez de l\'affichage immersif synchronisé en plein écran avec le compte DROP PRO (Airtel & Moov Money).',
-                    });
-                    return;
-                  }
+                  if (!requestPremiumFeature('FULLSCREEN_LYRICS_KARAOKE')) return;
                   const nextOpen = !lyricsOpen;
                   setLyricsOpen(nextOpen);
                   if (nextOpen) {
@@ -432,17 +444,14 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 onOpenPlaylistModal={() => setActiveModal('PLAYLIST')}
                 onOpenTrendStudio={() => openTrendStudioWithConfig('DROP_MUSIC_30S')}
                 isTrendStudioOpen={showTrendStudioModal}
-                onOpenEqModal={() => setActiveModal('EQ')}
+                onOpenEqModal={() => {
+                  if (!requestPremiumFeature('DSP_EQUALIZER_STUDIO')) return;
+                  setActiveModal('EQ');
+                }}
                 isEqCustomOrActive={isEqCustomOrActive}
                 isDownloadedOffline={Boolean(currentTrack.downloadedOffline)}
                 onToggleDownload={() => {
-                  if (!isPro) {
-                    setProGateFeature({
-                      title: 'Téléchargement Hors-Ligne',
-                      reason: 'Écoutez sans connexion data grâce au chiffrement audio local réservé aux membres DROP PRO (Airtel Money & Moov Money).',
-                    });
-                    return;
-                  }
+                  if (!requestPremiumFeature('OFFLINE_DOWNLOAD_DRP2')) return;
                   onToggleDownload(currentTrack.id);
                 }}
                 onNotifyProRequired={(feat) => {
@@ -463,58 +472,66 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             </p>
           </footer>
 
-          {/* MODALES DÉCOUPLÉES */}
-          <RecommendModal
-            isOpen={activeModal === 'RECOMMEND'}
-            currentTrack={currentTrack}
-            currentTrackCert={currentTrackCert}
-            currentRecsCount={currentRecsCount}
-            communityRecommendationsCount={socialFeedCtrl.posts.length}
-            onClose={() => setActiveModal('NONE')}
-            onOpenTrendStudio={() => {
-              setActiveModal('NONE');
-              openTrendStudioWithConfig('DROP_MUSIC_30S');
-            }}
-            onOpenVoiceOpinionStudio={() => {
-              setActiveModal('NONE');
-              openTrendStudioWithConfig('VOICE_OPINION_NO_MUSIC');
-            }}
-            onPublishRecommendation={(note) => {
-              onRecommendTrack?.(currentTrack.id, note, false);
-              socialFeedCtrl.handleCreateFeedPost(
-                'TRACK_VINYL',
-                {
-                  kind: 'TRACK',
-                  trackId: currentTrack.id,
-                  entityName: currentTrack.artist,
-                  title: currentTrack.title,
-                  subtitle: currentTrack.artist,
-                  genre: currentTrack.category,
-                  cover: currentTrack.cover,
-                  artworkType: currentTrack.artworkType,
-                  bpm: currentTrack.bpm,
-                },
-                note
-              );
-              if (!desktopSplitMode) setActiveModal('MINI');
-              setHubTab('RECOS');
-            }}
-            onViewFeed={() => {
-              if (!desktopSplitMode) setActiveModal('MINI');
-              setHubTab('RECOS');
-            }}
-            onOpenTrackSheet={() => openUserTrackSheet(currentTrack.id)}
-            onOpenArtistProfile={() => openUserEntitySheet(currentTrack.artist, 'ARTIST')}
-          />
+          {/* MODALES DÉCOUPLÉES EN LAZY LOADING */}
+          {activeModal === 'RECOMMEND' && (
+            <Suspense fallback={null}>
+              <LazyRecommendModal
+                isOpen={true}
+                currentTrack={currentTrack}
+                currentTrackCert={currentTrackCert}
+                currentRecsCount={currentRecsCount}
+                communityRecommendationsCount={socialFeedCtrl.posts.length}
+                onClose={() => setActiveModal('NONE')}
+                onOpenTrendStudio={() => {
+                  setActiveModal('NONE');
+                  openTrendStudioWithConfig('DROP_MUSIC_30S');
+                }}
+                onOpenVoiceOpinionStudio={() => {
+                  setActiveModal('NONE');
+                  openTrendStudioWithConfig('VOICE_OPINION_NO_MUSIC');
+                }}
+                onPublishRecommendation={(note) => {
+                  onRecommendTrack?.(currentTrack.id, note, false);
+                  socialFeedCtrl.handleCreateFeedPost(
+                    'TRACK_VINYL',
+                    {
+                      kind: 'TRACK',
+                      trackId: currentTrack.id,
+                      entityName: currentTrack.artist,
+                      title: currentTrack.title,
+                      subtitle: currentTrack.artist,
+                      genre: currentTrack.category,
+                      cover: currentTrack.cover,
+                      artworkType: currentTrack.artworkType,
+                      bpm: currentTrack.bpm,
+                    },
+                    note
+                  );
+                  if (!desktopSplitMode) setActiveModal('MINI');
+                  setHubTab('RECOS');
+                }}
+                onViewFeed={() => {
+                  if (!desktopSplitMode) setActiveModal('MINI');
+                  setHubTab('RECOS');
+                }}
+                onOpenTrackSheet={() => openUserTrackSheet(currentTrack.id)}
+                onOpenArtistProfile={() => openUserEntitySheet(currentTrack.artist, 'ARTIST')}
+              />
+            </Suspense>
+          )}
 
-          <PlaylistModal
-            isOpen={activeModal === 'PLAYLIST'}
-            currentTrackId={currentTrack.id}
-            playlists={playlists}
-            onClose={() => setActiveModal('NONE')}
-            onToggleTrackInPlaylist={handleToggleTrackInPlaylist}
-            onCreatePlaylist={handleCreatePlaylist}
-          />
+          {activeModal === 'PLAYLIST' && (
+            <Suspense fallback={null}>
+              <LazyPlaylistModal
+                isOpen={true}
+                currentTrackId={currentTrack.id}
+                playlists={playlists}
+                onClose={() => setActiveModal('NONE')}
+                onToggleTrackInPlaylist={handleToggleTrackInPlaylist}
+                onCreatePlaylist={handleCreatePlaylist}
+              />
+            </Suspense>
+          )}
 
           {activeModal === 'EQ' && (
             <Suspense fallback={null}>
@@ -558,59 +575,68 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             </Suspense>
           )}
 
-          <QueueModal
-            isOpen={activeModal === 'QUEUE'}
-            catalogue={catalogue}
-            albumIdx={albumIdx}
-            trackIdx={trackIdx}
-            isPlaying={isPlaying}
-            onClose={() => setActiveModal('NONE')}
-            onSelectTrack={handlePlayOrToggleSpecificTrack}
-            onOpenTrackSheet={openUserTrackSheet}
-            onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
-            formatCompactPlays={formatCompactPlays}
-            formatTime={formatTime}
-          />
+          {activeModal === 'QUEUE' && (
+            <Suspense fallback={null}>
+              <LazyQueueModal
+                isOpen={true}
+                catalogue={catalogue}
+                albumIdx={albumIdx}
+                trackIdx={trackIdx}
+                isPlaying={isPlaying}
+                onClose={() => setActiveModal('NONE')}
+                onSelectTrack={handlePlayOrToggleSpecificTrack}
+                onOpenTrackSheet={openUserTrackSheet}
+                onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
+                formatCompactPlays={formatCompactPlays}
+                formatTime={formatTime}
+              />
+            </Suspense>
+          )}
 
-          <OptionsMenuModal
-            isOpen={activeModal === 'OPTIONS'}
-            isPro={isPro}
-            isAdmin={isAdmin}
-            isAuthenticated={isAuthenticated}
-            dropStartEnabled={dropStartEnabled}
-            masterVolume={masterVolume}
-            currentTrackId={currentTrack.id}
-            currentArtist={currentTrack.artist}
-            currentLyricist={currentLyricist}
-            onClose={() => setActiveModal('NONE')}
-            onToggleUserPlan={onToggleUserPlan}
-            onToggleDropStart={(nextEnabled) => {
-              if (!props.onChangePlaybackPrefs || !props.playbackPrefs) return;
-              props.onChangePlaybackPrefs({
-                ...props.playbackPrefs,
-                defaultStartMode: nextEnabled ? 'DROP_30S' : 'FULL_NONSTOP',
-              });
-            }}
-            onChangeMasterVolume={onChangeMasterVolume}
-            onOpenTrackSheet={openUserTrackSheet}
-            onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
-            onOpenLyricistProfile={(lyr) => openUserEntitySheet(lyr, 'LYRICIST')}
-            onOpenAdminStudio={onOpenAdminStudio}
-            onOpenProfile={() => openCentralTab('PROFIL')}
-            onOpenAuth={props.onOpenAuth}
-            onNotifyProRequired={(feat, reason) =>
-              setProGateFeature({
-                title: feat,
-                reason:
-                  reason ||
-                  `${feat} est une fonctionnalité avancée réservée aux membres DROP PRO (Airtel & Moov Money).`,
-              })
-            }
-            onToast={showToast}
-            onOpenMissions={() => openCentralTab('MISSIONS')}
-            availableMissionsCount={availableMissionsCount}
-            onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
-          />
+          {activeModal === 'OPTIONS' && (
+            <Suspense fallback={null}>
+              <LazyOptionsMenuModal
+                isOpen={true}
+                isPro={isPro}
+                isAdmin={isAdmin}
+                isAuthenticated={isAuthenticated}
+                dropStartEnabled={dropStartEnabled}
+                masterVolume={masterVolume}
+                currentTrackId={currentTrack.id}
+                currentArtist={currentTrack.artist}
+                currentLyricist={currentLyricist}
+                onClose={() => setActiveModal('NONE')}
+                onToggleUserPlan={onToggleUserPlan}
+                onToggleDropStart={(nextEnabled) => {
+                  if (!nextEnabled && !requestPremiumFeature('FULL_NONSTOP_DEFAULT')) return;
+                  if (!props.onChangePlaybackPrefs || !props.playbackPrefs) return;
+                  props.onChangePlaybackPrefs({
+                    ...props.playbackPrefs,
+                    defaultStartMode: nextEnabled ? 'DROP_30S' : 'FULL_NONSTOP',
+                  });
+                }}
+                onChangeMasterVolume={onChangeMasterVolume}
+                onOpenTrackSheet={openUserTrackSheet}
+                onOpenArtistProfile={(art) => openUserEntitySheet(art, 'ARTIST')}
+                onOpenLyricistProfile={(lyr) => openUserEntitySheet(lyr, 'LYRICIST')}
+                onOpenAdminStudio={onOpenAdminStudio}
+                onOpenProfile={() => openCentralTab('PROFIL')}
+                onOpenAuth={props.onOpenAuth}
+                onNotifyProRequired={(feat, reason) =>
+                  setProGateFeature({
+                    title: feat,
+                    reason:
+                      reason ||
+                      `${feat} est une fonctionnalité avancée réservée aux membres DROP.`,
+                  })
+                }
+                onToast={showToast}
+                onOpenMissions={() => openCentralTab('MISSIONS')}
+                availableMissionsCount={availableMissionsCount}
+                onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
+              />
+            </Suspense>
+          )}
 
           {/* TIROIR CENTRAL SUR MOBILE / TABLETTE (OU DESKTOP HORS MODE SPLIT) — Zéro double montage DOM */}
           {activeModal === 'MINI' && !(desktopSplitMode && isDesktopViewport) && (
@@ -874,55 +900,63 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
       })()}
 
       {/* Modal de nettoyage des 10 quotas de statuts/recommandations par profil */}
-      <ProfileQuotaCleanupModal
-        isOpen={socialFeedCtrl.isQuotaCleanupOpen}
-        maxItems={socialFeedCtrl.maxProfileItems}
-        ownStatuses={socialFeedCtrl.activeStatuses.filter(
-          (s) => s.userId === (currentUser?.id || 'u-guest')
-        )}
-        ownPosts={socialFeedCtrl.posts.filter(
-          (p) => p.authorId === (currentUser?.id || 'u-guest')
-        )}
-        onDeleteStatus={socialFeedCtrl.handleDeleteStatus}
-        onDeletePost={socialFeedCtrl.handleDeletePost}
-        onClose={() => socialFeedCtrl.setIsQuotaCleanupOpen(false)}
-      />
+      {socialFeedCtrl.isQuotaCleanupOpen && (
+        <Suspense fallback={null}>
+          <LazyProfileQuotaCleanupModal
+            isOpen={true}
+            maxItems={socialFeedCtrl.maxProfileItems}
+            ownStatuses={socialFeedCtrl.activeStatuses.filter(
+              (s) => s.userId === (currentUser?.id || 'u-guest')
+            )}
+            ownPosts={socialFeedCtrl.posts.filter(
+              (p) => p.authorId === (currentUser?.id || 'u-guest')
+            )}
+            onDeleteStatus={socialFeedCtrl.handleDeleteStatus}
+            onDeletePost={socialFeedCtrl.handleDeletePost}
+            onClose={() => socialFeedCtrl.setIsQuotaCleanupOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Modal Paroles Plein Écran synchronisées avec audio en continu */}
-      <FullscreenLyricsModal
-        isOpen={lyricsOpen && isPro}
-        currentTrack={currentTrack}
-        currentTime={currentTime}
-        isPlaying={isPlaying}
-        activeLyricIdx={activeLyricIdx}
-        currentLyricist={currentLyricist}
-        onClose={() => setLyricsOpen(false)}
-        onTogglePlay={onTogglePlay}
-        onSeek={onSeek}
-        onOpenLyricistProfile={(lyricist) => openUserEntitySheet(lyricist, 'LYRICIST')}
-        onShareExcerpt={(cleanExcerpt) => {
-          onRecommendTrack?.(currentTrack.id, cleanExcerpt, true);
-          socialFeedCtrl.handleCreateFeedPost(
-            'LYRIC_EXCERPT',
-            {
-              kind: 'TRACK',
-              trackId: currentTrack.id,
-              entityName: currentTrack.artist,
-              title: currentTrack.title,
-              subtitle: currentTrack.artist,
-              genre: currentTrack.category,
-              cover: currentTrack.cover,
-              artworkType: currentTrack.artworkType,
-              bpm: currentTrack.bpm,
-              lyricistName: currentLyricist,
-            },
-            `« ${cleanExcerpt} » — Extrait de ${currentTrack.artist}`
-          );
-          setLyricsOpen(false);
-          setHubTab('RECOS');
-          showToast('Extrait partagé dans le fil des recommandations !', 'bg-emerald-400');
-        }}
-      />
+      {lyricsOpen && isPro && (
+        <Suspense fallback={null}>
+          <LazyFullscreenLyricsModal
+            isOpen={true}
+            currentTrack={currentTrack}
+            currentTime={currentTime}
+            isPlaying={isPlaying}
+            activeLyricIdx={activeLyricIdx}
+            currentLyricist={currentLyricist}
+            onClose={() => setLyricsOpen(false)}
+            onTogglePlay={onTogglePlay}
+            onSeek={onSeek}
+            onOpenLyricistProfile={(lyricist) => openUserEntitySheet(lyricist, 'LYRICIST')}
+            onShareExcerpt={(cleanExcerpt) => {
+              onRecommendTrack?.(currentTrack.id, cleanExcerpt, true);
+              socialFeedCtrl.handleCreateFeedPost(
+                'LYRIC_EXCERPT',
+                {
+                  kind: 'TRACK',
+                  trackId: currentTrack.id,
+                  entityName: currentTrack.artist,
+                  title: currentTrack.title,
+                  subtitle: currentTrack.artist,
+                  genre: currentTrack.category,
+                  cover: currentTrack.cover,
+                  artworkType: currentTrack.artworkType,
+                  bpm: currentTrack.bpm,
+                  lyricistName: currentLyricist,
+                },
+                `« ${cleanExcerpt} » — Extrait de ${currentTrack.artist}`
+              );
+              setLyricsOpen(false);
+              setHubTab('RECOS');
+              showToast('Extrait partagé dans le fil des recommandations !', 'bg-emerald-400');
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Modal de conversion DROP PRO — ouvre le vrai checkout serveur (zéro bypass gratuit) */}
       <ProFeatureGateModal
@@ -955,25 +989,19 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           closeAllAnalyticsSheets();
         }}
         onOpenLyrics={() => {
-          if (isPro) {
-            setLyricsOpen(true);
-            closeAllAnalyticsSheets();
-          } else {
-            setProGateFeature({
-              title: 'Paroles Karaoké Synchronisées',
-              reason:
-                'Profitez de l’affichage immersif synchronisé en plein écran avec un compte DROP PRO.',
-            });
-          }
+          if (!requestPremiumFeature('FULLSCREEN_LYRICS_KARAOKE')) return;
+          setLyricsOpen(true);
+          closeAllAnalyticsSheets();
         }}
         onNavigateMissions={() => {
           setLyricsOpen(false);
           openCentralTab('MISSIONS');
         }}
         onOpenTrendStudio={() => {
-          setShowTrendStudioModal(true);
+          openTrendStudioWithConfig('DROP_MUSIC_30S');
         }}
         onOpenEq={() => {
+          if (!requestPremiumFeature('DSP_EQUALIZER_STUDIO')) return;
           setActiveModal('EQ');
           closeAllAnalyticsSheets();
         }}

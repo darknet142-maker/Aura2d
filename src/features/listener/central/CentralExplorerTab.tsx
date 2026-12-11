@@ -24,6 +24,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
   const {
     currentTrack,
     isPlaying,
+    isPro,
     likedTrackIds,
     adBanners,
     adBannerSettings,
@@ -58,32 +59,34 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                         /* FLUX PRINCIPAL AÉRÉ « CENTRAL » (GÉOMÉTRIES ALTERNÉES)      */
                         /* =========================================================== */
                         <>
-                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE HAUT (IMAGE PURE, GÉRÉE DANS ADMIN) */}
-                          <CentralAdSlideshowBanner
-                            position="TOP"
-                            slides={adBanners}
-                            settings={adBannerSettings}
-                            onSelectTrackId={(tId) => {
-                              const found = allTracksFlat.find(
-                                (m) => m.track.id === tId
-                              );
-                              if (found) {
-                                handlePlayOrToggleSpecificTrack(
-                                  found.albumIndex,
-                                  found.trackIndex
+                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE HAUT — MASQUÉE POUR PREMIUM / ADMIN */}
+                          {!isPro && (
+                            <CentralAdSlideshowBanner
+                              position="TOP"
+                              slides={adBanners}
+                              settings={adBannerSettings}
+                              onSelectTrackId={(tId) => {
+                                const found = allTracksFlat.find(
+                                  (m) => m.track.id === tId
                                 );
-                              }
-                            }}
-                            onSelectAlbumId={(albId) => {
-                              const albIdx = analyticsCatalogue.findIndex(
-                                (a) => a.id === albId
-                              );
-                              if (albIdx >= 0) {
-                                onSelectAlbumIndex(albIdx, 0, false);
-                                setActiveModal('NONE');
-                              }
-                            }}
-                          />
+                                if (found) {
+                                  handlePlayOrToggleSpecificTrack(
+                                    found.albumIndex,
+                                    found.trackIndex
+                                  );
+                                }
+                              }}
+                              onSelectAlbumId={(albId) => {
+                                const albIdx = analyticsCatalogue.findIndex(
+                                  (a) => a.id === albId
+                                );
+                                if (albIdx >= 0) {
+                                  onSelectAlbumIndex(albIdx, 0, false);
+                                  setActiveModal('NONE');
+                                }
+                              }}
+                            />
+                          )}
 
                           {/* RECHERCHE LANGAGE NATUREL MUSIC INTELLIGENCE (Section 6.C) */}
                           <MusicIntelligenceSearchBanner
@@ -958,32 +961,34 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                             </div>
                           </section>
 
-                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE BAS (TOUT EN BAS APRÈS LES CONTENUS) */}
-                          <CentralAdSlideshowBanner
-                            position="BOTTOM"
-                            slides={adBanners}
-                            settings={adBannerSettings}
-                            onSelectTrackId={(tId) => {
-                              const found = allTracksFlat.find(
-                                (m) => m.track.id === tId
-                              );
-                              if (found) {
-                                handlePlayOrToggleSpecificTrack(
-                                  found.albumIndex,
-                                  found.trackIndex
+                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE BAS — MASQUÉE POUR PREMIUM / ADMIN */}
+                          {!isPro && (
+                            <CentralAdSlideshowBanner
+                              position="BOTTOM"
+                              slides={adBanners}
+                              settings={adBannerSettings}
+                              onSelectTrackId={(tId) => {
+                                const found = allTracksFlat.find(
+                                  (m) => m.track.id === tId
                                 );
-                              }
-                            }}
-                            onSelectAlbumId={(albId) => {
-                              const albIdx = analyticsCatalogue.findIndex(
-                                (a) => a.id === albId
-                              );
-                              if (albIdx >= 0) {
-                                onSelectAlbumIndex(albIdx, 0, false);
-                                setActiveModal('NONE');
-                              }
-                            }}
-                          />
+                                if (found) {
+                                  handlePlayOrToggleSpecificTrack(
+                                    found.albumIndex,
+                                    found.trackIndex
+                                  );
+                                }
+                              }}
+                              onSelectAlbumId={(albId) => {
+                                const albIdx = analyticsCatalogue.findIndex(
+                                  (a) => a.id === albId
+                                );
+                                if (albIdx >= 0) {
+                                  onSelectAlbumIndex(albIdx, 0, false);
+                                  setActiveModal('NONE');
+                                }
+                              }}
+                            />
+                          )}
                         </>
                       )}
                     </div>

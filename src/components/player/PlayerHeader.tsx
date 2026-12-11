@@ -1,11 +1,12 @@
 import React from 'react';
-import { Bell, Compass, Ellipsis, ListMusic } from 'lucide-react';
+import { Bell, Clapperboard, Compass, Ellipsis, ListMusic } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../CoverArtwork';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
 
 export interface PlayerHeaderProps {
   onOpenCentral: () => void;
+  onOpenOvio?: () => void;
   onOpenQueue: () => void;
   onOpenOptions: () => void;
   onOpenNotifications?: () => void;
@@ -18,8 +19,9 @@ export interface PlayerHeaderProps {
   lufsLevel?: number;
 }
 
-export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
+export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
   onOpenCentral,
+  onOpenOvio,
   onOpenQueue,
   onOpenOptions,
   onOpenNotifications,
@@ -44,6 +46,22 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
             <Compass className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline text-xs font-bold tracking-tight">Central</span>
           </motion.button>
+
+          {onOpenOvio && (
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={SPRING_SNAPPY}
+              onClick={onOpenOvio}
+              className="min-w-[44px] min-h-[44px] px-0 sm:px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center gap-1.5 text-[#F5F2EB] shrink-0"
+              aria-label="Ouvrir OVIO — Clips musicaux et vidéos"
+              title="OVIO — Clips musicaux et vidéos"
+            >
+              <Clapperboard className="w-4 h-4 text-[#DE1B34] shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline text-xs font-extrabold tracking-tight">OVIO</span>
+            </motion.button>
+          )}
 
           <motion.button
             type="button"
@@ -119,4 +137,5 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = ({
       </div>
     </header>
   );
-};
+});
+PlayerHeader.displayName = 'PlayerHeader';

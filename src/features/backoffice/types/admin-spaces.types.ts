@@ -7,7 +7,8 @@ export type AdminSpaceId =
   | '05_FINANCE'
   | '06_ADS'
   | '07_INFRASTRUCTURE'
-  | '08_SECURITY';
+  | '08_SECURITY'
+  | '09_OVIO';
 
 export interface AdminSpaceDef {
   id: AdminSpaceId;
@@ -28,5 +29,6 @@ export const ADMIN_SPACES_REGISTRY: AdminSpaceDef[] = [
   { id: '06_ADS', code: '06', name: 'Publicité', subtitle: 'Bannières Central slideshow', iconName: 'Layers' },
   { id: '07_INFRASTRUCTURE', code: '07', name: 'Infrastructure', subtitle: 'Supabase, SQL & Offline sync', iconName: 'Cpu' },
   { id: '08_SECURITY', code: '08', name: 'Sécurité & DRM', subtitle: 'Chiffrement AES-256 & QR mobile', iconName: 'ShieldCheck' },
+  { id: '09_OVIO', code: '09', name: 'OVIO Vidéo & Droits', subtitle: 'Clips officiels, ISRC & litiges DMCA', iconName: 'Clapperboard', badge: 'OVIO' },
 ];
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Users, ShieldCheck, Coins, Award, CreditCard } from 'lucide-react';
+import { Activity, Users, ShieldCheck, Coins, Award, CreditCard } from 'lucide-react';
 import { AdminUsersDirectory } from '../../AdminUsersDirectory';
 import { AdminSubscriptionsManager } from '../finance/AdminSubscriptionsManager';
+import { AdminSessionAudit24x7Panel } from './AdminSessionAudit24x7Panel';
 import type { ReturnTypeUseDropPlatformController } from '../../../../listener/hooks/useDropPlatformController';
 
 export interface AdminListenersWorkspaceProps {
@@ -10,7 +11,7 @@ export interface AdminListenersWorkspaceProps {
 }
 
 export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = ({ ctrl, onSelectUser }) => {
-  const [subTab, setSubTab] = useState<'DIRECTORY' | 'SUBSCRIPTIONS'>('DIRECTORY');
+  const [subTab, setSubTab] = useState<'DIRECTORY' | 'SESSIONS_247' | 'SUBSCRIPTIONS'>('DIRECTORY');
 
   const usersCount = ctrl.users.length;
   const totalPlays = ctrl.users.reduce((acc, u) => {
@@ -85,6 +86,17 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
 
         <button
           type="button"
+          onClick={() => setSubTab('SESSIONS_247')}
+          className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
+            subTab === 'SESSIONS_247' ? 'bg-white/10 text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+          }`}
+        >
+          <Activity className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Connexions 24/7 &amp; Récompenses</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSubTab('SUBSCRIPTIONS')}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
             subTab === 'SUBSCRIPTIONS' ? 'bg-white/10 text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
@@ -104,6 +116,13 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
             else ctrl.setSelectedConsumerUserId(uid);
           }}
           onSaveAndSyncAll={ctrl.handleSaveAndSyncAllAdmin}
+        />
+      ) : subTab === 'SESSIONS_247' ? (
+        <AdminSessionAudit24x7Panel
+          onSelectUser={(uid: string) => {
+            if (onSelectUser) onSelectUser(uid);
+            else ctrl.setSelectedConsumerUserId(uid);
+          }}
         />
       ) : (
         <AdminSubscriptionsManager

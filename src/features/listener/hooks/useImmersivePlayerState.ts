@@ -40,6 +40,12 @@ import {
 } from '../../search/universalSearchRegistry';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 import {
+  evaluatePlaylistCreationQuota,
+  evaluatePremiumEntitlement,
+  resolveIsPremiumAccount,
+  type PremiumFeatureId,
+} from '../../../shared/config/premiumEntitlements';
+import {
   loadResumeState,
   patchResumeState,
   type ResumeHubTabId,
@@ -131,8 +137,32 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   // Desktop Split-Deck Studio Mode (True by default on large screens so Desktop is a real Studio Workstation, not a phone box)
   const [desktopSplitMode, setDesktopSplitMode] = useState<boolean>(true);
 
+  const authUserId = useAuthStore((s) => s.user?.id);
+  const authUserRole = useAuthStore((s) => s.user?.role);
+  const authEffectivePlanId = useAuthStore((s) => s.effectivePlanId);
+  const isAdminSession = Boolean(props.isAdmin || authUserRole === 'ADMIN');
+
   const safeRankInfo = rankInfo || currentRankInfo || { rank: 4, delta: 3 };
-  const isPro = userPlan === 'PRO';
+  const isPro = resolveIsPremiumAccount({
+    userPlan,
+    effectivePlanId: authEffectivePlanId,
+    role: authUserRole,
+    isAdmin: isAdminSession,
+  });
+
+  const [proGateFeature, setProGateFeature] = useState<{ title: string; reason?: string } | null>(
+    null
+  );
+
+  const requestPremiumFeature = (featureId: PremiumFeatureId): boolean => {
+    const check = evaluatePremiumEntitlement(featureId, isPro);
+    if (check.allowed) return true;
+    setProGateFeature({
+      title: check.spec.title,
+      reason: check.spec.reason,
+    });
+    return false;
+  };
 
   const [fullBleed, setFullBleed] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
@@ -151,6 +181,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     captureMode: StudioAudioCaptureMode = 'DROP_MUSIC_30S',
     targetSubject?: SocialTargetSubject
   ) => {
+    if (!requestPremiumFeature('TREND_STUDIO_HD')) return;
     setTrendStudioLaunchConfig({ captureMode, targetSubject });
     setShowTrendStudioModal(true);
   };
@@ -180,9 +211,6 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     libraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
     nonce: number;
   }>({ tab: 'BIBLIOTHEQUE', libraryFilter: 'FAVORIS', nonce: 0 });
-  const authUserId = useAuthStore((s) => s.user?.id);
-  const authUserRole = useAuthStore((s) => s.user?.role);
-  const isAdminSession = Boolean(props.isAdmin || authUserRole === 'ADMIN');
   const effectivePlaylistOwnerId = authUserId || currentUser?.id || 'usr-1';
 
   useEffect(() => {
@@ -985,23 +1013,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
         colorTheme: '#f59e0b',
         iconType: 'sparkle',
         trackIds: defaultIds.slice(1, 4),
-        createdAt: '2025',
-      },
-      {
-        id: 'pl-3',
-        name: 'Nuit Libreville',
-        colorTheme: '#0ea5e9',
-        iconType: 'moon',
-        trackIds: defaultIds.slice(0, 2),
-        createdAt: '2025',
-      },
-      {
-        id: 'pl-4',
-        name: 'Sport & Boost',
-        colorTheme: '#10b981',
-        iconType: 'heart',
-        trackIds: defaultIds.slice(2, 5),
-        createdAt: '2025',
+        createdAt: '2026',
       },
     ];
     try {
@@ -1073,6 +1085,14 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   ): string | undefined => {
     const clean = name.trim();
     if (!clean) return undefined;
+    const quota = evaluatePlaylistCreationQuota(playlistsRef.current.length, isPro);
+    if (!quota.allowed) {
+      setProGateFeature({
+        title: quota.spec.title,
+        reason: quota.spec.reason,
+      });
+      return undefined;
+    }
     const newPl: UserPlaylist = {
       id: `pl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: clean,
@@ -1421,6 +1441,9 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     unreadNotificationsCount,
     safeRankInfo,
     isPro,
+    proGateFeature,
+    setProGateFeature,
+    requestPremiumFeature,
     fullBleed,
     setFullBleed,
     desktopSplitMode,

@@ -127,6 +127,25 @@ import {
   type PartnerTokenClaims,
 } from './services/partnerPortal.service.js';
 import {
+  getAdminSessionAudit24x7Overview,
+  recordSessionConnect,
+  recordSessionDisconnect,
+  recordSessionHeartbeat as recordAuditSessionHeartbeat,
+} from './services/sessionAudit24x7.service.js';
+import {
+  addOvioComment,
+  createOvioVideo,
+  listOvioComments,
+  listOvioCopyrightClaimsForAdmin,
+  listOvioVideos,
+  recordOvioValidatedView,
+  recordOvioVideoShare,
+  resolveOvioCopyrightClaimByAdmin,
+  submitOvioCopyrightClaim,
+  toggleOvioVideoLike,
+  updateOvioVideoByAdmin,
+} from './services/ovioPlatform.service.js';
+import {
   deleteTrackFromSupabase,
   fetchSupabaseTracks,
   getServerSupabase,
@@ -190,6 +209,135 @@ const handoverDecideSchema = z
     deviceFingerprint: z.string().trim().min(6).max(128),
     sessionId: z.string().trim().min(6).max(128),
     decision: z.enum(['APPROVE', 'DENY']),
+  })
+  .strict();
+
+const sessionConnectSchema = z
+  .object({
+    sessionId: z.string().trim().min(8).max(128).optional(),
+    deviceId: z.string().trim().min(4).max(128),
+    deviceLabel: z.string().trim().min(2).max(140),
+    deviceType: z.enum(['MOBILE', 'TABLET', 'DESKTOP']).default('DESKTOP'),
+    osName: z.string().trim().min(1).max(60).default('Inconnu'),
+    browserName: z.string().trim().min(1).max(60).default('Navigateur'),
+    networkType: z.string().trim().max(40).nullable().optional(),
+    appVersion: z.string().trim().max(64).nullable().optional(),
+  })
+  .strict();
+
+const sessionHeartbeatSchema = z
+  .object({
+    sessionId: z.string().trim().min(8).max(128),
+    tracksPlayedDelta: z.number().int().min(0).max(50).optional(),
+    videosWatchedDelta: z.number().int().min(0).max(50).optional(),
+    offlineSyncDelta: z.number().int().min(0).max(100).optional(),
+    networkType: z.string().trim().max(40).nullable().optional(),
+  })
+  .strict();
+
+const sessionDisconnectSchema = z
+  .object({
+    sessionId: z.string().trim().min(8).max(128),
+    userId: z.string().trim().min(2).max(128).optional(),
+    reason: z.enum(['LOGOUT', 'TAB_CLOSED', 'HANDOVER', 'TIMEOUT', 'REVOKED']).optional(),
+  })
+  .strict();
+
+const ovioCreateVideoSchema = z
+  .object({
+    title: z.string().trim().min(2).max(160),
+    artistName: z.string().trim().min(2).max(120),
+    featuringArtists: z.array(z.string().trim().max(80)).max(10).optional(),
+    category: z.enum([
+      'CLIPS_OFFICIELS',
+      'SESSIONS_LIVE',
+      'FREESTYLES',
+      'MAKING_OF',
+      'INTERVIEWS',
+      'SHORTS',
+    ]),
+    description: z.string().trim().max(2000).optional(),
+    videoUrl: z.string().trim().min(5).max(1200),
+    videoUrlHd: z.string().trim().max(1200).nullable().optional(),
+    videoUrl4k: z.string().trim().max(1200).nullable().optional(),
+    thumbnailUrl: z.string().trim().max(1200).optional(),
+    durationSeconds: z.number().int().min(0).max(36_000).optional(),
+    aspectRatio: z.enum(['16:9', '9:16']).optional(),
+    linkedTrackId: z.string().trim().max(128).nullable().optional(),
+    releaseYear: z.number().int().min(1980).max(2100).optional(),
+    tags: z.array(z.string().trim().max(40)).max(15).optional(),
+    isPremiumOnly: z.boolean().optional(),
+    copyrightHolder: z.string().trim().min(2).max(160),
+    directorName: z.string().trim().max(120).optional(),
+    producerName: z.string().trim().max(120).optional(),
+    labelName: z.string().trim().max(120).optional(),
+    isrcCode: z.string().trim().max(40).optional(),
+    licenseType: z
+      .enum(['EXCLUSIVE_DROP_OVIO', 'STANDARD_ARTIST', 'LABEL_DISTRIBUTION', 'CREATIVE_COMMONS'])
+      .optional(),
+    territory: z.string().trim().max(160).optional(),
+    rightsSplits: z
+      .object({
+        artistPct: z.number().min(0).max(100),
+        directorPct: z.number().min(0).max(100),
+        labelPct: z.number().min(0).max(100),
+        bugadaPct: z.number().min(0).max(100),
+      })
+      .strict()
+      .optional(),
+    status: z.enum(['PUBLISHED', 'PENDING', 'SUSPENDED', 'ARCHIVED']).optional(),
+  })
+  .strict();
+
+const ovioAdminPatchVideoSchema = z
+  .object({
+    status: z.enum(['PUBLISHED', 'PENDING', 'SUSPENDED', 'ARCHIVED']).optional(),
+    copyrightStatus: z
+      .enum(['VERIFIED', 'PENDING_REVIEW', 'DISPUTED', 'DEMONETIZED', 'TAKEDOWN'])
+      .optional(),
+    monetizationEnabled: z.boolean().optional(),
+    isPremiumOnly: z.boolean().optional(),
+    title: z.string().trim().min(2).max(160).optional(),
+    copyrightHolder: z.string().trim().min(2).max(160).optional(),
+    licenseType: z
+      .enum(['EXCLUSIVE_DROP_OVIO', 'STANDARD_ARTIST', 'LABEL_DISTRIBUTION', 'CREATIVE_COMMONS'])
+      .optional(),
+  })
+  .strict();
+
+const ovioViewSchema = z
+  .object({
+    watchedSeconds: z.number().int().min(1).max(36_000),
+  })
+  .strict();
+
+const ovioCommentSchema = z
+  .object({
+    body: z.string().trim().min(2).max(800),
+  })
+  .strict();
+
+const ovioCopyrightClaimSchema = z
+  .object({
+    claimantName: z.string().trim().min(2).max(120),
+    claimantContact: z.string().trim().min(4).max(160),
+    claimantRole: z.enum(['RIGHTS_HOLDER', 'ARTIST', 'LABEL', 'DIRECTOR', 'BUGADA', 'LISTENER']),
+    reason: z.enum([
+      'UNLICENSED_AUDIO',
+      'UNAUTHORIZED_VIDEO_COPY',
+      'DIRECTOR_PRODUCER_RIGHTS',
+      'IMPERSONATION',
+      'OTHER',
+    ]),
+    timestampRef: z.string().trim().max(40).nullable().optional(),
+    evidenceDetails: z.string().trim().min(10).max(2000),
+  })
+  .strict();
+
+const ovioResolveClaimSchema = z
+  .object({
+    decision: z.enum(['UPHELD_TAKEDOWN', 'UPHELD_DEMONETIZED', 'REJECTED']),
+    adminResolutionNote: z.string().trim().min(3).max(1000),
   })
   .strict();
 
@@ -2896,6 +3044,250 @@ export function createDropApiApp(): express.Express {
         messageText: req.body.messageText,
       });
       res.status(201).json({ status: 'ok', message });
+    }
+  );
+
+  // ============================================================================
+  // SUPERVISION 24/7 CONNEXIONS / DÉCONNEXIONS UTILISATEURS & RÉCOMPENSES
+  // ============================================================================
+
+  app.post(
+    '/api/sessions/connect',
+    requireAuth,
+    validateBody(sessionConnectSchema),
+    async (req, res) => {
+      const session = await recordSessionConnect({
+        sessionId: req.body.sessionId,
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email,
+        userName: req.authUser!.displayName,
+        deviceId: req.body.deviceId,
+        deviceLabel: req.body.deviceLabel,
+        deviceType: req.body.deviceType,
+        osName: req.body.osName,
+        browserName: req.body.browserName,
+        networkType: req.body.networkType ?? null,
+        appVersion: req.body.appVersion ?? null,
+        rawIp: (req.headers['x-forwarded-for'] as string | undefined) || req.ip,
+        vercelCity: req.headers['x-vercel-ip-city'] as string | undefined,
+        vercelCountry: req.headers['x-vercel-ip-country'] as string | undefined,
+      });
+      res.status(200).json({ status: 'ok', session });
+    }
+  );
+
+  app.post(
+    '/api/sessions/heartbeat',
+    requireAuth,
+    validateBody(sessionHeartbeatSchema),
+    async (req, res) => {
+      const session = await recordAuditSessionHeartbeat({
+        sessionId: req.body.sessionId,
+        userId: req.authUser!.id,
+        tracksPlayedDelta: req.body.tracksPlayedDelta,
+        videosWatchedDelta: req.body.videosWatchedDelta,
+        offlineSyncDelta: req.body.offlineSyncDelta,
+        networkType: req.body.networkType ?? null,
+      });
+      res.status(200).json({ status: 'ok', session });
+    }
+  );
+
+  app.post(
+    '/api/sessions/disconnect',
+    optionalAuth,
+    validateBody(sessionDisconnectSchema),
+    async (req, res) => {
+      await recordSessionDisconnect({
+        sessionId: req.body.sessionId,
+        userId: req.authUser?.id ?? req.body.userId,
+        reason: req.body.reason || 'LOGOUT',
+      });
+      res.status(200).json({ status: 'ok' });
+    }
+  );
+
+  app.get('/api/admin/sessions/audit', requireAuth, requireAdmin, async (req, res) => {
+    const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined;
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(500, Math.floor(rawLimit)) : 200;
+    const overview = await getAdminSessionAudit24x7Overview({ userId, limit });
+    res.status(200).json({ status: 'ok', overview });
+  });
+
+  // ============================================================================
+  // PLATEFORME VIDÉO OVIO (CLIPS MUSICAUX, DROITS D'AUTEUR & MODÉRATION)
+  // ============================================================================
+
+  app.get('/api/ovio/videos', optionalAuth, async (req, res) => {
+    const rawCategory = typeof req.query.category === 'string' ? req.query.category : 'ALL';
+    const validCategories = new Set([
+      'ALL',
+      'CLIPS_OFFICIELS',
+      'SESSIONS_LIVE',
+      'FREESTYLES',
+      'MAKING_OF',
+      'INTERVIEWS',
+      'SHORTS',
+    ]);
+    const category = validCategories.has(rawCategory)
+      ? (rawCategory as 'ALL' | 'CLIPS_OFFICIELS' | 'SESSIONS_LIVE' | 'FREESTYLES' | 'MAKING_OF' | 'INTERVIEWS' | 'SHORTS')
+      : 'ALL';
+    const videos = await listOvioVideos({ includeAllForAdmin: false, category });
+    res.status(200).json({ status: 'ok', videos });
+  });
+
+  app.post(
+    '/api/ovio/videos/:videoId/view',
+    optionalAuth,
+    validateBody(ovioViewSchema),
+    async (req, res) => {
+      const videoId = String(req.params.videoId || '');
+      const actorId = req.authUser?.id || `anon:${req.ip || 'web'}`;
+      const result = await recordOvioValidatedView({
+        videoId,
+        userId: actorId,
+        watchedSeconds: req.body.watchedSeconds,
+      });
+      if (!result.video) {
+        res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', counted: result.counted, realViews: result.video.realViews });
+    }
+  );
+
+  app.post('/api/ovio/videos/:videoId/like', requireAuth, async (req, res) => {
+    const videoId = String(req.params.videoId || '');
+    const result = await toggleOvioVideoLike({ videoId, userId: req.authUser!.id });
+    if (!result) {
+      res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
+      return;
+    }
+    res.status(200).json({ status: 'ok', ...result });
+  });
+
+  app.post('/api/ovio/videos/:videoId/share', optionalAuth, async (req, res) => {
+    const videoId = String(req.params.videoId || '');
+    const result = await recordOvioVideoShare(videoId);
+    if (!result) {
+      res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
+      return;
+    }
+    res.status(200).json({ status: 'ok', ...result });
+  });
+
+  app.get('/api/ovio/videos/:videoId/comments', optionalAuth, async (req, res) => {
+    const comments = await listOvioComments(String(req.params.videoId || ''));
+    res.status(200).json({ status: 'ok', comments });
+  });
+
+  app.post(
+    '/api/ovio/videos/:videoId/comments',
+    requireAuth,
+    validateBody(ovioCommentSchema),
+    async (req, res) => {
+      const videoId = String(req.params.videoId || '');
+      const effectivePlan = getUserEffectivePlanId(req.authUser!.id);
+      const comment = await addOvioComment({
+        videoId,
+        userId: req.authUser!.id,
+        authorName: req.authUser!.displayName || req.authUser!.email.split('@')[0],
+        authorIsVerified: req.authUser!.role === 'ADMIN' || effectivePlan !== 'FREE',
+        body: req.body.body,
+      });
+      res.status(201).json({ status: 'ok', comment });
+    }
+  );
+
+  app.post(
+    '/api/ovio/videos/:videoId/copyright-claim',
+    optionalAuth,
+    validateBody(ovioCopyrightClaimSchema),
+    async (req, res) => {
+      const videoId = String(req.params.videoId || '');
+      const claim = await submitOvioCopyrightClaim({
+        videoId,
+        claimantName: req.body.claimantName,
+        claimantContact: req.body.claimantContact,
+        claimantRole: req.body.claimantRole,
+        reason: req.body.reason,
+        timestampRef: req.body.timestampRef ?? null,
+        evidenceDetails: req.body.evidenceDetails,
+      });
+      recordSecurityAudit({
+        actorId: req.authUser?.id ?? null,
+        action: 'OVIO_COPYRIGHT_CLAIM_SUBMITTED',
+        targetResource: videoId,
+        ip: req.ip,
+        outcome: 'ALLOW',
+        metadata: { claimId: claim.id, reason: claim.reason },
+      });
+      res.status(201).json({ status: 'ok', claim });
+    }
+  );
+
+  app.get('/api/admin/ovio/videos', requireAuth, requireAdmin, async (_req, res) => {
+    const videos = await listOvioVideos({ includeAllForAdmin: true });
+    res.status(200).json({ status: 'ok', videos });
+  });
+
+  app.post(
+    '/api/admin/ovio/videos',
+    requireAuth,
+    requireAdmin,
+    validateBody(ovioCreateVideoSchema),
+    async (req, res) => {
+      const videoUrlCheck = validateSafeExternalUrl(req.body.videoUrl);
+      if (!videoUrlCheck.valid && !req.body.videoUrl.startsWith('/')) {
+        res.status(400).json({ status: 'error', message: 'URL vidéo invalide ou non sécurisée.' });
+        return;
+      }
+      const video = await createOvioVideo({
+        ...req.body,
+        submittedByUserId: req.authUser!.id,
+      });
+      res.status(201).json({ status: 'ok', video });
+    }
+  );
+
+  app.patch(
+    '/api/admin/ovio/videos/:videoId',
+    requireAuth,
+    requireAdmin,
+    validateBody(ovioAdminPatchVideoSchema),
+    async (req, res) => {
+      const updated = await updateOvioVideoByAdmin(String(req.params.videoId || ''), req.body);
+      if (!updated) {
+        res.status(404).json({ status: 'error', message: 'Vidéo OVIO introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', video: updated });
+    }
+  );
+
+  app.get('/api/admin/ovio/copyright-claims', requireAuth, requireAdmin, async (_req, res) => {
+    const claims = await listOvioCopyrightClaimsForAdmin();
+    res.status(200).json({ status: 'ok', claims });
+  });
+
+  app.post(
+    '/api/admin/ovio/copyright-claims/:claimId/resolve',
+    requireAuth,
+    requireAdmin,
+    validateBody(ovioResolveClaimSchema),
+    async (req, res) => {
+      const resolved = await resolveOvioCopyrightClaimByAdmin({
+        claimId: String(req.params.claimId || ''),
+        decision: req.body.decision,
+        adminResolutionNote: req.body.adminResolutionNote,
+        resolvedBy: req.authUser!.email || req.authUser!.id,
+      });
+      if (!resolved) {
+        res.status(404).json({ status: 'error', message: 'Réclamation introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', claim: resolved });
     }
   );
 

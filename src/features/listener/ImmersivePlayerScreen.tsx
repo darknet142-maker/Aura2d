@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { Immersive3DPlayer } from '../../components/Immersive3DPlayer';
 import { streamTracker } from '../../services/offlineStreamTracker';
-import { getOrCreateUserWallet } from '../tokens';
+import { getOrCreateUserWallet } from '../tokens/services/token-ledger.service';
 import { useAuthStore } from '../auth/stores/useAuthStore';
+import { AppScreenSkeleton } from '../../shared/ui/DropSkeleton';
 import type { ReturnTypeUseDropPlatformController } from './hooks/useDropPlatformController';
 
 const LazyQrDownloadModal = lazy(() =>
@@ -12,10 +13,14 @@ const LazySubscriptionCheckoutModal = lazy(() =>
   import('../payments').then((m) => ({ default: m.SubscriptionCheckoutModal }))
 );
 const LazySponsoredMissionsModal = lazy(() =>
-  import('../tokens').then((m) => ({ default: m.SponsoredMissionsModal }))
+  import('../tokens/components/SponsoredMissionsModal').then((m) => ({
+    default: m.SponsoredMissionsModal,
+  }))
 );
 const LazyUserTokenWalletModal = lazy(() =>
-  import('../tokens').then((m) => ({ default: m.UserTokenWalletModal }))
+  import('../tokens/components/UserTokenWalletModal').then((m) => ({
+    default: m.UserTokenWalletModal,
+  }))
 );
 
 interface ImmersivePlayerScreenProps {
@@ -81,10 +86,9 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
     return (
       <main
         id="app-viewport"
-        className="relative z-10 h-full w-full flex flex-col items-center justify-center bg-transparent text-[#F5F2EB] gap-3 font-mono"
+        className="relative z-10 h-full w-full flex flex-col bg-transparent text-[#F5F2EB] overflow-hidden"
       >
-        <div className="w-10 h-10 rounded-full border-2 border-[#DE1B34] border-t-transparent animate-spin" />
-        <p className="text-xs text-[#A3A9BA]">Initialisation du catalogue DROP...</p>
+        <AppScreenSkeleton label="Initialisation du catalogue DROP..." />
       </main>
     );
   }

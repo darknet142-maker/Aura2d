@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, Clock, Play } from 'lucide-react';
+import { ChevronLeft, Play } from 'lucide-react';
 import { UserIdentityAndActionsCard } from './user/UserIdentityAndActionsCard';
 import { UserSubscriptionPassCard } from './user/UserSubscriptionPassCard';
 import { UserTokenWalletCard } from './user/UserTokenWalletCard';
@@ -10,6 +10,7 @@ import { AuditorDrmLicensesCard } from './user/AuditorDrmLicensesCard';
 import { UserListeningHistoryTable } from './user/UserListeningHistoryTable';
 import { UserCompletedMissionsCard } from './user/UserCompletedMissionsCard';
 import { UserContestationsCard } from './user/UserContestationsCard';
+import { AdminSessionAudit24x7Panel } from '../spaces/listeners/AdminSessionAudit24x7Panel';
 import type { AppUser } from '../../../../shared/types/domain.types';
 import type { ConsumerAnalyticsData } from './drilldown.types';
 
@@ -25,7 +26,7 @@ export interface AdminConsumerUserDrilldownProps {
   onTabChange?: (tab: AuditorTab) => void;
 }
 
-export type AuditorTab = 'SYNTHESE' | 'MISSIONS' | 'DEVICES' | 'CONTESTATIONS' | 'DRM' | 'LEDGER' | 'TRACKS' | 'ACTIONS';
+export type AuditorTab = 'SYNTHESE' | 'SESSIONS_247' | 'MISSIONS' | 'DEVICES' | 'CONTESTATIONS' | 'DRM' | 'LEDGER' | 'TRACKS' | 'ACTIONS';
 
 export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldownProps> = ({
   selectedConsumerUser, consumerAnalytics, users, onClose, onSelectTrack, onToast,
@@ -44,6 +45,7 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
 
   const tabs: { id: AuditorTab; label: string }[] = [
     { id: 'SYNTHESE', label: 'Synthèse 360°' },
+    { id: 'SESSIONS_247', label: 'Connexions 24/7' },
     { id: 'MISSIONS', label: 'Missions & Récompenses' },
     { id: 'DEVICES', label: 'Appareils & Sessions' },
     { id: 'CONTESTATIONS', label: 'Contestations & Litiges' },
@@ -116,6 +118,9 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
         </div>
       )}
 
+      {tab === 'SESSIONS_247' && (
+        <AdminSessionAudit24x7Panel filterUserId={selectedConsumerUser.id} />
+      )}
       {tab === 'MISSIONS' && <UserCompletedMissionsCard user={selectedConsumerUser} />}
       {tab === 'DEVICES' && <AuditorDevicesTable user={selectedConsumerUser} />}
       {tab === 'CONTESTATIONS' && <UserContestationsCard user={selectedConsumerUser} onToast={onToast} />}

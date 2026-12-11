@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Home, Music, Sliders, Users, Building2, Coins, Layers, Cpu, ShieldCheck,
+  Home, Music, Sliders, Users, Building2, Coins, Layers, Cpu, ShieldCheck, Clapperboard,
   PanelLeftClose, PanelLeft, Radio,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -10,7 +10,7 @@ import {
 } from '../../types/admin-spaces.types';
 
 const SPACE_ICONS: Record<string, React.FC<{ className?: string }>> = {
-  Home, Music, Sliders, Users, Building2, Coins, Layers, Cpu, ShieldCheck,
+  Home, Music, Sliders, Users, Building2, Coins, Layers, Cpu, ShieldCheck, Clapperboard,
 };
 
 export interface AdminSidebarProps {

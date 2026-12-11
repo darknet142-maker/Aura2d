@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import {
   Search,
   X,
   Compass,
+  Clapperboard,
   ChartNoAxesColumn,
   Trophy,
   MessageCircle,
@@ -21,22 +22,48 @@ import {
   ReusableUserProfileSheet,
 } from '../../../components/ReusableAnalyticsSheets';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../../shared/ui/springMotion';
+import {
+  CentralTabSkeleton,
+  DelayedSkeletonFallback,
+  OvioFeedSkeleton,
+} from '../../../shared/ui/DropSkeleton';
+import { scheduleIdlePrefetch } from '../../../shared/utils/idlePrefetch';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 import { CentralInstantSearchView } from './CentralInstantSearchView';
 import { CentralExplorerTab } from './CentralExplorerTab';
-import { CentralRankingsTab } from './CentralRankingsTab';
-import { CentralAwardsTab } from './CentralAwardsTab';
-import { CentralRecosAndArtistsTabs } from './CentralRecosAndArtistsTabs';
-import { CentralMissionsTab } from './CentralMissionsTab';
-import {
-  UserTokenWalletModal,
-  RecurringRewardModal,
-  RecurringRewardTriggerBadge,
-  getOrCreateUserWallet,
-  getSponsorCampaigns,
-  hasUserCompletedCampaign,
-} from '../../tokens';
+import { RecurringRewardTriggerBadge } from '../../tokens/components/RecurringRewardTriggerBadge';
+import { getOrCreateUserWallet } from '../../tokens/services/token-ledger.service';
+import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.service';
+import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
+
+const LazyOvioHubScreen = lazy(() =>
+  import('../../ovio/components/OvioHubScreen').then((m) => ({ default: m.OvioHubScreen }))
+);
+const LazyCentralRankingsTab = lazy(() =>
+  import('./CentralRankingsTab').then((m) => ({ default: m.CentralRankingsTab }))
+);
+const LazyCentralAwardsTab = lazy(() =>
+  import('./CentralAwardsTab').then((m) => ({ default: m.CentralAwardsTab }))
+);
+const LazyCentralRecosAndArtistsTabs = lazy(() =>
+  import('./CentralRecosAndArtistsTabs').then((m) => ({
+    default: m.CentralRecosAndArtistsTabs,
+  }))
+);
+const LazyCentralMissionsTab = lazy(() =>
+  import('./CentralMissionsTab').then((m) => ({ default: m.CentralMissionsTab }))
+);
+const LazyUserTokenWalletModal = lazy(() =>
+  import('../../tokens/components/UserTokenWalletModal').then((m) => ({
+    default: m.UserTokenWalletModal,
+  }))
+);
+const LazyRecurringRewardModal = lazy(() =>
+  import('../../tokens/components/RecurringRewardModal').then((m) => ({
+    default: m.RecurringRewardModal,
+  }))
+);
 
 export interface CentralHubWorkspaceProps {
   state: ReturnTypeUseImmersivePlayerState;
@@ -77,6 +104,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     onOpenNotifications,
     onOpenAdminStudio,
     onTogglePlay,
+    onForceStopPlay,
     onNavigateTrack,
     onToggleLike,
     onRecommendTrack,
@@ -106,6 +134,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     instantSearchResults,
     hasOpenAnalyticsSheet,
     enableAwardsCeremony,
+    isPro,
+    requestPremiumFeature,
   } = state;
 
   const [isTokenWalletOpen, setIsTokenWalletOpen] = useState(false);
@@ -113,6 +143,11 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
   const [tokenBalanceRefreshKey, setTokenBalanceRefreshKey] = useState(0);
   const authUser = useAuthStore((s) => s.user);
   const isAdminSession = authUser?.role === 'ADMIN';
+
+  useEffect(() => {
+    scheduleIdlePrefetch('ovio-hub', () => import('../../ovio/components/OvioHubScreen'));
+    scheduleIdlePrefetch('central-rankings', () => import('./CentralRankingsTab'));
+  }, []);
 
   useEffect(() => {
     const handleBalanceUpdate = () => {
@@ -362,21 +397,96 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
           <CentralInstantSearchView state={state} />
         ) : (
           <>
-            <CentralExplorerTab state={state} />
-            <CentralRankingsTab state={state} />
-            <CentralAwardsTab state={state} />
-            <CentralRecosAndArtistsTabs state={state} />
+            {hubTab === 'EXPLORER' && <CentralExplorerTab state={state} />}
+
+            {hubTab === 'OVIO' && (
+              <Suspense
+                fallback={
+                  <DelayedSkeletonFallback delayMs={100}>
+                    <OvioFeedSkeleton />
+                  </DelayedSkeletonFallback>
+                }
+              >
+                <LazyOvioHubScreen
+                  isPremium={isPro}
+                  isAdmin={isAdminSession}
+                  onPauseDropAudio={() => onForceStopPlay?.()}
+                  onPlayLinkedDropTrack={(trackId) => {
+                    const found = allTracksFlat.find((m) => m.track.id === trackId);
+                    if (found) {
+                      handlePlayOrToggleSpecificTrack(found.albumIndex, found.trackIndex);
+                      setActiveModal('NONE');
+                    }
+                  }}
+                  onOpenAdminOvio={
+                    isAdminSession
+                      ? () => {
+                          setActiveModal('NONE');
+                          onOpenAdminStudio?.();
+                        }
+                      : undefined
+                  }
+                  onRequestPremium={requestPremiumFeature}
+                  onToast={showToast}
+                />
+              </Suspense>
+            )}
+
+            {hubTab === 'RANGS' && (
+              <Suspense
+                fallback={
+                  <DelayedSkeletonFallback delayMs={100}>
+                    <CentralTabSkeleton />
+                  </DelayedSkeletonFallback>
+                }
+              >
+                <LazyCentralRankingsTab state={state} />
+              </Suspense>
+            )}
+
+            {hubTab === 'AWARDS' && (
+              <Suspense
+                fallback={
+                  <DelayedSkeletonFallback delayMs={100}>
+                    <CentralTabSkeleton />
+                  </DelayedSkeletonFallback>
+                }
+              >
+                <LazyCentralAwardsTab state={state} />
+              </Suspense>
+            )}
+
+            {(hubTab === 'RECOS' || hubTab === 'ARTISTES' || hubTab === 'PROFIL') && (
+              <Suspense
+                fallback={
+                  <DelayedSkeletonFallback delayMs={100}>
+                    <CentralTabSkeleton />
+                  </DelayedSkeletonFallback>
+                }
+              >
+                <LazyCentralRecosAndArtistsTabs state={state} />
+              </Suspense>
+            )}
+
             {hubTab === 'MISSIONS' && (
-              <CentralMissionsTab
-                currentUser={currentUser}
-                catalogue={state.catalogue}
-                onPlayOrToggleTrack={handlePlayOrToggleSpecificTrack}
-                onOpenWalletModal={() => setIsTokenWalletOpen(true)}
-                onCloseCentral={() => {
-                  closeAllAnalyticsSheets();
-                  setActiveModal('NONE');
-                }}
-              />
+              <Suspense
+                fallback={
+                  <DelayedSkeletonFallback delayMs={100}>
+                    <CentralTabSkeleton />
+                  </DelayedSkeletonFallback>
+                }
+              >
+                <LazyCentralMissionsTab
+                  currentUser={currentUser}
+                  catalogue={state.catalogue}
+                  onPlayOrToggleTrack={handlePlayOrToggleSpecificTrack}
+                  onOpenWalletModal={() => setIsTokenWalletOpen(true)}
+                  onCloseCentral={() => {
+                    closeAllAnalyticsSheets();
+                    setActiveModal('NONE');
+                  }}
+                />
+              </Suspense>
             )}
           </>
         )}
@@ -464,6 +574,11 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   icon: <Compass className="w-5 h-5 stroke-[2]" />,
                 },
                 {
+                  id: 'OVIO',
+                  label: 'OVIO',
+                  icon: <Clapperboard className="w-5 h-5 stroke-[2]" />,
+                },
+                {
                   id: 'RANGS',
                   label: 'Classements',
                   icon: <ChartNoAxesColumn className="w-5 h-5 stroke-[2]" />,
@@ -532,23 +647,31 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
         </div>
       </div>
 
-      <UserTokenWalletModal
-        isOpen={isTokenWalletOpen}
-        onClose={() => setIsTokenWalletOpen(false)}
-        userId={currentUser?.id || 'usr-default'}
-        currentActivePass={subscriptionPass}
-        onPassRedeemed={(newPass) => {
-          if (onChangeSubscriptionPass) onChangeSubscriptionPass(newPass);
-        }}
-        onToast={showToast}
-      />
+      {isTokenWalletOpen && (
+        <Suspense fallback={null}>
+          <LazyUserTokenWalletModal
+            isOpen={true}
+            onClose={() => setIsTokenWalletOpen(false)}
+            userId={currentUser?.id || 'usr-default'}
+            currentActivePass={subscriptionPass}
+            onPassRedeemed={(newPass) => {
+              if (onChangeSubscriptionPass) onChangeSubscriptionPass(newPass);
+            }}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
-      <RecurringRewardModal
-        isOpen={isRecurringRewardOpen}
-        onClose={() => setIsRecurringRewardOpen(false)}
-        userId={currentUser?.id || 'usr-default'}
-        onToast={showToast}
-      />
+      {isRecurringRewardOpen && (
+        <Suspense fallback={null}>
+          <LazyRecurringRewardModal
+            isOpen={true}
+            onClose={() => setIsRecurringRewardOpen(false)}
+            userId={currentUser?.id || 'usr-default'}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
     </motion.div>
   );
 };

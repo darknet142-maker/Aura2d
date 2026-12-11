@@ -32,6 +32,12 @@ import {
   reportCurrentDeviceTelemetry,
 } from './shared/services/deviceTelemetry.service';
 import {
+  sendSessionAuditDisconnect,
+  sendSessionAuditHeartbeat,
+  startSessionAudit24x7,
+} from './shared/services/sessionAuditClient.service';
+import { AppScreenSkeleton, DelayedSkeletonFallback } from './shared/ui/DropSkeleton';
+import {
   broadcastLiveSync,
   subscribeToLiveSync,
 } from './services/realtimeSync';
@@ -70,14 +76,9 @@ const LazyPublicLegalPage = lazy(() =>
 
 function ScreenLoadingFallback({ label }: { label: string }) {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex-1 w-full flex flex-col items-center justify-center gap-3 bg-[#080A0F] text-[#F5F2EB] font-mono"
-    >
-      <div className="w-8 h-8 rounded-full border-2 border-[#DE1B34] border-t-transparent animate-spin" />
-      <p className="text-xs text-[#A3A9BA]">{label}</p>
-    </div>
+    <DelayedSkeletonFallback delayMs={120}>
+      <AppScreenSkeleton label={label} />
+    </DelayedSkeletonFallback>
   );
 }
 
@@ -420,6 +421,12 @@ export function App() {
       }
       claimedForUserIdRef.current = null;
       setDeviceLockStatus('IDLE');
+      sendSessionAuditDisconnect({
+        accessToken,
+        sessionId: clientSessionId,
+        userId: authUser.id,
+        reason: 'HANDOVER',
+      });
       await logout({
         deviceFingerprint: myFp,
         preserveOfflineVault: true,
@@ -576,6 +583,43 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [isAccessGranted, accessToken]);
+
+  // Journal 24/7 des connexions / déconnexions utilisateurs (heure exacte login/logout + présence récompenses)
+  useEffect(() => {
+    if (!isAccessGranted || !accessToken || !authUser) return;
+    const activeUid = authUser.id;
+    void startSessionAudit24x7({ accessToken, sessionId: clientSessionId });
+
+    const hbTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
+      }
+    }, 60_000);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
+      }
+    };
+
+    const onPageHide = () => {
+      sendSessionAuditDisconnect({
+        accessToken,
+        sessionId: clientSessionId,
+        userId: activeUid,
+        reason: 'TAB_CLOSED',
+        useBeacon: true,
+      });
+    };
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      window.clearInterval(hbTimer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [isAccessGranted, accessToken, authUser?.id, clientSessionId]);
 
   // À la déconnexion, réinitialise le marqueur d'évaluation de session sans effacer l'historique d'activité localStorage
   useEffect(() => {
@@ -810,6 +854,12 @@ export function App() {
     }
     claimedForUserIdRef.current = null;
     setDeviceLockStatus('IDLE');
+    sendSessionAuditDisconnect({
+      accessToken,
+      sessionId: clientSessionId,
+      userId: authUser?.id,
+      reason: 'LOGOUT',
+    });
     clearResumeState();
     await purgeAllOfflineVaultTracks();
     await logout({ deviceFingerprint: getOrCreateDeviceFingerprint() });

@@ -63,6 +63,9 @@ export default defineConfig(() => {
             if (id.includes('node_modules/hls.js/')) {
               return 'vendor-hls';
             }
+            if (id.includes('node_modules/qrcode/')) {
+              return 'vendor-qrcode';
+            }
             return undefined;
           },
         },
