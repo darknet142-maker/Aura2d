@@ -1,5 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Maximize2, Mic, Minimize2, Play, Video, Volume2, VolumeX } from 'lucide-react';
+import {
+  Flag,
+  Maximize2,
+  Mic,
+  Minimize2,
+  Pause,
+  Play,
+  Repeat,
+  Settings,
+  Video,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { DropOfficialLogo } from '../../../components/CoverArtwork';
 import { formatTime } from '../../../components/player/playerEngineHelpers';
 import { getCachedSocialVideoBlob, loadSocialVideoBlob } from '../services/status-video-storage.service';
@@ -13,12 +25,18 @@ export interface FeedVideoPlayerProps {
   title: string;
   /** Appelé juste avant la lecture pour couper le lecteur principal et l'extrait en cours. */
   onBeforePlay: () => void;
+  /** Déclenche le signalement direct depuis les réglages de la vidéo. */
+  onReportVideo?: () => void;
 }
 
+const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
+
 /**
- * Lecteur vidéo réact 30 s DROP (style carte luxe or/obsidienne) :
- * - Chargement différé à l'approche du viewport + pause automatique hors écran
- * - Pastille durée haut-droite, bouton Play central cerclé or, logo officiel DROP bas-gauche, son & plein écran bas-droite
+ * Lecteur vidéo carré 1:1 (1080×1080) DROP — 100 % identique au format d'enregistrement :
+ * - Zéro recadrage entre la capture et le rendu sur le Fil
+ * - Barre de progression interactive (scrubber) + minuteur live
+ * - Bouton Réglages Vidéo (vitesse 0.75×–1.5×, boucle ON/OFF, info 1080×1080, signalement direct)
+ * - Contrôles Son & Plein écran + badge officiel DROP
  */
 export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
   videoIdbKey,
@@ -26,14 +44,22 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
   captureMode,
   title,
   onBeforePlay,
+  onReportVideo,
 }) => {
   const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: '400px' });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+
   const [src, setSrc] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isLooping, setIsLooping] = useState(true);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [realDurationSec, setRealDurationSec] = useState<number>(Math.max(1, durationSec || 30));
   const [loadFailed, setLoadFailed] = useState(false);
   const hasRequestedRef = useRef(false);
 
@@ -66,12 +92,37 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
   }, [inView]);
 
   useEffect(() => {
+    const el = videoRef.current;
+    if (el) {
+      el.playbackRate = playbackRate;
+    }
+  }, [playbackRate, src]);
+
+  useEffect(() => {
     const onFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [settingsOpen]);
 
   const toggle = () => {
     const el = videoRef.current;
@@ -94,8 +145,18 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
     }
   };
 
+  const seekToRatio = (ratio01: number) => {
+    const el = videoRef.current;
+    const dur = Math.max(1, realDurationSec);
+    const clamped = Math.max(0, Math.min(1, ratio01)) * dur;
+    if (el && Number.isFinite(clamped)) {
+      el.currentTime = clamped;
+    }
+    setCurrentTimeSec(clamped);
+  };
+
   const isVoice = captureMode === 'VOICE_OPINION_NO_MUSIC';
-  const formattedDuration = formatTime(Math.max(1, Math.round(durationSec || 30)));
+  const progressPct = Math.min(100, Math.max(0, (currentTimeSec / Math.max(1, realDurationSec)) * 100));
 
   return (
     <div
@@ -103,17 +164,25 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
         ref.current = node;
         containerRef.current = node;
       }}
-      className="relative aspect-[4/3] sm:aspect-[16/10] max-h-[380px] w-full rounded-[20px] overflow-hidden bg-[#06070C] border border-[#E5B857]/45"
+      data-testid="feed-square-video-player"
+      className="relative aspect-square w-full max-w-[460px] mx-auto rounded-[20px] overflow-hidden bg-[#06070C] border border-[#E5B857]/45"
     >
       {src ? (
         <video
           ref={videoRef}
           src={src}
-          loop
+          loop={isLooping}
           playsInline
           muted={isMuted}
           preload="metadata"
-          aria-label={`Avis vidéo : ${title}`}
+          aria-label={`Avis vidéo carré 1080×1080 : ${title}`}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setRealDurationSec(d);
+          }}
+          onTimeUpdate={(e) => {
+            setCurrentTimeSec(e.currentTarget.currentTime || 0);
+          }}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
           onClick={toggle}
@@ -122,25 +191,33 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
           <track kind="captions" srcLang="fr" label="Français" />
         </video>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-xs text-[#8E95A8] px-4 text-center">
-          {loadFailed ? 'Vidéo momentanément indisponible' : 'Chargement de la vidéo...'}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-[#8E95A8] px-4 text-center">
+          <span>
+            {loadFailed ? 'Vidéo momentanément indisponible' : 'Chargement de la vidéo 1080×1080...'}
+          </span>
+          <span className="text-[10px] font-mono text-[#F2C45A]/80">Format carré 1:1</span>
         </div>
       )}
 
-      {/* Voile léger bas/haut pour garantir le contraste des badges */}
+      {/* Voile léger bas/haut pour la lisibilité */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/30"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35"
       />
 
-      {/* Pastille durée haut-droite (style caméra + 0:30) */}
+      {/* Pastille haut-gauche : Format 1080×1080 vérifié */}
+      <div className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 px-2 py-0.5 text-[10px] font-mono font-bold text-[#F2C45A]">
+        <span>1080×1080</span>
+      </div>
+
+      {/* Pastille durée haut-droite */}
       <div className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
         {isVoice ? (
           <Mic className="w-3 h-3 text-[#F2C45A]" strokeWidth={2} aria-hidden="true" />
         ) : (
           <Video className="w-3 h-3 text-white" strokeWidth={2} aria-hidden="true" />
         )}
-        <span>{formattedDuration}</span>
+        <span>{formatTime(isPlaying ? currentTimeSec : realDurationSec)}</span>
       </div>
 
       {/* Médaillon Play central cerclé d'or quand la vidéo est en pause */}
@@ -149,46 +226,175 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
           type="button"
           onClick={toggle}
           aria-label={`Lire la vidéo : ${title}`}
-          className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/45 backdrop-blur-sm border border-[#F2C45A]/80 text-[#F5C968] hover:bg-black/60 flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
+          className="absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/45 backdrop-blur-sm border border-[#F2C45A]/85 text-[#F5C968] hover:bg-black/65 flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
         >
           <Play className="w-6 h-6 fill-current ml-0.5" strokeWidth={1.6} aria-hidden="true" />
         </button>
       )}
 
-      {/* Badge officiel DROP bas-gauche (logo officiel réutilisé, jamais redessiné) */}
-      <div className="absolute left-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E5B857]/60 px-2.5 py-1">
-        <DropOfficialLogo className="h-[13px] w-auto max-w-[68px]" />
-      </div>
+      {/* Menu Réglages Vidéo + Signalement direct */}
+      {settingsOpen && (
+        <div
+          ref={settingsRef}
+          role="dialog"
+          aria-label="Réglages vidéo"
+          className="absolute right-2.5 bottom-14 z-30 w-56 rounded-2xl bg-[#0E1018]/95 backdrop-blur-xl border border-[#E5B857]/35 p-3 shadow-2xl space-y-2.5 text-xs"
+        >
+          <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
+            <span className="font-extrabold text-white">Réglages vidéo</span>
+            <span className="text-[10px] font-mono text-[#F2C45A]">1:1 • 1080p</span>
+          </div>
 
-      {/* Contrôles bas-droite : Son + Plein écran */}
-      {src && (
-        <div className="absolute right-2.5 bottom-2.5 flex items-center gap-1.5">
+          <div className="space-y-1">
+            <span className="text-[10.5px] text-[#8E95A8] font-semibold block">Vitesse</span>
+            <div className="grid grid-cols-4 gap-1">
+              {PLAYBACK_RATES.map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => setPlaybackRate(rate)}
+                  className={`py-1 rounded-lg text-[11px] font-mono font-bold transition cursor-pointer ${
+                    playbackRate === rate
+                      ? 'bg-[#F2C45A] text-[#141008]'
+                      : 'bg-white/[0.06] text-[#C9CED9] hover:bg-white/[0.12]'
+                  }`}
+                >
+                  {rate}×
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => setIsMuted((m) => !m)}
-            aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-            className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-white/15 hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+            onClick={() => setIsLooping((v) => !v)}
+            className="w-full px-2.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-between text-[#E6E8EE] cursor-pointer"
           >
-            {isMuted ? (
-              <VolumeX className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <Volume2 className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            )}
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <Repeat className="w-3.5 h-3.5 text-[#F2C45A]" aria-hidden="true" />
+              <span>Boucle auto</span>
+            </span>
+            <span className={`text-[10.5px] font-bold ${isLooping ? 'text-emerald-400' : 'text-[#7D8498]'}`}>
+              {isLooping ? 'ON' : 'OFF'}
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Quitter le plein écran' : 'Afficher en plein écran'}
-            className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-white/15 hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            ) : (
-              <Maximize2 className="w-4 h-4" strokeWidth={1.8} aria-hidden="true" />
-            )}
-          </button>
+
+          {onReportVideo && (
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                onReportVideo();
+              }}
+              className="w-full px-2.5 py-2 rounded-xl bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/35 text-[#FCA5A5] font-bold flex items-center gap-2 cursor-pointer"
+            >
+              <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Signaler cette vidéo</span>
+            </button>
+          )}
         </div>
       )}
+
+      {/* Zone inférieure : Barre de contrôles + Scrubber interactif */}
+      <div className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          {/* Logo officiel DROP bas-gauche */}
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E5B857]/60 px-2.5 py-1">
+            <DropOfficialLogo className="h-[13px] w-auto max-w-[68px]" />
+          </div>
+
+          {/* Boutons : Play/Pause mini + Son + Réglages vidéo + Plein écran */}
+          <div className="flex items-center gap-1.5">
+            {src && (
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={isPlaying ? 'Mettre en pause la vidéo' : 'Lire la vidéo'}
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-white/15 hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                {isPlaying ? (
+                  <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+                )}
+              </button>
+            )}
+            {src && (
+              <button
+                type="button"
+                onClick={() => setIsMuted((m) => !m)}
+                aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-white/15 hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                {isMuted ? (
+                  <VolumeX className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((o) => !o)}
+              aria-label="Configurer la lecture ou signaler la vidéo"
+              aria-expanded={settingsOpen}
+              className={`w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition cursor-pointer ${
+                settingsOpen
+                  ? 'bg-[#F2C45A] border-[#FFE8A3] text-[#141008]'
+                  : 'bg-black/70 border-white/15 hover:border-[#E5B857]/60 text-white'
+              }`}
+            >
+              <Settings className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
+            </button>
+            {src && (
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? 'Quitter le plein écran' : 'Afficher en plein écran'}
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-white/15 hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Barre de progression vidéo interactive (scrubber 1080×1080) */}
+        {src && (
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Progression de la vidéo"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(realDurationSec)}
+            aria-valuenow={Math.round(currentTimeSec)}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              seekToRatio((e.clientX - rect.left) / Math.max(1, rect.width));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                seekToRatio((currentTimeSec + 3) / Math.max(1, realDurationSec));
+              }
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                seekToRatio((currentTimeSec - 3) / Math.max(1, realDurationSec));
+              }
+            }}
+            className="w-full h-2 rounded-full bg-white/20 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#D99B2E] via-[#F2C45A] to-[#FFE8A3]"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };

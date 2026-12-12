@@ -80,13 +80,15 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
     return (
       <section
         aria-label="Prendre la parole sur le Fil"
-        className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-3 flex items-center gap-2.5"
+        className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/30 p-3 flex items-center gap-2.5"
       >
-        <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
+        <div className="rounded-full p-[1.5px] border border-[#E5B857]/60 shrink-0">
+          <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
+        </div>
         <button
           type="button"
           onClick={openExpanded}
-          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[#131722] hover:bg-[#171C29] border border-white/[0.06] text-left text-xs sm:text-sm text-[#8F96A8] hover:text-[#C9CED9] truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-full bg-[#12141E] hover:bg-[#171A27] border border-white/[0.07] text-left text-xs sm:text-sm text-[#8E95A8] hover:text-white truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
         >
           Donner votre avis sur « {defaultTrackTarget.title} »…
         </button>
@@ -94,17 +96,18 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
           type="button"
           onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', defaultTrackTarget)}
           aria-label={`Réagir en vidéo 30 secondes sur ${defaultTrackTarget.title}`}
-          className="w-11 h-11 shrink-0 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] text-white flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          className="min-h-[42px] px-3 sm:px-3.5 shrink-0 rounded-full bg-[#13100B] hover:bg-[#1C170F] border border-[#F2C45A]/80 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
         >
-          <Video className="w-4 h-4" strokeWidth={1.5} />
+          <Video className="w-4 h-4 text-[#DE1B34] fill-[#DE1B34]" strokeWidth={1.8} />
+          <span className="hidden sm:inline">Réact 1:1</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', defaultTrackTarget)}
           aria-label={`Enregistrer un avis micro sur ${defaultTrackTarget.title}`}
-          className="w-11 h-11 shrink-0 rounded-xl bg-[#131722] hover:bg-white/[0.08] border border-white/[0.08] text-[#C9CED9] flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          className="w-11 h-11 shrink-0 rounded-full bg-[#12141E] hover:bg-white/[0.08] border border-white/[0.08] text-[#F2C45A] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
         >
-          <Mic className="w-4 h-4" strokeWidth={1.5} />
+          <Mic className="w-4 h-4" strokeWidth={1.8} />
         </button>
       </section>
     );

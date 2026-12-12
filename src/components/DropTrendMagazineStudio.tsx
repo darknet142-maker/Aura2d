@@ -9,6 +9,11 @@ import {
   Camera,
   Play,
   Pause,
+  Settings,
+  Grid3x3,
+  Timer,
+  Sliders,
+  FlipHorizontal2,
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { ArtworkType, DropOfficialLogo } from './CoverArtwork';
@@ -99,24 +104,41 @@ export interface DropTrendMagazineStudioProps {
 type FullscreenStep = 'CAMERA_CAPTURE' | 'INSTANT_PREVIEW';
 
 // ============================================================================
-// GÉOMÉTRIE DU FILIGRANE DROP ÉPURÉ (1080 × 1920 FULL HD)
-// - Uniquement le logo officiel DROP (ci-joint) + le QR Code dynamique
-// - Aucun cadre, aucun texte de titre/artiste, aucune icône rouge séparée
+// GÉOMÉTRIE DU FILIGRANE DROP ÉPURÉ (1080 × 1080 CARRÉ 1:1 FULL HD)
+// - Format strictement identique entre la capture, le rendu et la diffusion sur le Fil
+// - Uniquement le logo officiel DROP + le QR Code dynamique
 // ============================================================================
 const CANVAS_W = 1080;
-const CANVAS_H = 1920;
+const CANVAS_H = 1080;
 
 const OFFICIAL_DROP_LOGO_SRC = '/drop-logo.png?v=2';
 
-// Dimensions du logo officiel écrit DROP sur le canvas 1080×1920 (ratio 5:1 préservé)
-const DROP_LOGO_W = 220;
-const DROP_LOGO_H = 44;
+// Dimensions du logo officiel écrit DROP sur le canvas 1080×1080 (ratio 5:1 préservé)
+const DROP_LOGO_W = 200;
+const DROP_LOGO_H = 40;
 const DROP_LOGO_OPACITY = 0.35;
 
 // Dimensions et position du QR Code dynamique permettant de scanner vers la chanson sur Drop
-const QR_SIZE = 164;
-const QR_LEFT_X = Math.round((CANVAS_W - QR_SIZE) / 2); // 458
-const QR_TOP_Y = CANVAS_H - QR_SIZE - 180; // 1576
+const QR_SIZE = 132;
+const QR_LEFT_X = CANVAS_W - QR_SIZE - 36;
+const QR_TOP_Y = CANVAS_H - QR_SIZE - 36;
+
+type StudioVideoFilterId = 'NATUREL' | 'STUDIO_OR' | 'NUIT_VIOLET' | 'CINEMA' | 'NOIR_OR';
+type StudioVideoQualityId = 'HD_1080' | 'ECO_4G' | 'COMPACT';
+
+const STUDIO_VIDEO_FILTERS: { id: StudioVideoFilterId; label: string; cssFilter: string }[] = [
+  { id: 'NATUREL', label: 'Naturel', cssFilter: 'none' },
+  { id: 'STUDIO_OR', label: 'Studio Or', cssFilter: 'contrast(1.08) saturate(1.16) sepia(0.14) brightness(1.03)' },
+  { id: 'NUIT_VIOLET', label: 'Nuit Violet', cssFilter: 'contrast(1.12) saturate(1.22) hue-rotate(-10deg)' },
+  { id: 'CINEMA', label: 'Cinéma', cssFilter: 'contrast(1.18) saturate(0.92) brightness(0.98)' },
+  { id: 'NOIR_OR', label: 'Noir & Or', cssFilter: 'grayscale(0.75) contrast(1.22) sepia(0.18)' },
+];
+
+const STUDIO_VIDEO_QUALITIES: { id: StudioVideoQualityId; label: string; bitrate: number; detail: string }[] = [
+  { id: 'HD_1080', label: '1080×1080 HD', bitrate: 6_000_000, detail: '6 Mbps • Netteté studio' },
+  { id: 'ECO_4G', label: '1080×1080 Éco 4G', bitrate: 2_500_000, detail: '2,5 Mbps • Envoi rapide' },
+  { id: 'COMPACT', label: '1080×1080 Léger', bitrate: 1_400_000, detail: '1,4 Mbps • Économie data' },
+];
 
 // Cycle temporel exact du logo DROP :
 // Visible durant 2 secondes (2000 ms), puis disparaît 1/8 de seconde (125 ms)
@@ -360,6 +382,26 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [activeDeviceIndex, setActiveDeviceIndex] = useState<number>(0);
 
+  // Réglages vidéo du studio carré 1080×1080 (tous appliqués en direct ET dans le rendu final)
+  const [videoConfigOpen, setVideoConfigOpen] = useState<boolean>(false);
+  const [videoFilterId, setVideoFilterId] = useState<StudioVideoFilterId>('NATUREL');
+  const [videoQualityId, setVideoQualityId] = useState<StudioVideoQualityId>('HD_1080');
+  const [maxDurationChoice, setMaxDurationChoice] = useState<15 | 30>(30);
+  const [countdownChoice, setCountdownChoice] = useState<0 | 3 | 5>(0);
+  const [countdownRemaining, setCountdownRemaining] = useState<number>(0);
+  const [mirrorFrontCamera, setMirrorFrontCamera] = useState<boolean>(true);
+  const [showFramingGrid, setShowFramingGrid] = useState<boolean>(true);
+  const countdownTimerRef = useRef<number | null>(null);
+
+  const activeVideoFilterCss =
+    STUDIO_VIDEO_FILTERS.find((f) => f.id === videoFilterId)?.cssFilter || 'none';
+  const activeVideoBitrate =
+    STUDIO_VIDEO_QUALITIES.find((q) => q.id === videoQualityId)?.bitrate || 6_000_000;
+  const activeVideoFilterCssRef = useRef<string>(activeVideoFilterCss);
+  activeVideoFilterCssRef.current = activeVideoFilterCss;
+  const mirrorFrontCameraRef = useRef<boolean>(mirrorFrontCamera);
+  mirrorFrontCameraRef.current = mirrorFrontCamera;
+
   // État d'enregistrement
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordedSeconds, setRecordedSeconds] = useState<number>(0);
@@ -546,8 +588,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
           video: {
             deviceId: { exact: preferredDeviceId },
             width: { ideal: 1080 },
-            height: { ideal: 1920 },
-            aspectRatio: { ideal: 9 / 16 },
+            height: { ideal: 1080 },
+            aspectRatio: { ideal: 1 },
           },
           audio: false,
         });
@@ -557,23 +599,23 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
         });
       }
 
-      // Palier 1 : caméra avant/arrière format vertical strict 1080×1920 (9:16 TikTok)
+      // Palier 1 : caméra avant/arrière format carré strict 1080×1080 (1:1 DROP)
       constraintAttempts.push({
         video: {
           facingMode: { ideal: facing },
           width: { ideal: 1080 },
-          height: { ideal: 1920 },
-          aspectRatio: { ideal: 9 / 16 },
+          height: { ideal: 1080 },
+          aspectRatio: { ideal: 1 },
         },
         audio: false,
       });
 
-      // Palier 2 : caméra avant/arrière HD (recadrée automatiquement en 1080×1920 vertical)
+      // Palier 2 : caméra avant/arrière HD (recadrée automatiquement en carré 1080×1080)
       constraintAttempts.push({
         video: {
           facingMode: { ideal: facing },
           width: { ideal: 1080 },
-          height: { ideal: 1920 },
+          height: { ideal: 1080 },
         },
         audio: false,
       });
@@ -916,9 +958,11 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
         if (sourceVideo) {
           const vw = sourceVideo.videoWidth || 1080;
-          const vh = sourceVideo.videoHeight || 1920;
+          const vh = sourceVideo.videoHeight || 1080;
+          const shouldMirror = cameraFacing === 'user' && mirrorFrontCameraRef.current;
+          const liveFilter = activeVideoFilterCssRef.current;
 
-          // Couche 1 : Fond vidéo en mode flou (remplace toute bordure noire)
+          // Couche 1 : Fond vidéo en mode flou (zéro bordure noire)
           const coverScale = Math.max(CANVAS_W / vw, CANVAS_H / vh) * 1.12;
           const bgW = vw * coverScale;
           const bgH = vh * coverScale;
@@ -927,7 +971,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
           ctx.save();
           ctx.filter = 'blur(32px) brightness(0.82)';
-          if (cameraFacing === 'user') {
+          if (shouldMirror) {
             ctx.translate(CANVAS_W, 0);
             ctx.scale(-1, 1);
             ctx.drawImage(sourceVideo, CANVAS_W - bgX - bgW, bgY, bgW, bgH);
@@ -936,7 +980,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
           }
           ctx.restore();
 
-          // Couche 2 : Vidéo principale plein format
+          // Couche 2 : Vidéo principale carré 1080×1080 plein cadre avec filtre sélectionné
           const scale = Math.max(CANVAS_W / vw, CANVAS_H / vh);
           const dw = vw * scale;
           const dh = vh * scale;
@@ -944,7 +988,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
           const dy = (CANVAS_H - dh) / 2;
 
           ctx.save();
-          if (cameraFacing === 'user') {
+          if (liveFilter && liveFilter !== 'none') {
+            ctx.filter = liveFilter;
+          }
+          if (shouldMirror) {
             ctx.translate(CANVAS_W, 0);
             ctx.scale(-1, 1);
             ctx.drawImage(sourceVideo, CANVAS_W - dx - dw, dy, dw, dh);
@@ -1129,7 +1176,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
       const wmRecorder = new MediaRecorder(wmStream, {
         mimeType: chosenMime,
-        videoBitsPerSecond: 6000000,
+        videoBitsPerSecond: activeVideoBitrate,
       });
 
       wmRecorder.ondataavailable = (ev) => {
@@ -1184,7 +1231,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
           }
           const rawRecorder = new MediaRecorder(rawStream, {
             mimeType: chosenMime,
-            videoBitsPerSecond: 5000000,
+            videoBitsPerSecond: Math.max(1_200_000, Math.round(activeVideoBitrate * 0.85)),
           });
           rawRecorder.ondataavailable = (ev) => {
             if (ev.data && ev.data.size > 0) {
@@ -1216,8 +1263,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     if (!isRecording) return;
     const hardCapSec =
       captureMode === 'VOICE_OPINION_NO_MUSIC'
-        ? 30
-        : Math.min(30, maxAllowedDropDuration);
+        ? maxDurationChoice
+        : Math.min(maxDurationChoice, maxAllowedDropDuration);
     const interval = window.setInterval(() => {
       if (captureMode === 'VOICE_OPINION_NO_MUSIC' && micSessionRef.current) {
         setMicLevel01(micSessionRef.current.readLevel());
@@ -1233,7 +1280,41 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [isRecording, captureMode, maxAllowedDropDuration, stopTrendRecording]);
+  }, [isRecording, captureMode, maxAllowedDropDuration, maxDurationChoice, stopTrendRecording]);
+
+  useEffect(() => {
+    return () => {
+      if (countdownTimerRef.current) {
+        window.clearInterval(countdownTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerRecordingWithOptionalCountdown = () => {
+    setVideoConfigOpen(false);
+    if (countdownChoice === 0) {
+      void startTrendRecording();
+      return;
+    }
+    if (countdownTimerRef.current) {
+      window.clearInterval(countdownTimerRef.current);
+    }
+    let remaining = countdownChoice;
+    setCountdownRemaining(remaining);
+    countdownTimerRef.current = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (countdownTimerRef.current) {
+          window.clearInterval(countdownTimerRef.current);
+          countdownTimerRef.current = null;
+        }
+        setCountdownRemaining(0);
+        void startTrendRecording();
+      } else {
+        setCountdownRemaining(remaining);
+      }
+    }, 1000);
+  };
 
   // ==========================================================================
   // LECTURE / PAUSE & BARRE DE LECTURE MANIPULABLE SUR LA PRÉVISUALISATION
@@ -1446,22 +1527,36 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       />
 
       {/* ====================================================================
-          ÉTAPE 1 : CAMÉRA STRICTEMENT VERTICALE 9:16 (1080×1920 TIKTOK) SUR TOUT ÉCRAN
+          ÉTAPE 1 : CAMÉRA STRICTEMENT CARRÉE 1:1 (1080×1080 DROP) SUR TOUT ÉCRAN
           ==================================================================== */}
       {step === 'CAMERA_CAPTURE' && (
-        <div className="relative w-full h-full bg-[#07090E] flex items-center justify-center sm:p-3 overflow-hidden">
-          {/* Châssis Vertical Strict 9:16 (1080×1920 TikTok) sur Mobile, Tablette et PC */}
-          <div className="relative h-full max-h-[100dvh] aspect-[9/16] w-auto max-w-full mx-auto bg-[#080A0F] sm:rounded-[28px] sm:border sm:border-white/15 shadow-[0_24px_70px_rgba(6,8,14,0.95)] overflow-hidden">
-            {/* Flux vidéo caméra recadré plein cadre vertical 9:16 (1080×1920) */}
+        <div className="relative w-full h-full bg-[#07090E] flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto gap-3">
+          {/* Châssis Carré Strict 1:1 (1080×1080) identique au rendu sur le Fil */}
+          <div
+            data-testid="studio-square-capture-frame"
+            className="relative w-full max-w-[min(94vw,540px)] aspect-square mx-auto bg-[#080A0F] rounded-[24px] border border-[#E5B857]/45 shadow-[0_24px_70px_rgba(6,8,14,0.95)] overflow-hidden shrink-0"
+          >
+            {/* Flux vidéo caméra recadré plein cadre carré 1:1 (1080×1080) */}
             <video
               ref={liveViewfinderVideoRef}
               autoPlay
               muted
               playsInline
+              style={{ filter: activeVideoFilterCss === 'none' ? undefined : activeVideoFilterCss }}
               className={`absolute inset-0 w-full h-full object-cover ${
-                cameraFacing === 'user' ? '-scale-x-100' : ''
+                cameraFacing === 'user' && mirrorFrontCamera ? '-scale-x-100' : ''
               }`}
             />
+
+            {/* Compte à rebours visuel avant démarrage (3s / 5s) */}
+            {countdownRemaining > 0 && (
+              <div className="absolute inset-0 z-50 bg-black/55 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
+                <span className="text-7xl font-extrabold text-[#F2C45A] tabular-nums">
+                  {countdownRemaining}
+                </span>
+                <span className="text-xs font-bold text-white/90">Préparez votre Réact 1080×1080…</span>
+              </div>
+            )}
 
             {/* Si le navigateur demande une action manuelle pour autoriser la caméra web ou native */}
             {cameraError && !cameraReady && (
@@ -1495,18 +1590,20 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               </div>
             )}
 
-            {/* Grille de cadrage 3×3 TikTok 9:16 */}
-            <div className="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 z-10">
-              <div className="border-r border-b border-white/15" />
-              <div className="border-r border-b border-white/15" />
-              <div className="border-b border-white/15" />
-              <div className="border-r border-b border-white/15" />
-              <div className="border-r border-b border-white/15" />
-              <div className="border-b border-white/15" />
-              <div className="border-r border-white/15" />
-              <div className="border-r border-white/15" />
-              <div />
-            </div>
+            {/* Grille de cadrage 3×3 carré 1:1 activable dans les réglages */}
+            {showFramingGrid && (
+              <div className="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 z-10">
+                <div className="border-r border-b border-white/15" />
+                <div className="border-r border-b border-white/15" />
+                <div className="border-b border-white/15" />
+                <div className="border-r border-b border-white/15" />
+                <div className="border-r border-b border-white/15" />
+                <div className="border-b border-white/15" />
+                <div className="border-r border-white/15" />
+                <div className="border-r border-white/15" />
+                <div />
+              </div>
+            )}
 
             {/* Barre de progression fine en haut de l'écran 9:16 pendant l'enregistrement */}
             {isRecording && (
@@ -1549,10 +1646,147 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 )}
               </div>
 
-              <span className="px-2.5 py-1 rounded-full bg-[#07090E]/65 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-[#F8FAFC]">
-                30s max
+              <span className="px-2.5 py-1 rounded-full bg-[#07090E]/75 backdrop-blur-md border border-[#E5B857]/45 text-[10px] font-mono font-bold text-[#F2C45A]">
+                1080×1080 · {maxDurationChoice}s
               </span>
             </div>
+
+            {/* Panneau Réglages Vidéo Studio (Étalonnage, Qualité, Durée, Minuteur, Miroir, Grille) */}
+            {videoConfigOpen && !isRecording && (
+              <div
+                role="dialog"
+                aria-label="Réglages caméra et export 1080×1080"
+                className="absolute inset-x-3 bottom-24 z-40 rounded-2xl bg-[#0B0C14]/95 backdrop-blur-xl border border-[#E5B857]/40 p-3.5 shadow-2xl space-y-3 text-xs"
+              >
+                <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
+                  <span className="font-extrabold text-white inline-flex items-center gap-1.5">
+                    <Sliders className="w-3.5 h-3.5 text-[#F2C45A]" aria-hidden="true" />
+                    <span>Réglages Vidéo Carré 1080×1080</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVideoConfigOpen(false)}
+                    aria-label="Fermer les réglages vidéo"
+                    className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Étalonnage couleur */}
+                <div className="space-y-1">
+                  <span className="text-[10.5px] font-semibold text-[#8E95A8]">Étalonnage couleur (live &amp; export)</span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    {STUDIO_VIDEO_FILTERS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setVideoFilterId(f.id)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                          videoFilterId === f.id
+                            ? 'bg-[#F2C45A] text-[#141008]'
+                            : 'bg-white/[0.06] text-[#D4D8E3] hover:bg-white/[0.12]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Qualité / Débit */}
+                <div className="space-y-1">
+                  <span className="text-[10.5px] font-semibold text-[#8E95A8]">Qualité d&apos;encodage 1:1</span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {STUDIO_VIDEO_QUALITIES.map((q) => (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setVideoQualityId(q.id)}
+                        className={`p-2 rounded-xl text-left border transition cursor-pointer ${
+                          videoQualityId === q.id
+                            ? 'bg-[#F2C45A]/15 border-[#F2C45A] text-white'
+                            : 'bg-white/[0.04] border-white/[0.08] text-[#A3A9BA] hover:text-white'
+                        }`}
+                      >
+                        <span className="block text-[10.5px] font-extrabold truncate">{q.label.replace('1080×1080 ', '')}</span>
+                        <span className="block text-[9.5px] opacity-80 truncate">{q.detail.split(' • ')[0]}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Durée max + Minuteur + Miroir + Grille */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5">
+                    <span className="text-[10.5px] text-[#A3A9BA] font-semibold">Durée</span>
+                    <div className="flex items-center gap-1">
+                      {([15, 30] as const).map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => setMaxDurationChoice(sec)}
+                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
+                            maxDurationChoice === sec ? 'bg-[#F2C45A] text-[#141008]' : 'bg-white/10 text-white'
+                          }`}
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5">
+                    <span className="text-[10.5px] text-[#A3A9BA] font-semibold inline-flex items-center gap-1">
+                      <Timer className="w-3 h-3 text-[#F2C45A]" />
+                      <span>Départ</span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {([0, 3, 5] as const).map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setCountdownChoice(t)}
+                          className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
+                            countdownChoice === t ? 'bg-[#F2C45A] text-[#141008]' : 'bg-white/10 text-white'
+                          }`}
+                        >
+                          {t === 0 ? '0s' : `${t}s`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setMirrorFrontCamera((v) => !v)}
+                    className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
+                  >
+                    <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
+                      <FlipHorizontal2 className="w-3 h-3 text-[#F2C45A]" />
+                      <span>Miroir</span>
+                    </span>
+                    <span className={`text-[10px] font-bold ${mirrorFrontCamera ? 'text-emerald-400' : 'text-[#7D8498]'}`}>
+                      {mirrorFrontCamera ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowFramingGrid((v) => !v)}
+                    className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
+                  >
+                    <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
+                      <Grid3x3 className="w-3 h-3 text-[#F2C45A]" />
+                      <span>Grille 3×3</span>
+                    </span>
+                    <span className={`text-[10px] font-bold ${showFramingGrid ? 'text-emerald-400' : 'text-[#7D8498]'}`}>
+                      {showFramingGrid ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Sélecteur Bi-Mode : Drop Musical 30s vs Avis Micro Sans Musique 30s + Cible */}
             <TrendStudioCaptureModeSelector
@@ -1576,10 +1810,23 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               catalogueLookup={catalogueAudioLookup}
             />
 
-            {/* Zone basse du châssis vertical 9:16 : bouton rouge d'enregistrement et bascule caméra */}
-            <div className="absolute inset-x-0 bottom-0 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] flex items-center justify-center z-40 pointer-events-none">
-              <div className="w-full px-6 flex items-center justify-between pointer-events-auto">
-                <div className="w-12 h-12" />
+            {/* Zone basse du châssis carré 1080×1080 : Réglages vidéo + Bouton REC + Bascule caméra */}
+            <div className="absolute inset-x-0 bottom-0 pb-4 flex items-center justify-center z-40 pointer-events-none">
+              <div className="w-full px-5 flex items-center justify-between pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => setVideoConfigOpen((o) => !o)}
+                  disabled={isRecording}
+                  aria-label="Ouvrir les réglages vidéo 1080×1080"
+                  aria-expanded={videoConfigOpen}
+                  className={`w-12 h-12 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-95 transition disabled:opacity-30 shadow-lg cursor-pointer ${
+                    videoConfigOpen
+                      ? 'bg-[#F2C45A] border-[#FFE8A3] text-[#141008]'
+                      : 'bg-[#121622]/90 border-[#E5B857]/45 text-[#F2C45A] hover:text-white'
+                  }`}
+                >
+                  <Settings className="w-5 h-5" />
+                </button>
 
                 {/* BOUTON D'ENREGISTREMENT ROUGE UNIQUE (Clic 1 = Enregistrer, Clic 2 = Couper l'enregistrement) */}
                 <button
@@ -1589,7 +1836,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     if (isRecording) {
                       stopTrendRecording();
                     } else {
-                      startTrendRecording();
+                      triggerRecordingWithOptionalCountdown();
                     }
                   }}
                   className="relative w-20 h-20 rounded-full border-[5px] border-white/90 bg-[#07090E]/40 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400 cursor-pointer"
@@ -1691,10 +1938,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 <X className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
               </button>
 
-              {/* Conteneur 9:16 grand format avec fond vidéo flou intégré (aucune bordure noire) */}
+              {/* Conteneur carré 1:1 (1080×1080) strictement identique au rendu sur le Fil */}
               <div
                 onClick={handleTogglePreviewPlayPause}
-                className="relative h-full aspect-[9/16] max-w-full rounded-3xl overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-white/25 flex items-center justify-center cursor-pointer group"
+                className="relative w-full max-w-[min(88vw,460px)] aspect-square rounded-[24px] overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-[#E5B857]/45 flex items-center justify-center cursor-pointer group"
               >
                 {/* Sous-couche vidéo floue interne pour éviter toute bande noire si le ratio caméra diffère */}
                 {activeVideoSrc && (

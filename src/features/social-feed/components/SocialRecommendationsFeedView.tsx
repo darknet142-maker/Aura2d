@@ -1,19 +1,35 @@
 import React, { useMemo, useState } from 'react';
-import { SlidersHorizontal, Trophy, Video } from 'lucide-react';
-import type { AnalyticsAlbumNode, AnalyticsTrackItem, StudioEntityRole } from '../../../components/ReusableAnalyticsSheets';
+import {
+  Clock,
+  Flame,
+  Hash,
+  MessageSquare,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Trophy,
+  Video,
+  X,
+} from 'lucide-react';
+import type {
+  AnalyticsAlbumNode,
+  AnalyticsTrackItem,
+  StudioEntityRole,
+} from '../../../components/ReusableAnalyticsSheets';
 import type {
   FeedLensId,
   SocialFeedPost,
   SocialTargetSubject,
   StudioAudioCaptureMode,
 } from '../types/social-feed.types';
+import type { useSocialFeedController } from '../hooks/useSocialFeedController';
+import { useInlineDropPreviewAudio } from '../hooks/useInlineDropPreviewAudio';
 import { buildComposerOptionsFromCatalogue } from '../services/social-target-options.service';
 import { resolveTargetTrackMatch } from '../services/targetMatchResolver.service';
-import { useInlineDropPreviewAudio } from '../hooks/useInlineDropPreviewAudio';
-import type { useSocialFeedController } from '../hooks/useSocialFeedController';
 import { WhatsAppStyleStatusRail } from './WhatsAppStyleStatusRail';
 import { FeedInlineComposer } from './FeedInlineComposer';
 import { FeedPostCard } from './FeedPostCard';
+import { FilDiscoverySidebar } from './FilDiscoverySidebar';
 import { RecoCommentsDrawer } from './RecoCommentsDrawer';
 import { StatusFullscreenViewerModal } from './StatusFullscreenViewerModal';
 import { PublishRecoAndStatusModal } from './PublishRecoAndStatusModal';
@@ -50,13 +66,26 @@ export interface SocialRecommendationsFeedViewProps {
   onOpenCameraStudio: (mode: StudioAudioCaptureMode, target: SocialTargetSubject) => void;
 }
 
+type FeedSortMode = 'RELEVANCE' | 'CHRONO' | 'DEBATES';
+
 const LENS_TABS: { id: FeedLensId; label: string }[] = [
   { id: 'FOR_YOU_VIRAL', label: 'Pour vous' },
   { id: 'TRENDING_REDROPS', label: 'Tendances' },
-  { id: 'VIDEO_OPINIONS', label: 'Vidéos 30 s' },
+  { id: 'VIDEO_OPINIONS', label: 'Vidéos 1:1' },
   { id: 'RANDOM_DISCOVERY', label: 'Découverte' },
 ];
 
+const SORT_MODES: { id: FeedSortMode; label: string; icon: React.ReactNode }[] = [
+  { id: 'RELEVANCE', label: 'Pertinence', icon: <Sparkles className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'CHRONO', label: 'Chrono réel', icon: <Clock className="w-3 h-3" aria-hidden="true" /> },
+  { id: 'DEBATES', label: 'Débats', icon: <MessageSquare className="w-3 h-3" aria-hidden="true" /> },
+];
+
+/**
+ * Réseau Social « Fil » DROP reconstruit en 2 colonnes luxe :
+ * - Colonne principale : Statuts 4h + Composeur direct + Contrôle algorithmique transparent (Lenses + Tri + Recherche + Filtres) + Flux de cartes carrées 1080×1080
+ * - Colonne latérale sociale : Studio Réact 1080×1080 en 1 clic + #Hashtags en direct + Sons à réagir + Top Éclaireurs réels
+ */
 export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedViewProps> = ({
   feedCtrl,
   currentUser,
@@ -75,6 +104,10 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
 }) => {
   const inlineAudio = useInlineDropPreviewAudio(onPauseMainPlayer);
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
+  const [sortMode, setSortMode] = useState<FeedSortMode>('RELEVANCE');
+  const [activeHashtag, setActiveHashtag] = useState<string | null>(null);
+  const [activeTrackFilterId, setActiveTrackFilterId] = useState<string | null>(null);
+  const [filQuery, setFilQuery] = useState<string>('');
 
   const defaultTarget: SocialTargetSubject = useMemo(
     () => ({
@@ -110,6 +143,50 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
     [allTracksFlat]
   );
 
+  const visiblePosts = useMemo(() => {
+    const q = filQuery.trim().toLowerCase();
+    const tagUpper = activeHashtag ? activeHashtag.toUpperCase() : null;
+
+    const filtered = feedCtrl.rankedPosts.filter((post) => {
+      if (activeTrackFilterId && post.target.trackId !== activeTrackFilterId) {
+        return false;
+      }
+      if (tagUpper) {
+        const inCaption = post.caption.toUpperCase().includes(tagUpper);
+        const tagPlain = tagUpper.replace(/^#/, '');
+        const inTarget =
+          post.target.title.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(tagPlain) ||
+          post.target.entityName.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(tagPlain);
+        if (!inCaption && !inTarget) return false;
+      }
+      if (q) {
+        const hay = `${post.authorName} ${post.authorHandle} ${post.caption} ${post.target.title} ${post.target.entityName} ${post.target.genre}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortMode === 'CHRONO') {
+      return [...filtered].sort(
+        (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
+      );
+    }
+    if (sortMode === 'DEBATES') {
+      return [...filtered].sort(
+        (a, b) =>
+          b.comments.length - a.comments.length ||
+          b.reDroppedByUserIds.length - a.reDroppedByUserIds.length ||
+          Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
+      );
+    }
+    return filtered;
+  }, [feedCtrl.rankedPosts, activeTrackFilterId, activeHashtag, filQuery, sortMode]);
+
+  const activeTrackFilterTitle = useMemo(() => {
+    if (!activeTrackFilterId) return null;
+    return allTracksFlat.find((m) => m.track.id === activeTrackFilterId)?.track.title || null;
+  }, [allTracksFlat, activeTrackFilterId]);
+
   const navigateToTarget = (target: SocialTargetSubject) => {
     if (target.kind === 'ARTIST' || !target.trackId) onOpenEntitySheet(target.entityName, 'ARTIST');
     else onOpenTrackSheet(target.trackId);
@@ -123,209 +200,333 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
   };
 
   const activeCommentsPost = feedCtrl.posts.find((p) => p.id === feedCtrl.activeCommentsPostId) ?? null;
+  const hasActiveFilter = Boolean(activeHashtag || activeTrackFilterId || filQuery.trim());
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4 pb-6">
-      {/* 1. Rail statuts éphémères 4 h */}
-      <WhatsAppStyleStatusRail
-        currentUserId={currentUser.id}
-        currentUserName={currentUser.name}
-        currentUserAvatar={currentUser.avatar}
-        groupedRings={feedCtrl.groupedStatusRings}
-        onOpenViewerForUser={(uId) => {
-          inlineAudio.stopInlinePreview();
-          onPauseMainPlayer();
-          feedCtrl.setActiveStatusUserId(uId);
-        }}
-        onOpenStudioCapture={(mode) => {
-          inlineAudio.stopInlinePreview();
-          onOpenCameraStudio(mode, defaultTarget);
-        }}
-      />
+    <div
+      data-testid="fil-two-column-network"
+      className="w-full max-w-[1060px] mx-auto pb-8 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_316px] gap-4 lg:gap-5 items-start"
+    >
+      {/* ====================================================================
+          COLONNE 1 : FLUX PRINCIPAL DU RÉSEAU SOCIAL « FIL »
+          ==================================================================== */}
+      <div className="min-w-0 space-y-4">
+        {/* 1. Rail statuts éphémères 4 h */}
+        <WhatsAppStyleStatusRail
+          currentUserId={currentUser.id}
+          currentUserName={currentUser.name}
+          currentUserAvatar={currentUser.avatar}
+          groupedRings={feedCtrl.groupedStatusRings}
+          onOpenViewerForUser={(uId) => {
+            inlineAudio.stopInlinePreview();
+            onPauseMainPlayer();
+            feedCtrl.setActiveStatusUserId(uId);
+          }}
+          onOpenStudioCapture={(mode) => {
+            inlineAudio.stopInlinePreview();
+            onOpenCameraStudio(mode, defaultTarget);
+          }}
+        />
 
-      {/* 2. Prise de parole directe en tête du Fil */}
-      <FeedInlineComposer
-        currentUserAvatar={currentUser.avatar}
-        currentUserName={currentUser.name}
-        defaultTrackTarget={defaultTarget}
-        trackOptions={trackOpts}
-        albumOptions={albumOpts}
-        artistOptions={artistOpts}
-        catalogueLookup={catalogueAudioLookup}
-        onPublishCard={feedCtrl.handleCreateFeedPost}
-        onOpenCameraStudio={(mode, target) => {
-          inlineAudio.stopInlinePreview();
-          onOpenCameraStudio(mode, target);
-        }}
-      />
+        {/* 2. Prise de parole directe + lancement studio carré 1080×1080 */}
+        <FeedInlineComposer
+          currentUserAvatar={currentUser.avatar}
+          currentUserName={currentUser.name}
+          defaultTrackTarget={defaultTarget}
+          trackOptions={trackOpts}
+          albumOptions={albumOpts}
+          artistOptions={artistOpts}
+          catalogueLookup={catalogueAudioLookup}
+          onPublishCard={feedCtrl.handleCreateFeedPost}
+          onOpenCameraStudio={(mode, target) => {
+            inlineAudio.stopInlinePreview();
+            onOpenCameraStudio(mode, target);
+          }}
+        />
 
-      {/* 3. Barre de filtres calme et lisible */}
-      <div className="flex items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Filtrer le Fil"
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5"
-        >
-          {LENS_TABS.map(({ id, label }) => {
-            const active = feedCtrl.activeLens === id;
-            return (
+        {/* 3. Barre de contrôle transparent du Fil (Lenses + Tri anti-boîte-noire + Recherche) */}
+        <div className="rounded-[20px] bg-[#0B0C12] border border-white/[0.08] p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Filtrer le Fil"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+            >
+              {LENS_TABS.map(({ id, label }) => {
+                const active = feedCtrl.activeLens === id;
+                return (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={active}
+                    type="button"
+                    onClick={() => {
+                      feedCtrl.setActiveLens(id);
+                      if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
+                    }}
+                    className={`min-h-[36px] px-3 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
+                      active
+                        ? 'bg-[#F2C45A] text-[#141008]'
+                        : 'text-[#9CA3B8] hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {onOpenScoutsRankings && (
+                <button
+                  type="button"
+                  onClick={onOpenScoutsRankings}
+                  aria-label="Classement des éclaireurs"
+                  title="Top Éclaireurs"
+                  className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-[#F2C45A] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4" strokeWidth={1.8} />
+                </button>
+              )}
               <button
-                key={id}
-                role="tab"
-                aria-selected={active}
+                type="button"
+                onClick={() => setIsTasteModalOpen(true)}
+                aria-label="Personnaliser mes goûts musicaux"
+                title="Mes goûts"
+                className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-white hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
+              </button>
+            </div>
+          </div>
+
+          {/* Ligne inférieure : Tri transparent + Recherche directe dans le Fil */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+            <div className="flex items-center gap-1">
+              {SORT_MODES.map((m) => {
+                const active = sortMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSortMode(m.id)}
+                    aria-pressed={active}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                      active
+                        ? 'bg-white/[0.12] text-white border border-white/15'
+                        : 'text-[#8E95A8] hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    {m.icon}
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative flex-1 min-w-[160px] max-w-[240px]">
+              <Search className="w-3.5 h-3.5 text-[#7D8498] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={filQuery}
+                onChange={(e) => setFilQuery(e.target.value)}
+                placeholder="Filtrer #tag, son, auteur…"
+                aria-label="Rechercher dans le Fil"
+                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#10121A] border border-white/[0.08] text-xs text-white placeholder-[#6B7285] focus:outline-none focus:border-[#F2C45A]"
+              />
+              {filQuery && (
+                <button
+                  type="button"
+                  onClick={() => setFilQuery('')}
+                  aria-label="Effacer le filtre texte"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E95A8] hover:text-white cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Puces de filtres actifs (Hashtag ou Chanson) */}
+          {hasActiveFilter && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {activeHashtag && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F2C45A]/15 border border-[#F2C45A]/45 text-[11px] font-bold text-[#F2C45A]">
+                  <Hash className="w-3 h-3" />
+                  <span>{activeHashtag.replace(/^#/, '')}</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveHashtag(null)}
+                    aria-label="Retirer le filtre hashtag"
+                    className="hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+              {activeTrackFilterTitle && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white">
+                  <Flame className="w-3 h-3 text-[#F2C45A]" />
+                  <span>{activeTrackFilterTitle}</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTrackFilterId(null)}
+                    aria-label="Retirer le filtre chanson"
+                    className="hover:text-[#F2C45A] cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 4. Flux des publications */}
+        {visiblePosts.length === 0 ? (
+          <div className="rounded-[24px] bg-[#0B0C12] border border-[#E5B857]/25 p-8 text-center space-y-3.5">
+            <p className="text-base font-extrabold text-white">
+              {hasActiveFilter
+                ? 'Aucune publication pour ce filtre'
+                : feedCtrl.activeLens === 'VIDEO_OPINIONS'
+                  ? 'Aucune vidéo réact 1080×1080 pour le moment'
+                  : 'Le Fil attend la première prise de parole'}
+            </p>
+            <p className="text-xs text-[#8E95A8] max-w-sm mx-auto leading-relaxed">
+              {hasActiveFilter
+                ? 'Réinitialisez vos filtres ou lancez directement un Réact carré 1080×1080 sur ce sujet.'
+                : `Donnez votre avis sur « ${currentTrack.title} » ou filmez un Réact carré 1080×1080 de 30 secondes : zéro faux compte, uniquement la vraie communauté DROP.`}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {(hasActiveFilter || feedCtrl.activeLens !== 'FOR_YOU_VIRAL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveHashtag(null);
+                    setActiveTrackFilterId(null);
+                    setFilQuery('');
+                    feedCtrl.setActiveLens('FOR_YOU_VIRAL');
+                  }}
+                  className="min-h-[40px] px-4 rounded-full bg-[#131722] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-bold text-white cursor-pointer"
+                >
+                  Voir tout le Fil
+                </button>
+              )}
+              <button
                 type="button"
                 onClick={() => {
-                  feedCtrl.setActiveLens(id);
-                  if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
+                  inlineAudio.stopInlinePreview();
+                  onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
                 }}
-                className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34] ${
-                  active
-                    ? 'bg-[#F4F5F7] text-[#0B0D12] font-semibold'
-                    : 'text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.05]'
-                }`}
+                className="min-h-[40px] px-4 rounded-full bg-[#13100B] hover:bg-[#1C170F] border border-[#F2C45A]/80 text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
               >
-                {label}
+                <Video className="w-4 h-4 text-[#DE1B34] fill-[#DE1B34]" strokeWidth={1.8} />
+                <span>Réagir en vidéo 1080×1080</span>
               </button>
-            );
-          })}
-        </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {visiblePosts.map((post) => {
+              const matchedTrack = resolveTargetTrackMatch(allTracksFlat, post.target)?.track;
+              const realPlays =
+                typeof matchedTrack?.realPlays === 'number' ? matchedTrack.realPlays : null;
+              const canPreview = Boolean(matchedTrack?.audioUrl || post.target.audioUrl);
+              const dropMaxSec = Math.min(30, matchedTrack?.dropDuration || post.target.dropDuration || 30);
 
-        <div className="flex items-center gap-1 shrink-0">
-          {onOpenScoutsRankings && (
-            <button
-              type="button"
-              onClick={onOpenScoutsRankings}
-              aria-label="Classement des éclaireurs"
-              title="Top Éclaireurs"
-              className="w-9 h-9 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
-            >
-              <Trophy className="w-4 h-4" strokeWidth={1.5} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsTasteModalOpen(true)}
-            aria-label="Personnaliser mes goûts musicaux"
-            title="Mes goûts"
-            className="w-9 h-9 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
-          >
-            <SlidersHorizontal className="w-4 h-4" strokeWidth={1.5} />
-          </button>
-        </div>
+              return (
+                <FeedPostCard
+                  key={post.id}
+                  post={post}
+                  currentUserId={currentUser.id}
+                  trackPlays={realPlays}
+                  trackRank={matchedTrack ? trackRankMap[matchedTrack.id]?.rank : undefined}
+                  waveformPeaks={matchedTrack?.waveformPeaks}
+                  canPreviewAudio={canPreview}
+                  isInlinePlaying={inlineAudio.activePostId === post.id}
+                  inlineElapsedSec={inlineAudio.activePostId === post.id ? inlineAudio.elapsedSec : 0}
+                  inlineMaxSec={inlineAudio.activePostId === post.id ? inlineAudio.maxSec : dropMaxSec}
+                  isTrackSaved={Boolean(matchedTrack && likedTrackIds?.[matchedTrack.id])}
+                  onToggleSaveTrack={
+                    matchedTrack && onToggleSaveTrack
+                      ? () => onToggleSaveTrack(matchedTrack.id)
+                      : undefined
+                  }
+                  onToggleInlinePreview={() =>
+                    inlineAudio.toggleInlinePreview(
+                      post.id,
+                      {
+                        id: matchedTrack?.id || post.id,
+                        audioUrl: matchedTrack?.audioUrl || post.target.audioUrl,
+                        dropStart: matchedTrack?.dropStart || post.target.dropStart || 0,
+                        dropDuration: matchedTrack?.dropDuration || post.target.dropDuration || 30,
+                        bpm: matchedTrack?.bpm || post.target.bpm,
+                      },
+                      () => feedCtrl.handleRecordDiscovery(post.id)
+                    )
+                  }
+                  onSeekInlinePreview={(ratio) => inlineAudio.seekInlinePreview(post.id, ratio)}
+                  onPlayFullTrack={() => playPostTarget(post)}
+                  onBeforePlayVideo={() => {
+                    inlineAudio.stopInlinePreview();
+                    onPauseMainPlayer();
+                  }}
+                  onOpenAuthorProfile={onOpenUserProfile}
+                  onOpenTargetSheet={() => navigateToTarget(post.target)}
+                  onOpenArtistProfile={() => onOpenEntitySheet(post.target.entityName, 'ARTIST')}
+                  onOpenLyricistProfile={(name) => onOpenEntitySheet(name, 'LYRICIST')}
+                  onToggleLike={() => feedCtrl.handleTogglePostLike(post.id)}
+                  onToggleDislike={() => feedCtrl.handleTogglePostDislike(post.id)}
+                  onOpenComments={() => feedCtrl.setActiveCommentsPostId(post.id)}
+                  onToggleReDrop={(quote) => feedCtrl.handleTogglePostReDrop(post.id, quote)}
+                  onOpenStudioReaction={(mode) => {
+                    inlineAudio.stopInlinePreview();
+                    onOpenCameraStudio(mode, post.target);
+                  }}
+                  onClickHashtag={(tag) => setActiveHashtag(tag)}
+                  onDeletePost={
+                    post.authorId === currentUser.id
+                      ? () => feedCtrl.handleDeletePost(post.id)
+                      : undefined
+                  }
+                  onReportPost={
+                    post.authorId !== currentUser.id
+                      ? () =>
+                          feedCtrl.setReportingPost(
+                            feedCtrl.posts.find((p) => p.id === post.id) || null
+                          )
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* 4. Flux des publications */}
-      {feedCtrl.rankedPosts.length === 0 ? (
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-8 text-center space-y-3">
-          <p className="text-sm font-semibold text-[#F4F5F7]">
-            {feedCtrl.activeLens === 'VIDEO_OPINIONS'
-              ? 'Aucune vidéo réact pour le moment'
-              : 'Le Fil attend la première prise de parole'}
-          </p>
-          <p className="text-xs text-[#8F96A8] max-w-sm mx-auto leading-relaxed">
-            {feedCtrl.activeLens === 'VIDEO_OPINIONS'
-              ? `Enregistrez votre réaction de 30 secondes sur « ${currentTrack.title} » pour lancer la conversation.`
-              : `Partagez votre avis sur « ${currentTrack.title} » ou réagissez en vidéo 30 secondes : seules les vraies publications de la communauté apparaissent ici.`}
-          </p>
-          <div className="flex items-center justify-center gap-2 pt-1">
-            {feedCtrl.activeLens !== 'FOR_YOU_VIRAL' && (
-              <button
-                type="button"
-                onClick={() => feedCtrl.setActiveLens('FOR_YOU_VIRAL')}
-                className="min-h-[40px] px-4 rounded-xl bg-[#131722] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#F4F5F7] cursor-pointer"
-              >
-                Voir tout le Fil
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                inlineAudio.stopInlinePreview();
-                onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
-              }}
-              className="min-h-[40px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Video className="w-3.5 h-3.5" strokeWidth={1.5} />
-              <span>Réagir en vidéo 30 s</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {feedCtrl.rankedPosts.map((post) => {
-            const matchedTrack = resolveTargetTrackMatch(allTracksFlat, post.target)?.track;
-            const realPlays =
-              typeof matchedTrack?.realPlays === 'number' ? matchedTrack.realPlays : null;
-            const canPreview = Boolean(matchedTrack?.audioUrl || post.target.audioUrl);
-            const dropMaxSec = Math.min(30, matchedTrack?.dropDuration || post.target.dropDuration || 30);
-
-            return (
-              <FeedPostCard
-                key={post.id}
-                post={post}
-                currentUserId={currentUser.id}
-                trackPlays={realPlays}
-                trackRank={matchedTrack ? trackRankMap[matchedTrack.id]?.rank : undefined}
-                waveformPeaks={matchedTrack?.waveformPeaks}
-                canPreviewAudio={canPreview}
-                isInlinePlaying={inlineAudio.activePostId === post.id}
-                inlineElapsedSec={inlineAudio.activePostId === post.id ? inlineAudio.elapsedSec : 0}
-                inlineMaxSec={inlineAudio.activePostId === post.id ? inlineAudio.maxSec : dropMaxSec}
-                isTrackSaved={Boolean(matchedTrack && likedTrackIds?.[matchedTrack.id])}
-                onToggleSaveTrack={
-                  matchedTrack && onToggleSaveTrack
-                    ? () => onToggleSaveTrack(matchedTrack.id)
-                    : undefined
-                }
-                onToggleInlinePreview={() =>
-                  inlineAudio.toggleInlinePreview(
-                    post.id,
-                    {
-                      id: matchedTrack?.id || post.id,
-                      audioUrl: matchedTrack?.audioUrl || post.target.audioUrl,
-                      dropStart: matchedTrack?.dropStart || post.target.dropStart || 0,
-                      dropDuration: matchedTrack?.dropDuration || post.target.dropDuration || 30,
-                      bpm: matchedTrack?.bpm || post.target.bpm,
-                    },
-                    () => feedCtrl.handleRecordDiscovery(post.id)
-                  )
-                }
-                onSeekInlinePreview={(ratio) => inlineAudio.seekInlinePreview(post.id, ratio)}
-                onPlayFullTrack={() => playPostTarget(post)}
-                onBeforePlayVideo={() => {
-                  inlineAudio.stopInlinePreview();
-                  onPauseMainPlayer();
-                }}
-                onOpenAuthorProfile={onOpenUserProfile}
-                onOpenTargetSheet={() => navigateToTarget(post.target)}
-                onOpenArtistProfile={() => onOpenEntitySheet(post.target.entityName, 'ARTIST')}
-                onOpenLyricistProfile={(name) => onOpenEntitySheet(name, 'LYRICIST')}
-                onToggleLike={() => feedCtrl.handleTogglePostLike(post.id)}
-                onToggleDislike={() => feedCtrl.handleTogglePostDislike(post.id)}
-                onOpenComments={() => feedCtrl.setActiveCommentsPostId(post.id)}
-                onToggleReDrop={(quote) => feedCtrl.handleTogglePostReDrop(post.id, quote)}
-                onOpenStudioReaction={(mode) => {
-                  inlineAudio.stopInlinePreview();
-                  onOpenCameraStudio(mode, post.target);
-                }}
-                onDeletePost={
-                  post.authorId === currentUser.id
-                    ? () => feedCtrl.handleDeletePost(post.id)
-                    : undefined
-                }
-                onReportPost={
-                  post.authorId !== currentUser.id
-                    ? () =>
-                        feedCtrl.setReportingPost(
-                          feedCtrl.posts.find((p) => p.id === post.id) || null
-                        )
-                    : undefined
-                }
-              />
-            );
-          })}
-        </div>
-      )}
+      {/* ====================================================================
+          COLONNE 2 : SIDEBAR SOCIALE (STUDIO 1080×1080, #HASHTAGS, SONS, ÉCLAIREURS)
+          ==================================================================== */}
+      <div className="md:sticky md:top-0">
+        <FilDiscoverySidebar
+          currentTrackTarget={defaultTarget}
+          posts={feedCtrl.posts}
+          allTracksFlat={allTracksFlat}
+          activeHashtag={activeHashtag}
+          activeTrackFilterId={activeTrackFilterId}
+          onSelectHashtag={setActiveHashtag}
+          onSelectTrackFilter={setActiveTrackFilterId}
+          onPlaySpecificTrack={onPlaySpecificTrack}
+          onOpenTrackSheet={onOpenTrackSheet}
+          onOpenUserProfile={onOpenUserProfile}
+          onOpenCameraStudio={(mode, target) => {
+            inlineAudio.stopInlinePreview();
+            onOpenCameraStudio(mode, target);
+          }}
+          onOpenScoutsRankings={onOpenScoutsRankings}
+          onOpenTasteModal={() => setIsTasteModalOpen(true)}
+        />
+      </div>
 
       {/* Modales & tiroirs */}
       <RecoCommentsDrawer

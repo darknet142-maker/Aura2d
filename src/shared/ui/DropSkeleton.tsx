@@ -312,56 +312,101 @@ export const CentralAwardsSkeleton: React.FC = () => (
  * 6. Squelette structurel fidèle du Fil Social DROP (statuts 4h + composeur + posts).
  */
 export const CentralFilSkeleton: React.FC = () => (
-  <div role="status" aria-live="polite" aria-label="Chargement du Fil" className="space-y-4 py-1">
-    <div className="flex items-center gap-3 overflow-hidden">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
-          <DropSkeletonBlock className="w-14 h-14 rounded-full" />
-          <DropSkeletonBlock className="w-12 h-2.5 rounded" />
+  <div
+    role="status"
+    aria-live="polite"
+    aria-label="Chargement du Fil"
+    className="w-full max-w-[1060px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_316px] gap-4 py-1 items-start"
+  >
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 overflow-hidden">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
+            <DropSkeletonBlock className="w-14 h-14 rounded-full" />
+            <DropSkeletonBlock className="w-12 h-2.5 rounded" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/25 p-3 flex items-center gap-3">
+        <DropSkeletonBlock className="w-10 h-10 rounded-full shrink-0" />
+        <DropSkeletonBlock className="h-10 flex-1 rounded-full" />
+        <DropSkeletonBlock className="w-24 h-10 rounded-full shrink-0" />
+      </div>
+      {Array.from({ length: 2 }).map((_, idx) => (
+        <div key={idx} className="rounded-[24px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 flex-1">
+              <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <DropSkeletonBlock className="w-36 h-3.5 rounded" />
+                <DropSkeletonBlock className="w-24 h-2.5 rounded" />
+              </div>
+            </div>
+            <DropSkeletonBlock className="w-8 h-8 rounded-xl shrink-0" />
+          </div>
+          <DropSkeletonBlock className="w-4/5 h-4 rounded" />
+          <DropSkeletonBlock className="w-full max-w-[420px] mx-auto aspect-square rounded-[20px]" />
+          <div className="rounded-[18px] bg-[#10121A] border border-white/[0.06] p-3.5 space-y-3">
+            <div className="flex items-center gap-3">
+              <DropSkeletonBlock className="w-14 h-14 rounded-xl shrink-0" />
+              <div className="space-y-1.5 flex-1">
+                <DropSkeletonBlock className="w-16 h-2.5 rounded" />
+                <DropSkeletonBlock className="w-32 h-4 rounded" />
+                <DropSkeletonBlock className="w-28 h-3 rounded" />
+              </div>
+              <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
+            </div>
+            <DropSkeletonBlock className="w-full h-5 rounded-full" />
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center gap-2">
+              <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
+              <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
+              <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
+            </div>
+            <DropSkeletonBlock className="w-24 h-9 rounded-full" />
+          </div>
         </div>
       ))}
     </div>
-    <div className="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex items-center gap-3">
-      <DropSkeletonBlock className="w-10 h-10 rounded-full shrink-0" />
-      <DropSkeletonBlock className="h-9 flex-1 rounded-xl" />
-      <DropSkeletonBlock className="w-20 h-9 rounded-xl shrink-0" />
-    </div>
-    {Array.from({ length: 2 }).map((_, idx) => (
-      <div key={idx} className="rounded-[24px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1">
-            <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
-            <div className="space-y-1.5 flex-1">
-              <DropSkeletonBlock className="w-36 h-3.5 rounded" />
-              <DropSkeletonBlock className="w-24 h-2.5 rounded" />
-            </div>
-          </div>
-          <DropSkeletonBlock className="w-8 h-8 rounded-xl shrink-0" />
+
+    {/* Squelette de la 2e colonne (Sidebar Découverte & Studio 1080×1080) */}
+    <div className="hidden md:block space-y-3.5">
+      <div className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <DropSkeletonBlock className="w-24 h-3.5 rounded" />
+          <DropSkeletonBlock className="w-16 h-5 rounded-full" />
         </div>
-        <DropSkeletonBlock className="w-4/5 h-4 rounded" />
-        <DropSkeletonBlock className="w-full aspect-[16/10] max-h-[220px] rounded-[20px]" />
-        <div className="rounded-[18px] bg-[#10121A] border border-white/[0.06] p-3.5 space-y-3">
-          <div className="flex items-center gap-3">
-            <DropSkeletonBlock className="w-14 h-14 rounded-xl shrink-0" />
-            <div className="space-y-1.5 flex-1">
-              <DropSkeletonBlock className="w-16 h-2.5 rounded" />
-              <DropSkeletonBlock className="w-32 h-4 rounded" />
-              <DropSkeletonBlock className="w-28 h-3 rounded" />
-            </div>
-            <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
+        <div className="flex items-center gap-3">
+          <DropSkeletonBlock className="w-12 h-12 rounded-xl shrink-0" />
+          <div className="space-y-1.5 flex-1">
+            <DropSkeletonBlock className="w-3/4 h-3.5 rounded" />
+            <DropSkeletonBlock className="w-1/2 h-2.5 rounded" />
           </div>
-          <DropSkeletonBlock className="w-full h-5 rounded-full" />
         </div>
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
-            <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
-            <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
-            <DropSkeletonBlock className="w-12 h-8 rounded-xl" />
-          </div>
-          <DropSkeletonBlock className="w-24 h-9 rounded-full" />
+        <DropSkeletonBlock className="w-full h-10 rounded-full" />
+      </div>
+      <div className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-2.5">
+        <DropSkeletonBlock className="w-28 h-3.5 rounded" />
+        <div className="flex flex-wrap gap-1.5">
+          <DropSkeletonBlock className="w-20 h-7 rounded-xl" />
+          <DropSkeletonBlock className="w-24 h-7 rounded-xl" />
+          <DropSkeletonBlock className="w-16 h-7 rounded-xl" />
         </div>
       </div>
-    ))}
+      <div className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-2.5">
+        <DropSkeletonBlock className="w-28 h-3.5 rounded" />
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-2.5">
+            <DropSkeletonBlock className="w-10 h-10 rounded-lg shrink-0" />
+            <div className="space-y-1.5 flex-1">
+              <DropSkeletonBlock className="w-3/4 h-3 rounded" />
+              <DropSkeletonBlock className="w-1/2 h-2.5 rounded" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
     <span className="sr-only">Chargement du Fil DROP...</span>
   </div>
 );

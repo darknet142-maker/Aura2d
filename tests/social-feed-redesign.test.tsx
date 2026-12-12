@@ -16,6 +16,8 @@ import {
   type SocialTargetSubject,
   type UserStatusStory,
 } from '../src/features/social-feed';
+import { FeedVideoPlayer } from '../src/features/social-feed/components/FeedVideoPlayer';
+import { FilDiscoverySidebar } from '../src/features/social-feed/components/FilDiscoverySidebar';
 
 const SAMPLE_TARGET: SocialTargetSubject = {
   kind: 'TRACK',
@@ -323,5 +325,69 @@ describe('Fil DROP — composants reconstruits', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Je n’aime pas \(0\)/i }));
     expect(onToggleDislike).toHaveBeenCalledWith('st-real-1');
+  });
+
+  it('FeedVideoPlayer impose le carré 1:1 (1080×1080), ouvre les réglages vidéo (vitesse/boucle) et le signalement direct', () => {
+    const onReport = vi.fn();
+    render(
+      <FeedVideoPlayer
+        videoIdbKey="vid-square-test"
+        durationSec={30}
+        captureMode="DROP_MUSIC_30S"
+        title="Tcham 4"
+        onBeforePlay={vi.fn()}
+        onReportVideo={onReport}
+      />
+    );
+
+    const frame = screen.getByTestId('feed-square-video-player');
+    expect(frame.className).toContain('aspect-square');
+    expect(screen.getByText('1080×1080')).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Configurer la lecture ou signaler la vidéo/i })
+    );
+    expect(screen.getByText(/Réglages vidéo/i)).toBeTruthy();
+    expect(screen.getByText('1.25×')).toBeTruthy();
+    expect(screen.getByText(/Boucle auto/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Signaler cette vidéo/i }));
+    expect(onReport).toHaveBeenCalledTimes(1);
+  });
+
+  it('FilDiscoverySidebar propose le studio 1080×1080, filtre par #hashtag réel et n’affiche aucun faux score', () => {
+    const post = createManualFeedPost({
+      actor: ACTOR,
+      archetype: 'TRACK_VINYL',
+      target: SAMPLE_TARGET,
+      caption: 'Écoute obligatoire #AKALEZE',
+      initialPoints: 0.35,
+    });
+    const onSelectHashtag = vi.fn();
+    const onOpenStudio = vi.fn();
+
+    render(
+      <FilDiscoverySidebar
+        currentTrackTarget={SAMPLE_TARGET}
+        posts={[post]}
+        allTracksFlat={[]}
+        activeHashtag={null}
+        activeTrackFilterId={null}
+        onSelectHashtag={onSelectHashtag}
+        onSelectTrackFilter={vi.fn()}
+        onPlaySpecificTrack={vi.fn()}
+        onOpenTrackSheet={vi.fn()}
+        onOpenUserProfile={vi.fn()}
+        onOpenCameraStudio={onOpenStudio}
+        onOpenTasteModal={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('1080×1080')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Filmer Réact 1080×1080/i }));
+    expect(onOpenStudio).toHaveBeenCalledWith('DROP_MUSIC_30S', SAMPLE_TARGET);
+
+    fireEvent.click(screen.getByRole('button', { name: /AKALEZE/i }));
+    expect(onSelectHashtag).toHaveBeenCalledWith('#AKALEZE');
   });
 });

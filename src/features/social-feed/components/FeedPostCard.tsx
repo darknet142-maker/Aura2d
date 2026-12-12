@@ -45,20 +45,35 @@ export interface FeedPostCardProps {
   onOpenComments: () => void;
   onToggleReDrop: (quote?: string) => void;
   onOpenStudioReaction: (mode: StudioAudioCaptureMode) => void;
+  onClickHashtag?: (hashtag: string) => void;
   onDeletePost?: () => void;
   onReportPost?: () => void;
 }
 
 /**
- * Met en valeur les #hashtags en or champagne (#F2C45A) sans jamais utiliser dangerouslySetInnerHTML.
+ * Met en valeur les #hashtags en or champagne (#F2C45A) et permet de filtrer le Fil en 1 clic.
  */
-function renderHighlightedCaption(caption: string): React.ReactNode {
+function renderHighlightedCaption(
+  caption: string,
+  onClickHashtag?: (tag: string) => void
+): React.ReactNode {
   const parts = caption.split(/(#[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)/g);
   return parts.map((part, idx) =>
     part.startsWith('#') && part.length > 1 ? (
-      <span key={idx} className="font-extrabold text-[#F2C45A]">
-        {part}
-      </span>
+      onClickHashtag ? (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => onClickHashtag(part)}
+          className="font-extrabold text-[#F2C45A] hover:underline cursor-pointer"
+        >
+          {part}
+        </button>
+      ) : (
+        <span key={idx} className="font-extrabold text-[#F2C45A]">
+          {part}
+        </span>
+      )
     ) : (
       <React.Fragment key={idx}>{part}</React.Fragment>
     )
@@ -90,6 +105,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
   onOpenComments,
   onToggleReDrop,
   onOpenStudioReaction,
+  onClickHashtag,
   onDeletePost,
   onReportPost,
 }) => {
@@ -348,7 +364,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                 post.archetype === 'LYRIC_EXCERPT' ? 'italic' : ''
               } ${!expandedCaption && isLongCaption ? 'line-clamp-4' : ''}`}
             >
-              {renderHighlightedCaption(post.caption)}
+              {renderHighlightedCaption(post.caption, onClickHashtag)}
             </p>
             {isLongCaption && (
               <button
@@ -376,7 +392,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
           </div>
         )}
 
-        {/* 3. Vidéo réact 30s pleine largeur cerclée d'or si présente */}
+        {/* 3. Vidéo réact 30s carrée 1080×1080 cerclée d'or si présente */}
         {post.videoIdbKey && (
           <FeedVideoPlayer
             videoIdbKey={post.videoIdbKey}
@@ -384,6 +400,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             captureMode={post.captureMode}
             title={post.target.title}
             onBeforePlay={onBeforePlayVideo}
+            onReportVideo={onReportPost}
           />
         )}
 
