@@ -47,7 +47,7 @@ export const ListenerProAdsStrip: React.FC = () => {
     <section aria-label="Annonces partenaires professionnels DROP" className="space-y-2.5">
       <div className="flex items-center justify-between px-1">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#9AA2B5]">
-          Annonces Pro DROP
+          Annonces Drop Business
         </span>
         <span className="text-[10px] font-semibold text-amber-300/90">Sponsorisé</span>
       </div>

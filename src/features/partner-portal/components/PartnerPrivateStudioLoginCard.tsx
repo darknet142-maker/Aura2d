@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Sliders,
 } from 'lucide-react';
+import { DropOfficialLogo } from '../../../components/CoverArtwork';
 
 export interface PartnerPrivateStudioLoginCardProps {
   slug: string;
@@ -50,7 +51,7 @@ export interface PartnerPrivateStudioLoginCardProps {
 }
 
 function renderProfessionIcon(entityType: string): React.ReactNode {
-  const cls = 'w-9 h-9 text-white stroke-[1.7]';
+  const cls = 'w-7 h-7 text-white stroke-[1.7]';
   switch (entityType) {
     case 'DIRECTOR':
       return <Clapperboard className={cls} aria-hidden="true" />;
@@ -78,49 +79,6 @@ function renderProfessionIcon(entityType: string): React.ReactNode {
   }
 }
 
-/**
- * Logo DROP Private Studio fidèle à la maquette luxe or/obsidienne :
- * D triangulaire arrondi à barre verticale dorée + ROP géométrique blanc.
- */
-const DropPrivateStudioWordmark: React.FC<{ uid: string }> = ({ uid }) => (
-  <svg
-    viewBox="0 0 218 46"
-    className="h-[34px] sm:h-[40px] w-auto block select-none"
-    role="img"
-    aria-label="DROP Private Studio"
-  >
-    <defs>
-      <linearGradient id={`drop-d-gold-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stopColor="#FFE17D" />
-        <stop offset="52%" stopColor="#F2B934" />
-        <stop offset="100%" stopColor="#D38E16" />
-      </linearGradient>
-    </defs>
-    {/* Barre verticale dorée à gauche du D */}
-    <path d="M2 5.5 L15 11.2 L15 34.8 L2 40.5 Z" fill={`url(#drop-d-gold-${uid})`} />
-    {/* Corps blanc arrondi du D (forme Play / Drop) */}
-    <path
-      d="M11 3.5 C24 3.5 52 13.5 52 23 C52 32.5 24 42.5 11 42.5 L18 35.5 C26.5 34 38.5 27.6 38.5 23 C38.5 18.4 26.5 12 18 10.5 Z"
-      fill="#FFFFFF"
-    />
-    {/* R */}
-    <path
-      d="M62 8 H90 C99.5 8 104 12.6 104 19.3 C104 24.4 100.8 28.2 95.4 29.6 L105.5 39 H92.5 L83.8 30.2 H73 V39 H62 V8 Z M73 16.5 V22.4 H87.5 C90.8 22.4 92.6 21.1 92.6 19.4 C92.6 17.7 90.8 16.5 87.5 16.5 H73 Z"
-      fill="#FFFFFF"
-    />
-    {/* O */}
-    <path
-      d="M135 7.5 C151.8 7.5 162.5 13.6 162.5 23.5 C162.5 33.4 151.8 39.5 135 39.5 C118.2 39.5 107.5 33.4 107.5 23.5 C107.5 13.6 118.2 7.5 135 7.5 Z M135 16.3 C124.8 16.3 119.2 19 119.2 23.5 C119.2 28 124.8 30.7 135 30.7 C145.2 30.7 150.8 28 150.8 23.5 C150.8 19 145.2 16.3 135 16.3 Z"
-      fill="#FFFFFF"
-    />
-    {/* P */}
-    <path
-      d="M170 8 H198.5 C208 8 213.5 12.8 213.5 20.1 C213.5 27.4 208 32.1 198.5 32.1 H181 V39 H170 V8 Z M181 16.5 V23.8 H196.4 C199.9 23.8 201.9 22.4 201.9 20.1 C201.9 17.8 199.9 16.5 196.4 16.5 H181 Z"
-      fill="#FFFFFF"
-    />
-  </svg>
-);
-
 export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCardProps> = ({
   infoLoading,
   infoError,
@@ -146,34 +104,34 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
   const uid = useId().replace(/:/g, '');
 
   return (
-    <main className="relative min-h-[100dvh] w-full bg-[#000000] text-[#F5F2EB] flex items-center justify-center px-3.5 py-6 sm:p-8 overflow-y-auto">
-      {/* Lueur studio obsidienne très subtile centrée sous la carte */}
+    <main className="font-sans relative min-h-[100dvh] w-full bg-[#000000] text-[#F5F2EB] flex items-center justify-center px-3.5 py-4 sm:py-6 overflow-y-auto">
+      {/* Lueur obsidienne subtile centrée */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(232,176,52,0.08)_0%,rgba(0,0,0,0)_64%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(232,176,52,0.07)_0%,rgba(0,0,0,0)_60%)]"
       />
 
-      {/* Ensemble complet : Micro 3D en relief + Double coque sculptée or champagne */}
-      <div className="relative z-10 w-full max-w-[492px] pt-[84px] sm:pt-[112px]">
-        {/* COUCHE 2 (ENTRE COQUE ARRIÈRE ET VAGUE AVANT) : MICRO STUDIO CONDENSATEUR NOIR & OR */}
+      {/* Ensemble compact proportionné (tient intégralement dans le viewport sans scroll) */}
+      <div className="relative z-10 w-full max-w-[392px] pt-[58px] sm:pt-[68px]">
+        {/* MICRO STUDIO CONDENSATEUR PNG À FOND 100 % TRANSPARENT (ENTRE COQUE ARRIÈRE ET VAGUE AVANT) */}
         <img
-          src="/studio-mic-gold.webp"
+          src="/studio-mic-gold.png"
           alt=""
           aria-hidden="true"
-          width={540}
-          height={856}
+          width={300}
+          height={578}
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="pointer-events-none select-none absolute top-[-10px] sm:top-[-14px] right-[4px] sm:right-[6px] w-[166px] sm:w-[208px] h-auto z-20 mix-blend-screen drop-shadow-[0_0_24px_rgba(240,185,56,0.22)]"
+          className="pointer-events-none select-none absolute top-[-4px] right-[10px] sm:right-[14px] w-[124px] sm:w-[138px] h-auto z-20"
         />
 
-        {/* CONTENEUR DE LA DOUBLE COQUE SCULPTÉE */}
+        {/* DOUBLE COQUE SCULPTÉE OR CHAMPAGNE */}
         <div className="relative w-full">
-          {/* COUCHE 1 (z-10) : COQUE ARRIÈRE SCULPTÉE (EN-TÊTE DROP PRIVATE STUDIO + CADRE OR EXTÉRIEUR) */}
+          {/* COUCHE 1 (z-10) : COQUE ARRIÈRE SCULPTÉE */}
           <svg
             aria-hidden="true"
-            viewBox="0 0 480 680"
+            viewBox="0 0 400 540"
             preserveAspectRatio="none"
             className="pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible"
           >
@@ -191,67 +149,66 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                 <stop offset="100%" stopColor="#FFF0B2" />
               </linearGradient>
               <radialGradient id={`back-amber-edge-${uid}`} cx="0%" cy="22%" r="48%">
-                <stop offset="0%" stopColor="#F5B93A" stopOpacity="0.22" />
+                <stop offset="0%" stopColor="#F5B93A" stopOpacity="0.2" />
                 <stop offset="100%" stopColor="#F5B93A" stopOpacity="0" />
               </radialGradient>
               <pattern
                 id={`grille-dots-${uid}`}
                 x="0"
                 y="0"
-                width="8"
-                height="8"
+                width="7"
+                height="7"
                 patternUnits="userSpaceOnUse"
               >
-                <circle cx="2" cy="2" r="1.05" fill="#FFFFFF" fillOpacity="0.065" />
+                <circle cx="2" cy="2" r="0.95" fill="#FFFFFF" fillOpacity="0.06" />
               </pattern>
               <linearGradient id={`dots-mask-grad-${uid}`} x1="55%" y1="0%" x2="100%" y2="30%">
                 <stop offset="0%" stopColor="black" />
                 <stop offset="100%" stopColor="white" />
               </linearGradient>
               <mask id={`dots-mask-${uid}`}>
-                <rect width="480" height="680" fill={`url(#dots-mask-grad-${uid})`} />
+                <rect width="400" height="540" fill={`url(#dots-mask-grad-${uid})`} />
               </mask>
               <filter id={`gold-glow-${uid}`} x="-8%" y="-6%" width="116%" height="112%">
                 <feDropShadow
                   dx="0"
                   dy="0"
-                  stdDeviation="5"
+                  stdDeviation="4"
                   floodColor="#EBB742"
-                  floodOpacity="0.34"
+                  floodOpacity="0.3"
                 />
               </filter>
             </defs>
 
-            {/* Silhouette sculptée de la coque arrière : courbe douce plongeant sous le micro à droite */}
             <path
-              d="M 48 6 C 170 6 290 22 396 64 C 450 86 476 106 476 146 L 476 632 C 476 658 456 676 430 676 L 50 676 C 24 676 4 658 4 632 L 4 50 C 4 24 22 6 48 6 Z"
+              d="M 40 5 C 145 5 245 18 332 52 C 376 70 396 86 396 118 L 396 502 C 396 522 380 536 358 536 L 42 536 C 20 536 4 522 4 502 L 4 42 C 4 20 18 5 40 5 Z"
               fill={`url(#back-fill-${uid})`}
               stroke={`url(#back-rim-${uid})`}
-              strokeWidth="2.2"
+              strokeWidth="1.9"
               filter={`url(#gold-glow-${uid})`}
             />
             <path
-              d="M 48 6 C 170 6 290 22 396 64 C 450 86 476 106 476 146 L 476 632 C 476 658 456 676 430 676 L 50 676 C 24 676 4 658 4 632 L 4 50 C 4 24 22 6 48 6 Z"
+              d="M 40 5 C 145 5 245 18 332 52 C 376 70 396 86 396 118 L 396 502 C 396 522 380 536 358 536 L 42 536 C 20 536 4 522 4 502 L 4 42 C 4 20 18 5 40 5 Z"
               fill={`url(#back-amber-edge-${uid})`}
             />
             <path
-              d="M 48 6 C 170 6 290 22 396 64 C 450 86 476 106 476 146 L 476 632 C 476 658 456 676 430 676 L 50 676 C 24 676 4 658 4 632 L 4 50 C 4 24 22 6 48 6 Z"
+              d="M 40 5 C 145 5 245 18 332 52 C 376 70 396 86 396 118 L 396 502 C 396 522 380 536 358 536 L 42 536 C 20 536 4 522 4 502 L 4 42 C 4 20 18 5 40 5 Z"
               fill={`url(#grille-dots-${uid})`}
               mask={`url(#dots-mask-${uid})`}
             />
           </svg>
 
-          {/* EN-TÊTE HAUT-GAUCHE (DANS LA COQUE ARRIÈRE, À GAUCHE DU MICRO) */}
-          <header className="relative z-10 px-6 sm:px-9 pt-6 sm:pt-7 pb-5 sm:pb-6 pr-[140px] sm:pr-[185px]">
+          {/* EN-TÊTE HAUT-GAUCHE : LOGO OFFICIEL DROP + FILETS OR « BUSINESS » */}
+          <header className="relative z-10 px-6 pt-5 pb-3.5 pr-[136px] sm:pr-[152px]">
             <div className="inline-flex flex-col items-center">
-              <DropPrivateStudioWordmark uid={uid} />
-              <div className="mt-2.5 flex items-center gap-2.5 w-full">
+              <DropOfficialLogo className="h-[25px] sm:h-[28px] w-auto" />
+              <div className="mt-2 flex items-center gap-2 w-full min-w-[148px]">
                 <span
                   aria-hidden="true"
                   className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#E5B84B]/80 to-[#E5B84B]"
                 />
-                <span className="text-[9.5px] sm:text-[10.5px] font-semibold tracking-[0.28em] text-[#ECE6D8] uppercase whitespace-nowrap">
-                  PRIVATE STUDIO
+                <span className="text-[9px] font-semibold tracking-[0.26em] text-[#ECE6D8] uppercase whitespace-nowrap">
+                  BUSINESS
                 </span>
                 <span
                   aria-hidden="true"
@@ -261,11 +218,11 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
             </div>
           </header>
 
-          {/* COUCHE 3 (z-30) : COQUE AVANT À VAGUE ASYMÉTRIQUE (PASSANT DEVANT LA BASE DU MICRO) */}
-          <section className="relative z-30 mx-[5px] mb-[5px]">
+          {/* COUCHE 3 (z-30) : COQUE AVANT À VAGUE ASYMÉTRIQUE */}
+          <section className="relative z-30 mx-[4px] mb-[4px]">
             <svg
               aria-hidden="true"
-              viewBox="0 0 470 540"
+              viewBox="0 0 392 435"
               preserveAspectRatio="none"
               className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
             >
@@ -283,69 +240,67 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                   <stop offset="100%" stopColor="#FFF0B2" />
                 </linearGradient>
                 <radialGradient id={`front-top-sheen-${uid}`} cx="18%" cy="6%" r="52%">
-                  <stop offset="0%" stopColor="#F5CA5C" stopOpacity="0.14" />
+                  <stop offset="0%" stopColor="#F5CA5C" stopOpacity="0.13" />
                   <stop offset="100%" stopColor="#F5CA5C" stopOpacity="0" />
                 </radialGradient>
                 <pattern
                   id={`front-dots-${uid}`}
                   x="0"
                   y="0"
-                  width="7"
-                  height="7"
+                  width="6"
+                  height="6"
                   patternUnits="userSpaceOnUse"
                 >
-                  <circle cx="2" cy="2" r="0.95" fill="#FFFFFF" fillOpacity="0.055" />
+                  <circle cx="2" cy="2" r="0.85" fill="#FFFFFF" fillOpacity="0.05" />
                 </pattern>
                 <linearGradient id={`front-dots-fade-${uid}`} x1="65%" y1="15%" x2="100%" y2="55%">
                   <stop offset="0%" stopColor="black" />
                   <stop offset="100%" stopColor="white" />
                 </linearGradient>
                 <mask id={`front-dots-mask-${uid}`}>
-                  <rect width="470" height="540" fill={`url(#front-dots-fade-${uid})`} />
+                  <rect width="392" height="435" fill={`url(#front-dots-fade-${uid})`} />
                 </mask>
               </defs>
 
-              {/* Vague fluide caractéristique : haute à gauche (y=4), plongeant avec grâce à droite (y=72) */}
               <path
-                d="M 42 4 C 190 4 328 16 426 52 C 455 63 466 78 466 108 L 466 498 C 466 520 448 536 426 536 L 44 536 C 22 536 4 520 4 498 L 4 46 C 4 22 20 4 42 4 Z"
+                d="M 34 3 C 160 3 274 13 356 42 C 380 51 389 64 389 88 L 389 401 C 389 419 374 432 356 432 L 36 432 C 18 432 3 419 3 401 L 3 38 C 3 18 16 3 34 3 Z"
                 fill={`url(#front-fill-${uid})`}
                 stroke={`url(#front-rim-${uid})`}
-                strokeWidth="1.9"
+                strokeWidth="1.65"
               />
               <path
-                d="M 42 4 C 190 4 328 16 426 52 C 455 63 466 78 466 108 L 466 498 C 466 520 448 536 426 536 L 44 536 C 22 536 4 520 4 498 L 4 46 C 4 22 20 4 42 4 Z"
+                d="M 34 3 C 160 3 274 13 356 42 C 380 51 389 64 389 88 L 389 401 C 389 419 374 432 356 432 L 36 432 C 18 432 3 419 3 401 L 3 38 C 3 18 16 3 34 3 Z"
                 fill={`url(#front-top-sheen-${uid})`}
               />
               <path
-                d="M 42 4 C 190 4 328 16 426 52 C 455 63 466 78 466 108 L 466 498 C 466 520 448 536 426 536 L 44 536 C 22 536 4 520 4 498 L 4 46 C 4 22 20 4 42 4 Z"
+                d="M 34 3 C 160 3 274 13 356 42 C 380 51 389 64 389 88 L 389 401 C 389 419 374 432 356 432 L 36 432 C 18 432 3 419 3 401 L 3 38 C 3 18 16 3 34 3 Z"
                 fill={`url(#front-dots-${uid})`}
                 mask={`url(#front-dots-mask-${uid})`}
               />
             </svg>
 
-            {/* CONTENU RÉEL DU FORMULAIRE D'ACCÈS */}
-            <div className="relative z-10 px-5 sm:px-8 pt-7 sm:pt-8 pb-6 sm:pb-7 space-y-5">
+            {/* CONTENU DU FORMULAIRE */}
+            <div className="relative z-10 px-5 sm:px-6 pt-5 sm:pt-6 pb-5 space-y-4">
               {infoLoading ? (
-                <div className="py-12 flex flex-col items-center gap-3 text-center">
-                  <Loader2 className="w-7 h-7 animate-spin text-[#F2C349]" aria-hidden="true" />
-                  <p className="text-xs text-[#B6BCC9]">Vérification du portail Studio...</p>
+                <div className="py-10 flex flex-col items-center gap-2.5 text-center">
+                  <Loader2 className="w-6 h-6 animate-spin text-[#F2C349]" aria-hidden="true" />
+                  <p className="text-xs text-[#B6BCC9]">Vérification de votre accès Drop Business...</p>
                 </div>
               ) : infoError || !portalInfo ? (
                 <div
                   role="alert"
-                  className="my-6 p-5 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-sm text-white text-center space-y-2"
+                  className="my-4 p-4 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-white text-center space-y-1.5"
                 >
-                  <p className="font-extrabold">Portail introuvable</p>
-                  <p className="text-xs text-[#CBD5E1]">{infoError}</p>
+                  <p className="font-extrabold">Portail Drop Business introuvable</p>
+                  <p className="text-[#CBD5E1]">{infoError}</p>
                 </div>
               ) : (
                 <>
-                  <form onSubmit={onSubmitUnlock} className="space-y-5">
-                    {/* RANGÉE IDENTITÉ : MÉDAILLON CIRCULAIRE OR | FILET OR | BON RETOUR + NOM + BADGE MÉTIER */}
-                    <div className="flex items-center gap-4 sm:gap-5 pr-2">
-                      {/* Médaillon circulaire à bordure or champagne + pastille de validation dorée */}
+                  <form onSubmit={onSubmitUnlock} className="space-y-4">
+                    {/* RANGÉE IDENTITÉ : MÉDAILLON | FILET OR | BON RETOUR + NOM + BADGE MÉTIER */}
+                    <div className="flex items-center gap-3.5">
                       <div className="relative shrink-0">
-                        <div className="w-[74px] h-[74px] sm:w-[86px] sm:h-[86px] rounded-full bg-[#090A0F] border-[1.75px] border-[#E8BA4A] shadow-[0_0_24px_rgba(232,186,74,0.2)] flex items-center justify-center overflow-hidden">
+                        <div className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#090A0F] border-[1.5px] border-[#E8BA4A] shadow-[0_0_18px_rgba(232,186,74,0.16)] flex items-center justify-center overflow-hidden">
                           {portalInfo.logoUrl ? (
                             <img
                               src={portalInfo.logoUrl}
@@ -359,71 +314,68 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           )}
                         </div>
                         <span
-                          aria-label="Portail officiel vérifié DROP"
-                          className="absolute -bottom-0.5 -right-0.5 w-[26px] h-[26px] sm:w-[28px] sm:h-[28px] rounded-full bg-gradient-to-br from-[#FFE48E] via-[#F4C244] to-[#D9981E] border-2 border-[#0B0C10] text-[#090A0F] flex items-center justify-center shadow-md"
+                          aria-label="Portail officiel vérifié Drop Business"
+                          className="absolute -bottom-0.5 -right-0.5 w-[22px] h-[22px] rounded-full bg-gradient-to-br from-[#FFE48E] via-[#F4C244] to-[#D9981E] border-2 border-[#0B0C10] text-[#090A0F] flex items-center justify-center shadow"
                         >
-                          <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                          <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
                         </span>
                       </div>
 
-                      {/* Filet vertical champagne-or */}
                       <span
                         aria-hidden="true"
-                        className="w-[1px] h-[74px] sm:h-[84px] bg-gradient-to-b from-[#F5D276]/90 via-[#C8942E]/75 to-transparent shrink-0"
+                        className="w-[1px] h-[62px] bg-gradient-to-b from-[#F5D276]/90 via-[#C8942E]/70 to-transparent shrink-0"
                       />
 
-                      {/* Bloc texte identité */}
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <p className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.14em] uppercase text-[#A8AEBC]">
-                          BON RETOUR SUR DROP
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="text-[9.5px] font-semibold tracking-[0.14em] uppercase text-[#A8AEBC]">
+                          BON RETOUR SUR DROP BUSINESS
                         </p>
-                        <h1 className="text-[24px] sm:text-[31px] font-black tracking-tight text-white leading-[1.06] truncate">
+                        <h1 className="text-[21px] sm:text-[24px] font-extrabold tracking-tight text-white leading-[1.08] truncate">
                           {portalInfo.entityName}
                         </h1>
                         <div className="pt-0.5">
-                          <span className="inline-flex items-center px-3.5 py-1 rounded-full border border-[#E5B84B] bg-[#E5B84B]/[0.06] text-[10px] sm:text-[11px] font-extrabold tracking-[0.09em] uppercase text-[#F5D276]">
+                          <span className="inline-flex items-center px-3 py-0.5 rounded-full border border-[#E5B84B] bg-[#E5B84B]/[0.06] text-[9.5px] sm:text-[10px] font-bold tracking-[0.08em] uppercase text-[#F5D276]">
                             {entityTypeLabel}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* TEXTE D'ACCUEIL */}
-                    <p className="text-[13px] sm:text-[14px] leading-[1.55] text-[#C0C6D4]">
+                    <p className="text-[12px] sm:text-[12.5px] leading-[1.5] text-[#C0C6D4]">
                       Accédez à votre espace privé pour gérer vos projets, suivre vos statistiques et bien plus encore.
                     </p>
 
                     {loginError && (
                       <div
                         role="alert"
-                        className="px-4 py-3 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/50 text-xs text-rose-200 font-semibold"
+                        className="px-3.5 py-2.5 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/50 text-[11.5px] text-rose-200 font-semibold"
                       >
                         {loginError}
                       </div>
                     )}
 
                     {/* CHAMP MOT DE PASSE EN PILULE */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="partner-pwd"
-                          className="inline-flex items-center gap-2 text-[11.5px] sm:text-[12px] font-extrabold tracking-[0.07em] uppercase text-white"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] uppercase text-white"
                         >
-                          <Lock className="w-4 h-4 text-[#F4C348]" aria-hidden="true" />
+                          <Lock className="w-3.5 h-3.5 text-[#F4C348]" aria-hidden="true" />
                           <span>MOT DE PASSE</span>
                         </label>
                         <button
                           type="button"
                           onClick={onToggleForgot}
-                          className="text-[12px] sm:text-[12.5px] font-medium text-[#EAB94B] hover:text-[#FFE394] underline underline-offset-4 cursor-pointer transition"
+                          className="text-[11.5px] font-medium text-[#EAB94B] hover:text-[#FFE394] underline underline-offset-4 cursor-pointer transition"
                         >
                           {forgotOpen ? 'Fermer l’aide' : 'Mot de passe oublié ?'}
                         </button>
                       </div>
 
-                      <div className="min-h-[54px] rounded-full bg-[#0F1117]/95 border border-white/35 focus-within:border-[#F2C75C] focus-within:ring-2 focus-within:ring-[#F2C75C]/25 flex items-center pl-4 pr-1.5 transition">
+                      <div className="min-h-[46px] rounded-full bg-[#0F1117]/95 border border-white/35 focus-within:border-[#F2C75C] focus-within:ring-2 focus-within:ring-[#F2C75C]/25 flex items-center pl-3.5 pr-1 transition">
                         <Lock
-                          className="w-[18px] h-[18px] text-[#C5CBD8] shrink-0"
+                          className="w-4 h-4 text-[#C5CBD8] shrink-0"
                           aria-hidden="true"
                         />
                         <input
@@ -434,7 +386,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           value={passwordInput}
                           onChange={(e) => onChangePassword(e.target.value)}
                           placeholder="Entrez votre mot de passe"
-                          className="flex-1 min-w-0 bg-transparent px-3 text-[14px] text-white placeholder:text-[#8E95A5] focus:outline-none"
+                          className="flex-1 min-w-0 bg-transparent px-2.5 text-[13px] text-white placeholder:text-[#8E95A5] focus:outline-none"
                         />
                         <button
                           type="button"
@@ -445,59 +397,59 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           className="w-11 h-11 rounded-full text-[#CBD2DF] hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition"
                         >
                           {showPassword ? (
-                            <Eye className="w-[19px] h-[19px]" aria-hidden="true" />
+                            <Eye className="w-4 h-4" aria-hidden="true" />
                           ) : (
-                            <EyeOff className="w-[19px] h-[19px]" aria-hidden="true" />
+                            <EyeOff className="w-4 h-4" aria-hidden="true" />
                           )}
                         </button>
                       </div>
                     </div>
 
-                    {/* BOUTON OR MÉTALLISÉ EN PILULE « DÉVERROUILLER MON STUDIO » */}
-                    <div className="p-[3px] rounded-full bg-gradient-to-b from-[#FFE69A]/50 via-[#C88E24]/30 to-[#7A510E]/45 shadow-[0_10px_30px_rgba(232,174,48,0.26)]">
+                    {/* BOUTON OR MÉTALLISÉ EN PILULE */}
+                    <div className="p-[2.5px] rounded-full bg-gradient-to-b from-[#FFE69A]/50 via-[#C88E24]/30 to-[#7A510E]/45 shadow-[0_8px_24px_rgba(232,174,48,0.22)]">
                       <button
                         type="submit"
                         disabled={loginLoading || !passwordInput}
-                        className="w-full min-h-[54px] rounded-full bg-[linear-gradient(180deg,#FFF0B4_0%,#F6CA54_32%,#DCA028_82%,#B87C14_100%)] hover:brightness-105 active:scale-[0.99] disabled:opacity-55 text-[#0B0C10] text-[15px] sm:text-[16px] font-extrabold tracking-tight shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.78),inset_0_-2px_4px_rgba(116,71,8,0.45)] flex items-center justify-between px-5 sm:px-6 cursor-pointer transition"
+                        className="w-full min-h-[46px] rounded-full bg-[linear-gradient(180deg,#FFF0B4_0%,#F6CA54_32%,#DCA028_82%,#B87C14_100%)] hover:brightness-105 active:scale-[0.99] disabled:opacity-55 text-[#0B0C10] text-[13.5px] sm:text-[14px] font-extrabold tracking-tight shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.78),inset_0_-2px_4px_rgba(116,71,8,0.45)] flex items-center justify-between px-4 sm:px-5 cursor-pointer transition"
                       >
-                        <span className="w-5 shrink-0" aria-hidden="true" />
-                        <span className="inline-flex items-center gap-3">
+                        <span className="w-4 shrink-0" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-2.5">
                           {loginLoading ? (
                             <>
-                              <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+                              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                               <span>Vérification...</span>
                             </>
                           ) : (
                             <>
-                              <ShieldCheck className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
+                              <ShieldCheck className="w-[18px] h-[18px] stroke-[2.2]" aria-hidden="true" />
                               <span
                                 aria-hidden="true"
-                                className="w-[1px] h-5 bg-[#0B0C10]/35"
+                                className="w-[1px] h-4 bg-[#0B0C10]/35"
                               />
-                              <span>Déverrouiller mon Studio</span>
+                              <span>Déverrouiller Drop Business</span>
                             </>
                           )}
                         </span>
                         <ChevronRight
-                          className="w-5 h-5 stroke-[2.4] shrink-0"
+                          className="w-4 h-4 stroke-[2.4] shrink-0"
                           aria-hidden="true"
                         />
                       </button>
                     </div>
                   </form>
 
-                  {/* PANNEAU INTÉGRÉ « MOT DE PASSE OUBLIÉ ? » — MÊME DA OBSIDIENNE & OR */}
+                  {/* PANNEAU INTÉGRÉ « MOT DE PASSE OUBLIÉ ? » */}
                   {forgotOpen && (
                     <form
                       onSubmit={onSubmitForgot}
-                      className="p-4 rounded-2xl bg-[#07080C] border border-[#E5B84B]/35 space-y-3"
+                      className="p-3.5 rounded-2xl bg-[#07080C] border border-[#E5B84B]/35 space-y-2.5"
                     >
                       <div className="space-y-0.5">
-                        <h2 className="text-xs font-extrabold text-[#F5D276]">
+                        <h2 className="text-[11.5px] font-bold text-[#F5D276]">
                           Demander une réinitialisation de mot de passe
                         </h2>
-                        <p className="text-[11px] text-[#A8AEBC]">
-                          Votre demande est transmise directement aux administrateurs DROP afin de vous générer un nouvel accès sécurisé.
+                        <p className="text-[10.5px] text-[#A8AEBC]">
+                          Votre demande est transmise aux administrateurs Drop Business pour générer un nouvel accès sécurisé.
                         </p>
                       </div>
                       <input
@@ -506,19 +458,19 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         value={forgotContact}
                         onChange={(e) => onChangeForgotContact(e.target.value)}
                         placeholder="Votre numéro WhatsApp ou e-mail officiel"
-                        className="w-full min-h-[44px] px-4 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
+                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
                       />
                       <input
                         type="text"
                         value={forgotReason}
                         onChange={(e) => onChangeForgotReason(e.target.value)}
                         placeholder="Précision utile (optionnel : nom du responsable)"
-                        className="w-full min-h-[44px] px-4 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
+                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
                       />
                       {forgotResult && (
                         <div
                           role={forgotResult.kind === 'err' ? 'alert' : 'status'}
-                          className={`p-3 rounded-xl text-[11px] font-semibold border ${
+                          className={`p-2.5 rounded-xl text-[11px] font-semibold border ${
                             forgotResult.kind === 'ok'
                               ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
                               : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
@@ -536,19 +488,19 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         <button
                           type="submit"
                           disabled={forgotSubmitting || !forgotContact.trim()}
-                          className="flex-1 min-h-[44px] px-4 rounded-full bg-gradient-to-b from-[#FFE69A] to-[#D99B26] hover:brightness-105 disabled:opacity-50 text-[#090A0F] text-xs font-extrabold cursor-pointer transition"
+                          className="flex-1 min-h-[40px] px-3.5 rounded-full bg-gradient-to-b from-[#FFE69A] to-[#D99B26] hover:brightness-105 disabled:opacity-50 text-[#090A0F] text-xs font-extrabold cursor-pointer transition"
                         >
                           {forgotSubmitting ? 'Envoi...' : 'Envoyer la demande'}
                         </button>
                         <a
                           href={`https://wa.me/24174747013?text=${encodeURIComponent(
-                            `Bonjour Support DROP, j'ai oublié le mot de passe de mon portail privé /studio/${portalInfo.slug} (${portalInfo.entityName}).${
+                            `Bonjour Support Drop Business, j'ai oublié le mot de passe de mon portail privé /studio/${portalInfo.slug} (${portalInfo.entityName}).${
                               forgotResult?.requestId ? ` Réf: ${forgotResult.requestId}` : ''
                             }`
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[44px] px-4 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center justify-center transition"
+                          className="min-h-[40px] px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center justify-center transition"
                         >
                           WhatsApp Support
                         </a>
@@ -556,25 +508,25 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                     </form>
                   )}
 
-                  {/* PIED DE CARTE : FILET OR — DROP STUDIO — FILET OR + NOTICE CONFIDENTIELLE */}
-                  <footer className="pt-2 space-y-2.5 text-center">
-                    <div className="flex items-center gap-3">
+                  {/* PIED DE CARTE : DROP BUSINESS + NOTICE */}
+                  <footer className="pt-1 space-y-2 text-center">
+                    <div className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
                         className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#E5B84B]/55 to-[#E5B84B]/80"
                       />
-                      <span className="text-[11px] sm:text-[11.5px] font-bold tracking-[0.26em] uppercase">
+                      <span className="text-[10px] font-bold tracking-[0.24em] uppercase">
                         <span className="text-white">DROP</span>{' '}
-                        <span className="text-[#EAB94B]">STUDIO</span>
+                        <span className="text-[#EAB94B]">BUSINESS</span>
                       </span>
                       <span
                         aria-hidden="true"
                         className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-[#E5B84B]/55 to-[#E5B84B]/80"
                       />
                     </div>
-                    <p className="text-[11px] sm:text-[11.5px] text-[#A2A8B6] inline-flex items-center justify-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-[#9EA4B2] shrink-0" aria-hidden="true" />
-                      <span>Un espace privé, exclusivement réservé aux professionnels DROP.</span>
+                    <p className="text-[10.5px] text-[#A2A8B6] inline-flex items-center justify-center gap-1.5">
+                      <Lock className="w-3 h-3 text-[#9EA4B2] shrink-0" aria-hidden="true" />
+                      <span>Un espace privé, exclusivement réservé aux professionnels Drop Business.</span>
                     </p>
                   </footer>
                 </>

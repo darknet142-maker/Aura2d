@@ -304,6 +304,6 @@ describe('Badge bleu certification, Zéro faux compteurs & Portails Artistes/Lab
       expect(screen.getByText('Famous Records')).toBeTruthy();
     });
     expect(screen.getByLabelText(/^MOT DE PASSE$/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Déverrouiller mon Studio/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Déverrouiller Drop Business/i })).toBeTruthy();
   });
 });

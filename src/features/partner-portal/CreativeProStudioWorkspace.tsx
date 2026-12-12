@@ -308,7 +308,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10.5px] font-extrabold uppercase">
-              Espace Métier · {professionLabel}
+              Drop Business · {professionLabel}
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10.5px] text-[#CBD5E1] inline-flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -497,14 +497,14 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           {!isProActive && hiddenRadarCount > 0 && (
             <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
               <span className="text-[#A3A9BA]">
-                Aperçu gratuit limité à 3 sorties ({hiddenRadarCount} autres chansons DROP disponibles avec DROP Réseau Pro).
+                Aperçu gratuit limité à 3 sorties ({hiddenRadarCount} autres chansons DROP disponibles avec Drop Business).
               </span>
               <button
                 type="button"
                 onClick={() => setTab('CAMPAIGNS')}
                 className="px-3.5 py-1.5 rounded-xl bg-amber-400 text-[#07090F] font-extrabold cursor-pointer"
               >
-                Découvrir DROP Réseau Pro
+                Découvrir Drop Business
               </button>
             </div>
           )}

@@ -879,6 +879,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       <header className="shrink-0 border-b border-white/[0.08] bg-[#0B0E17]/95 backdrop-blur-xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <DropOfficialLogo className="h-[22px] w-auto max-w-[115px] shrink-0" />
+          <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/35 text-[9.5px] font-bold uppercase tracking-[0.14em] text-amber-300 shrink-0">
+            Business
+          </span>
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
           <PartnerLogoAvatar
             logoUrl={portal.logoUrl}
@@ -894,7 +897,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <DropVerifiedBlueBadge className="w-4 h-4" label="Artiste Certifié DROP" />
               )}
               {hasProDBadge && (
-                <DropProDBadge size={16} label="Abonnement DROP Pro actif" />
+                <DropProDBadge size={16} label="Abonnement Drop Business actif" />
               )}
               <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-bold text-[#CBD5E1]">
                 {ENTITY_TYPE_LABELS[portal.entityType]}

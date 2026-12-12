@@ -267,12 +267,13 @@ describe('Vague 5 — Logos 512x512 WebP, Mot de passe oublié, Ciblage Pubs Pro
       />
     );
 
-    expect(screen.getByText('PRIVATE STUDIO')).toBeTruthy();
-    expect(screen.getByText('BON RETOUR SUR DROP')).toBeTruthy();
+    expect(screen.getAllByText('BUSINESS').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('BON RETOUR SUR DROP BUSINESS')).toBeTruthy();
     expect(screen.getByText('Constellation')).toBeTruthy();
     expect(screen.getByText('Réalisateur Clip')).toBeTruthy();
-    expect(screen.getByText('Déverrouiller mon Studio')).toBeTruthy();
-    expect(screen.getByText(/Un espace privé, exclusivement réservé aux professionnels DROP/i)).toBeTruthy();
+    expect(screen.getByText('Déverrouiller Drop Business')).toBeTruthy();
+    expect(screen.getByText(/Un espace privé, exclusivement réservé aux professionnels Drop Business/i)).toBeTruthy();
+    expect(screen.getByAltText('DROP')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Mot de passe oublié/i }));
     expect(forgotToggled).toBe(true);

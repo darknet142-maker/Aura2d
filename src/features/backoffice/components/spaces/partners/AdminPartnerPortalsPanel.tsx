@@ -808,7 +808,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
               <h2 className="text-sm sm:text-base font-extrabold text-[#F8FAFC]">
-                Portails Privés Artistes, Labels &amp; Maisons de Disque
+                Drop Business — Portails Privés Artistes, Labels &amp; Pros
               </h2>
               <DropVerifiedBlueBadge size={16} />
             </div>
