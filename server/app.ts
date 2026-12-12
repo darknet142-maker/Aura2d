@@ -157,6 +157,14 @@ import {
   updateTrackProductionStatus,
 } from './services/proCollaborationNetwork.service.js';
 import {
+  archiveOrDeclineMatchWish,
+  createCollaborationMatchWish,
+  getCollaborationMatchOverview,
+  getPortalMatchUnreadCount,
+  markMatchNotificationsRead,
+  startCollaborationChatFromMatch,
+} from './services/proCollaborationMatch.service.js';
+import {
   authenticateBugadaPortal,
   buildBugadaDashboardPayload,
   certifyBugadaStatement,
@@ -480,6 +488,47 @@ const trackProductionStatusSchema = z
     openForVideoPitch: z.boolean().optional(),
     openForMixOrMaster: z.boolean().optional(),
     productionNotes: z.string().trim().max(600).optional(),
+  })
+  .strict();
+
+const proMatchWishCreateSchema = z
+  .object({
+    targetPortalId: z.string().trim().max(120).nullable().optional(),
+    targetName: z.string().trim().min(2).max(120),
+    projectScope: z.enum(['SPECIFIC_TRACK', 'FUTURE_PROJECT']).default('FUTURE_PROJECT'),
+    trackId: z.string().trim().max(120).nullable().optional(),
+    trackTitle: z.string().trim().max(180).nullable().optional(),
+    desiredRole: z
+      .enum([
+        'CLIP_DIRECTION',
+        'BEATMAKING',
+        'MIX_MASTER',
+        'STUDIO_SESSION',
+        'CINEMATOGRAPHY',
+        'COLOR_GRADING',
+        'PHOTO_COVER',
+        'BOOKING_PROMO',
+        'CHOREOGRAPHY',
+        'FEATURING',
+        'CUSTOM',
+      ])
+      .default('CLIP_DIRECTION'),
+    customRoleLabel: z.string().trim().max(120).nullable().optional(),
+    visibilityMode: z.enum(['NOTIFY_DIRECT', 'DISCREET_MUTUAL_ONLY']).default('NOTIFY_DIRECT'),
+    intentNote: z.string().trim().max(600).nullable().optional(),
+  })
+  .strict();
+
+const proMatchMarkReadSchema = z
+  .object({
+    notificationId: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+const proMatchStartChatSchema = z
+  .object({
+    openingMessage: z.string().trim().max(1200).optional(),
+    proposedBudgetFcfa: z.number().min(0).max(500_000_000).optional(),
   })
   .strict();
 
@@ -2922,7 +2971,8 @@ export function createDropApiApp(): express.Express {
       return;
     }
     const dashboard = await buildPartnerDashboardPayload(portal, catalogCache);
-    res.status(200).json({ status: 'ok', ...dashboard });
+    const matchUnreadCount = await getPortalMatchUnreadCount(portal.id);
+    res.status(200).json({ status: 'ok', ...dashboard, matchUnreadCount });
   });
 
   app.post(
@@ -3298,6 +3348,107 @@ export function createDropApiApp(): express.Express {
         return;
       }
       res.status(200).json({ status: 'ok', collaboration: result.collaboration });
+    }
+  );
+
+  // --- Drop Match Pro : Souhaits de collaboration, Matchs Mutuels & Notifications automatiques ---
+  app.get('/api/partner/network/matches', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    if (!portal || !portal.isActive) {
+      res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    const overview = await getCollaborationMatchOverview(toPublicPartnerPortal(portal));
+    res.status(200).json({ status: 'ok', ...overview });
+  });
+
+  app.post(
+    '/api/partner/network/matches',
+    requirePartnerAuth,
+    validateBody(proMatchWishCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await createCollaborationMatchWish({
+        requesterPortal: toPublicPartnerPortal(portal),
+        isProActive: isPartnerProActive(portal),
+        targetPortalId: req.body.targetPortalId ?? null,
+        targetName: req.body.targetName,
+        projectScope: req.body.projectScope,
+        trackId: req.body.trackId ?? null,
+        trackTitle: req.body.trackTitle ?? null,
+        desiredRole: req.body.desiredRole,
+        customRoleLabel: req.body.customRoleLabel ?? null,
+        visibilityMode: req.body.visibilityMode,
+        intentNote: req.body.intentNote ?? null,
+      });
+      if (!result.ok) {
+        const statusCode = result.code === 'PRO_SUBSCRIPTION_REQUIRED' ? 403 : 400;
+        res.status(statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+      res.status(201).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/partner/network/matches/notifications/read',
+    requirePartnerAuth,
+    validateBody(proMatchMarkReadSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await markMatchNotificationsRead({
+        portalId: claims.portalId,
+        notificationId: req.body.notificationId,
+      });
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.delete('/api/partner/network/matches/:wishlistId', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const result = await archiveOrDeclineMatchWish({
+      portalId: claims.portalId,
+      wishlistId: String(req.params.wishlistId || ''),
+    });
+    if (!result.ok) {
+      res.status(400).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok', wishStatus: result.status });
+  });
+
+  app.post(
+    '/api/partner/network/matches/:wishlistId/start-chat',
+    requirePartnerAuth,
+    validateBody(proMatchStartChatSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await startCollaborationChatFromMatch({
+        actorPortal: toPublicPartnerPortal(portal),
+        wishlistId: String(req.params.wishlistId || ''),
+        openingMessage: req.body.openingMessage,
+        proposedBudgetFcfa: req.body.proposedBudgetFcfa,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', ...result });
     }
   );
 

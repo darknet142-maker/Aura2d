@@ -7,6 +7,12 @@ import { defineConfig, type Plugin } from 'vite';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function dropVersionManifestPlugin(buildId: string): Plugin {
+  const rawAudiences = (process.env.VITE_UPDATE_AUDIENCES || 'ALL')
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+  const audiences = rawAudiences.length > 0 ? rawAudiences : ['ALL'];
+
   return {
     name: 'drop-version-manifest',
     generateBundle() {
@@ -17,6 +23,8 @@ function dropVersionManifestPlugin(buildId: string): Plugin {
           {
             buildId,
             builtAt: new Date().toISOString(),
+            mandatory: true,
+            audiences,
           },
           null,
           2

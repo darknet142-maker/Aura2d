@@ -3,9 +3,21 @@ import { requestImmediateResumeFlush } from '../services/resumeState.service';
 
 declare const __DROP_BUILD_ID__: string | undefined;
 
-const AUTO_UPDATE_STORAGE_KEY = 'drop_auto_updated_to_build_id';
-const POLL_INTERVAL_MS = 25_000;
+const AUTO_UPDATE_ATTEMPT_KEY = 'drop_update_attempt_meta_v2';
+const UPDATE_BROADCAST_STORAGE_KEY = 'drop_mandatory_update_broadcast_v1';
+const UPDATE_BROADCAST_CHANNEL = 'drop_mandatory_update_channel_v1';
+const POLL_INTERVAL_MS = 20_000;
 const DATA_SYNC_MIN_GAP_MS = 15_000;
+const RETRY_GRACE_WINDOW_MS = 4_000;
+
+export type UpdateAudience = 'ALL' | 'LISTENER' | 'PARTNER' | 'ADMIN' | 'BUGADA';
+
+export interface VersionManifestPayload {
+  buildId?: string;
+  builtAt?: string;
+  mandatory?: boolean;
+  audiences?: UpdateAudience[];
+}
 
 export function getClientBuildId(): string {
   try {
@@ -18,40 +30,88 @@ export function getClientBuildId(): string {
   return 'dev-local';
 }
 
+export function resolveCurrentUpdateAudience(pathname: string, isAdmin: boolean): UpdateAudience {
+  if (/^\/bugada(?:\/|$)/.test(pathname)) return 'BUGADA';
+  if (/^\/studio(?:\/|$)/.test(pathname)) return 'PARTNER';
+  if (isAdmin || /^\/admin(?:\/|$)/.test(pathname)) return 'ADMIN';
+  return 'LISTENER';
+}
+
+export function isAudienceTargetedByUpdate(
+  manifestAudiences: UpdateAudience[] | undefined,
+  currentAudience: UpdateAudience
+): boolean {
+  if (!Array.isArray(manifestAudiences) || manifestAudiences.length === 0) {
+    return true;
+  }
+  return manifestAudiences.includes('ALL') || manifestAudiences.includes(currentAudience);
+}
+
 export interface UseLiveAppAutoUpdaterOptions {
   isPlaying: boolean;
+  currentAudience?: UpdateAudience;
+  routeKey?: string;
   onSyncLiveData?: () => void;
 }
 
 /**
- * Orchestrateur résilient de mise à jour en direct :
- * 1) Ne coupe JAMAIS l'application brutalement pendant la lecture.
- * 2) Détecte automatiquement les nouvelles versions via `/version.json` (no-store) + Service Worker
- *    et affiche la carte modale obligatoire centrée (impossible à ignorer ou fermer).
- * 3) Intercepte `vite:preloadError` (chunk périmé après déploiement) sans crasher l'interface.
- * 4) Joue une transition de chargement fluide (~1.6s) pendant le nettoyage du cache,
- *    sauvegarde l'état exact de reprise (`requestImmediateResumeFlush()`) et recharge proprement.
+ * Orchestrateur résilient et UNIVERSEL de mise à jour obligatoire :
+ * 1) Actif sur 100 % des écrans (Lecteur, Auth, Admin, /studio/:slug, /bugada, pages légales).
+ * 2) Par défaut, toute nouvelle build (`audiences: ['ALL']`) déclenche la modale bloquante
+ *    pour tout le monde afin d'éviter toute erreur de chunk périmé ou dérive API,
+ *    tout en supportant nativement un ciblage par audience (`LISTENER`, `PARTNER`, `ADMIN`, `BUGADA`).
+ * 3) Synchronise instantanément tous les onglets ouverts (BroadcastChannel + storage event),
+ *    vérifie sur montage, intervalle 20s, changement d'onglet/focus, retour réseau et changement de route.
+ * 4) Ne se désactive JAMAIS définitivement si un cache navigateur recharge l'ancien bundle :
+ *    la modale réapparaît automatiquement après 4s tant que `currentBuild !== remoteBuildId`.
  */
 export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
-  const { onSyncLiveData } = options;
+  const { onSyncLiveData, currentAudience = 'LISTENER', routeKey } = options;
   const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
   const [staleChunkDetected, setStaleChunkDetected] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
 
   const onSyncRef = useRef(onSyncLiveData);
   onSyncRef.current = onSyncLiveData;
+  const audienceRef = useRef<UpdateAudience>(currentAudience);
+  audienceRef.current = currentAudience;
   const lastDataSyncMsRef = useRef<number>(0);
+
+  const broadcastUpdateToSiblingTabs = useCallback((remoteBuildId: string, audiences?: UpdateAudience[]) => {
+    const payload = {
+      type: 'DROP_MANDATORY_UPDATE',
+      buildId: remoteBuildId,
+      audiences: audiences && audiences.length > 0 ? audiences : (['ALL'] as UpdateAudience[]),
+      ts: Date.now(),
+    };
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel(UPDATE_BROADCAST_CHANNEL);
+        ch.postMessage(payload);
+        ch.close();
+      }
+    } catch {
+      // BroadcastChannel unavailable on older Safari WebViews
+    }
+    try {
+      window.localStorage.setItem(UPDATE_BROADCAST_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota / private mode
+    }
+  }, []);
 
   const applyPendingUpdate = useCallback(async (targetBuildId?: string) => {
     if (typeof window === 'undefined' || isApplyingUpdate) return;
     const effectiveBuild = targetBuildId || pendingBuildId || `refresh-${Date.now()}`;
     try {
-      window.sessionStorage.setItem(AUTO_UPDATE_STORAGE_KEY, effectiveBuild);
+      window.sessionStorage.setItem(
+        AUTO_UPDATE_ATTEMPT_KEY,
+        JSON.stringify({ buildId: effectiveBuild, attemptedAt: Date.now() })
+      );
     } catch {
       // Ignore storage restrictions
     }
 
-    // Flusher l'état exact de lecture & navigation avant le rechargement
     requestImmediateResumeFlush();
     setIsApplyingUpdate(true);
 
@@ -59,7 +119,6 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       window.setTimeout(resolve, 1550);
     });
 
-    // Nettoyage strictement borné à 950 ms max : ne peut JAMAIS bloquer le rechargement !
     const cleanupWork = (async () => {
       try {
         if ('caches' in window) {
@@ -95,7 +154,6 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
 
     await Promise.all([minAnimationPromise, boundedCleanup]);
 
-    // Navigation cache-bustée fiable sur iOS Safari, Brave Mobile, Chrome & PWA
     try {
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.set('_drop_v', Date.now().toString(36));
@@ -116,28 +174,55 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
         headers: { 'Cache-Control': 'no-cache' },
       });
       if (!res.ok) return;
-      const data = (await res.json().catch(() => null)) as { buildId?: string } | null;
+      const data = (await res.json().catch(() => null)) as VersionManifestPayload | null;
       const remoteBuildId = typeof data?.buildId === 'string' ? data.buildId : null;
-      if (!remoteBuildId || remoteBuildId === currentBuild) return;
+      if (!remoteBuildId || remoteBuildId === currentBuild) {
+        try {
+          window.sessionStorage.removeItem(AUTO_UPDATE_ATTEMPT_KEY);
+        } catch {
+          // Ignore
+        }
+        return;
+      }
 
+      if (!isAudienceTargetedByUpdate(data?.audiences, audienceRef.current)) {
+        return;
+      }
+
+      // Courte fenêtre anti-boucle (4s) si un rechargement vient tout juste d'être lancé,
+      // mais ne désactive JAMAIS définitivement la mise à jour si un ancien cache a été rechargé.
       try {
-        if (window.sessionStorage.getItem(AUTO_UPDATE_STORAGE_KEY) === remoteBuildId) {
-          return;
+        const rawAttempt = window.sessionStorage.getItem(AUTO_UPDATE_ATTEMPT_KEY);
+        if (rawAttempt) {
+          const parsed = JSON.parse(rawAttempt) as { buildId?: string; attemptedAt?: number };
+          if (
+            parsed.buildId === remoteBuildId &&
+            typeof parsed.attemptedAt === 'number' &&
+            Date.now() - parsed.attemptedAt < RETRY_GRACE_WINDOW_MS
+          ) {
+            return;
+          }
         }
       } catch {
-        // Ignore
+        // Ignore malformed sessionStorage
       }
 
       setPendingBuildId(remoteBuildId);
+      broadcastUpdateToSiblingTabs(remoteBuildId, data?.audiences);
     } catch {
-      // Hors-ligne ou erreur transitoire : l'application continue normalement sans jamais s'arrêter
+      // Hors-ligne ou erreur transitoire : l'application continue normalement
     }
-  }, []);
+  }, [broadcastUpdateToSiblingTabs]);
+
+  // Contrôle immédiat à chaque changement de route SPA
+  useEffect(() => {
+    if (!routeKey) return;
+    void checkForNewDeployment();
+  }, [routeKey, checkForNewDeployment]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Nettoie proprement le paramètre cache-buster `_drop_v` de la barre d'adresse après la mise à jour
     try {
       const currentUrl = new URL(window.location.href);
       if (currentUrl.searchParams.has('_drop_v')) {
@@ -162,6 +247,11 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       }
     };
 
+    const handleWindowFocus = () => {
+      triggerLiveDataSync();
+      void checkForNewDeployment();
+    };
+
     const handleOnline = () => {
       triggerLiveDataSync();
       void checkForNewDeployment();
@@ -173,7 +263,39 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       }
     };
 
-    // Résilience Vite : un module lazy périmé après un nouveau déploiement ne doit JAMAIS crasher l'app
+    const applyRemoteAnnouncement = (payload: {
+      type?: string;
+      buildId?: string;
+      audiences?: UpdateAudience[];
+    }) => {
+      if (payload?.type !== 'DROP_MANDATORY_UPDATE' || typeof payload.buildId !== 'string') return;
+      const currentBuild = getClientBuildId();
+      if (!currentBuild || currentBuild === 'dev-local' || payload.buildId === currentBuild) return;
+      if (!isAudienceTargetedByUpdate(payload.audiences, audienceRef.current)) return;
+      setPendingBuildId(payload.buildId);
+    };
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel(UPDATE_BROADCAST_CHANNEL);
+        channel.onmessage = (ev: MessageEvent) => {
+          applyRemoteAnnouncement(ev.data);
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    const handleStorageEvent = (ev: StorageEvent) => {
+      if (ev.key !== UPDATE_BROADCAST_STORAGE_KEY || !ev.newValue) return;
+      try {
+        applyRemoteAnnouncement(JSON.parse(ev.newValue));
+      } catch {
+        // Ignore invalid JSON
+      }
+    };
+
     const handlePreloadError = (event: Event) => {
       event.preventDefault();
       setStaleChunkDetected(true);
@@ -187,26 +309,34 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
     }, POLL_INTERVAL_MS);
 
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleWindowFocus);
     window.addEventListener('online', handleOnline);
+    window.addEventListener('storage', handleStorageEvent);
     window.addEventListener('vite:preloadError', handlePreloadError);
     navigator.serviceWorker?.addEventListener?.('message', handleSwMessage);
 
-    // Premier contrôle léger 4s après montage
+    // Premier contrôle rapide (1,5s après montage) pour attraper immédiatement les sessions ouvertes
     const initialTimer = window.setTimeout(() => {
       void checkForNewDeployment();
-    }, 4000);
+    }, 1500);
 
     return () => {
       window.clearInterval(intervalId);
       window.clearTimeout(initialTimer);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleWindowFocus);
       window.removeEventListener('online', handleOnline);
+      window.removeEventListener('storage', handleStorageEvent);
       window.removeEventListener('vite:preloadError', handlePreloadError);
       navigator.serviceWorker?.removeEventListener?.('message', handleSwMessage);
+      try {
+        channel?.close();
+      } catch {
+        // Ignore
+      }
     };
   }, [checkForNewDeployment]);
 
-  // Mise à jour obligatoire : dès qu'une nouvelle version est détectée, la carte reste active jusqu'à validation
   const showUpdateModal = Boolean(pendingBuildId);
 
   return {
@@ -215,6 +345,7 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
     showUpdatePill: showUpdateModal,
     staleChunkDetected,
     isApplyingUpdate,
+    checkNow: checkForNewDeployment,
     applyNow: () => {
       void applyPendingUpdate(pendingBuildId ?? undefined);
     },

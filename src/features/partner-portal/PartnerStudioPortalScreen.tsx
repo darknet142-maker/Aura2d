@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileAudio,
+  Handshake,
   Heart,
   Loader2,
   Lock,
@@ -38,6 +39,7 @@ import {
 } from './PartnerRealtimeAnalyticsPanel';
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
+import { PartnerCollaborationMatchHub } from './PartnerCollaborationMatchHub';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 
@@ -45,6 +47,7 @@ type PortalTab =
   | 'OVERVIEW'
   | 'REALTIME'
   | 'CATALOG'
+  | 'DROP_MATCH'
   | 'PRO_NETWORK'
   | 'SUBMIT'
   | 'SUBMISSIONS'
@@ -102,6 +105,7 @@ interface PartnerDashboardResponse {
     hasBlueBadge: boolean;
   };
   realtimeAnalytics?: PartnerRealtimeAnalyticsData | null;
+  matchUnreadCount?: number;
   kpis: {
     publishedTracksCount: number;
     pendingSubmissionsCount: number;
@@ -238,6 +242,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
   const tabStorageKey = `drop_partner_tab_v1:${slug}`;
   const [dashboard, setDashboard] = useState<PartnerDashboardResponse | null>(null);
+  const [liveMatchUnreadCount, setLiveMatchUnreadCount] = useState(0);
   const [dashLoading, setDashLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<PortalTab>(() => {
     try {
@@ -359,6 +364,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       }
       const data = (await res.json()) as PartnerDashboardResponse;
       setDashboard(data);
+      setLiveMatchUnreadCount(data.matchUnreadCount ?? 0);
       setSettingsEmail(data.portal.contactEmail || '');
       setSettingsPhone(data.portal.contactPhone || '');
       setSettingsBio(data.portal.bio || '');
@@ -679,6 +685,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             icon: <Briefcase className="w-4 h-4" />,
           },
           {
+            id: 'DROP_MATCH',
+            label: 'Drop Match',
+            badge: liveMatchUnreadCount || undefined,
+            icon: <Handshake className="w-4 h-4" />,
+          },
+          {
             id: 'PRO_PLAN',
             label: isProActive ? 'Mon Abonnement Pro' : 'Passer Pro',
             icon: <DropProDBadge size={16} />,
@@ -704,6 +716,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             label: 'Mes Œuvres',
             badge: kpis.publishedTracksCount,
             icon: <FileAudio className="w-4 h-4" />,
+          },
+          {
+            id: 'DROP_MATCH',
+            label: 'Drop Match',
+            badge: liveMatchUnreadCount || undefined,
+            icon: <Handshake className="w-4 h-4" />,
           },
           {
             id: 'PRO_NETWORK',
@@ -734,6 +752,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
   const effectiveTab: PortalTab =
     isCreativePro &&
+    activeTab !== 'DROP_MATCH' &&
     activeTab !== 'CHAT' &&
     activeTab !== 'SETTINGS' &&
     activeTab !== 'PRO_PLAN'
@@ -777,6 +796,18 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          {liveMatchUnreadCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('DROP_MATCH')}
+              className="min-h-[40px] px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {liveMatchUnreadCount} Drop Match{liveMatchUnreadCount > 1 ? 's' : ''}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void fetchDashboard()}
@@ -1032,6 +1063,22 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 }}
               />
             )
+          )}
+
+          {/* 1D. DROP MATCH PRO — SOUHAITS DE COLLABORATION & NOTIFICATIONS DE MATCH (ARTISTES, LABELS & PROS) */}
+          {effectiveTab === 'DROP_MATCH' && (
+            <PartnerCollaborationMatchHub
+              token={token}
+              portalEntityType={portal.entityType}
+              isProActive={isProActive}
+              publishedTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
+              onNotice={(msg) => setPortalNotice(msg)}
+              onOpenProPlan={() => setActiveTab('PRO_PLAN')}
+              onUnreadCountChange={(count) => setLiveMatchUnreadCount(count)}
+              onOpenCollaborationChat={() => {
+                setActiveTab('PRO_NETWORK');
+              }}
+            />
           )}
 
           {/* 1C. RÉSEAU PRO & CHAT COLLABORATIONS (PRO) */}

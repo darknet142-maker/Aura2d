@@ -24,7 +24,10 @@ import { useDropPlatformController } from './features/listener/hooks/useDropPlat
 import { UserCelestialStarBackground } from './features/listener/components/UserCelestialStarBackground';
 import { useAuthStore } from './features/auth/stores/useAuthStore';
 import { purgeAllOfflineVaultTracks } from './features/downloads/services/offlineAudioVault.service';
-import { useLiveAppAutoUpdater } from './shared/hooks/useLiveAppAutoUpdater';
+import {
+  resolveCurrentUpdateAudience,
+  useLiveAppAutoUpdater,
+} from './shared/hooks/useLiveAppAutoUpdater';
 import { clearResumeState } from './shared/services/resumeState.service';
 import {
   collectCurrentDeviceProfile,
@@ -111,15 +114,19 @@ export function App() {
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
   const logout = useAuthStore((s) => s.logout);
 
+  const isAdmin = authStatus === 'authenticated' && authUser?.role === 'ADMIN';
+  const currentUpdateAudience = resolveCurrentUpdateAudience(location.pathname, isAdmin);
+
   const liveUpdater = useLiveAppAutoUpdater({
     isPlaying: ctrl.isPlaying,
+    currentAudience: currentUpdateAudience,
+    routeKey: location.pathname,
     onSyncLiveData: () => {
       void refreshProfile();
       void ctrl.refreshAllCloudData?.();
     },
   });
 
-  const isAdmin = authStatus === 'authenticated' && authUser?.role === 'ADMIN';
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
   const isDeactivated = isAuthenticated && authUser?.accountStatus === 'DEACTIVATED';
   const needsOnboarding = isAuthenticated && authUser?.onboardingCompleted === false;
@@ -1017,6 +1024,15 @@ export function App() {
     ctrl.pushNotification('Déconnexion', 'Votre session DROP et le coffre hors-ligne ont été révoqués sur cet appareil.', 'COMMUNITY');
   };
 
+  const mandatoryUpdateOverlay = (
+    <MandatoryAppUpdateModal
+      isOpen={liveUpdater.showUpdateModal}
+      isApplying={liveUpdater.isApplyingUpdate}
+      staleChunkDetected={liveUpdater.staleChunkDetected}
+      onConfirmUpdate={liveUpdater.applyNow}
+    />
+  );
+
   if (publicLegalDocId) {
     return (
       <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-y-auto">
@@ -1025,6 +1041,7 @@ export function App() {
             <LazyPublicLegalPage docId={publicLegalDocId} />
           </Suspense>
         </FeatureErrorBoundary>
+        {mandatoryUpdateOverlay}
       </div>
     );
   }
@@ -1037,6 +1054,7 @@ export function App() {
             <LazyBugadaExclusivePortalScreen />
           </Suspense>
         </FeatureErrorBoundary>
+        {mandatoryUpdateOverlay}
       </div>
     );
   }
@@ -1049,6 +1067,7 @@ export function App() {
             <LazyPartnerStudioPortalScreen slugOverride={partnerStudioSlug} />
           </Suspense>
         </FeatureErrorBoundary>
+        {mandatoryUpdateOverlay}
       </div>
     );
   }
@@ -1246,12 +1265,7 @@ export function App() {
       )}
 
       {/* Carte modale de mise à jour OBLIGATOIRE centrée avec cover Drop et animation de chargement */}
-      <MandatoryAppUpdateModal
-        isOpen={liveUpdater.showUpdateModal}
-        isApplying={liveUpdater.isApplyingUpdate}
-        staleChunkDetected={liveUpdater.staleChunkDetected}
-        onConfirmUpdate={liveUpdater.applyNow}
-      />
+      {mandatoryUpdateOverlay}
 
       <NotificationSystem
         activeToast={ctrl.activeToast}
