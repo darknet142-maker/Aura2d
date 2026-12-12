@@ -10,6 +10,7 @@ import {
   Bell,
   Shield,
   Coins,
+  Crown,
   Zap,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -97,6 +98,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     royaltySettings,
     unreadNotificationsCount,
     onOpenNotifications,
+    onOpenSubscriptionCheckout,
     onOpenAdminStudio,
     onTogglePlay,
     onNavigateTrack,
@@ -196,6 +198,22 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
+            </motion.button>
+          )}
+
+          {onOpenSubscriptionCheckout && (
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.95 }}
+              transition={SPRING_SNAPPY}
+              onClick={onOpenSubscriptionCheckout}
+              aria-label="Ouvrir les offres et abonnements DROP"
+              title="Offres & Abonnements DROP"
+              className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full bg-gradient-to-b from-[#FFE6A1] via-[#E5B857] to-[#BE8428] hover:brightness-105 text-[#171104] text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+            >
+              <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Offres</span>
             </motion.button>
           )}
 

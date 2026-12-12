@@ -273,6 +273,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
             onOpenQueue={() => setActiveModal('QUEUE')}
             onOpenOptions={() => setActiveModal('OPTIONS')}
             onOpenNotifications={onOpenNotifications}
+            onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
             unreadNotificationsCount={unreadNotificationsCount}
             availableMissionsCount={availableMissionsCount}
             albumIdx={albumIdx}

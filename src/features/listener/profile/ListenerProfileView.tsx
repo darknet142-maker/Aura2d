@@ -100,6 +100,7 @@ export interface ListenerProfileViewProps {
   onSelectTrackDetail: (trackId: string) => void;
   onPlayOrToggleTrack: (albumIdx: number, trackIdx: number) => void;
   onToast?: (msg: string, dotColor?: string) => void;
+  onOpenSubscriptionCheckout?: () => void;
   requestedTab?: 'BIBLIOTHEQUE' | 'PROFIL_AVATAR' | 'COMPTE';
   requestedLibraryFilter?: 'FAVORIS' | 'PLAYLISTS' | 'ARTISTES';
   navigationNonce?: number;
@@ -142,6 +143,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   onSelectTrackDetail,
   onPlayOrToggleTrack,
   onToast,
+  onOpenSubscriptionCheckout,
   requestedTab,
   requestedLibraryFilter,
   navigationNonce,
@@ -1468,35 +1470,54 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {/* Offre & Jetons */}
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex items-center justify-between gap-3">
-            <div className="space-y-0.5 min-w-0">
-              <p className="text-xs text-[#A3A9BA]">Statut du compte</p>
-              <div className="flex items-center gap-1.5 min-w-0">
-                <p className="text-sm font-bold text-[#F5F2EB] truncate">
-                  {isCertifiedBlue
-                    ? isAdminAccount
-                      ? 'Compte Administrateur Certifié'
-                      : 'Compte Certifié Drop'
-                    : planSpec.label}
-                </p>
-                {isCertifiedBlue && (
-                  <DropVerifiedBlueBadge
-                    className="w-4 h-4 shrink-0"
-                    label={
-                      isAdminAccount
-                        ? 'Compte Administrateur Certifié Drop'
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <p className="text-xs text-[#A3A9BA]">Statut du compte</p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="text-sm font-bold text-[#F5F2EB] truncate">
+                    {isCertifiedBlue
+                      ? isAdminAccount
+                        ? 'Compte Administrateur Certifié'
                         : 'Compte Certifié Drop'
-                    }
-                  />
-                )}
+                      : planSpec.label}
+                  </p>
+                  {isCertifiedBlue && (
+                    <DropVerifiedBlueBadge
+                      className="w-4 h-4 shrink-0"
+                      label={
+                        isAdminAccount
+                          ? 'Compte Administrateur Certifié Drop'
+                          : 'Compte Certifié Drop'
+                      }
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131824] border border-[#F59E0B]/30 shrink-0">
+                <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
+                <span className="text-xs font-bold text-[#F5F2EB] tabular-nums">
+                  {tokenBalance} jetons
+                </span>
               </div>
             </div>
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#131824] border border-[#F59E0B]/30 shrink-0">
-              <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-              <span className="text-xs font-bold text-[#F5F2EB] tabular-nums">
-                {tokenBalance} jetons
-              </span>
-            </div>
+
+            {onOpenSubscriptionCheckout && (
+              <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2.5">
+                <p className="text-xs text-[#A3A9BA] leading-snug">
+                  Pass Mensuel, Hebdo, Journalier &amp; recharges Jetons DROP.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenSubscriptionCheckout}
+                  aria-label="Ouvrir la carte des abonnements et jetons DROP"
+                  className="min-h-[44px] px-4 rounded-xl bg-gradient-to-b from-[#FFE6A1] via-[#E5B857] to-[#BE8428] hover:brightness-105 text-[#171104] font-extrabold text-xs inline-flex items-center gap-1.5 transition active:scale-[0.98] cursor-pointer shrink-0"
+                >
+                  <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{effectivePlanId === 'FREE' ? "S'abonner" : 'Voir les offres & Pass'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Badge Bleu Vérifié (activation séparée de l'abonnement Premium classique) */}

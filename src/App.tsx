@@ -43,7 +43,13 @@ import {
   startLivePresenceClient,
   stopLivePresenceClient,
 } from './shared/services/realtimePresence.service';
-import { AppScreenSkeleton, DelayedSkeletonFallback } from './shared/ui/DropSkeleton';
+import {
+  AdminPanelSkeleton,
+  AppScreenSkeleton,
+  AuthPortalSkeleton,
+  DelayedSkeletonFallback,
+  StudioPortalSkeleton,
+} from './shared/ui/DropSkeleton';
 import {
   broadcastLiveSync,
   subscribeToLiveSync,
@@ -88,10 +94,26 @@ const LazyPublicLegalPage = lazy(() =>
   }))
 );
 
-function ScreenLoadingFallback({ label }: { label: string }) {
+type ScreenSkeletonVariant = 'PLAYER' | 'AUTH' | 'STUDIO' | 'ADMIN';
+
+function ScreenLoadingFallback({
+  label,
+  variant = 'PLAYER',
+}: {
+  label: string;
+  variant?: ScreenSkeletonVariant;
+}) {
   return (
     <DelayedSkeletonFallback delayMs={120}>
-      <AppScreenSkeleton label={label} />
+      {variant === 'AUTH' ? (
+        <AuthPortalSkeleton label={label} />
+      ) : variant === 'STUDIO' ? (
+        <StudioPortalSkeleton label={label} />
+      ) : variant === 'ADMIN' ? (
+        <AdminPanelSkeleton label={label} />
+      ) : (
+        <AppScreenSkeleton label={label} />
+      )}
     </DelayedSkeletonFallback>
   );
 }
@@ -260,6 +282,11 @@ export function App() {
             lastActiveAtIso: new Date().toISOString(),
           }
         );
+        try {
+          window.sessionStorage.removeItem('drop_device_lock_granted_v1');
+        } catch {
+          // Ignore storage error
+        }
         setDeviceLockStatus('CONFLICT');
 
         // Réveille immédiatement l'appareil déjà connecté pour afficher la confirmation (< 1s)
@@ -278,6 +305,14 @@ export function App() {
       }
 
       claimedForUserIdRef.current = authUser.id;
+      try {
+        window.sessionStorage.setItem(
+          'drop_device_lock_granted_v1',
+          `${authUser.id}:${profile.deviceFingerprint}`
+        );
+      } catch {
+        // Ignore storage error
+      }
       setConflictDevice(null);
       setPendingRequestId(null);
       setDeviceLockStatus('GRANTED');
@@ -306,7 +341,23 @@ export function App() {
     }
 
     let cancelled = false;
-    setDeviceLockStatus('CHECKING');
+    const myFp = getOrCreateDeviceFingerprint();
+    let hasCachedSameDeviceGrant = false;
+    try {
+      hasCachedSameDeviceGrant =
+        window.sessionStorage.getItem('drop_device_lock_granted_v1') === `${authUser.id}:${myFp}`;
+    } catch {
+      hasCachedSameDeviceGrant = false;
+    }
+
+    // Reprise instantanée (0 ms) si cet appareil détient déjà le verrou sur cette session navigateur ;
+    // la vérification serveur reste immédiatement exécutée en arrière-plan (409 bloque toujours).
+    if (hasCachedSameDeviceGrant) {
+      claimedForUserIdRef.current = authUser.id;
+      setDeviceLockStatus('GRANTED');
+    } else {
+      setDeviceLockStatus('CHECKING');
+    }
     setTakeoverError(null);
     void requestDeviceSessionClaim(() => cancelled);
 
@@ -1078,7 +1129,14 @@ export function App() {
     return (
       <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
         <FeatureErrorBoundary scopeLabel="Portail Exclusif BUGADA × DROP">
-          <Suspense fallback={<ScreenLoadingFallback label="Ouverture du portail exclusif BUGADA..." />}>
+          <Suspense
+            fallback={
+              <ScreenLoadingFallback
+                variant="STUDIO"
+                label="Ouverture du portail exclusif BUGADA..."
+              />
+            }
+          >
             <LazyBugadaExclusivePortalScreen />
           </Suspense>
         </FeatureErrorBoundary>
@@ -1091,7 +1149,14 @@ export function App() {
     return (
       <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
         <FeatureErrorBoundary scopeLabel="Espace Partenaire Artiste / Label DROP">
-          <Suspense fallback={<ScreenLoadingFallback label="Ouverture de l’espace partenaire sécurisé..." />}>
+          <Suspense
+            fallback={
+              <ScreenLoadingFallback
+                variant="STUDIO"
+                label="Ouverture de l’espace partenaire sécurisé..."
+              />
+            }
+          >
             <LazyPartnerStudioPortalScreen slugOverride={partnerStudioSlug} />
           </Suspense>
         </FeatureErrorBoundary>
@@ -1139,7 +1204,14 @@ export function App() {
         <ScreenLoadingFallback label="Vérification sécurisée de votre session DROP..." />
       ) : !isAccessGranted ? (
         <FeatureErrorBoundary scopeLabel="Portail d’Authentification">
-          <Suspense fallback={<ScreenLoadingFallback label="Chargement du portail sécurisé..." />}>
+          <Suspense
+            fallback={
+              <ScreenLoadingFallback
+                variant="AUTH"
+                label="Chargement du portail sécurisé..."
+              />
+            }
+          >
             <LazyAuthPortalView
               authMode={ctrl.authMode}
               setAuthMode={ctrl.setAuthMode}
@@ -1256,7 +1328,14 @@ export function App() {
                 onLogout={handleLogout}
               />
               <FeatureErrorBoundary scopeLabel="Studio Backoffice Admin">
-                <Suspense fallback={<ScreenLoadingFallback label="Chargement du Studio Admin..." />}>
+                <Suspense
+                  fallback={
+                    <ScreenLoadingFallback
+                      variant="ADMIN"
+                      label="Chargement du Studio Admin..."
+                    />
+                  }
+                >
                   <LazyAdminBackofficeScreen ctrl={ctrl} />
                 </Suspense>
               </FeatureErrorBoundary>

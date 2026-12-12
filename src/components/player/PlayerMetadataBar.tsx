@@ -19,6 +19,7 @@ import { RankMedalSvg } from '../CoverArtwork';
 import { CertificationInfo } from '../../utils/rankingEngine';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
 import { formatDurationAccessibleText } from '../../shared/utils/formatters';
+import { usePlaybackClockStore } from '../../features/player/stores/usePlaybackStores';
 import { PlayerTrackItem } from './types';
 
 export interface PlayerMetadataBarProps {
@@ -46,7 +47,7 @@ export interface PlayerMetadataBarProps {
   activeMission?: { rewardPerMission: number; isCompleted: boolean } | null;
 }
 
-export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
+export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
   currentTrack,
   currentTrackCert,
   isPro,
@@ -73,18 +74,21 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
   const [heartAnimKey, setHeartAnimKey] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const liveClockTime = usePlaybackClockStore((s) => s.currentTime);
+  const clockVersion = usePlaybackClockStore((s) => s.clockVersion);
+  const effectiveCurrentTime = clockVersion > 0 ? liveClockTime : currentTime;
 
   // Scrubber geometry
   const duration = Math.max(1, currentTrack.duration);
-  const progressPct = Math.min(100, Math.max(0, (currentTime / duration) * 100));
+  const progressPct = Math.min(100, Math.max(0, (effectiveCurrentTime / duration) * 100));
   const dropStartPct = Math.min(100, Math.max(0, (currentTrack.dropStart / duration) * 100));
   const dropWidthPct = Math.min(
     100 - dropStartPct,
     Math.max(4, (currentTrack.dropDuration / duration) * 100)
   );
   const isInsideDropZone =
-    currentTime >= currentTrack.dropStart &&
-    currentTime <= currentTrack.dropStart + currentTrack.dropDuration;
+    effectiveCurrentTime >= currentTrack.dropStart &&
+    effectiveCurrentTime <= currentTrack.dropStart + currentTrack.dropDuration;
 
   const calculateScrubPosition = useCallback(
     (clientX: number) => {
@@ -408,7 +412,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
               <span>
                 {activeMission.isCompleted || currentTime >= 30
                   ? `+${activeMission.rewardPerMission} JTN Gagnés ✅`
-                  : `Mission 30s (${Math.min(30, Math.floor(currentTime))}s/30s)`}
+                  : `Mission 30s (${Math.min(30, Math.floor(effectiveCurrentTime))}s/30s)`}
               </span>
             </span>
           )}
@@ -442,10 +446,10 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
           className={`scrubber-container ${isScrubbing ? 'dragging' : ''} focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2 rounded-full`}
           role="slider"
           aria-label="Progression du titre et zone de Drop"
-          aria-valuenow={Math.round(currentTime)}
+          aria-valuenow={Math.round(effectiveCurrentTime)}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
-          aria-valuetext={formatDurationAccessibleText(currentTime, duration)}
+          aria-valuetext={formatDurationAccessibleText(effectiveCurrentTime, duration)}
         >
           <div className="scrubber-track">
             {/* Segment Drop */}
@@ -469,10 +473,10 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[11.5px] font-mono text-[#A3A9BA] mt-0.5 tabular-nums">
-          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(effectiveCurrentTime)}</span>
           <span>{formatTime(currentTrack.duration)}</span>
         </div>
       </div>
     </section>
   );
-};
+});

@@ -18,6 +18,7 @@ import {
   RankMedalSvg,
 } from './CoverArtwork';
 import { LyricLine } from './Immersive3DPlayer';
+import { usePlaybackClockStore } from '../features/player/stores/usePlaybackStores';
 import {
   CertificationInfo,
   DecoupledEntityRanking,
@@ -906,8 +907,12 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
   onOpenTrackSheet,
   onOpenArtistProfile,
 }) => {
+  const liveClockTime = usePlaybackClockStore((s) => s.currentTime);
+  const clockVersion = usePlaybackClockStore((s) => s.clockVersion);
+  const effectiveCurrentTime = clockVersion > 0 ? liveClockTime : currentTime;
+
   const duration = Math.max(1, currentTrack.duration);
-  const progressPct = Math.min(100, Math.max(0, (currentTime / duration) * 100));
+  const progressPct = Math.min(100, Math.max(0, (effectiveCurrentTime / duration) * 100));
   const dropStartPct = Math.min(
     100,
     Math.max(0, (currentTrack.dropStart / duration) * 100)
@@ -1016,8 +1021,8 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
                 <AutoMarqueeText text={artistLine} className="flex-1" />
               </button>
               <span className="shrink-0">•</span>
-              <span className="font-mono text-zinc-300 shrink-0">
-                {formatShortTime(currentTime)} /{' '}
+              <span className="font-mono text-zinc-300 shrink-0 tabular-nums">
+                {formatShortTime(effectiveCurrentTime)} /{' '}
                 {formatShortTime(currentTrack.duration)}
               </span>
             </div>

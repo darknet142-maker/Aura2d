@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ChevronRight, Share2 } from 'lucide-react';
+import { usePlaybackClockStore } from '../../features/player/stores/usePlaybackStores';
 import { LyricLine, PlayerTrackItem } from './types';
 
 export interface PlayerLyricsPanelProps {
@@ -29,16 +30,22 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
   onShareExcerpt,
   formatTime,
 }) => {
+  const liveClockTime = usePlaybackClockStore((s) => s.currentTime);
+  const clockVersion = usePlaybackClockStore((s) => s.clockVersion);
+  const effectiveCurrentTime = clockVersion > 0 ? liveClockTime : currentTime;
+
   if (!isOpen || !isPro) return null;
 
   const trackLyrics: LyricLine[] =
-    currentTrack.lyrics && currentTrack.lyrics.length > 0
-      ? currentTrack.lyrics
-      : [
-          { time: 0, text: 'Rythme & Groove du titre...' },
-          { time: currentTrack.dropStart, text: '🔥 [DROP] Entrée du refrain' },
-          { time: currentTrack.dropStart + 12, text: 'Puissance maximale DROP' },
-        ];
+    currentTrack.lyrics && currentTrack.lyrics.length > 0 ? currentTrack.lyrics : [];
+
+  let effectiveActiveLyricIdx = activeLyricIdx;
+  if (clockVersion > 0 && trackLyrics.length > 0) {
+    effectiveActiveLyricIdx = 0;
+    trackLyrics.forEach((line, idx) => {
+      if (effectiveCurrentTime >= line.time) effectiveActiveLyricIdx = idx;
+    });
+  }
 
   return (
     <div className="absolute inset-x-4 sm:inset-x-5 inset-y-1 z-30 rounded-[28px] bg-zinc-950/95 border border-white/15 backdrop-blur-2xl p-4 sm:p-5 flex flex-col justify-between shadow-2xl transition-all animate-fade-in">
@@ -79,9 +86,18 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
       </div>
 
       <div className="lyrics-scroll flex-1 overflow-y-auto py-3 space-y-2.5 pr-1">
-        {trackLyrics.map((line, i) => {
+        {trackLyrics.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center px-4 py-8 space-y-1.5">
+            <p className="text-sm font-semibold text-white">
+              Paroles non encore publiées pour « {currentTrack.title} »
+            </p>
+            <p className="text-xs text-zinc-400">
+              Les paroles synchronisées apparaîtront dès leur validation par l’artiste ou DROP.
+            </p>
+          </div>
+        ) : trackLyrics.map((line, i) => {
           const cleanLine = line.text.replace(/^🔥\s*/, '');
-          const isActiveLine = i === activeLyricIdx;
+          const isActiveLine = i === effectiveActiveLyricIdx;
           return (
             <div
               key={i}
@@ -91,14 +107,15 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
                   : 'hover:bg-white/[0.04]'
               }`}
             >
-              <p
+              <button
+                type="button"
                 onClick={() => onSeek(line.time)}
-                className={`lyrics-line flex-1 text-sm sm:text-base font-bold leading-snug cursor-pointer ${
+                className={`lyrics-line flex-1 text-left text-sm sm:text-base font-bold leading-snug cursor-pointer ${
                   isActiveLine ? 'active-lyric text-white' : 'text-zinc-300'
                 }`}
               >
                 {cleanLine}
-              </p>
+              </button>
 
               <button
                 type="button"
@@ -119,7 +136,7 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
 
       <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-zinc-400">
         <span>Touchez une phrase pour synchroniser ou « Extrait » pour partager</span>
-        <span className="font-mono text-zinc-300">{formatTime(currentTime)}</span>
+        <span className="font-mono text-zinc-300 tabular-nums">{formatTime(effectiveCurrentTime)}</span>
       </div>
     </div>
   );

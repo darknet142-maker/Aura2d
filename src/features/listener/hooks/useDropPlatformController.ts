@@ -560,11 +560,14 @@ export function useDropPlatformController() {
   });
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('drop_artist_subscribers_v2', JSON.stringify(artistSubscribers));
-    } catch {
-      // ignore
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('drop_artist_subscribers_v2', JSON.stringify(artistSubscribers));
+      } catch {
+        // ignore
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [artistSubscribers]);
 
   const [communityRecommendations, setCommunityRecommendations] = useState<
@@ -584,11 +587,14 @@ export function useDropPlatformController() {
   });
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('drop_community_recs_v1', JSON.stringify(communityRecommendations));
-    } catch {
-      // ignore
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('drop_community_recs_v1', JSON.stringify(communityRecommendations));
+      } catch {
+        // ignore
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [communityRecommendations]);
 
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
@@ -718,11 +724,14 @@ export function useDropPlatformController() {
   });
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('drop_entity_db_v1', JSON.stringify(entityDb));
-    } catch {
-      // Ignore storage quota error
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('drop_entity_db_v1', JSON.stringify(entityDb));
+      } catch {
+        // Ignore storage quota error
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [entityDb]);
 
   const [inlineNewEntityField, setInlineNewEntityField] = useState<string | null>(null);
@@ -761,11 +770,14 @@ export function useDropPlatformController() {
   }, []);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem('drop_notifications_v2', JSON.stringify(notifications));
-    } catch {
-      // Ignore
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem('drop_notifications_v2', JSON.stringify(notifications));
+      } catch {
+        // Ignore
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [notifications]);
 
   const pushNotification = useCallback(
@@ -2495,16 +2507,18 @@ export function useDropPlatformController() {
     }
   }, [isAuthAccessGranted]);
 
-  // --- Sauvegarde continue et instantanée de la position exacte pour reprise après F5 / MAJ ---
-  const lastResumeSavedMsRef = useRef<number>(0);
+  // --- Sauvegarde continue de la position exacte pour reprise après F5 / MAJ (zéro re-render 1 Hz) ---
   const flushPlaybackResumeSnapshot = useCallback(() => {
     if (!isAuthAccessGranted || !currentTrack?.id) return;
+    const clockState = usePlaybackClockStore.getState();
     const liveAudioSec =
       htmlAudioRef.current &&
       Number.isFinite(htmlAudioRef.current.currentTime) &&
       htmlAudioRef.current.currentTime > 0
         ? htmlAudioRef.current.currentTime
-        : currentTime;
+        : clockState.clockVersion > 0
+          ? clockState.currentTime
+          : currentTime;
     patchResumeState({
       trackId: currentTrack.id,
       albumId: currentAlbum?.id,
@@ -2512,21 +2526,20 @@ export function useDropPlatformController() {
       isDropMode,
       wasPlaying: isPlaying,
     });
-    lastResumeSavedMsRef.current = Date.now();
   }, [isAuthAccessGranted, currentTrack?.id, currentAlbum?.id, currentTime, isDropMode, isPlaying]);
 
   useEffect(() => {
-    if (!isAuthAccessGranted || !currentTrack?.id) return;
-    const now = Date.now();
-    if (now - lastResumeSavedMsRef.current >= 2000) {
+    if (!isAuthAccessGranted || !currentTrack?.id || !isPlaying) return;
+    const intervalId = window.setInterval(() => {
       flushPlaybackResumeSnapshot();
-    }
-  }, [isAuthAccessGranted, currentTrack?.id, currentTime, isDropMode, isPlaying, flushPlaybackResumeSnapshot]);
+    }, 8000);
+    return () => window.clearInterval(intervalId);
+  }, [isAuthAccessGranted, currentTrack?.id, isPlaying, flushPlaybackResumeSnapshot]);
 
   useEffect(() => {
     if (!isAuthAccessGranted) return;
     flushPlaybackResumeSnapshot();
-  }, [isAuthAccessGranted, currentTrack?.id, isDropMode, flushPlaybackResumeSnapshot]);
+  }, [isAuthAccessGranted, currentTrack?.id, isDropMode, isPlaying, flushPlaybackResumeSnapshot]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -2738,6 +2751,7 @@ export function useDropPlatformController() {
         const dropStart = Math.max(0, currentTrack.dropStart || 0);
         activeAudioEl.currentTime = dropStart;
         setCurrentTime(dropStart);
+        usePlaybackClockStore.getState().setClock(dropStart, currentTrack.duration);
         const loopPromise = activeAudioEl.play();
         if (loopPromise && typeof loopPromise.catch === 'function') {
           loopPromise.catch(() => {});
@@ -2747,6 +2761,7 @@ export function useDropPlatformController() {
       if (isRepeatOne) {
         activeAudioEl.currentTime = 0;
         setCurrentTime(0);
+        usePlaybackClockStore.getState().resetClock(currentTrack.duration);
         const repeatPromise = activeAudioEl.play();
         if (repeatPromise && typeof repeatPromise.catch === 'function') {
           repeatPromise.catch(() => {});
@@ -2758,6 +2773,7 @@ export function useDropPlatformController() {
       if (!isRepeatAll && !isShuffle && isLastTrackInAlbum && playbackPrefs.chainingMode === 'STOP_AT_END') {
         setIsPlaying(false);
         setCurrentTime(0);
+        usePlaybackClockStore.getState().resetClock(currentTrack.duration);
         return;
       }
       if (!isRepeatAll && !isShuffle && isLastTrackInAlbum && catalogue.length <= 1) {
@@ -2902,6 +2918,7 @@ export function useDropPlatformController() {
       setTrackIdx(clampedT);
       setIsDropMode(!fullNonStop);
       setCurrentTime(startSec);
+      usePlaybackClockStore.getState().setClock(startSec, targetTrack.duration);
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
@@ -2992,6 +3009,7 @@ export function useDropPlatformController() {
       setTrackIdx(clampedT);
       setIsDropMode(!effectiveFullPlay);
       setCurrentTime(startSec);
+      usePlaybackClockStore.getState().setClock(startSec, targetTrack.duration);
 
       manualSessionRef.current = {
         trackId: targetTrack.id,
@@ -3141,7 +3159,6 @@ export function useDropPlatformController() {
         if (actualCur >= dropEnd - 0.1 || actualCur < dropStart - 0.5) {
           seekAllEngines(dropStart);
         } else if (!hasActiveAudio) {
-          setCurrentTime(Math.min(dropEnd, actualCur));
           usePlaybackClockStore.getState().setClock(Math.min(dropEnd, actualCur), actualDur);
         }
         return;
@@ -3366,6 +3383,7 @@ export function useDropPlatformController() {
         if (playbackPrefs.chainingMode === 'STOP_AT_END' && !isRepeatAll) {
           setIsPlaying(false);
           setCurrentTime(0);
+          usePlaybackClockStore.getState().resetClock(actualDur);
           return;
         }
 
@@ -3382,6 +3400,7 @@ export function useDropPlatformController() {
         if (!isRepeatAll && !isShuffle && isLastTrack) {
           setIsPlaying(false);
           setCurrentTime(0);
+          usePlaybackClockStore.getState().resetClock(actualDur);
           return;
         }
 
@@ -3389,9 +3408,8 @@ export function useDropPlatformController() {
         return;
       }
 
-      const nextDisplayTime = Math.floor(actualCur);
+      // Mise à jour isolée dans Zustand uniquement : zéro re-render racine à 1 Hz pendant l'écoute !
       usePlaybackClockStore.getState().setClock(actualCur, actualDur);
-      setCurrentTime(nextDisplayTime);
     }, 1000);
     return () => clearInterval(timer);
   }, [

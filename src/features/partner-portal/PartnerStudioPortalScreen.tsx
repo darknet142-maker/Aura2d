@@ -49,6 +49,7 @@ import {
   PartnerLogoUploader,
 } from './components/PartnerLogoAvatar';
 import { PartnerPrivateStudioLoginCard } from './components/PartnerPrivateStudioLoginCard';
+import { StudioPortalSkeleton } from '../../shared/ui/DropSkeleton';
 import { usePartnerLiveStream } from './hooks/usePartnerLiveStream';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 import type {
@@ -687,7 +688,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     await fetchDashboard();
   };
 
-  // 1. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug) — CARTE LUXE DROP PRIVATE STUDIO
+  // 1A. Pendant la restauration automatique d'une session Drop Business active, afficher le vrai skeleton du dashboard
+  if (token && !dashboard) {
+    return <StudioPortalSkeleton label="Ouverture de votre tableau de bord Drop Business..." />;
+  }
+
+  // 1B. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug) — CARTE LUXE DROP PRIVATE STUDIO
   if (!token || !dashboard) {
     return (
       <PartnerPrivateStudioLoginCard

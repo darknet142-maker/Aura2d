@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Play, Pause, ChevronRight, Share2, ArrowUp } from 'lucide-react';
 import { formatTime } from '../playerEngineHelpers';
+import { usePlaybackClockStore } from '../../../features/player/stores/usePlaybackStores';
 import type { LyricLine, PlayerTrackItem } from '../types';
 import { CoverArtwork } from '../../CoverArtwork';
 
@@ -25,6 +26,9 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
   const [fontSizeLevel, setFontSizeLevel] = useState<number>(1);
   const [blackOpacityPct, setBlackOpacityPct] = useState<number>(90);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const liveClockTime = usePlaybackClockStore((s) => s.currentTime);
+  const clockVersion = usePlaybackClockStore((s) => s.clockVersion);
+  const effectiveCurrentTime = clockVersion > 0 ? liveClockTime : currentTime;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,6 +42,14 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
   if (!isOpen) return null;
 
   const trackLyrics: LyricLine[] = currentTrack.lyrics?.length ? currentTrack.lyrics : [];
+
+  let effectiveActiveLyricIdx = activeLyricIdx;
+  if (clockVersion > 0 && trackLyrics.length > 0) {
+    effectiveActiveLyricIdx = 0;
+    trackLyrics.forEach((line, idx) => {
+      if (effectiveCurrentTime >= line.time) effectiveActiveLyricIdx = idx;
+    });
+  }
 
   const scrollToTop = () => {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -76,7 +88,7 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
           <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Lecture'} className="w-11 h-11 rounded-full bg-white/10 hover:bg-[#DE1B34] text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
             {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
-          <span className="font-mono text-xs text-[#A3A9BA] tabular-nums hidden sm:inline">{formatTime(currentTime)} / {formatTime(currentTrack.duration)}</span>
+          <span className="font-mono text-xs text-[#A3A9BA] tabular-nums hidden sm:inline">{formatTime(effectiveCurrentTime)} / {formatTime(currentTrack.duration)}</span>
           <button type="button" onClick={onClose} aria-label="Fermer les paroles plein écran" className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
             <X className="w-5 h-5" />
           </button>
@@ -123,8 +135,8 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
               </p>
             </div>
           ) : trackLyrics.map((line, idx) => {
-            const isActive = idx === activeLyricIdx;
-            const isPast = idx < activeLyricIdx;
+            const isActive = idx === effectiveActiveLyricIdx;
+            const isPast = idx < effectiveActiveLyricIdx;
             const cleanText = line.text.replace(/^🔥\s*/, '');
             return (
               <div

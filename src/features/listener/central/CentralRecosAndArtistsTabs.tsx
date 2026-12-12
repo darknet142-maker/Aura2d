@@ -20,6 +20,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
     handlePlayOrToggleSpecificTrack, allTracksFlat, decoupledStudioRankings,
     playlists, handleCreatePlaylist, handleDeletePlaylist, handleToggleTrackInPlaylist,
     socialFeedCtrl, openTrendStudioWithConfig,
+    onOpenSubscriptionCheckout,
     profileDeepLink,
   } = state;
 
@@ -168,6 +169,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
           onSelectTrackDetail={(tId) => openUserTrackSheet(tId)}
           onPlayOrToggleTrack={handlePlayOrToggleSpecificTrack}
           onToast={showToast}
+          onOpenSubscriptionCheckout={onOpenSubscriptionCheckout}
           requestedTab={profileDeepLink.tab}
           requestedLibraryFilter={profileDeepLink.libraryFilter}
           navigationNonce={profileDeepLink.nonce}

@@ -1,7 +1,7 @@
 // ============================================================================
 // DROP — Service Worker PWA Production (App Shell + Hors-Ligne Fiable)
 // ============================================================================
-const CACHE_VERSION = 'drop-pwa-v4';
+const CACHE_VERSION = 'drop-pwa-v5';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 
@@ -10,7 +10,11 @@ const APP_SHELL_URLS = [
   '/index.html',
   '/manifest.json',
   '/drop-logo.webp',
-  '/drop-update-cover.webp',
+  '/drop-update-headphones.png',
+  '/sub-header-ornament.png',
+  '/sub-vip-gold-badge.png',
+  '/sub-vip-purple-badge.png',
+  '/sub-gold-coins.png',
   '/auth-hero-drop.webp',
   '/icon-192.png',
   '/icon-512.png',

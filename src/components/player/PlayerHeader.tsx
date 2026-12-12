@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Compass, Ellipsis, ListMusic } from 'lucide-react';
+import { Bell, Compass, Crown, Ellipsis, ListMusic } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../CoverArtwork';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
@@ -9,6 +9,7 @@ export interface PlayerHeaderProps {
   onOpenQueue: () => void;
   onOpenOptions: () => void;
   onOpenNotifications?: () => void;
+  onOpenSubscriptionCheckout?: () => void;
   unreadNotificationsCount?: number;
   availableMissionsCount?: number;
   albumIdx?: number;
@@ -23,6 +24,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
   onOpenQueue,
   onOpenOptions,
   onOpenNotifications,
+  onOpenSubscriptionCheckout,
   unreadNotificationsCount = 0,
   availableMissionsCount = 0,
 }) => {
@@ -75,8 +77,22 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
           </motion.button>
         </div>
 
-        {/* 3. Bloc droit : Notifications + Options */}
+        {/* 3. Bloc droit : Abonnements + Notifications + Options */}
         <div className="flex items-center justify-end gap-1.5 min-w-0">
+          {onOpenSubscriptionCheckout && (
+            <motion.button
+              type="button"
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.92 }}
+              transition={SPRING_SNAPPY}
+              onClick={onOpenSubscriptionCheckout}
+              className="min-w-[44px] min-h-[44px] rounded-full bg-[#131824] hover:bg-[#1b2232] border border-[#E5B857]/45 flex items-center justify-center text-[#F3D185] cursor-pointer shrink-0"
+              aria-label="Ouvrir les offres et abonnements DROP"
+              title="Offres & Abonnements DROP"
+            >
+              <Crown className="w-4 h-4 stroke-[2]" aria-hidden="true" />
+            </motion.button>
+          )}
           {onOpenNotifications && (
             <motion.button
               type="button"
