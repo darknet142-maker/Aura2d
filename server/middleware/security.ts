@@ -19,7 +19,15 @@ export function createHelmetMiddleware() {
           : ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:', 'blob:', 'https://*.supabase.co', 'https://lh3.googleusercontent.com'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          'https://*.supabase.co',
+          'https://lh3.googleusercontent.com',
+          'https://i.ytimg.com',
+        ],
+        frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://www.youtube.com'],
         mediaSrc: ["'self'", 'blob:', 'https://*.supabase.co'],
         connectSrc: isDevServer
           ? [

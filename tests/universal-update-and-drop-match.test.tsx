@@ -148,19 +148,46 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     expect(wishRes.body.wishlist.viewedAtIso).toBeNull();
     const wishId = wishRes.body.wishlist.id as string;
 
-    // 2.5 Dès que Xreal charge son espace Match -> Étape 2 : DELIVERED (Reçu) + notification non lue
+    // 2.5 Tant que Xreal est GRATUIT : il voit qu'un pro veut travailler avec lui (pastille non lue = 1),
+    // mais l'identité exacte est masquée côté serveur (Révélation via abonnement DROP Pro)
     const xrealDash = await request(app)
       .get('/api/partner/me/dashboard')
       .set('Authorization', `Bearer ${xrealToken}`);
     expect(xrealDash.status).toBe(200);
     expect(xrealDash.body.matchUnreadCount).toBe(1);
+    expect(xrealDash.body.notificationCounts.matchUnread).toBe(1);
+
+    const xrealMatchesFree = await request(app)
+      .get('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${xrealToken}`);
+    expect(xrealMatchesFree.status).toBe(200);
+    expect(xrealMatchesFree.body.anonymizationGuarantee).toBe('PRO_TO_PRO_ZERO_LISTENER_PII');
+    expect(xrealMatchesFree.body.incomingSignals).toHaveLength(1);
+    expect(xrealMatchesFree.body.incomingSignals[0].isIdentityLockedForFree).toBe(true);
+    expect(xrealMatchesFree.body.incomingSignals[0].requesterPortalId).toBe('');
+    expect(xrealMatchesFree.body.incomingSignals[0].requesterName).not.toContain(track.artist);
+    expect(xrealMatchesFree.body.lockedIncomingCount).toBe(1);
+
+    // En gratuit, tenter d'ouvrir le chat sur ce signal masqué renvoie 403 PRO_SUBSCRIPTION_REQUIRED
+    const blockedChatFree = await request(app)
+      .post(`/api/partner/network/matches/${encodeURIComponent(wishId)}/start-chat`)
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({});
+    expect(blockedChatFree.status).toBe(403);
+    expect(blockedChatFree.body.code).toBe('PRO_SUBSCRIPTION_REQUIRED');
+
+    // Xreal active DROP Pro -> Révélation immédiate de l'identité complète !
+    await request(app)
+      .post('/api/partner/me/subscription')
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({ tier: 'PRO_MONTHLY' });
 
     const xrealMatches = await request(app)
       .get('/api/partner/network/matches')
       .set('Authorization', `Bearer ${xrealToken}`);
     expect(xrealMatches.status).toBe(200);
-    expect(xrealMatches.body.anonymizationGuarantee).toBe('PRO_TO_PRO_ZERO_LISTENER_PII');
-    expect(xrealMatches.body.incomingSignals).toHaveLength(1);
+    expect(xrealMatches.body.incomingSignals[0].isIdentityLockedForFree).toBe(false);
+    expect(xrealMatches.body.incomingSignals[0].requesterName).toBe(track.artist);
     expect(xrealMatches.body.notifications[0].headline).toContain(track.artist);
     expect(xrealMatches.body.notifications[0].headline).toContain('réaliser son clip');
     expect(xrealMatches.body.notifications[0].trackTitle).toBe(track.title);
@@ -215,6 +242,12 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     ).toBe(true);
 
     // 2.8 Accusés de réception Chat Pro (Envoyé -> Reçu -> Lu)
+    // On passe l'artiste en Pro pour tester l'échange déverrouillé complet, puis on teste avec un 2e artiste gratuit
+    await request(app)
+      .post('/api/partner/me/subscription')
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({ tier: 'PRO_MONTHLY' });
+
     const msgSendRes = await request(app)
       .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/messages`)
       .set('Authorization', `Bearer ${xrealToken}`)
@@ -269,26 +302,36 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     expect(sentMsgRead.deliveryStatus).toBe('READ');
     expect(sentMsgRead.readAtIso).toBeTruthy();
 
-    // 2.9 Sécurité : si Xreal passe Pro et écrit à l'artiste resté Gratuit, le message flouté passe à DELIVERED mais JAMAIS à READ tant que l'artiste n'est pas Pro
-    await request(app)
-      .post('/api/partner/me/subscription')
+    // 2.9 Sécurité : si Xreal (Pro) écrit à un artiste resté Gratuit, le message flouté passe à DELIVERED mais JAMAIS à READ tant que le destinataire n'est pas Pro
+    const freeArtistRes = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ entityName: 'Jeune Artiste Gratuit', entityType: 'ARTIST', password: 'FreeArt2026!' });
+    const freeArtistToken = (
+      await request(app)
+        .post(`/api/partner/portal/${freeArtistRes.body.portal.slug}/login`)
+        .send({ password: 'FreeArt2026!' })
+    ).body.token as string;
+
+    const directFreeCol = await request(app)
+      .post('/api/partner/network/collaborations/instant-open')
       .set('Authorization', `Bearer ${xrealToken}`)
-      .send({ tier: 'PRO_MONTHLY' });
+      .send({ targetPortalId: freeArtistRes.body.portal.id });
+    const freeCollabId = directFreeCol.body.collaborationId as string;
 
     const proSecretMsgRes = await request(app)
-      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/messages`)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(freeCollabId)}/messages`)
       .set('Authorization', `Bearer ${xrealToken}`)
       .send({ body: 'Budget Pro confidentiel : 850 000 FCFA avec drone 4K.' });
     expect(proSecretMsgRes.status).toBe(201);
     const proMsgId = proSecretMsgRes.body.message.id as string;
 
-    // L'artiste gratuit charge la conversation et tente de marquer comme lu
     await request(app)
       .get('/api/partner/network/collaborations')
-      .set('Authorization', `Bearer ${artistToken}`);
+      .set('Authorization', `Bearer ${freeArtistToken}`);
     const freeReadAttempt = await request(app)
-      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/read`)
-      .set('Authorization', `Bearer ${artistToken}`)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(freeCollabId)}/read`)
+      .set('Authorization', `Bearer ${freeArtistToken}`)
       .send({});
     expect(freeReadAttempt.status).toBe(200);
     expect(freeReadAttempt.body.markedReadCount).toBe(0);
@@ -297,7 +340,7 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
       .get('/api/partner/network/collaborations')
       .set('Authorization', `Bearer ${xrealToken}`);
     const proMsgState = xrealSeesNotReadYet.body.collaborations
-      .find((c: { id: string }) => c.id === collabId)
+      .find((c: { id: string }) => c.id === freeCollabId)
       .messages.find((m: { id: string }) => m.id === proMsgId);
     expect(proMsgState.deliveryStatus).toBe('DELIVERED');
     expect(proMsgState.readAtIso).toBeNull();

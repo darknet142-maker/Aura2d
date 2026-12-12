@@ -13,8 +13,10 @@ import {
   Megaphone,
   MessageSquare,
   RefreshCw,
+  Scale,
   Search,
   Send,
+  Star,
   XCircle,
 } from 'lucide-react';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
@@ -41,6 +43,14 @@ export interface DirectoryProItem {
   termsAndConditions: string;
   equipmentAndSkills: string[];
   activeCampaign: ProSpotlightCampaignItem | null;
+  reviewSummary?: {
+    averageRating: number;
+    reviewsCount: number;
+    verifiedReviewsCount: number;
+  };
+  hasOnQuotePricing?: boolean;
+  pricingPackagesCount?: number;
+  hasCompleteLegal?: boolean;
 }
 
 export interface ProSpotlightCampaignItem {
@@ -107,6 +117,8 @@ export interface PartnerProNetworkHubProps {
   currentEntityType?: string;
   ownTracks?: { id: string; title: string }[];
   defaultSubView?: 'DIRECTORY' | 'CHAT';
+  initialCollabId?: string | null;
+  onClearInitialCollab?: () => void;
   liveRefreshNonce?: number;
   onOpenProPlan?: () => void;
   preselectedTarget?: {
@@ -149,6 +161,8 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   currentEntityType,
   ownTracks = [],
   defaultSubView = 'DIRECTORY',
+  initialCollabId = null,
+  onClearInitialCollab,
   liveRefreshNonce = 0,
   onOpenProPlan,
   preselectedTarget = null,
@@ -193,11 +207,23 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   } | null>(null);
 
   // Chat interne
-  const [selectedCollabId, setSelectedCollabId] = useState<string | null>(null);
+  const [selectedCollabId, setSelectedCollabId] = useState<string | null>(initialCollabId);
   const [replyBody, setReplyBody] = useState('');
   const [replyOffer, setReplyOffer] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const [openingDirectChatId, setOpeningDirectChatId] = useState<string | null>(null);
+  const [quickChatPrompts, setQuickChatPrompts] = useState<string[]>([]);
   const lastReadAckKeyRef = useRef<string>('');
+  const replyInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (initialCollabId) {
+      setSelectedCollabId(initialCollabId);
+      setSubView('CHAT');
+      onClearInitialCollab?.();
+      window.setTimeout(() => replyInputRef.current?.focus(), 80);
+    }
+  }, [initialCollabId, onClearInitialCollab]);
 
   const loadNetwork = useCallback(async () => {
     setLoading(true);
@@ -235,32 +261,94 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     void loadNetwork();
   }, [loadNetwork, liveRefreshNonce]);
 
+  const openDirectChatInstant = useCallback(
+    async (params: {
+      targetPortalId: string;
+      targetName: string;
+      targetEntityType?: string | null;
+      sourceCampaignId?: string | null;
+      trackId?: string | null;
+      trackTitle?: string | null;
+      defaultServiceType?: string | null;
+      demoTitle?: string | null;
+    }) => {
+      setOpeningDirectChatId(params.targetPortalId);
+      try {
+        if (params.sourceCampaignId) {
+          void fetch(
+            `/api/partner/network/ad-campaigns/${encodeURIComponent(params.sourceCampaignId)}/event`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ metric: 'CLICK' }),
+            }
+          );
+        }
+        const defaults = buildContextualProposalDefaults({
+          senderEntityType: currentEntityType,
+          targetEntityType: params.targetEntityType || 'ARTIST',
+          targetName: params.targetName,
+          trackTitle: params.trackTitle,
+          demoTitle: params.demoTitle,
+        });
+
+        const res = await fetch('/api/partner/network/collaborations/instant-open', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            targetPortalId: params.targetPortalId,
+            trackId: params.trackId ?? null,
+            trackTitle: params.trackTitle ?? null,
+            serviceType: params.defaultServiceType || defaults.serviceType,
+            sourceCampaignId: params.sourceCampaignId ?? null,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          collaborationId?: string;
+          message?: string;
+        };
+        if (!res.ok || !data.collaborationId) {
+          onNotice?.(data.message || 'Impossible d’ouvrir la conversation directe.');
+          return;
+        }
+        setDraftTarget(null);
+        setQuickChatPrompts([
+          defaults.openingMessage,
+          ...defaults.quickReplies,
+          'Peux-tu me faire un devis personnalisé selon mon projet ?',
+        ].slice(0, 4));
+        await loadNetwork();
+        setSelectedCollabId(data.collaborationId);
+        setSubView('CHAT');
+        window.setTimeout(() => {
+          replyInputRef.current?.focus();
+        }, 90);
+      } finally {
+        setOpeningDirectChatId(null);
+      }
+    },
+    [token, currentEntityType, loadNetwork, onNotice]
+  );
+
   useEffect(() => {
     if (preselectedTarget) {
-      const defaults = buildContextualProposalDefaults({
-        senderEntityType: currentEntityType,
-        targetEntityType: 'ARTIST',
+      void openDirectChatInstant({
+        targetPortalId: preselectedTarget.targetPortalId,
         targetName: preselectedTarget.targetName,
-        trackTitle: preselectedTarget.trackTitle,
-      });
-      setDraftTarget({
-        portalId: preselectedTarget.targetPortalId,
-        name: preselectedTarget.targetName,
         targetEntityType: 'ARTIST',
-        defaultService: preselectedTarget.defaultServiceType || defaults.serviceType,
-        quickReplies: defaults.quickReplies,
         trackId: preselectedTarget.trackId ?? null,
         trackTitle: preselectedTarget.trackTitle ?? null,
+        defaultServiceType: preselectedTarget.defaultServiceType ?? null,
       });
-      setServiceType(preselectedTarget.defaultServiceType || defaults.serviceType);
-      setDeadlineLabel(defaults.deadlineLabel);
-      setConditionsText(defaults.conditionsText);
-      setBudgetFcfa(String(defaults.budgetFcfa));
-      setSelectedTrackId(preselectedTarget.trackId || '');
-      setInitialMsg(defaults.openingMessage);
-      setSubView('DIRECTORY');
+      onClearPreselected?.();
     }
-  }, [preselectedTarget, currentEntityType]);
+  }, [preselectedTarget, openDirectChatInstant, onClearPreselected]);
 
   const filteredPros = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -343,36 +431,14 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     sourceCampaignId?: string | null,
     demoTitle?: string | null
   ) => {
-    if (sourceCampaignId) {
-      void fetch(`/api/partner/network/ad-campaigns/${encodeURIComponent(sourceCampaignId)}/event`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ metric: 'CLICK' }),
-      });
-    }
-    const defaults = buildContextualProposalDefaults({
-      senderEntityType: currentEntityType,
-      targetEntityType: targetPortal.entityType,
+    // Contact 1-clic « Droit au but » : atterrit immédiatement sur le champ de message du chat
+    void openDirectChatInstant({
+      targetPortalId: targetPortal.id,
       targetName: targetPortal.entityName,
+      targetEntityType: targetPortal.entityType,
+      sourceCampaignId,
       demoTitle,
     });
-    setDraftTarget({
-      portalId: targetPortal.id,
-      name: targetPortal.entityName,
-      targetEntityType: targetPortal.entityType,
-      defaultService: defaults.serviceType,
-      quickReplies: defaults.quickReplies,
-      sourceCampaignId: sourceCampaignId ?? null,
-    });
-    setServiceType(defaults.serviceType);
-    setDeadlineLabel(defaults.deadlineLabel);
-    setConditionsText(targetPortal.termsAndConditions?.trim() || defaults.conditionsText);
-    setBudgetFcfa(String(targetPortal.minRateFcfa || defaults.budgetFcfa));
-    setInitialMsg(defaults.openingMessage);
-    setSubView('DIRECTORY');
   };
 
   const handleContactFromProfileModal = ({
@@ -859,7 +925,13 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                           <MapPin className="w-3 h-3" />
                           {pro.city}
                         </span>
-                        {(pro.minRateFcfa > 0 || pro.maxRateFcfa > 0) && (
+                        {(pro.reviewSummary?.reviewsCount ?? 0) > 0 && (
+                          <span className="inline-flex items-center gap-1 text-amber-300 font-bold tabular-nums">
+                            <Star className="w-3 h-3 fill-amber-300" aria-hidden="true" />
+                            {pro.reviewSummary!.averageRating.toFixed(1)} ({pro.reviewSummary!.reviewsCount})
+                          </span>
+                        )}
+                        {(pro.minRateFcfa > 0 || pro.maxRateFcfa > 0) ? (
                           <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
                             <Coins className="w-3 h-3" />
                             {pro.minRateFcfa.toLocaleString('fr-FR')}
@@ -867,6 +939,17 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                               ? ` – ${pro.maxRateFcfa.toLocaleString('fr-FR')}`
                               : ''}{' '}
                             FCFA
+                          </span>
+                        ) : pro.hasOnQuotePricing ? (
+                          <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
+                            <Coins className="w-3 h-3" />
+                            Sur devis
+                          </span>
+                        ) : null}
+                        {pro.hasCompleteLegal && (
+                          <span className="inline-flex items-center gap-1 text-[#CBD5E1] text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10">
+                            <Scale className="w-2.5 h-2.5 text-sky-300" aria-hidden="true" />
+                            CGU
                           </span>
                         )}
                       </div>
@@ -895,11 +978,12 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       </button>
                       <button
                         type="button"
+                        disabled={openingDirectChatId === pro.id}
                         onClick={() => openContactForm(pro, pro.activeCampaign?.id ?? null)}
-                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#DE1B34]/90 hover:bg-[#DE1B34] border border-[#DE1B34]/40 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#DE1B34]/90 hover:bg-[#DE1B34] border border-[#DE1B34]/40 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-55"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
-                        <span>Contacter</span>
+                        <span>{openingDirectChatId === pro.id ? 'Ouverture...' : 'Contacter'}</span>
                       </button>
                     </div>
                   </div>
@@ -1269,11 +1353,36 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                     </div>
                   )}
 
+                {/* Suggestions contextuelles 1-clic dès l'ouverture directe du chat */}
+                {!activeCollab.hasLockedProMessages &&
+                  quickChatPrompts.length > 0 &&
+                  activeCollab.messages.length === 0 && (
+                    <div className="px-3 pt-2 pb-1 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5 bg-[#0A0D14]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mr-1">
+                        Démarrage rapide :
+                      </span>
+                      {quickChatPrompts.map((promptText) => (
+                        <button
+                          key={promptText}
+                          type="button"
+                          onClick={() => {
+                            setReplyBody(promptText);
+                            replyInputRef.current?.focus();
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-[10.5px] text-[#E2E8F0] max-w-xs truncate cursor-pointer transition"
+                        >
+                          {promptText}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                 <form
                   onSubmit={handleSendReply}
                   className="p-3 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2"
                 >
                   <input
+                    ref={replyInputRef}
                     type="text"
                     value={replyBody}
                     onChange={(e) => setReplyBody(e.target.value)}
@@ -1281,7 +1390,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                     placeholder={
                       activeCollab.hasLockedProMessages
                         ? 'Activez DROP Pro pour lire et répondre à ce message Pro...'
-                        : 'Répondre ou préciser votre contre-offre...'
+                        : 'Écrivez directement votre message, demande de devis ou proposition...'
                     }
                     className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400 disabled:opacity-50"
                   />
@@ -1311,6 +1420,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
       <ProPublicProfileModal
         isOpen={Boolean(viewingProfilePortalId)}
         portalId={viewingProfilePortalId}
+        currentViewerPortalId={currentPortalId}
         token={token}
         onClose={() => setViewingProfilePortalId(null)}
         onContactPro={handleContactFromProfileModal}

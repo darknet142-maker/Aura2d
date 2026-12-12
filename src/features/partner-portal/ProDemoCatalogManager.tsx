@@ -1,16 +1,23 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Film,
   Image as ImageIcon,
+  Link2,
   Loader2,
   Music2,
+  Play,
   Scissors,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
 import { DropProDBadge } from '../../shared/ui/PremiumIcons';
 import { getProfessionContactPreset } from '../../shared/constants/proProfessionMessaging.config';
+import {
+  buildYoutubeEmbedUrl,
+  buildYoutubeThumbnailUrl,
+  extractYoutubeVideoId,
+} from '../../shared/constants/proCommercialAndLegal.config';
 import {
   compressProDemoAuto,
   PRO_DEMO_MAX_DURATION_SECONDS,
@@ -44,7 +51,9 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
   const [quota, setQuota] = useState({ usedCount: 0, maxAllowed: isProActive ? 12 : 3 });
   const [loading, setLoading] = useState(true);
 
-  // Formulaire ajout démo 30s
+  // Mode ajout : Fichier 30s compressé OU Lien YouTube intégré in-app
+  const [sourceMode, setSourceMode] = useState<'UPLOAD_30S' | 'YOUTUBE'>('UPLOAD_30S');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [probe, setProbe] = useState<MediaProbeInfo | null>(null);
   const [trimStartSec, setTrimStartSec] = useState(0);
@@ -57,9 +66,12 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const fileInputId = useId();
+  const youtubeInputId = useId();
   const titleInputId = useId();
   const tagInputId = useId();
   const descInputId = useId();
+
+  const parsedYoutubeId = useMemo(() => extractYoutubeVideoId(youtubeUrl), [youtubeUrl]);
 
   const loadDemos = useCallback(async () => {
     setLoading(true);
@@ -105,12 +117,59 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
   const handlePublishDemo = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!selectedFile) {
-      setErrorMsg('Sélectionnez d’abord un fichier Audio, Vidéo ou Image.');
-      return;
-    }
     if (title.trim().length < 2) {
       setErrorMsg('Donnez un titre clair à votre démo (ex : Clip Afropop 4K ou Beat Trap 120 BPM).');
+      return;
+    }
+
+    if (sourceMode === 'YOUTUBE') {
+      if (!parsedYoutubeId) {
+        setErrorMsg(
+          'Collez un lien YouTube valide (youtube.com/watch?v=..., youtu.be/... ou youtube.com/shorts/...).'
+        );
+        return;
+      }
+      setUploading(true);
+      try {
+        const createRes = await fetch('/api/partner/me/demos', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim(),
+            mediaKind: 'YOUTUBE',
+            mediaUrl: youtubeUrl.trim(),
+            posterUrl: buildYoutubeThumbnailUrl(parsedYoutubeId),
+            mimeType: 'text/html',
+            durationSeconds: 0,
+            originalSizeBytes: 0,
+            compressedSizeBytes: 0,
+            compressionCodec: 'YOUTUBE_EMBED',
+            demoTag: demoTag.trim() || 'YouTube',
+          }),
+        });
+        const createData = (await createRes.json().catch(() => ({}))) as { message?: string };
+        if (!createRes.ok) {
+          setErrorMsg(createData.message || 'Impossible de publier cette vidéo YouTube.');
+          return;
+        }
+        setYoutubeUrl('');
+        setTitle('');
+        setDemoTag('');
+        setDescription('');
+        onNotice('Vidéo YouTube ajoutée à votre catalogue : elle se lit directement dans DROP !');
+        await loadDemos();
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
+    if (!selectedFile) {
+      setErrorMsg('Sélectionnez d’abord un fichier Audio, Vidéo ou Image.');
       return;
     }
 
@@ -220,10 +279,10 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
         <div className="space-y-1">
           <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
             <UploadCloud className="w-4 h-4 text-amber-400" aria-hidden="true" />
-            <span>Mon Catalogue de Démos (30 secondes max)</span>
+            <span>Mon Catalogue de Démos (Extraits 30s &amp; Liens YouTube)</span>
           </h3>
           <p className="text-xs text-[#94A3B8] max-w-2xl">
-            {preset.demoUploadHint} Compression automatique intelligente (Audio Opus 96 kbps ~360 Ko, Vidéo 720p ~2,5 Mo, Visuel WebP HD) : chargement instantané sans perte visible ni audible.
+            {preset.demoUploadHint} Uploadez un extrait compressé 30s (Audio Opus, Vidéo 720p, Visuel WebP) ou ajoutez un lien YouTube qui se lit directement dans DROP sans quitter l’application.
           </p>
         </div>
 
@@ -257,30 +316,93 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
           </div>
         )}
 
+        {/* Choix du format : Fichier 30s compressé vs Lien YouTube intégré */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSourceMode('UPLOAD_30S');
+              setErrorMsg(null);
+            }}
+            aria-pressed={sourceMode === 'UPLOAD_30S'}
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition ${
+              sourceMode === 'UPLOAD_30S'
+                ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
+                : 'bg-[#0D1018] border-white/10 text-[#94A3B8] hover:text-white'
+            }`}
+          >
+            <UploadCloud className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fichier 30s compressé</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSourceMode('YOUTUBE');
+              setErrorMsg(null);
+            }}
+            aria-pressed={sourceMode === 'YOUTUBE'}
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition ${
+              sourceMode === 'YOUTUBE'
+                ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
+                : 'bg-[#0D1018] border-white/10 text-[#94A3B8] hover:text-white'
+            }`}
+          >
+            <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Lien YouTube (lecture dans DROP)</span>
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <label htmlFor={fileInputId} className="block text-xs font-bold text-[#CBD5E1]">
-              Fichier démo (Audio, Vidéo ou Image)
-            </label>
-            <input
-              id={fileInputId}
-              type="file"
-              accept="audio/*,video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp"
-              onChange={(e) => void handleFilePicked(e)}
-              className="w-full text-xs text-[#CBD5E1] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer"
-            />
-            {selectedFile && probe && (
-              <p className="text-[11px] text-emerald-300 font-semibold">
-                {probe.mediaKind === 'AUDIO'
-                  ? 'Audio'
-                  : probe.mediaKind === 'VIDEO'
-                    ? `Vidéo ${probe.width || ''}×${probe.height || ''}`
-                    : 'Image'}{' '}
-                • {formatBytesReadable(selectedFile.size)}
-                {probe.durationSeconds > 0 ? ` • Durée source : ${probe.durationSeconds}s` : ''}
-              </p>
-            )}
-          </div>
+          {sourceMode === 'UPLOAD_30S' ? (
+            <div className="space-y-1.5">
+              <label htmlFor={fileInputId} className="block text-xs font-bold text-[#CBD5E1]">
+                Fichier démo (Audio, Vidéo ou Image — 30s max)
+              </label>
+              <input
+                id={fileInputId}
+                type="file"
+                accept="audio/*,video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp"
+                onChange={(e) => void handleFilePicked(e)}
+                className="w-full text-xs text-[#CBD5E1] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer"
+              />
+              {selectedFile && probe && (
+                <p className="text-[11px] text-emerald-300 font-semibold">
+                  {probe.mediaKind === 'AUDIO'
+                    ? 'Audio'
+                    : probe.mediaKind === 'VIDEO'
+                      ? `Vidéo ${probe.width || ''}×${probe.height || ''}`
+                      : 'Image'}{' '}
+                  • {formatBytesReadable(selectedFile.size)}
+                  {probe.durationSeconds > 0 ? ` • Durée source : ${probe.durationSeconds}s` : ''}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label htmlFor={youtubeInputId} className="block text-xs font-bold text-[#CBD5E1]">
+                Lien vidéo YouTube officiel
+              </label>
+              <input
+                id={youtubeInputId}
+                type="url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+                className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+              />
+              {youtubeUrl.trim().length > 0 && (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    parsedYoutubeId ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {parsedYoutubeId
+                    ? `Vidéo YouTube reconnue (${parsedYoutubeId}) — lecture intégrée dans DROP`
+                    : 'Lien YouTube non reconnu (utilisez youtube.com/watch?v=..., youtu.be/... ou shorts/...)'}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor={titleInputId} className="block text-xs font-bold text-[#CBD5E1]">
@@ -291,11 +413,24 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex : Extrait Clip Afro-Pop 4K, Beat Ntcham 118 BPM, Mix Avant/Après…"
+              placeholder="Ex : Clip Officiel Afropop 4K, Beat Ntcham 118 BPM, Showreel 2026…"
               className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
             />
           </div>
         </div>
+
+        {/* Aperçu instantané YouTube in-app avant publication */}
+        {sourceMode === 'YOUTUBE' && parsedYoutubeId && (
+          <div className="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video max-w-md">
+            <iframe
+              src={buildYoutubeEmbedUrl(parsedYoutubeId)}
+              title="Aperçu vidéo YouTube dans DROP"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          </div>
+        )}
 
         {/* Sélecteur d'extrait 30s si le média source dépasse 30 secondes */}
         {probe && maxTrimStart > 0 && (
@@ -366,11 +501,24 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
 
         <button
           type="submit"
-          disabled={uploading || !selectedFile}
+          disabled={
+            uploading ||
+            (sourceMode === 'UPLOAD_30S' ? !selectedFile : !parsedYoutubeId)
+          }
           className="min-h-[44px] px-5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
         >
-          {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-          <span>Compresser (30s max) &amp; publier sur mon profil</span>
+          {uploading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : sourceMode === 'YOUTUBE' ? (
+            <Play className="w-4 h-4" />
+          ) : (
+            <UploadCloud className="w-4 h-4" />
+          )}
+          <span>
+            {sourceMode === 'YOUTUBE'
+              ? 'Publier la vidéo YouTube sur mon profil'
+              : 'Compresser (30s max) & publier sur mon profil'}
+          </span>
         </button>
       </form>
 
@@ -397,23 +545,33 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
                     <Music2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                   ) : d.mediaKind === 'VIDEO' ? (
                     <Film className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                  ) : d.mediaKind === 'YOUTUBE' ? (
+                    <Play className="w-3.5 h-3.5 text-[#FF4D64] shrink-0" />
                   ) : (
                     <ImageIcon className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                   )}
                   <span className="text-xs font-extrabold text-white truncate">{d.title}</span>
-                  {d.durationSeconds > 0 && (
+                  {d.mediaKind === 'YOUTUBE' ? (
+                    <span className="px-1.5 py-0.5 rounded bg-[#DE1B34]/20 text-rose-200 text-[10px] font-bold">
+                      YouTube In-App
+                    </span>
+                  ) : d.durationSeconds > 0 ? (
                     <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold text-[#CBD5E1]">
                       {d.durationSeconds}s
                     </span>
-                  )}
+                  ) : null}
                 </div>
                 <p className="text-[11px] text-[#94A3B8] flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {formatBytesReadable(d.compressedSizeBytes)}
-                    {d.savedPercent > 0 ? ` (-${d.savedPercent}%)` : ''}
-                  </span>
-                  <span>•</span>
+                  {d.mediaKind !== 'YOUTUBE' && (
+                    <>
+                      <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {formatBytesReadable(d.compressedSizeBytes)}
+                        {d.savedPercent > 0 ? ` (-${d.savedPercent}%)` : ''}
+                      </span>
+                      <span>•</span>
+                    </>
+                  )}
                   <span>{d.playsCount} lecture{d.playsCount > 1 ? 's' : ''}</span>
                   {d.demoTag && (
                     <>

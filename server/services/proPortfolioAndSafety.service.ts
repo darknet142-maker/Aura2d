@@ -10,20 +10,30 @@ import crypto from 'node:crypto';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 import {
   findPartnerPortalById,
+  findPartnerPortalBySlug,
   isCreativeServiceProType,
   isPartnerProActive,
   toPublicPartnerPortal,
   updatePartnerPortalByAdmin,
   type PartnerEntityType,
+  type PublicPartnerPortal,
 } from './partnerPortal.service.js';
 import {
   listPortalCollaborations,
   PRO_PROFESSION_LABELS,
 } from './proCollaborationNetwork.service.js';
+import { publishPartnerLiveEvent } from './partnerRealtimeBus.service.js';
+import {
+  buildYoutubeEmbedUrl,
+  buildYoutubeThumbnailUrl,
+  extractYoutubeVideoId,
+  PRO_REVIEW_TAG_META,
+  type ProReviewReliabilityTag,
+} from '../../src/shared/constants/proCommercialAndLegal.config.js';
 
-export type ProDemoMediaKind = 'AUDIO' | 'VIDEO' | 'IMAGE';
+export type ProDemoMediaKind = 'AUDIO' | 'VIDEO' | 'IMAGE' | 'YOUTUBE';
 
-export type ProAbuseReportTargetKind = 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT';
+export type ProAbuseReportTargetKind = 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT' | 'REVIEW';
 
 export type ProAbuseReportCategory =
   | 'ARNAQUE_PAIEMENT'
@@ -52,6 +62,7 @@ export interface ProPortfolioDemoRecord {
   description: string;
   mediaKind: ProDemoMediaKind;
   mediaUrl: string;
+  youtubeVideoId?: string | null;
   posterUrl: string | null;
   mimeType: string;
   durationSeconds: number;
@@ -92,8 +103,34 @@ export interface VerifiedDemoBinary {
   safeFilename: string;
 }
 
+export interface ProPublicReviewRecord {
+  id: string;
+  targetPortalId: string;
+  reviewerPortalId: string;
+  reviewerName: string;
+  reviewerEntityType: string;
+  rating: number;
+  reliabilityTags: ProReviewReliabilityTag[];
+  comment: string;
+  collaborationId: string | null;
+  isVerifiedCollaboration: boolean;
+  ownerReply: string | null;
+  ownerRepliedAtIso: string | null;
+  isHiddenByAdmin: boolean;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface ProReviewSummary {
+  averageRating: number;
+  reviewsCount: number;
+  verifiedReviewsCount: number;
+  topTags: ProReviewReliabilityTag[];
+}
+
 const memoryDemos = new Map<string, ProPortfolioDemoRecord>();
 const memoryReports = new Map<string, ProAbuseReportRecord>();
+const memoryReviews = new Map<string, ProPublicReviewRecord>();
 
 function computeSavedPct(originalSize: number, compressedSize: number): number {
   if (originalSize <= 0 || compressedSize <= 0) return 0;
@@ -230,6 +267,7 @@ function mapDemoRow(row: Record<string, unknown>): ProPortfolioDemoRecord {
     description: String(row.description || ''),
     mediaKind: String(row.media_kind || 'AUDIO') as ProDemoMediaKind,
     mediaUrl: String(row.media_url),
+    youtubeVideoId: row.youtube_video_id ? String(row.youtube_video_id) : null,
     posterUrl: row.poster_url ? String(row.poster_url) : null,
     mimeType: String(row.mime_type || 'audio/ogg'),
     durationSeconds: Math.min(PRO_DEMO_MAX_DURATION_SEC, Math.max(0, Number(row.duration_seconds || 0))),
@@ -281,6 +319,7 @@ async function persistDemo(demo: ProPortfolioDemoRecord): Promise<void> {
       description: demo.description,
       media_kind: demo.mediaKind,
       media_url: demo.mediaUrl,
+      youtube_video_id: demo.youtubeVideoId ?? null,
       poster_url: demo.posterUrl,
       mime_type: demo.mimeType,
       duration_seconds: demo.durationSeconds,
@@ -383,11 +422,11 @@ export async function createProDemo(params: {
   | { ok: true; demo: ProPortfolioDemoRecord }
   | { ok: false; code?: string; error: string }
 > {
-  if (params.durationSeconds > PRO_DEMO_MAX_DURATION_SEC) {
+  if (params.mediaKind !== 'YOUTUBE' && params.durationSeconds > PRO_DEMO_MAX_DURATION_SEC) {
     return {
       ok: false,
       code: 'DEMO_DURATION_EXCEEDED',
-      error: `Les démos professionnelles sont strictement limitées à ${PRO_DEMO_MAX_DURATION_SEC} secondes maximum.`,
+      error: `Les démos professionnelles uploadées sont strictement limitées à ${PRO_DEMO_MAX_DURATION_SEC} secondes maximum.`,
     };
   }
 
@@ -399,12 +438,34 @@ export async function createProDemo(params: {
       code: params.isProActive ? 'DEMO_LIMIT_REACHED' : 'PRO_SUBSCRIPTION_REQUIRED',
       error: params.isProActive
         ? `Vous avez atteint le maximum de ${PRO_PORTAL_MAX_DEMOS} démos actives. Supprimez une ancienne démo pour en publier une nouvelle.`
-        : `Le compte gratuit inclut ${FREE_PORTAL_MAX_DEMOS} démos de 30s. Passez à DROP Pro pour publier jusqu’à ${PRO_PORTAL_MAX_DEMOS} démos.`,
+        : `Le compte gratuit inclut ${FREE_PORTAL_MAX_DEMOS} démos (30s ou YouTube). Passez à DROP Pro pour publier jusqu’à ${PRO_PORTAL_MAX_DEMOS} démos.`,
     };
   }
 
-  const cleanUrl = params.mediaUrl.trim();
-  if (
+  let cleanUrl = params.mediaUrl.trim();
+  let youtubeVideoId: string | null = null;
+  let resolvedPoster = params.posterUrl?.trim() || null;
+  let resolvedMime = params.mimeType.trim() || 'audio/ogg';
+  let resolvedCodec = params.compressionCodec.trim() || 'OPUS_96K';
+  let resolvedDuration = Math.min(PRO_DEMO_MAX_DURATION_SEC, Math.max(0, Math.round(params.durationSeconds)));
+
+  if (params.mediaKind === 'YOUTUBE') {
+    const extracted = extractYoutubeVideoId(cleanUrl);
+    if (!extracted) {
+      return {
+        ok: false,
+        code: 'INVALID_YOUTUBE_URL',
+        error:
+          'Lien YouTube invalide. Utilisez un lien officiel youtube.com/watch?v=..., youtu.be/... ou youtube.com/shorts/...',
+      };
+    }
+    youtubeVideoId = extracted;
+    cleanUrl = buildYoutubeEmbedUrl(extracted);
+    resolvedPoster = resolvedPoster || buildYoutubeThumbnailUrl(extracted);
+    resolvedMime = 'text/html';
+    resolvedCodec = 'YOUTUBE_EMBED';
+    resolvedDuration = 0;
+  } else if (
     !cleanUrl.startsWith('https://') &&
     !cleanUrl.startsWith('/api/media/') &&
     !cleanUrl.startsWith('data:image/')
@@ -422,13 +483,14 @@ export async function createProDemo(params: {
     description: (params.description || '').trim(),
     mediaKind: params.mediaKind,
     mediaUrl: cleanUrl,
-    posterUrl: params.posterUrl?.trim() || null,
-    mimeType: params.mimeType.trim() || 'audio/ogg',
-    durationSeconds: Math.min(PRO_DEMO_MAX_DURATION_SEC, Math.max(0, Math.round(params.durationSeconds))),
+    youtubeVideoId,
+    posterUrl: resolvedPoster,
+    mimeType: resolvedMime,
+    durationSeconds: resolvedDuration,
     originalSizeBytes,
     compressedSizeBytes,
     savedPercent: computeSavedPct(originalSizeBytes, compressedSizeBytes),
-    compressionCodec: params.compressionCodec.trim() || 'OPUS_96K',
+    compressionCodec: resolvedCodec,
     demoTag: (params.demoTag || '').trim(),
     waveformPeaks: Array.isArray(params.waveformPeaks)
       ? params.waveformPeaks.slice(0, 64).map((v) => Number(v)).filter((v) => Number.isFinite(v))
@@ -494,24 +556,336 @@ export async function recordProDemoPlay(demoId: string): Promise<{ ok: boolean; 
   return { ok: true, playsCount: demo.playsCount };
 }
 
+function mapReviewRow(row: Record<string, unknown>): ProPublicReviewRecord {
+  const validTagKeys = Object.keys(PRO_REVIEW_TAG_META);
+  const tags = Array.isArray(row.reliability_tags)
+    ? (row.reliability_tags
+        .map((x) => String(x))
+        .filter((x) => validTagKeys.includes(x)) as ProReviewReliabilityTag[])
+    : [];
+  return {
+    id: String(row.id),
+    targetPortalId: String(row.target_portal_id),
+    reviewerPortalId: String(row.reviewer_portal_id),
+    reviewerName: String(row.reviewer_name || 'Professionnel DROP'),
+    reviewerEntityType: String(row.reviewer_entity_type || 'ARTIST'),
+    rating: Math.max(1, Math.min(5, Math.round(Number(row.rating || 5)))),
+    reliabilityTags: tags,
+    comment: String(row.comment || ''),
+    collaborationId: row.collaboration_id ? String(row.collaboration_id) : null,
+    isVerifiedCollaboration: Boolean(row.is_verified_collaboration),
+    ownerReply: row.owner_reply ? String(row.owner_reply) : null,
+    ownerRepliedAtIso: row.owner_replied_at ? String(row.owner_replied_at) : null,
+    isHiddenByAdmin: Boolean(row.is_hidden_by_admin),
+    createdAtIso: String(row.created_at || new Date().toISOString()),
+    updatedAtIso: String(row.updated_at || new Date().toISOString()),
+  };
+}
+
+async function persistReview(review: ProPublicReviewRecord): Promise<void> {
+  memoryReviews.set(review.id, review);
+  const admin = getServerSupabaseAdmin();
+  if (!admin) return;
+  await admin
+    .from('pro_public_reviews')
+    .upsert({
+      id: review.id,
+      target_portal_id: review.targetPortalId,
+      reviewer_portal_id: review.reviewerPortalId,
+      reviewer_name: review.reviewerName,
+      reviewer_entity_type: review.reviewerEntityType,
+      rating: review.rating,
+      reliability_tags: review.reliabilityTags,
+      comment: review.comment,
+      collaboration_id: review.collaborationId,
+      is_verified_collaboration: review.isVerifiedCollaboration,
+      owner_reply: review.ownerReply,
+      owner_replied_at: review.ownerRepliedAtIso,
+      is_hidden_by_admin: review.isHiddenByAdmin,
+      created_at: review.createdAtIso,
+      updated_at: review.updatedAtIso,
+    })
+    .then(
+      () => {},
+      () => {}
+    );
+}
+
+export async function listPublicReviewsForPortal(
+  targetPortalId: string,
+  options?: { includeHidden?: boolean }
+): Promise<ProPublicReviewRecord[]> {
+  const byId = new Map<string, ProPublicReviewRecord>();
+  for (const r of memoryReviews.values()) {
+    if (r.targetPortalId === targetPortalId) byId.set(r.id, r);
+  }
+
+  const admin = getServerSupabaseAdmin();
+  if (admin) {
+    try {
+      const { data, error } = await admin
+        .from('pro_public_reviews')
+        .select('*')
+        .eq('target_portal_id', targetPortalId)
+        .order('updated_at', { ascending: false })
+        .limit(100);
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          const mapped = mapReviewRow(row as Record<string, unknown>);
+          byId.set(mapped.id, mapped);
+          memoryReviews.set(mapped.id, mapped);
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  return Array.from(byId.values())
+    .filter((r) => (options?.includeHidden ? true : !r.isHiddenByAdmin))
+    .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+}
+
+export function summarizeProReviews(reviews: ProPublicReviewRecord[]): ProReviewSummary {
+  if (reviews.length === 0) {
+    return { averageRating: 0, reviewsCount: 0, verifiedReviewsCount: 0, topTags: [] };
+  }
+  const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
+  const averageRating = Math.round((sum / reviews.length) * 10) / 10;
+  const verifiedReviewsCount = reviews.filter((r) => r.isVerifiedCollaboration).length;
+  const tagCounts = new Map<ProReviewReliabilityTag, number>();
+  for (const r of reviews) {
+    for (const t of r.reliabilityTags) {
+      tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+    }
+  }
+  const topTags = Array.from(tagCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([tag]) => tag);
+  return {
+    averageRating,
+    reviewsCount: reviews.length,
+    verifiedReviewsCount,
+    topTags,
+  };
+}
+
+export async function getProReviewSummaryMap(
+  portalIds: string[]
+): Promise<Map<string, ProReviewSummary>> {
+  const result = new Map<string, ProReviewSummary>();
+  if (portalIds.length === 0) return result;
+  const byTarget = new Map<string, ProPublicReviewRecord[]>();
+  const wanted = new Set(portalIds);
+
+  for (const r of memoryReviews.values()) {
+    if (!r.isHiddenByAdmin && wanted.has(r.targetPortalId)) {
+      const arr = byTarget.get(r.targetPortalId) || [];
+      arr.push(r);
+      byTarget.set(r.targetPortalId, arr);
+    }
+  }
+
+  const admin = getServerSupabaseAdmin();
+  if (admin) {
+    try {
+      const { data, error } = await admin
+        .from('pro_public_reviews')
+        .select('*')
+        .in('target_portal_id', portalIds)
+        .eq('is_hidden_by_admin', false)
+        .limit(500);
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          const mapped = mapReviewRow(row as Record<string, unknown>);
+          memoryReviews.set(mapped.id, mapped);
+          const arr = byTarget.get(mapped.targetPortalId) || [];
+          if (!arr.some((x) => x.id === mapped.id)) {
+            arr.push(mapped);
+            byTarget.set(mapped.targetPortalId, arr);
+          }
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  for (const pid of portalIds) {
+    result.set(pid, summarizeProReviews(byTarget.get(pid) || []));
+  }
+  return result;
+}
+
+export async function upsertProPublicReview(params: {
+  targetPortalId: string;
+  reviewerPortal: PublicPartnerPortal;
+  rating: number;
+  reliabilityTags?: ProReviewReliabilityTag[];
+  comment: string;
+  collaborationId?: string | null;
+}): Promise<
+  | { ok: true; review: ProPublicReviewRecord; summary: ProReviewSummary }
+  | { ok: false; error: string }
+> {
+  if (params.targetPortalId === params.reviewerPortal.id) {
+    return { ok: false, error: 'Vous ne pouvez pas publier un avis sur votre propre profil.' };
+  }
+  const target = await findPartnerPortalById(params.targetPortalId);
+  if (!target || !target.isActive) {
+    return { ok: false, error: 'Professionnel introuvable ou inactif.' };
+  }
+
+  const cleanComment = params.comment.trim();
+  if (cleanComment.length < 8) {
+    return {
+      ok: false,
+      error: 'Rédigez un retour concret (au moins 8 caractères) pour aider les autres professionnels.',
+    };
+  }
+
+  const collabs = await listPortalCollaborations(params.reviewerPortal.id);
+  const sharedCollab =
+    collabs.find(
+      (c) =>
+        ((c.initiatorPortalId === params.reviewerPortal.id && c.targetPortalId === target.id) ||
+          (c.targetPortalId === params.reviewerPortal.id && c.initiatorPortalId === target.id)) &&
+        (!params.collaborationId || c.id === params.collaborationId)
+    ) || null;
+
+  const isVerifiedCollaboration = Boolean(
+    sharedCollab &&
+      (sharedCollab.status === 'ACCEPTED' ||
+        sharedCollab.status === 'COMPLETED' ||
+        sharedCollab.messages.length >= 2)
+  );
+
+  const existingList = await listPublicReviewsForPortal(target.id, { includeHidden: true });
+  const existingPair = existingList.find((r) => r.reviewerPortalId === params.reviewerPortal.id);
+  const nowIso = new Date().toISOString();
+  const validTagKeys = Object.keys(PRO_REVIEW_TAG_META);
+  const cleanTags = Array.from(
+    new Set((params.reliabilityTags || []).filter((t) => validTagKeys.includes(t)))
+  ).slice(0, 4) as ProReviewReliabilityTag[];
+
+  const review: ProPublicReviewRecord = {
+    id:
+      existingPair?.id ||
+      `rev-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    targetPortalId: target.id,
+    reviewerPortalId: params.reviewerPortal.id,
+    reviewerName: params.reviewerPortal.entityName,
+    reviewerEntityType: params.reviewerPortal.entityType,
+    rating: Math.max(1, Math.min(5, Math.round(params.rating))),
+    reliabilityTags: cleanTags,
+    comment: cleanComment.slice(0, 1200),
+    collaborationId: sharedCollab?.id ?? null,
+    isVerifiedCollaboration,
+    ownerReply: existingPair?.ownerReply ?? null,
+    ownerRepliedAtIso: existingPair?.ownerRepliedAtIso ?? null,
+    isHiddenByAdmin: false,
+    createdAtIso: existingPair?.createdAtIso || nowIso,
+    updatedAtIso: nowIso,
+  };
+
+  await persistReview(review);
+
+  publishPartnerLiveEvent(target.id, {
+    type: 'COLLAB_STATUS',
+    title: `Nouvel avis public (${review.rating}/5 ★) de ${review.reviewerName}`,
+    preview: review.comment.slice(0, 90),
+    refId: review.id,
+  });
+
+  const updatedReviews = await listPublicReviewsForPortal(target.id, { includeHidden: false });
+  return { ok: true, review, summary: summarizeProReviews(updatedReviews) };
+}
+
+export async function replyToProPublicReview(params: {
+  reviewId: string;
+  ownerPortalId: string;
+  replyText: string;
+}): Promise<{ ok: true; review: ProPublicReviewRecord } | { ok: false; error: string }> {
+  const cleanReply = params.replyText.trim();
+  if (cleanReply.length < 4) {
+    return { ok: false, error: 'Votre réponse publique doit contenir au moins 4 caractères.' };
+  }
+
+  let target = memoryReviews.get(params.reviewId);
+  if (!target) {
+    const admin = getServerSupabaseAdmin();
+    if (admin) {
+      const { data } = await admin
+        .from('pro_public_reviews')
+        .select('*')
+        .eq('id', params.reviewId)
+        .maybeSingle();
+      if (data) {
+        target = mapReviewRow(data as Record<string, unknown>);
+        memoryReviews.set(target.id, target);
+      }
+    }
+  }
+  if (!target || target.targetPortalId !== params.ownerPortalId) {
+    return { ok: false, error: 'Avis introuvable ou non rattaché à votre profil.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  target.ownerReply = cleanReply.slice(0, 1000);
+  target.ownerRepliedAtIso = nowIso;
+  target.updatedAtIso = nowIso;
+  await persistReview(target);
+  return { ok: true, review: target };
+}
+
+export async function getPublicProLegalDocumentBySlug(slug: string) {
+  const raw = await findPartnerPortalBySlug(slug);
+  if (!raw || !raw.isActive) return null;
+  const pub = toPublicPartnerPortal(raw);
+  const meta = PRO_PROFESSION_LABELS[pub.entityType as PartnerEntityType];
+  return {
+    portalId: pub.id,
+    slug: pub.slug,
+    entityName: pub.entityName,
+    professionLabel: meta?.label || pub.entityType,
+    city: pub.city,
+    hasProDBadge: isPartnerProActive(raw),
+    hasBlueBadge: pub.entityType === 'ARTIST' || Boolean(pub.blueBadgeVerified),
+    pricingPackages: pub.pricingPackages || [],
+    commercialTerms: pub.commercialTerms,
+    legalProfile: pub.legalProfile,
+    termsAndConditions: pub.termsAndConditions || '',
+  };
+}
+
 export async function getConsultableProProfile(targetPortalId: string) {
   const raw = await findPartnerPortalById(targetPortalId);
   if (!raw || !raw.isActive) return null;
 
   const pub = toPublicPartnerPortal(raw);
-  const demos = await listProDemosForPortal(pub.id, { includeHidden: false });
-  const collabs = await listPortalCollaborations(pub.id);
+  const [demos, collabs, reviews, reports] = await Promise.all([
+    listProDemosForPortal(pub.id, { includeHidden: false }),
+    listPortalCollaborations(pub.id),
+    listPublicReviewsForPortal(pub.id, { includeHidden: false }),
+    loadAllAbuseReports(),
+  ]);
   const completedCollaborationsCount = collabs.filter(
     (c) => c.status === 'COMPLETED' || c.status === 'ACCEPTED'
   ).length;
   const totalDemoPlays = demos.reduce((acc, d) => acc + d.playsCount, 0);
+  const reviewSummary = summarizeProReviews(reviews);
 
-  const reports = await loadAllAbuseReports();
   const openReportsCount = reports.filter(
     (r) =>
       r.reportedPortalId === pub.id &&
       (r.status === 'OPEN' || r.status === 'UNDER_REVIEW')
   ).length;
+
+  const hasCompleteLegal = Boolean(
+    pub.legalProfile?.cguText?.trim() || pub.legalProfile?.mentionsLegalesText?.trim()
+  );
+  const hasOnQuotePricing = (pub.pricingPackages || []).some((p) => p.pricingMode === 'ON_QUOTE');
 
   const meta = PRO_PROFESSION_LABELS[pub.entityType as PartnerEntityType];
   return {
@@ -532,6 +906,11 @@ export async function getConsultableProProfile(targetPortalId: string) {
       availabilityStatus: pub.availabilityStatus || 'AVAILABLE',
       minRateFcfa: pub.minRateFcfa || 0,
       maxRateFcfa: pub.maxRateFcfa || 0,
+      pricingPackages: pub.pricingPackages || [],
+      hasOnQuotePricing,
+      commercialTerms: pub.commercialTerms,
+      legalProfile: pub.legalProfile,
+      hasCompleteLegal,
       termsAndConditions: pub.termsAndConditions || '',
       equipmentAndSkills: pub.equipmentAndSkills || [],
       createdAtIso: pub.createdAtIso,
@@ -539,10 +918,17 @@ export async function getConsultableProProfile(targetPortalId: string) {
         completedCollaborationsCount,
         demosCount: demos.length,
         totalDemoPlays,
+        averageRating: reviewSummary.averageRating,
+        reviewsCount: reviewSummary.reviewsCount,
+        verifiedReviewsCount: reviewSummary.verifiedReviewsCount,
+        topReliabilityTags: reviewSummary.topTags,
+        hasCompleteLegal,
         underSafetyWatch: openReportsCount >= AUTO_WATCHLIST_OPEN_REPORTS_THRESHOLD,
       },
     },
     demos,
+    reviews,
+    reviewSummary,
   };
 }
 
@@ -687,6 +1073,16 @@ export async function resolveProAbuseReportByAdmin(params: {
     }
   }
 
+  if (params.hideReportedDemo && target.targetKind === 'REVIEW' && target.targetRefId) {
+    const revList = await listPublicReviewsForPortal(target.reportedPortalId, { includeHidden: true });
+    const offendingRev = revList.find((r) => r.id === target.targetRefId);
+    if (offendingRev) {
+      offendingRev.isHiddenByAdmin = true;
+      offendingRev.updatedAtIso = nowIso;
+      await persistReview(offendingRev);
+    }
+  }
+
   if (params.suspendReportedPortal || params.status === 'RESOLVED_SUSPENDED') {
     await updatePartnerPortalByAdmin(target.reportedPortalId, { isActive: false });
   }
@@ -697,4 +1093,5 @@ export async function resolveProAbuseReportByAdmin(params: {
 export function resetProPortfolioAndSafetyForTests(): void {
   memoryDemos.clear();
   memoryReports.clear();
+  memoryReviews.clear();
 }

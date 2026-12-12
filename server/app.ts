@@ -146,11 +146,13 @@ import {
   buildCatalogOpportunityRadar,
   createProAdCampaign,
   createProCollaborationProposal,
+  getPortalCollaborationUnreadSummary,
   getTrackProductionStatusMap,
   listPortalCollaborations,
   listProAdCampaigns,
   listProDirectoryAndSpotlight,
   markProCollaborationMessagesRead,
+  openOrCreateDirectCollaboration,
   recordProAdCampaignMetric,
   sendProCollaborationMessage,
   updateProAdCampaignStatus,
@@ -171,12 +173,17 @@ import {
   deleteProDemo,
   FREE_PORTAL_MAX_DEMOS,
   getConsultableProProfile,
+  getPublicProLegalDocumentBySlug,
   listProAbuseReportsForAdmin,
   listProDemosForPortal,
+  listPublicReviewsForPortal,
   PRO_PORTAL_MAX_DEMOS,
   recordProDemoPlay,
+  replyToProPublicReview,
   resolveProAbuseReportByAdmin,
   submitProAbuseReport,
+  summarizeProReviews,
+  upsertProPublicReview,
   verifyDemoBinarySignature,
 } from './services/proPortfolioAndSafety.service.js';
 import {
@@ -503,13 +510,41 @@ const partnerSettingsUpdateSchema = z
           .object({
             id: z.string().trim().min(1).max(60),
             title: z.string().trim().min(2).max(120),
+            pricingMode: z.enum(['FIXED', 'RANGE', 'ON_QUOTE']).default('FIXED'),
             priceFcfa: z.number().int().min(0).max(100_000_000),
-            deliveryDays: z.number().int().min(1).max(365),
-            details: z.string().trim().max(400),
+            maxPriceFcfa: z.number().int().min(0).max(100_000_000).nullable().optional(),
+            unitLabel: z.string().trim().max(50).default('par projet'),
+            deliveryDays: z.number().int().min(0).max(365).default(0),
+            negotiable: z.boolean().default(true),
+            details: z.string().trim().max(500).default(''),
           })
           .strict()
       )
-      .max(12)
+      .max(20)
+      .optional(),
+    commercialTerms: z
+      .object({
+        paymentDelayOptions: z.array(z.string().trim().max(180)).max(12).default([]),
+        volumeDiscountOptions: z.array(z.string().trim().max(180)).max(12).default([]),
+        cancellationClauses: z.array(z.string().trim().max(180)).max(12).default([]),
+        latePenaltyClauses: z.array(z.string().trim().max(180)).max(12).default([]),
+        deliverablesAndRightsClauses: z.array(z.string().trim().max(180)).max(12).default([]),
+        customNegotiationNote: z.string().trim().max(800).default(''),
+      })
+      .strict()
+      .optional(),
+    legalProfile: z
+      .object({
+        legalStatus: z.string().trim().max(120).default(''),
+        companyOrTradeName: z.string().trim().max(140).default(''),
+        registrationNumber: z.string().trim().max(100).default(''),
+        businessAddress: z.string().trim().max(200).default(''),
+        professionalContact: z.string().trim().max(140).default(''),
+        cguText: z.string().trim().max(8000).default(''),
+        mentionsLegalesText: z.string().trim().max(6000).default(''),
+        privacyAndRightsNotice: z.string().trim().max(4000).default(''),
+      })
+      .strict()
       .optional(),
     termsAndConditions: z.string().trim().max(2000).optional(),
     equipmentAndSkills: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
@@ -532,11 +567,11 @@ const proDemoCreateSchema = z
   .object({
     title: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).optional(),
-    mediaKind: z.enum(['AUDIO', 'VIDEO', 'IMAGE']),
+    mediaKind: z.enum(['AUDIO', 'VIDEO', 'IMAGE', 'YOUTUBE']),
     mediaUrl: z.string().trim().min(5).max(3_000_000),
     posterUrl: z.string().trim().max(500_000).nullable().optional(),
-    mimeType: z.string().trim().min(3).max(80),
-    durationSeconds: z.number().min(0).max(30),
+    mimeType: z.string().trim().min(3).max(80).default('text/html'),
+    durationSeconds: z.number().min(0).max(36000).default(0),
     originalSizeBytes: z.number().min(0).max(500_000_000).default(0),
     compressedSizeBytes: z.number().min(0).max(20_000_000).default(0),
     compressionCodec: z.string().trim().max(60).default('OPUS_96K'),
@@ -548,7 +583,7 @@ const proDemoCreateSchema = z
 const proAbuseReportCreateSchema = z
   .object({
     reportedPortalId: z.string().trim().min(3).max(120),
-    targetKind: z.enum(['PROFILE', 'DEMO', 'COLLABORATION_CHAT']).default('PROFILE'),
+    targetKind: z.enum(['PROFILE', 'DEMO', 'COLLABORATION_CHAT', 'REVIEW']).default('PROFILE'),
     targetRefId: z.string().trim().max(120).nullable().optional(),
     category: z.enum([
       'ARNAQUE_PAIEMENT',
@@ -559,6 +594,44 @@ const proAbuseReportCreateSchema = z
       'SPAM_DEMARCHAGE',
     ]),
     details: z.string().trim().min(10).max(1200),
+  })
+  .strict();
+
+const proInstantOpenCollabSchema = z
+  .object({
+    targetPortalId: z.string().trim().min(3).max(120),
+    trackId: z.string().trim().max(120).nullable().optional(),
+    trackTitle: z.string().trim().max(180).nullable().optional(),
+    serviceType: z.string().trim().max(160).nullable().optional(),
+    sourceCampaignId: z.string().trim().max(120).nullable().optional(),
+  })
+  .strict();
+
+const proPublicReviewUpsertSchema = z
+  .object({
+    rating: z.number().int().min(1).max(5),
+    reliabilityTags: z
+      .array(
+        z.enum([
+          'PONCTUEL',
+          'QUALITE_PRO',
+          'COMMUNICATION_FLUIDE',
+          'TARIFS_TRANSPARENTS',
+          'RESPECT_ENGAGEMENTS',
+          'RETARD_LIVRAISON',
+          'MANQUE_COMMUNICATION',
+        ])
+      )
+      .max(4)
+      .default([]),
+    comment: z.string().trim().min(8).max(1200),
+    collaborationId: z.string().trim().max(120).nullable().optional(),
+  })
+  .strict();
+
+const proReviewOwnerReplySchema = z
+  .object({
+    replyText: z.string().trim().min(4).max(1000),
   })
   .strict();
 
@@ -3085,9 +3158,27 @@ export function createDropApiApp(): express.Express {
       res.status(403).json({ status: 'error', message: 'Portail désactivé ou introuvable.' });
       return;
     }
-    const dashboard = await buildPartnerDashboardPayload(portal, catalogCache);
-    const matchUnreadCount = await getPortalMatchUnreadCount(portal.id);
-    res.status(200).json({ status: 'ok', ...dashboard, matchUnreadCount });
+    const [dashboard, matchUnreadCount, collabSummary] = await Promise.all([
+      buildPartnerDashboardPayload(portal, catalogCache),
+      getPortalMatchUnreadCount(portal.id),
+      getPortalCollaborationUnreadSummary(portal.id),
+    ]);
+    const supportUnreadAdmin = dashboard.messages.filter(
+      (m) => m.senderRole === 'ADMIN' && !m.readByPartner
+    ).length;
+    const pendingSubmissions = dashboard.kpis.pendingSubmissionsCount || 0;
+    const collabUnreadTotal =
+      collabSummary.unreadMessagesCount + collabSummary.pendingIncomingProposalsCount;
+    const notificationCounts = {
+      matchUnread: matchUnreadCount,
+      collabUnreadMessages: collabSummary.unreadMessagesCount,
+      collabPendingProposals: collabSummary.pendingIncomingProposalsCount,
+      collabTotal: collabUnreadTotal,
+      supportUnreadAdmin,
+      pendingSubmissions,
+      totalAttention: matchUnreadCount + collabUnreadTotal + supportUnreadAdmin,
+    };
+    res.status(200).json({ status: 'ok', ...dashboard, matchUnreadCount, notificationCounts });
   });
 
   app.post(
@@ -3375,6 +3466,33 @@ export function createDropApiApp(): express.Express {
     const collaborations = await listPortalCollaborations(claims.portalId);
     res.status(200).json({ status: 'ok', collaborations });
   });
+
+  app.post(
+    '/api/partner/network/collaborations/instant-open',
+    requirePartnerAuth,
+    validateBody(proInstantOpenCollabSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await openOrCreateDirectCollaboration({
+        initiatorPortal: toPublicPartnerPortal(portal),
+        targetPortalId: req.body.targetPortalId,
+        trackId: req.body.trackId ?? null,
+        trackTitle: req.body.trackTitle ?? null,
+        serviceType: req.body.serviceType ?? null,
+        sourceCampaignId: req.body.sourceCampaignId ?? null,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(result.created ? 201 : 200).json({ status: 'ok', ...result });
+    }
+  );
 
   app.post(
     '/api/partner/network/collaborations',
@@ -3786,6 +3904,70 @@ export function createDropApiApp(): express.Express {
     }
   );
 
+  // --- CGU & Mentions Légales Publiques d'un Professionnel (consultables par tout client/pro) ---
+  app.get('/api/public/pro/:slug/legal', async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const doc = await getPublicProLegalDocumentBySlug(slug);
+    if (!doc) {
+      res.status(404).json({ status: 'error', message: 'Mentions légales professionnelles introuvables.' });
+      return;
+    }
+    res.status(200).json({ status: 'ok', legal: doc });
+  });
+
+  // --- Avis Publics entre Professionnels (Fiabilité transparente + Droit de réponse) ---
+  app.get('/api/partner/network/profiles/:portalId/reviews', requirePartnerAuth, async (req, res) => {
+    const portalId = String(req.params.portalId || '').trim();
+    const reviews = await listPublicReviewsForPortal(portalId, { includeHidden: false });
+    res.status(200).json({ status: 'ok', reviews, summary: summarizeProReviews(reviews) });
+  });
+
+  app.post(
+    '/api/partner/network/profiles/:portalId/reviews',
+    requirePartnerAuth,
+    validateBody(proPublicReviewUpsertSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await upsertProPublicReview({
+        targetPortalId: String(req.params.portalId || '').trim(),
+        reviewerPortal: toPublicPartnerPortal(portal),
+        rating: req.body.rating,
+        reliabilityTags: req.body.reliabilityTags,
+        comment: req.body.comment,
+        collaborationId: req.body.collaborationId ?? null,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', review: result.review, summary: result.summary });
+    }
+  );
+
+  app.post(
+    '/api/partner/network/reviews/:reviewId/reply',
+    requirePartnerAuth,
+    validateBody(proReviewOwnerReplySchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await replyToProPublicReview({
+        reviewId: String(req.params.reviewId || '').trim(),
+        ownerPortalId: claims.portalId,
+        replyText: req.body.replyText,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', review: result.review });
+    }
+  );
+
   // --- Profils Pro Consultables, Démos 30s Compressées & Signalements d'Abus ---
   app.get('/api/partner/network/profiles/:portalId', requirePartnerAuth, async (req, res) => {
     const portalId = String(req.params.portalId || '').trim();
@@ -4145,7 +4327,8 @@ export function createDropApiApp(): express.Express {
         proposedBudgetFcfa: req.body.proposedBudgetFcfa,
       });
       if (!result.ok) {
-        res.status(400).json({ status: 'error', message: result.error });
+        const statusCode = result.code === 'PRO_SUBSCRIPTION_REQUIRED' ? 403 : 400;
+        res.status(statusCode).json({ status: 'error', code: result.code, message: result.error });
         return;
       }
       res.status(201).json({ status: 'ok', ...result });

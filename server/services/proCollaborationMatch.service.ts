@@ -818,6 +818,60 @@ export async function getCollaborationMatchOverview(currentPortal: PublicPartner
   const activeOutgoingCount = outgoingWishes.filter((w) => w.status !== 'DECLINED').length;
   const isProActive = proPortalIds.has(currentPortal.id);
 
+  // Révélation d'identité des signaux entrants via abonnement DROP Pro :
+  // Un compte gratuit voit qu'un professionnel (métier + rôle demandé) veut travailler avec lui,
+  // mais l'identité exacte et le message restent masqués côté serveur tant qu'il n'est pas Pro
+  // (ou qu'un Match Mutuel réciproque n'a pas eu lieu).
+  const lockedWishlistIds = new Set<string>();
+  const exposedIncomingSignals = incomingSignals.map((sig) => {
+    const roleHint =
+      PRO_PROFESSION_LABELS[sig.requesterEntityType as PartnerEntityType]?.label ||
+      sig.requesterEntityType;
+    const isIdentityLockedForFree =
+      !isProActive && !sig.isMutualMatch && sig.status !== 'CONVERSATION_STARTED';
+    if (isIdentityLockedForFree) {
+      lockedWishlistIds.add(sig.id);
+      return {
+        ...sig,
+        requesterPortalId: '',
+        requesterName: 'Professionnel intéressé',
+        requesterRoleHint: roleHint,
+        intentNote: null,
+        isIdentityLockedForFree: true,
+      };
+    }
+    return {
+      ...sig,
+      requesterRoleHint: roleHint,
+      isIdentityLockedForFree: false,
+    };
+  });
+
+  const exposedNotifications = notifications.map((notif) => {
+    if (
+      !isProActive &&
+      notif.kind === 'DIRECT_WISH_RECEIVED' &&
+      lockedWishlistIds.has(notif.wishlistId)
+    ) {
+      const roleHint =
+        PRO_PROFESSION_LABELS[notif.actorEntityType as PartnerEntityType]?.label ||
+        'Un professionnel DROP';
+      return {
+        ...notif,
+        actorPortalId: '',
+        actorName: roleHint,
+        headline: `${roleHint} souhaite travailler avec vous (${notif.desiredRoleLabel})`,
+        message:
+          'Activez DROP Pro pour révéler immédiatement son identité, consulter son profil et ouvrir le chat en 1 clic.',
+        isIdentityLockedForFree: true,
+      };
+    }
+    return {
+      ...notif,
+      isIdentityLockedForFree: false,
+    };
+  });
+
   // Suggestions d'autocomplétion (uniquement des portails Pro/Artistes/Labels — ZÉRO auditeur)
   const candidates: MatchCandidateSummary[] = portals
     .filter((p) => p.isActive && p.id !== currentPortal.id)
@@ -845,10 +899,11 @@ export async function getCollaborationMatchOverview(currentPortal: PublicPartner
         : Math.max(0, FREE_PORTAL_MAX_ACTIVE_WISHES - activeOutgoingCount),
     },
     unreadNotificationsCount,
+    lockedIncomingCount: lockedWishlistIds.size,
     outgoingWishes,
-    incomingSignals,
+    incomingSignals: exposedIncomingSignals,
     mutualMatches,
-    notifications,
+    notifications: exposedNotifications,
     candidates,
   };
 }
@@ -985,7 +1040,7 @@ export async function startCollaborationChatFromMatch(params: {
       collaborationId: string;
       wishlist: ProCollaborationWishlistRecord;
     }
-  | { ok: false; error: string }
+  | { ok: false; code?: string; error: string }
 > {
   const portals = await listAllActivePortalsPublic();
   const proPortalIds = new Set(
@@ -998,6 +1053,18 @@ export async function startCollaborationChatFromMatch(params: {
   }
   if (wish.requesterPortalId !== params.actorPortal.id && wish.targetPortalId !== params.actorPortal.id) {
     return { ok: false, error: 'Accès non autorisé à ce match.' };
+  }
+
+  // Révélation protégée par abonnement Pro pour les signaux unilatéraux reçus par un compte gratuit
+  const actorIsTarget = wish.targetPortalId === params.actorPortal.id;
+  const actorIsPro = proPortalIds.has(params.actorPortal.id);
+  if (actorIsTarget && !actorIsPro && !wish.isMutualMatch && wish.status !== 'CONVERSATION_STARTED') {
+    return {
+      ok: false,
+      code: 'PRO_SUBSCRIPTION_REQUIRED',
+      error:
+        'Passez à DROP Pro pour révéler l’identité de ce professionnel et ouvrir la discussion en 1 clic.',
+    };
   }
 
   if (wish.linkedCollaborationId) {

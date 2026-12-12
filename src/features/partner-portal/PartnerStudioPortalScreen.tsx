@@ -46,8 +46,14 @@ import { ProDemoCatalogManager } from './ProDemoCatalogManager';
 import { LabelRosterManager } from './LabelRosterManager';
 import { ProContractsVaultPanel } from './ProContractsVaultPanel';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
+import { ProPricingTermsAndLegalManager } from './ProPricingTermsAndLegalManager';
 import { usePartnerLiveStream } from './hooks/usePartnerLiveStream';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
+import type {
+  ProCommercialTermsConfig,
+  ProLegalProfile,
+  ProPricingPackageItem,
+} from '../../shared/constants/proCommercialAndLegal.config';
 
 type PortalTab =
   | 'OVERVIEW'
@@ -100,6 +106,9 @@ interface PartnerDashboardResponse {
     availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
     minRateFcfa?: number;
     maxRateFcfa?: number;
+    pricingPackages?: ProPricingPackageItem[];
+    commercialTerms?: ProCommercialTermsConfig;
+    legalProfile?: ProLegalProfile;
     termsAndConditions?: string;
     proPlanTier?: ProPlanTier;
     proPlanExpiresAtIso?: string | null;
@@ -114,6 +123,15 @@ interface PartnerDashboardResponse {
   };
   realtimeAnalytics?: PartnerRealtimeAnalyticsData | null;
   matchUnreadCount?: number;
+  notificationCounts?: {
+    matchUnread: number;
+    collabUnreadMessages: number;
+    collabPendingProposals: number;
+    collabTotal: number;
+    supportUnreadAdmin: number;
+    pendingSubmissions: number;
+    totalAttention: number;
+  };
   kpis: {
     publishedTracksCount: number;
     pendingSubmissionsCount: number;
@@ -251,6 +269,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   const tabStorageKey = `drop_partner_tab_v1:${slug}`;
   const [dashboard, setDashboard] = useState<PartnerDashboardResponse | null>(null);
   const [liveMatchUnreadCount, setLiveMatchUnreadCount] = useState(0);
+  const [pendingChatCollabId, setPendingChatCollabId] = useState<string | null>(null);
   const [dashLoading, setDashLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<PortalTab>(() => {
     try {
@@ -695,19 +714,31 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     dashboard.subscription?.hasBlueBadge ?? portal.entityType === 'ARTIST'
   );
   const liveListenersNow = dashboard.realtimeAnalytics?.totalCurrentListeners ?? 0;
+  const notifCounts = dashboard.notificationCounts;
+  const collabUnreadBadge = notifCounts?.collabTotal ?? 0;
+  const supportUnreadBadge = notifCounts?.supportUnreadAdmin ?? 0;
 
-  const tabs: { id: PortalTab; label: string; badge?: number; icon: React.ReactNode }[] =
+  const tabs: {
+    id: PortalTab;
+    label: string;
+    badge?: number;
+    badgeUrgent?: boolean;
+    icon: React.ReactNode;
+  }[] =
     isCreativePro
       ? [
           {
             id: 'PRO_NETWORK',
             label: `Espace ${ENTITY_TYPE_LABELS[portal.entityType]}`,
+            badge: collabUnreadBadge || undefined,
+            badgeUrgent: collabUnreadBadge > 0,
             icon: <Briefcase className="w-4 h-4" />,
           },
           {
             id: 'DROP_MATCH',
             label: 'Drop Match',
             badge: liveMatchUnreadCount || undefined,
+            badgeUrgent: liveMatchUnreadCount > 0,
             icon: <Handshake className="w-4 h-4" />,
           },
           {
@@ -723,7 +754,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {
             id: 'CHAT',
             label: 'Assistance Admin DROP',
-            badge: dashboard.messages.length || undefined,
+            badge: supportUnreadBadge || undefined,
+            badgeUrgent: supportUnreadBadge > 0,
             icon: <MessageSquare className="w-4 h-4" />,
           },
           { id: 'SETTINGS', label: 'Sécurité & Compte', icon: <Settings className="w-4 h-4" /> },
@@ -739,7 +771,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {
             id: 'CATALOG',
             label: 'Mes Œuvres',
-            badge: kpis.publishedTracksCount,
+            badge: kpis.publishedTracksCount || undefined,
             icon: <FileAudio className="w-4 h-4" />,
           },
           ...(isMultiArtistLabel
@@ -755,11 +787,14 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             id: 'DROP_MATCH',
             label: 'Drop Match',
             badge: liveMatchUnreadCount || undefined,
+            badgeUrgent: liveMatchUnreadCount > 0,
             icon: <Handshake className="w-4 h-4" />,
           },
           {
             id: 'PRO_NETWORK',
             label: 'Réseau Pro & Chat',
+            badge: collabUnreadBadge || undefined,
+            badgeUrgent: collabUnreadBadge > 0,
             icon: <Briefcase className="w-4 h-4" />,
           },
           {
@@ -783,10 +818,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {
             id: 'CHAT',
             label: 'Assistance Admin',
-            badge: dashboard.messages.length || undefined,
+            badge: supportUnreadBadge || undefined,
+            badgeUrgent: supportUnreadBadge > 0,
             icon: <MessageSquare className="w-4 h-4" />,
           },
-          { id: 'SETTINGS', label: 'Paramètres', icon: <Settings className="w-4 h-4" /> },
+          { id: 'SETTINGS', label: 'Paramètres & Tarifs', icon: <Settings className="w-4 h-4" /> },
         ];
 
   const effectiveTab: PortalTab =
@@ -856,12 +892,24 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             <button
               type="button"
               onClick={() => setActiveTab('DROP_MATCH')}
-              className="min-h-[40px] px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition"
+              aria-label={`${liveMatchUnreadCount} notification(s) Drop Match`}
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer transition"
             >
               <Handshake className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {liveMatchUnreadCount} Drop Match{liveMatchUnreadCount > 1 ? 's' : ''}
-              </span>
+              <span className="tabular-nums">{liveMatchUnreadCount}</span>
+              <span className="hidden md:inline">Match{liveMatchUnreadCount > 1 ? 's' : ''}</span>
+            </button>
+          )}
+          {collabUnreadBadge > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('PRO_NETWORK')}
+              aria-label={`${collabUnreadBadge} message(s) Pro non lu(s)`}
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-xs font-extrabold text-sky-300 inline-flex items-center gap-1.5 cursor-pointer transition"
+            >
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="tabular-nums">{collabUnreadBadge}</span>
+              <span className="hidden md:inline">Chat Pro</span>
             </button>
           )}
           <button
@@ -910,8 +958,16 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               {t.icon}
               <span className="hidden sm:inline">{t.label}</span>
               {typeof t.badge === 'number' && t.badge > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-black/35 text-[10px] font-mono tabular-nums">
-                  {t.badge}
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                    active
+                      ? 'bg-black/35 text-white'
+                      : t.badgeUrgent
+                        ? 'bg-[#DE1B34] text-white'
+                        : 'bg-white/15 text-white'
+                  }`}
+                >
+                  {t.badge > 99 ? '99+' : t.badge}
                 </span>
               )}
             </button>
@@ -949,6 +1005,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               currentProTier={currentProTier}
               proExpiresAtIso={dashboard.subscription?.proPlanExpiresAtIso ?? null}
               liveRefreshNonce={liveRefreshNonce}
+              collabUnreadBadge={collabUnreadBadge}
+              initialCollabId={pendingChatCollabId}
+              onClearInitialCollab={() => setPendingChatCollabId(null)}
               onOpenProPlan={() => setActiveTab('PRO_PLAN')}
               onRefreshDashboard={fetchDashboard}
               onNotice={(msg) => setPortalNotice(msg)}
@@ -1134,7 +1193,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               onNotice={(msg) => setPortalNotice(msg)}
               onOpenProPlan={() => setActiveTab('PRO_PLAN')}
               onUnreadCountChange={(count) => setLiveMatchUnreadCount(count)}
-              onOpenCollaborationChat={() => {
+              onOpenCollaborationChat={(collabId) => {
+                setPendingChatCollabId(collabId);
                 setActiveTab('PRO_NETWORK');
               }}
             />
@@ -1172,6 +1232,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 token={token}
                 currentPortalId={portal.id}
                 currentEntityType={portal.entityType}
+                defaultSubView={pendingChatCollabId ? 'CHAT' : 'DIRECTORY'}
+                initialCollabId={pendingChatCollabId}
+                onClearInitialCollab={() => setPendingChatCollabId(null)}
                 liveRefreshNonce={liveRefreshNonce}
                 onOpenProPlan={() => setActiveTab('PRO_PLAN')}
                 ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
@@ -1655,17 +1718,30 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
 
-          {/* 7. PARAMÈTRES, CATALOGUE DE DÉMOS 30S & SÉCURITÉ DU PORTAIL */}
+          {/* 7. PARAMÈTRES, CATALOGUE DE DÉMOS 30S / YOUTUBE, TARIFS, CLAUSES, CGU & SÉCURITÉ */}
           {activeTab === 'SETTINGS' && (
             <div className="space-y-5">
               {!isCreativePro && (
-                <ProDemoCatalogManager
-                  token={token}
-                  entityType={portal.entityType}
-                  isProActive={isProActive}
-                  onNotice={(msg) => setPortalNotice(msg)}
-                  onOpenProPlan={() => setActiveTab('PRO_PLAN')}
-                />
+                <>
+                  <ProDemoCatalogManager
+                    token={token}
+                    entityType={portal.entityType}
+                    isProActive={isProActive}
+                    onNotice={(msg) => setPortalNotice(msg)}
+                    onOpenProPlan={() => setActiveTab('PRO_PLAN')}
+                  />
+                  <ProPricingTermsAndLegalManager
+                    token={token}
+                    entityName={portal.entityName}
+                    professionLabel={ENTITY_TYPE_LABELS[portal.entityType]}
+                    city={portal.city}
+                    initialPackages={portal.pricingPackages || []}
+                    initialCommercialTerms={portal.commercialTerms}
+                    initialLegalProfile={portal.legalProfile}
+                    onSaved={fetchDashboard}
+                    onNotice={(msg) => setPortalNotice(msg)}
+                  />
+                </>
               )}
 
               <form

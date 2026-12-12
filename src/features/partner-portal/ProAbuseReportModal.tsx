@@ -16,7 +16,7 @@ export interface ProAbuseReportModalProps {
   token: string;
   reportedPortalId: string;
   reportedName: string;
-  targetKind: 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT';
+  targetKind: 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT' | 'REVIEW';
   targetRefId?: string | null;
   targetLabel?: string;
   onSubmitted?: (msg: string) => void;

@@ -26,6 +26,7 @@ import {
 import { computeAggregatedRealtimeAnalytics } from './realtimeListeningAnalytics.service.js';
 import { appendPortalDossierEvent } from './portalAuditDossier.service.js';
 import { publishPartnerLiveEvent } from './partnerRealtimeBus.service.js';
+import { getProReviewSummaryMap } from './proPortfolioAndSafety.service.js';
 
 export type TrackVideoStatus = 'NO_VIDEO' | 'IN_PRODUCTION' | 'RELEASED';
 export type ProCollaborationStatus =
@@ -533,11 +534,25 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
-  const professionals = allPortals
-    .filter((p) => p.id !== viewerPortal.id)
+  const candidatePortals = allPortals.filter((p) => p.id !== viewerPortal.id);
+  const reviewSummaryMap = await getProReviewSummaryMap(candidatePortals.map((p) => p.id));
+
+  const professionals = candidatePortals
     .map((p) => {
       const desc = PRO_PROFESSION_LABELS[p.entityType];
       const hasProDBadge = isPartnerProActive(p);
+      const revSummary = reviewSummaryMap.get(p.id) || {
+        averageRating: 0,
+        reviewsCount: 0,
+        verifiedReviewsCount: 0,
+        topTags: [],
+      };
+      const hasOnQuotePricing = (p.pricingPackages || []).some(
+        (pkg) => pkg.pricingMode === 'ON_QUOTE'
+      );
+      const hasCompleteLegal = Boolean(
+        p.legalProfile?.cguText?.trim() || p.legalProfile?.mentionsLegalesText?.trim()
+      );
       return {
         ...p,
         professionLabel: desc?.label || p.entityType,
@@ -546,6 +561,10 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
         hasProDBadge,
         hasBlueBadge: p.entityType === 'ARTIST' || p.blueBadgeVerified,
         activeCampaign: hasProDBadge ? adByPortalId.get(p.id) || null : null,
+        reviewSummary: revSummary,
+        hasOnQuotePricing,
+        pricingPackagesCount: (p.pricingPackages || []).length,
+        hasCompleteLegal,
       };
     })
     .sort((a, b) => {
@@ -696,6 +715,122 @@ export async function buildCatalogOpportunityRadar(
     tracksWithoutVideoCount: trackOpportunities.filter((t) => !t.hasMusicVideo).length,
     artists: Array.from(artistMap.values()).sort((a, b) => b.totalPlays - a.totalPlays),
     tracks: visibleTracks,
+  };
+}
+
+export async function getPortalCollaborationUnreadSummary(portalId: string): Promise<{
+  unreadMessagesCount: number;
+  pendingIncomingProposalsCount: number;
+}> {
+  const collabs = await listPortalCollaborations(portalId);
+  const unreadMessagesCount = collabs.reduce(
+    (sum, c) => sum + (c.unreadIncomingCount ?? 0),
+    0
+  );
+  const pendingIncomingProposalsCount = collabs.filter(
+    (c) => c.direction === 'INCOMING' && c.status === 'PROPOSED'
+  ).length;
+  return { unreadMessagesCount, pendingIncomingProposalsCount };
+}
+
+/**
+ * Contact 1-clic « Droit au but » :
+ * Ouvre immédiatement la conversation active existante entre deux portails,
+ * ou crée instantanément un fil prêt à écrire sans formulaire intermédiaire.
+ */
+export async function openOrCreateDirectCollaboration(params: {
+  initiatorPortal: PublicPartnerPortal;
+  targetPortalId: string;
+  trackId?: string | null;
+  trackTitle?: string | null;
+  serviceType?: string | null;
+  sourceCampaignId?: string | null;
+}): Promise<
+  | { ok: true; collaborationId: string; created: boolean; targetName: string }
+  | { ok: false; error: string }
+> {
+  if (params.targetPortalId === params.initiatorPortal.id) {
+    return { ok: false, error: 'Vous ne pouvez pas ouvrir une conversation avec vous-même.' };
+  }
+  const targetRaw = await findPartnerPortalById(params.targetPortalId);
+  if (!targetRaw || !targetRaw.isActive) {
+    return { ok: false, error: 'Professionnel introuvable ou inactif.' };
+  }
+
+  const existingCollabs = await listPortalCollaborations(params.initiatorPortal.id);
+  const existingThread = existingCollabs.find(
+    (c) =>
+      c.status !== 'DECLINED' &&
+      ((c.initiatorPortalId === params.initiatorPortal.id &&
+        c.targetPortalId === targetRaw.id) ||
+        (c.targetPortalId === params.initiatorPortal.id &&
+          c.initiatorPortalId === targetRaw.id))
+  );
+  if (existingThread) {
+    return {
+      ok: true,
+      collaborationId: existingThread.id,
+      created: false,
+      targetName: targetRaw.entityName,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const targetDesc = PRO_PROFESSION_LABELS[targetRaw.entityType]?.label || targetRaw.entityType;
+  const resolvedService =
+    params.serviceType?.trim() ||
+    (params.trackTitle
+      ? `Collaboration sur « ${params.trackTitle} »`
+      : `Discussion directe — ${targetDesc}`);
+
+  const collab: ProCollaborationRecord = {
+    id: `col-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    initiatorPortalId: params.initiatorPortal.id,
+    targetPortalId: targetRaw.id,
+    trackId: params.trackId?.trim() || null,
+    trackTitle: params.trackTitle?.trim() || null,
+    serviceType: resolvedService.slice(0, 160),
+    proposedBudgetFcfa: Math.max(0, targetRaw.minRateFcfa || 0),
+    deadlineLabel: 'À convenir ensemble',
+    conditionsText:
+      targetRaw.termsAndConditions?.trim() || 'Conditions & devis à discuter directement.',
+    status: 'NEGOTIATING',
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+  memoryCollaborations.set(collab.id, collab);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('pro_collaborations').insert([
+        {
+          id: collab.id,
+          initiator_portal_id: collab.initiatorPortalId,
+          target_portal_id: collab.targetPortalId,
+          track_id: collab.trackId,
+          track_title: collab.trackTitle,
+          service_type: collab.serviceType,
+          proposed_budget_fcfa: collab.proposedBudgetFcfa,
+          deadline_label: collab.deadlineLabel,
+          conditions_text: collab.conditionsText,
+          status: collab.status,
+        },
+      ]);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  if (params.sourceCampaignId) {
+    await recordProAdCampaignMetric(params.sourceCampaignId, 'INQUIRY');
+  }
+
+  return {
+    ok: true,
+    collaborationId: collab.id,
+    created: true,
+    targetName: targetRaw.entityName,
   };
 }
 

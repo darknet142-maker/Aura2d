@@ -17,9 +17,15 @@ import { CoverArtwork } from '../../components/CoverArtwork';
 import { PresenceIndicatorLed } from '../../shared/ui/PresenceIndicatorLed';
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { ProDemoCatalogManager } from './ProDemoCatalogManager';
+import { ProPricingTermsAndLegalManager } from './ProPricingTermsAndLegalManager';
 import { formatCompactCount } from './PartnerRealtimeAnalyticsPanel';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
+import type {
+  ProCommercialTermsConfig,
+  ProLegalProfile,
+  ProPricingPackageItem,
+} from '../../shared/constants/proCommercialAndLegal.config';
 
 interface RadarTrackItem {
   trackId: string;
@@ -74,6 +80,9 @@ export interface CreativeProStudioWorkspaceProps {
     availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
     minRateFcfa?: number;
     maxRateFcfa?: number;
+    pricingPackages?: ProPricingPackageItem[];
+    commercialTerms?: ProCommercialTermsConfig;
+    legalProfile?: ProLegalProfile;
     termsAndConditions?: string;
     bio?: string | null;
   };
@@ -82,6 +91,9 @@ export interface CreativeProStudioWorkspaceProps {
   currentProTier: ProPlanTier;
   proExpiresAtIso?: string | null;
   liveRefreshNonce?: number;
+  collabUnreadBadge?: number;
+  initialCollabId?: string | null;
+  onClearInitialCollab?: () => void;
   onOpenProPlan?: () => void;
   onRefreshDashboard: () => Promise<void>;
   onNotice: (msg: string) => void;
@@ -95,11 +107,22 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
   currentProTier,
   proExpiresAtIso,
   liveRefreshNonce = 0,
+  collabUnreadBadge = 0,
+  initialCollabId = null,
+  onClearInitialCollab,
   onOpenProPlan,
   onRefreshDashboard,
   onNotice,
 }) => {
-  const [tab, setTab] = useState<'RADAR' | 'NETWORK_CHAT' | 'CAMPAIGNS' | 'PROFILE'>('RADAR');
+  const [tab, setTab] = useState<'RADAR' | 'NETWORK_CHAT' | 'CAMPAIGNS' | 'PROFILE'>(
+    initialCollabId ? 'NETWORK_CHAT' : 'RADAR'
+  );
+
+  useEffect(() => {
+    if (initialCollabId) {
+      setTab('NETWORK_CHAT');
+    }
+  }, [initialCollabId]);
   const [radarTracks, setRadarTracks] = useState<RadarTrackItem[]>([]);
   const [radarArtists, setRadarArtists] = useState<RadarArtistItem[]>([]);
   const [hiddenRadarCount, setHiddenRadarCount] = useState(0);
@@ -304,10 +327,10 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#0D1017] border border-white/[0.08] w-fit">
         {(
           [
-            { id: 'RADAR', label: `Radar Artistes & Clips (${noVideoTotal} sans clip)`, icon: Film },
-            { id: 'NETWORK_CHAT', label: 'Collaborations & Chat Interne', icon: MessageSquare },
-            { id: 'CAMPAIGNS', label: `Mes Campagnes Pub Pro (${adCampaigns.length})`, icon: Megaphone },
-            { id: 'PROFILE', label: 'Tarifs, Dispos & Conditions', icon: Settings },
+            { id: 'RADAR', label: `Radar Artistes & Clips (${noVideoTotal} sans clip)`, badge: 0, icon: Film },
+            { id: 'NETWORK_CHAT', label: 'Collaborations & Chat Interne', badge: collabUnreadBadge, icon: MessageSquare },
+            { id: 'CAMPAIGNS', label: `Mes Campagnes Pub Pro (${adCampaigns.length})`, badge: 0, icon: Megaphone },
+            { id: 'PROFILE', label: 'Tarifs, Clauses, Démos & CGU', badge: 0, icon: Settings },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -322,6 +345,11 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{item.label}</span>
+              {item.badge > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-sky-500 text-[#07090F] text-[10px] font-black tabular-nums">
+                  {item.badge}
+                </span>
+              )}
             </button>
           );
         })}
@@ -478,8 +506,10 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           currentPortalId={portal.id}
           currentEntityType={portal.entityType}
           liveRefreshNonce={liveRefreshNonce}
+          initialCollabId={initialCollabId}
+          onClearInitialCollab={onClearInitialCollab}
           onOpenProPlan={onOpenProPlan}
-          defaultSubView={preselectedTarget ? 'DIRECTORY' : 'CHAT'}
+          defaultSubView="CHAT"
           preselectedTarget={preselectedTarget}
           onClearPreselected={() => setPreselectedTarget(null)}
           onNotice={onNotice}
@@ -639,6 +669,19 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             token={token}
             entityType={portal.entityType}
             isProActive={isProActive}
+            onNotice={onNotice}
+            onOpenProPlan={onOpenProPlan}
+          />
+
+          <ProPricingTermsAndLegalManager
+            token={token}
+            entityName={portal.entityName}
+            professionLabel={professionLabel}
+            city={portal.city}
+            initialPackages={portal.pricingPackages || []}
+            initialCommercialTerms={portal.commercialTerms}
+            initialLegalProfile={portal.legalProfile}
+            onSaved={onRefreshDashboard}
             onNotice={onNotice}
           />
 

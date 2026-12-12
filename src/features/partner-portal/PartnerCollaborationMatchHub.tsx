@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Bell,
   CalendarClock,
@@ -41,7 +42,9 @@ interface WishlistItem {
   requesterPortalId: string;
   requesterName: string;
   requesterEntityType: string;
+  requesterRoleHint?: string;
   requesterHasProDBadge: boolean;
+  isIdentityLockedForFree?: boolean;
   targetPortalId: string | null;
   targetName: string;
   targetEntityType: string | null;
@@ -105,6 +108,7 @@ interface MatchOverviewPayload {
     remainingFreeSlots: number | null;
   };
   unreadNotificationsCount: number;
+  lockedIncomingCount?: number;
   outgoingWishes: WishlistItem[];
   incomingSignals: WishlistItem[];
   mutualMatches: WishlistItem[];
@@ -216,6 +220,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
   const [threadReply, setThreadReply] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
   const [previewProfileId, setPreviewProfileId] = useState<string | null>(null);
+  const [rightSection, setRightSection] = useState<'ALL' | 'INCOMING' | 'MUTUAL' | 'OUTGOING'>('ALL');
+  const [celebrationMatch, setCelebrationMatch] = useState<{
+    wishlistId: string;
+    partnerName: string;
+    roleLabel: string;
+    trackTitle: string | null;
+  } | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   // Formulaire de souhait de collaboration
   const [targetQuery, setTargetQuery] = useState('');
@@ -371,6 +383,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
       setCustomRoleLabel('');
 
       if (data.isMutualMatch) {
+        if (data.wishlist) {
+          setCelebrationMatch({
+            wishlistId: data.wishlist.id,
+            partnerName: targetDisplayName,
+            roleLabel: data.wishlist.desiredRoleLabel,
+            trackTitle: data.wishlist.trackTitle,
+          });
+        }
         onNotice(
           `Match mutuel confirmé avec ${targetDisplayName} ! Vous pouvez lancer la discussion dès maintenant.`
         );
@@ -487,17 +507,25 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
       });
       const data = (await res.json().catch(() => ({}))) as {
         collaborationId?: string;
+        code?: string;
         message?: string;
       };
       if (!res.ok || !data.collaborationId) {
+        if (res.status === 403 && data.code === 'PRO_SUBSCRIPTION_REQUIRED') {
+          onNotice(data.message || 'Passez à DROP Pro pour révéler ce contact et ouvrir le chat.');
+          onOpenProPlan();
+          return;
+        }
         onNotice(data.message || 'Impossible d’ouvrir la discussion pour le moment.');
         return;
       }
-      onNotice('Discussion interne ouverte ! Vous pouvez échanger sur vos conditions et disponibilités.');
+      setCelebrationMatch(null);
+      onNotice('Discussion ouverte ! Écrivez directement votre message.');
       await loadOverview();
-      await loadInlineThread(data.collaborationId);
-      if (isProActive) {
-        onOpenCollaborationChat?.(data.collaborationId);
+      if (onOpenCollaborationChat && isProActive) {
+        onOpenCollaborationChat(data.collaborationId);
+      } else {
+        await loadInlineThread(data.collaborationId);
       }
     } finally {
       setBusyWishlistId(null);
@@ -951,9 +979,103 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           </button>
         </form>
 
-        {/* Colonne droite (7 cols) : Signaux reçus + Notifications + Mes souhaits */}
-        <div className="lg:col-span-7 space-y-5">
+        {/* Colonne droite (7 cols) : Organisation claire par onglets avec pastilles de compteurs */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D1018] border border-white/[0.08]">
+            {(
+              [
+                { id: 'ALL', label: 'Tout voir', count: incomingSignals.length + outgoingWishes.length },
+                { id: 'MUTUAL', label: 'Matchs Mutuels', count: mutualCount },
+                { id: 'INCOMING', label: 'Ils vous veulent', count: incomingSignals.length },
+                { id: 'OUTGOING', label: 'Mes souhaits & suivi', count: outgoingWishes.length },
+              ] as const
+            ).map((seg) => (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => setRightSection(seg.id)}
+                className={`min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                  rightSection === seg.id
+                    ? 'bg-[#DE1B34] text-white'
+                    : 'text-[#A3A9BA] hover:text-white hover:bg-white/[0.05]'
+                }`}
+              >
+                <span>{seg.label}</span>
+                {seg.count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                      rightSection === seg.id
+                        ? 'bg-black/30 text-white'
+                        : seg.id === 'MUTUAL'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : seg.id === 'INCOMING'
+                            ? 'bg-[#DE1B34]/25 text-rose-200'
+                            : 'bg-white/10 text-[#CBD5E1]'
+                    }`}
+                  >
+                    {seg.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Bloc 0 : Matchs Mutuels confirmés mis en avant */}
+          {(rightSection === 'ALL' || rightSection === 'MUTUAL') &&
+            (overview?.mutualMatches?.length ?? 0) > 0 && (
+              <div className="rounded-2xl bg-gradient-to-br from-emerald-500/[0.11] via-[#0D1018] to-[#0D1018] border border-emerald-400/35 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                    <h3 className="text-sm font-extrabold text-white">
+                      Matchs Mutuels Confirmés
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black tabular-nums">
+                      {mutualCount}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(overview?.mutualMatches || []).map((m) => {
+                    const counterpartName =
+                      m.requesterName === m.targetName ? m.targetName : `${m.requesterName} ↔ ${m.targetName}`;
+                    return (
+                      <div
+                        key={m.id}
+                        className="rounded-xl bg-[#07090F]/90 border border-emerald-400/30 p-3 flex flex-col justify-between gap-2.5"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-black text-white truncate">
+                              {counterpartName}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9.5px] font-extrabold shrink-0">
+                              Match !
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-amber-200 font-semibold">
+                            {m.desiredRoleLabel}
+                            {m.trackTitle ? ` · « ${m.trackTitle} »` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyWishlistId === m.id}
+                          onClick={() => void handleStartChat(m.id)}
+                          className="w-full min-h-[38px] px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Écrire directement</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
           {/* Bloc 1 : Notifications & Signaux reçus (qui veut travailler avec vous !) */}
+          {(rightSection === 'ALL' || rightSection === 'INCOMING') && (
           <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -990,7 +1112,55 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               </div>
             ) : (
               <div className="space-y-2.5">
-                {incomingSignals.map((sig) => (
+                {incomingSignals.map((sig) =>
+                  sig.isIdentityLockedForFree ? (
+                    <article
+                      key={sig.id}
+                      className="rounded-xl p-4 border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.07] via-[#07090F] to-[#07090F] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-[10px] font-extrabold">
+                              <Lock className="w-3 h-3" aria-hidden="true" />
+                              Identité masquée
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                              {sig.desiredRoleLabel}
+                            </span>
+                          </div>
+                          <p className="text-xs text-white font-bold">
+                            Un(e) <span className="text-amber-300">{sig.requesterRoleHint || 'Professionnel DROP'}</span> souhaite travailler avec vous
+                            {sig.trackTitle ? ` sur « ${sig.trackTitle} »` : ''} !
+                          </p>
+                          <div
+                            aria-hidden="true"
+                            className="flex items-center gap-2 select-none pointer-events-none"
+                          >
+                            <div className="h-3 w-32 rounded bg-white/30 blur-[5px]" />
+                            <div className="h-3 w-20 rounded bg-amber-300/30 blur-[5px]" />
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-[#64748B] shrink-0">
+                          {formatRelativeDateFr(sig.createdAtIso)}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                        <p className="text-[11px] text-[#94A3B8]">
+                          Passez à DROP Pro pour révéler son nom, voir son profil et lui répondre en 1 clic.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={onOpenProPlan}
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                        >
+                          <DropProDBadge size={14} />
+                          <span>Révéler avec DROP Pro</span>
+                        </button>
+                      </div>
+                    </article>
+                  ) : (
                   <article
                     key={sig.id}
                     className={`rounded-xl p-4 border space-y-2.5 ${
@@ -1066,7 +1236,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                         <span>
                           {sig.linkedCollaborationId
                             ? 'Ouvrir la discussion'
-                            : 'Lancer la discussion en 1 clic'}
+                            : 'Écrire en 1 clic'}
                         </span>
                       </button>
 
@@ -1083,10 +1253,12 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                       )}
                     </div>
                   </article>
-                ))}
+                  )
+                )}
               </div>
             )}
           </div>
+          )}
 
           {/* Bloc 1B : Fil de discussion interne ouvert suite à un Drop Match */}
           {activeThreadId && (
@@ -1187,6 +1359,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           )}
 
           {/* Bloc 2 : Mes souhaits de collaboration déclarés & suivi temps réel */}
+          {(rightSection === 'ALL' || rightSection === 'OUTGOING') && (
           <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-white">
@@ -1408,8 +1581,76 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
+
+      {/* Animation célébration Match Mutuel (sobre, fluide GPU, respecte prefers-reduced-motion) */}
+      <AnimatePresence>
+        {celebrationMatch && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Match Mutuel Confirmé"
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-[210] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+            onClick={() => setCelebrationMatch(null)}
+          >
+            <motion.div
+              initial={prefersReducedMotion ? { scale: 1 } : { scale: 0.9, y: 18, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={prefersReducedMotion ? { scale: 1 } : { scale: 0.94, y: 12, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl bg-[#0B0E17] border border-emerald-400/45 p-6 text-center space-y-5 shadow-2xl"
+            >
+              <motion.div
+                initial={prefersReducedMotion ? { scale: 1 } : { scale: 0.7 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.08 }}
+                className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center text-emerald-300"
+              >
+                <Handshake className="w-8 h-8" aria-hidden="true" />
+              </motion.div>
+
+              <div className="space-y-1.5">
+                <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black uppercase tracking-wider">
+                  Match Mutuel Confirmé
+                </span>
+                <h3 className="text-xl font-black text-white">
+                  Vous et {celebrationMatch.partnerName} voulez collaborer
+                </h3>
+                <p className="text-xs text-[#CBD5E1]">
+                  Projet : <strong className="text-amber-300">{celebrationMatch.roleLabel}</strong>
+                  {celebrationMatch.trackTitle ? ` — « ${celebrationMatch.trackTitle} »` : ''}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleStartChat(celebrationMatch.wishlistId)}
+                  className="w-full min-h-[46px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition"
+                >
+                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
+                  <span>Écrire maintenant</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCelebrationMatch(null)}
+                  className="w-full sm:w-auto min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#CBD5E1] cursor-pointer transition"
+                >
+                  Plus tard
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <ProPublicProfileModal
         isOpen={Boolean(previewProfileId)}
         portalId={previewProfileId}

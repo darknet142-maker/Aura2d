@@ -17,20 +17,34 @@ import {
   Music2,
   Pause,
   Play,
+  Scale,
+  Send,
   ShieldCheck,
+  Star,
   X,
 } from 'lucide-react';
 import { AccessibleModal } from '../../shared/ui/AccessibleModal';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
 import { ProAbuseReportModal } from './ProAbuseReportModal';
+import {
+  buildYoutubeEmbedUrl,
+  extractYoutubeVideoId,
+  formatPricingPackageBadge,
+  PRO_REVIEW_TAG_META,
+  type ProCommercialTermsConfig,
+  type ProLegalProfile,
+  type ProPricingPackageItem,
+  type ProReviewReliabilityTag,
+} from '../../shared/constants/proCommercialAndLegal.config';
 
 export interface ConsultableDemoItem {
   id: string;
   portalId: string;
   title: string;
   description: string;
-  mediaKind: 'AUDIO' | 'VIDEO' | 'IMAGE';
+  mediaKind: 'AUDIO' | 'VIDEO' | 'IMAGE' | 'YOUTUBE';
   mediaUrl: string;
+  youtubeVideoId?: string | null;
   posterUrl: string | null;
   mimeType: string;
   durationSeconds: number;
@@ -42,6 +56,23 @@ export interface ConsultableDemoItem {
   waveformPeaks: number[];
   playsCount: number;
   createdAtIso: string;
+}
+
+export interface ProPublicReviewItem {
+  id: string;
+  targetPortalId: string;
+  reviewerPortalId: string;
+  reviewerName: string;
+  reviewerEntityType: string;
+  rating: number;
+  reliabilityTags: ProReviewReliabilityTag[];
+  comment: string;
+  collaborationId: string | null;
+  isVerifiedCollaboration: boolean;
+  ownerReply: string | null;
+  ownerRepliedAtIso: string | null;
+  createdAtIso: string;
+  updatedAtIso: string;
 }
 
 export interface ConsultableProProfile {
@@ -60,6 +91,11 @@ export interface ConsultableProProfile {
   availabilityStatus: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
   minRateFcfa: number;
   maxRateFcfa: number;
+  pricingPackages?: ProPricingPackageItem[];
+  hasOnQuotePricing?: boolean;
+  commercialTerms?: ProCommercialTermsConfig;
+  legalProfile?: ProLegalProfile;
+  hasCompleteLegal?: boolean;
   termsAndConditions: string;
   equipmentAndSkills: string[];
   createdAtIso: string;
@@ -67,6 +103,11 @@ export interface ConsultableProProfile {
     completedCollaborationsCount: number;
     demosCount: number;
     totalDemoPlays: number;
+    averageRating?: number;
+    reviewsCount?: number;
+    verifiedReviewsCount?: number;
+    topReliabilityTags?: ProReviewReliabilityTag[];
+    hasCompleteLegal?: boolean;
     underSafetyWatch: boolean;
   };
 }
@@ -74,6 +115,7 @@ export interface ConsultableProProfile {
 export interface ProPublicProfileModalProps {
   isOpen: boolean;
   portalId: string | null;
+  currentViewerPortalId?: string | null;
   token: string;
   onClose: () => void;
   onContactPro: (params: {
@@ -118,6 +160,7 @@ interface ProfilePdfDocItem {
 export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
   isOpen,
   portalId,
+  currentViewerPortalId = null,
   token,
   onClose,
   onContactPro,
@@ -126,15 +169,27 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState<ConsultableProProfile | null>(null);
   const [demos, setDemos] = useState<ConsultableDemoItem[]>([]);
+  const [reviews, setReviews] = useState<ProPublicReviewItem[]>([]);
   const [pdfDocs, setPdfDocs] = useState<ProfilePdfDocItem[]>([]);
+  const [profileTab, setProfileTab] = useState<'DEMOS' | 'PRICING' | 'REVIEWS' | 'LEGAL'>('DEMOS');
+  const [activeYoutubeDemoIds, setActiveYoutubeDemoIds] = useState<Record<string, boolean>>({});
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [audioProgressPct, setAudioProgressPct] = useState(0);
   const [expandedImageDemo, setExpandedImageDemo] = useState<ConsultableDemoItem | null>(null);
   const [reportTarget, setReportTarget] = useState<{
-    kind: 'PROFILE' | 'DEMO';
+    kind: 'PROFILE' | 'DEMO' | 'REVIEW';
     refId?: string | null;
     label?: string;
   } | null>(null);
+
+  // Formulaire avis public entre pros
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewTags, setReviewTags] = useState<ProReviewReliabilityTag[]>(['QUALITE_PRO']);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [replyDraftByReviewId, setReplyDraftByReviewId] = useState<Record<string, string>>({});
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countedPlayIdsRef = useRef<Set<string>>(new Set());
@@ -154,15 +209,18 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
       if (!res.ok) {
         setProfile(null);
         setDemos([]);
+        setReviews([]);
         setPdfDocs([]);
         return;
       }
       const data = (await res.json()) as {
         profile?: ConsultableProProfile;
         demos?: ConsultableDemoItem[];
+        reviews?: ProPublicReviewItem[];
       };
       setProfile(data.profile || null);
       setDemos(data.demos || []);
+      setReviews(data.reviews || []);
       if (docsRes.ok) {
         const dd = (await docsRes.json()) as { documents?: ProfilePdfDocItem[] };
         setPdfDocs(dd.documents || []);
@@ -171,6 +229,70 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
       setLoading(false);
     }
   }, [isOpen, portalId, token]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    setReviewError(null);
+    if (reviewComment.trim().length < 8) {
+      setReviewError('Écrivez au moins 8 caractères pour partager un retour utile et factuel.');
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const res = await fetch(
+        `/api/partner/network/profiles/${encodeURIComponent(profile.id)}/reviews`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            rating: reviewRating,
+            reliabilityTags: reviewTags,
+            comment: reviewComment.trim(),
+          }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setReviewError(data.message || 'Impossible de publier cet avis.');
+        return;
+      }
+      setReviewComment('');
+      onNotice?.(`Avis public enregistré pour ${profile.entityName}.`);
+      await loadProfile();
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const handleOwnerReply = async (reviewId: string) => {
+    const draft = (replyDraftByReviewId[reviewId] || '').trim();
+    if (draft.length < 4) return;
+    setSendingReplyId(reviewId);
+    try {
+      const res = await fetch(
+        `/api/partner/network/reviews/${encodeURIComponent(reviewId)}/reply`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ replyText: draft }),
+        }
+      );
+      if (res.ok) {
+        setReplyDraftByReviewId((prev) => ({ ...prev, [reviewId]: '' }));
+        onNotice?.('Réponse publique enregistrée sous cet avis.');
+        await loadProfile();
+      }
+    } finally {
+      setSendingReplyId(null);
+    }
+  };
 
   useEffect(() => {
     void loadProfile();
@@ -377,8 +499,17 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                   </p>
                 )}
 
-                {/* Indicateurs réels de confiance DROP (zéro avis fabriqué) */}
-                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                {/* Indicateurs réels de confiance DROP (100 % vérifiés) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
+                    <span className="text-[10.5px] text-[#8A93A8] block">Note Publique</span>
+                    <strong className="text-sm font-black text-amber-300 inline-flex items-center gap-1 mt-0.5 tabular-nums">
+                      <Star className="w-3.5 h-3.5 fill-amber-300" aria-hidden="true" />
+                      {(profile.trustStats.reviewsCount ?? 0) > 0
+                        ? `${profile.trustStats.averageRating?.toFixed(1)} (${profile.trustStats.reviewsCount})`
+                        : 'Nouveau'}
+                    </strong>
+                  </div>
                   <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
                     <span className="text-[10.5px] text-[#8A93A8] block">Accords DROP</span>
                     <strong className="text-sm font-black text-emerald-300 inline-flex items-center gap-1 mt-0.5 tabular-nums">
@@ -387,36 +518,72 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                     </strong>
                   </div>
                   <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Démos 30s</span>
+                    <span className="text-[10.5px] text-[#8A93A8] block">Démos &amp; YouTube</span>
                     <strong className="text-sm font-black text-white mt-0.5 block tabular-nums">
                       {profile.trustStats.demosCount}
                     </strong>
                   </div>
                   <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Vues / Écoutes réelles</span>
+                    <span className="text-[10.5px] text-[#8A93A8] block">Lectures réelles</span>
                     <strong className="text-sm font-black text-sky-300 mt-0.5 block tabular-nums">
                       {profile.trustStats.totalDemoPlays}
                     </strong>
                   </div>
                 </div>
-
-                {profile.termsAndConditions && (
-                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06] text-[11.5px] text-[#A3A9BA]">
-                    <span className="font-bold text-[#E2E8F0]">Conditions de prestation : </span>
-                    {profile.termsAndConditions}
-                  </div>
-                )}
               </div>
 
-              {/* Catalogue de Démos 30 secondes max */}
+              {/* Navigation 4 onglets du Profil Public Consultable */}
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D1018] border border-white/[0.08]">
+                {(
+                  [
+                    { id: 'DEMOS', label: 'Démos & YouTube', count: demos.length },
+                    {
+                      id: 'PRICING',
+                      label: 'Tarifs, Devis & Clauses',
+                      count: profile.pricingPackages?.length || 0,
+                    },
+                    { id: 'REVIEWS', label: 'Avis & Fiabilité', count: reviews.length },
+                    { id: 'LEGAL', label: 'CGU & Mentions légales', count: profile.hasCompleteLegal ? 1 : 0 },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setProfileTab(t.id)}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                      profileTab === t.id
+                        ? 'bg-[#DE1B34] text-white'
+                        : 'text-[#A3A9BA] hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    {t.id !== 'LEGAL' && t.count > 0 && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
+                          profileTab === t.id ? 'bg-black/30 text-white' : 'bg-white/10 text-[#CBD5E1]'
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    )}
+                    {t.id === 'LEGAL' && profile.hasCompleteLegal && (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              {/* ONGLET 1 : Catalogue de Démos 30s & Vidéos YouTube In-App */}
+              {profileTab === 'DEMOS' && (
+              <div className="space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                    <span>Catalogue de Démos ({demos.length}) — Extraits 30s max</span>
+                    <span>Catalogue de Démos ({demos.length}) — Extraits 30s &amp; YouTube</span>
                   </h3>
                   <span className="text-[11px] text-[#8A93A8]">
-                    Écoute &amp; visionnage protégés dans DROP
+                    Lecture directe dans DROP
                   </span>
                 </div>
 
@@ -444,6 +611,53 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                           className="rounded-2xl bg-[#0D1018] border border-white/[0.09] overflow-hidden flex flex-col justify-between"
                         >
                           {/* Zone média protégée */}
+                          {demo.mediaKind === 'YOUTUBE' && (() => {
+                            const ytId =
+                              demo.youtubeVideoId || extractYoutubeVideoId(demo.mediaUrl);
+                            const isEmbedOpen = Boolean(activeYoutubeDemoIds[demo.id]);
+                            if (!ytId) return null;
+                            return (
+                              <div className="relative aspect-video bg-black">
+                                {isEmbedOpen ? (
+                                  <iframe
+                                    src={`${buildYoutubeEmbedUrl(ytId)}&autoplay=1`}
+                                    title={demo.title}
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                    className="w-full h-full border-0"
+                                  />
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveYoutubeDemoIds((prev) => ({ ...prev, [demo.id]: true }));
+                                      void trackRealPlay(demo.id);
+                                    }}
+                                    className="relative w-full h-full group cursor-pointer"
+                                  >
+                                    <img
+                                      src={
+                                        demo.posterUrl ||
+                                        `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+                                      }
+                                      alt={demo.title}
+                                      loading="lazy"
+                                      className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition"
+                                    />
+                                    <span className="absolute inset-0 flex items-center justify-center">
+                                      <span className="w-12 h-12 rounded-full bg-[#DE1B34] group-hover:scale-105 transition flex items-center justify-center text-white shadow-xl">
+                                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                                      </span>
+                                    </span>
+                                    <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white">
+                                      YouTube • Lecture dans DROP
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                           {demo.mediaKind === 'VIDEO' && (
                             <div className="relative aspect-video bg-black">
                               <video
@@ -543,10 +757,16 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                     <Music2 className="w-3 h-3 text-amber-300" />
                                   ) : demo.mediaKind === 'VIDEO' ? (
                                     <Film className="w-3 h-3 text-sky-300" />
+                                  ) : demo.mediaKind === 'YOUTUBE' ? (
+                                    <Play className="w-3 h-3 text-[#FF4D64]" />
                                   ) : (
                                     <ImageIcon className="w-3 h-3 text-emerald-300" />
                                   )}
-                                  {demo.durationSeconds > 0 ? `${demo.durationSeconds}s` : 'Visuel'}
+                                  {demo.mediaKind === 'YOUTUBE'
+                                    ? 'YouTube'
+                                    : demo.durationSeconds > 0
+                                      ? `${demo.durationSeconds}s`
+                                      : 'Visuel'}
                                 </span>
                               </div>
                               {demo.description && (
@@ -652,6 +872,443 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         )}
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+              </div>
+              )}
+
+              {/* ONGLET 2 : Tarifs Multi-Prestations, Option Sur Devis & Clauses Commerciales Assistées */}
+              {profileTab === 'PRICING' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                        <Coins className="w-4 h-4 text-amber-300" aria-hidden="true" />
+                        <span>Grille Tarifaire &amp; Prestations</span>
+                      </h3>
+                      {profile.hasOnQuotePricing && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10.5px] font-bold">
+                          Devis personnalisé disponible
+                        </span>
+                      )}
+                    </div>
+
+                    {(profile.pricingPackages?.length ?? 0) === 0 ? (
+                      <p className="text-xs text-[#94A3B8]">
+                        {profile.minRateFcfa > 0
+                          ? `Tarif indicatif : à partir de ${profile.minRateFcfa.toLocaleString('fr-FR')} FCFA (modulable selon le projet).`
+                          : 'Tarification sur devis — contactez ce professionnel en 1 clic pour discuter de votre projet.'}
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {(profile.pricingPackages || []).map((pkg) => (
+                          <div
+                            key={pkg.id}
+                            className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.08] flex flex-col justify-between gap-2"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className="text-xs font-extrabold text-white">{pkg.title}</h4>
+                                {pkg.negotiable && (
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[9.5px] font-bold shrink-0">
+                                    Négociable
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm font-black text-amber-300 tabular-nums">
+                                {formatPricingPackageBadge(pkg)}
+                              </p>
+                              {pkg.deliveryDays > 0 && (
+                                <p className="text-[10.5px] text-[#8A93A8]">
+                                  Délai moyen indicatif : {pkg.deliveryDays} jour{pkg.deliveryDays > 1 ? 's' : ''}
+                                </p>
+                              )}
+                              {pkg.details && (
+                                <p className="text-[11px] text-[#CBD5E1]">{pkg.details}</p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onContactPro({ profile, demoTitle: pkg.title })}
+                              className="min-h-[34px] px-3 rounded-lg bg-white/[0.07] hover:bg-[#DE1B34] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                            >
+                              <MessageSquare className="w-3 h-3" />
+                              <span>
+                                {pkg.pricingMode === 'ON_QUOTE'
+                                  ? 'Demander un devis'
+                                  : 'Discuter de cette prestation'}
+                              </span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Clauses commerciales sélectionnées (délais paiement, dégressifs, résiliation, pénalités) */}
+                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
+                    <h3 className="text-sm font-extrabold text-white">
+                      Conditions Commerciales &amp; Points Négociables
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      {[
+                        {
+                          label: 'Délais de paiement',
+                          items: profile.commercialTerms?.paymentDelayOptions || [],
+                        },
+                        {
+                          label: 'Tarifs dégressifs',
+                          items: profile.commercialTerms?.volumeDiscountOptions || [],
+                        },
+                        {
+                          label: 'Clauses de résiliation & report',
+                          items: profile.commercialTerms?.cancellationClauses || [],
+                        },
+                        {
+                          label: 'Pénalités de retard',
+                          items: profile.commercialTerms?.latePenaltyClauses || [],
+                        },
+                        {
+                          label: 'Livrables, révisions & droits',
+                          items: profile.commercialTerms?.deliverablesAndRightsClauses || [],
+                        },
+                      ].map((group) =>
+                        group.items.length > 0 ? (
+                          <div
+                            key={group.label}
+                            className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5"
+                          >
+                            <p className="text-[11px] font-extrabold text-sky-300">{group.label}</p>
+                            <ul className="space-y-1 text-[11px] text-[#CBD5E1]">
+                              {group.items.map((item) => (
+                                <li key={item} className="flex items-start gap-1.5">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null
+                      )}
+                    </div>
+                    {(profile.commercialTerms?.customNegotiationNote || profile.termsAndConditions) && (
+                      <p className="text-xs text-[#CBD5E1] bg-[#07090F] p-3 rounded-xl border border-white/[0.06] whitespace-pre-wrap">
+                        {profile.commercialTerms?.customNegotiationNote || profile.termsAndConditions}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ONGLET 3 : Avis Publics entre Pros, Fiabilité & Signalement */}
+              {profileTab === 'REVIEWS' && (
+                <div className="space-y-4">
+                  {/* Formulaire laisser un avis (masqué si le pro consulte son propre profil) */}
+                  {currentViewerPortalId !== profile.id && (
+                    <form
+                      onSubmit={handleSubmitReview}
+                      className="p-4 rounded-2xl bg-[#0D1018] border border-white/[0.08] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs sm:text-sm font-extrabold text-white">
+                          Laisser un avis public sur la fiabilité de {profile.entityName}
+                        </h3>
+                        <div className="flex items-center gap-1" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setReviewRating(star)}
+                              aria-label={`${star} étoile${star > 1 ? 's' : ''}`}
+                              className="p-1 cursor-pointer"
+                            >
+                              <Star
+                                className={`w-5 h-5 transition ${
+                                  star <= reviewRating
+                                    ? 'text-amber-300 fill-amber-300'
+                                    : 'text-white/20'
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(Object.keys(PRO_REVIEW_TAG_META) as ProReviewReliabilityTag[]).map((tag) => {
+                          const meta = PRO_REVIEW_TAG_META[tag];
+                          const selected = reviewTags.includes(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() =>
+                                setReviewTags((prev) =>
+                                  prev.includes(tag)
+                                    ? prev.filter((x) => x !== tag)
+                                    : prev.length < 4
+                                      ? [...prev, tag]
+                                      : prev
+                                )
+                              }
+                              className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border cursor-pointer transition ${
+                                selected
+                                  ? meta.tone === 'warning'
+                                    ? 'bg-rose-500/20 border-rose-400/45 text-rose-200'
+                                    : 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                                  : 'bg-[#07090F] border-white/10 text-[#94A3B8] hover:text-white'
+                              }`}
+                            >
+                              {meta.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        maxLength={1200}
+                        placeholder="Partagez un avis factuel et utile : ponctualité, respect des délais, qualité du rendu, transparence des prix…"
+                        className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B]"
+                      />
+                      {reviewError && (
+                        <p role="alert" className="text-xs text-rose-300 font-semibold">
+                          {reviewError}
+                        </p>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={submittingReview || reviewComment.trim().length < 8}
+                        className="min-h-[38px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {submittingReview ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        <span>Publier mon avis public</span>
+                      </button>
+                    </form>
+                  )}
+
+                  {/* Liste des avis publics */}
+                  {reviews.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-[#0D1018] border border-dashed border-white/10 text-center text-xs text-[#94A3B8]">
+                      Aucun avis public pour l’instant. Les retours des autres professionnels apparaissent ici en toute transparence.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {reviews.map((rev) => (
+                        <article
+                          key={rev.id}
+                          className="p-4 rounded-2xl bg-[#0D1018] border border-white/[0.08] space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-extrabold text-white">
+                                  {rev.reviewerName}
+                                </span>
+                                {rev.isVerifiedCollaboration && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    Collaboration vérifiée DROP
+                                  </span>
+                                )}
+                                <span className="inline-flex items-center gap-0.5 text-amber-300">
+                                  {Array.from({ length: 5 }).map((_, i) => (
+                                    <Star
+                                      key={i}
+                                      className={`w-3 h-3 ${
+                                        i < rev.rating ? 'fill-amber-300 text-amber-300' : 'text-white/15'
+                                      }`}
+                                    />
+                                  ))}
+                                </span>
+                              </div>
+                              <time
+                                dateTime={rev.updatedAtIso}
+                                className="text-[10.5px] text-[#8A93A8] block"
+                              >
+                                {new Date(rev.updatedAtIso).toLocaleString('fr-FR', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </time>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReportTarget({
+                                  kind: 'REVIEW',
+                                  refId: rev.id,
+                                  label: `Avis de ${rev.reviewerName} sur ${profile.entityName}`,
+                                })
+                              }
+                              className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-rose-500/15 text-[10.5px] text-[#94A3B8] hover:text-rose-200 inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Flag className="w-3 h-3" />
+                              <span>Signaler</span>
+                            </button>
+                          </div>
+
+                          {rev.reliabilityTags.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {rev.reliabilityTags.map((t) => {
+                                const m = PRO_REVIEW_TAG_META[t];
+                                if (!m) return null;
+                                return (
+                                  <span
+                                    key={t}
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                      m.tone === 'warning'
+                                        ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
+                                        : 'bg-sky-500/10 border-sky-400/25 text-sky-200'
+                                    }`}
+                                  >
+                                    {m.label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <p className="text-xs text-[#E2E8F0] leading-relaxed whitespace-pre-wrap">
+                            {rev.comment}
+                          </p>
+
+                          {rev.ownerReply && (
+                            <div className="p-3 rounded-xl bg-[#07090F] border-l-2 border-amber-400 space-y-1">
+                              <span className="text-[10.5px] font-extrabold text-amber-300">
+                                Réponse de {profile.entityName}
+                              </span>
+                              <p className="text-xs text-[#CBD5E1] whitespace-pre-wrap">
+                                {rev.ownerReply}
+                              </p>
+                            </div>
+                          )}
+
+                          {currentViewerPortalId === profile.id && !rev.ownerReply && (
+                            <div className="flex items-center gap-2 pt-1">
+                              <input
+                                type="text"
+                                value={replyDraftByReviewId[rev.id] || ''}
+                                onChange={(e) =>
+                                  setReplyDraftByReviewId((prev) => ({
+                                    ...prev,
+                                    [rev.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Publier un droit de réponse courtois..."
+                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-[#07090F] border border-white/10 text-xs text-white"
+                              />
+                              <button
+                                type="button"
+                                disabled={sendingReplyId === rev.id}
+                                onClick={() => void handleOwnerReply(rev.id)}
+                                className="min-h-[36px] px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#07090F] text-xs font-extrabold cursor-pointer"
+                              >
+                                Répondre
+                              </button>
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ONGLET 4 : CGU & Mentions Légales Propres au Professionnel (Publiques) */}
+              {profileTab === 'LEGAL' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                        <Scale className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                        <span>Mentions Légales &amp; Identité Professionnelle</span>
+                      </h3>
+                      <span className="text-[10.5px] text-emerald-300 font-semibold">
+                        Consultable publiquement
+                      </span>
+                    </div>
+
+                    {!profile.hasCompleteLegal ? (
+                      <p className="text-xs text-[#94A3B8]">
+                        {profile.entityName} n’a pas encore complété ses CGU et mentions légales personnalisées dans ses paramètres.
+                      </p>
+                    ) : (
+                      <div className="space-y-3 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
+                          <div>
+                            <span className="text-[10px] text-[#8A93A8] block">Raison sociale / Nom</span>
+                            <strong className="text-white">
+                              {profile.legalProfile?.companyOrTradeName || profile.entityName}
+                            </strong>
+                          </div>
+                          <div>
+                            <span className="text-[10px] text-[#8A93A8] block">Statut juridique</span>
+                            <strong className="text-white">
+                              {profile.legalProfile?.legalStatus || 'Non précisé'}
+                            </strong>
+                          </div>
+                          {profile.legalProfile?.registrationNumber && (
+                            <div>
+                              <span className="text-[10px] text-[#8A93A8] block">RCCM / NIF / BUGADA</span>
+                              <strong className="text-white font-mono">
+                                {profile.legalProfile.registrationNumber}
+                              </strong>
+                            </div>
+                          )}
+                          <div>
+                            <span className="text-[10px] text-[#8A93A8] block">Adresse / Contact pro</span>
+                            <strong className="text-white">
+                              {[
+                                profile.legalProfile?.businessAddress || profile.city,
+                                profile.legalProfile?.professionalContact,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {profile.legalProfile?.cguText && (
+                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-amber-300">
+                              Conditions Générales d’Utilisation &amp; de Prestation (CGU)
+                            </h4>
+                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                              {profile.legalProfile.cguText}
+                            </p>
+                          </div>
+                        )}
+
+                        {profile.legalProfile?.mentionsLegalesText && (
+                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-sky-300">Mentions Légales</h4>
+                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                              {profile.legalProfile.mentionsLegalesText}
+                            </p>
+                          </div>
+                        )}
+
+                        {profile.legalProfile?.privacyAndRightsNotice && (
+                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-emerald-300">
+                              Confidentialité &amp; Droits d’Auteur
+                            </h4>
+                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                              {profile.legalProfile.privacyAndRightsNotice}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

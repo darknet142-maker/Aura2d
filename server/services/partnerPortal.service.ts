@@ -20,8 +20,15 @@ import {
   resolveProSegmentForEntityType,
   type ProPlanTier,
 } from '../../src/shared/constants/proPlans.config.js';
+import {
+  EMPTY_COMMERCIAL_TERMS,
+  EMPTY_LEGAL_PROFILE,
+  type ProCommercialTermsConfig,
+  type ProLegalProfile,
+  type ProPricingPackageItem,
+} from '../../src/shared/constants/proCommercialAndLegal.config.js';
 
-export type { ProPlanTier };
+export type { ProPlanTier, ProCommercialTermsConfig, ProLegalProfile, ProPricingPackageItem };
 
 export type PartnerEntityType =
   | 'ARTIST'
@@ -58,13 +65,7 @@ export function isCreativeServiceProType(type: PartnerEntityType): boolean {
 
 export type PartnerAvailabilityStatus = 'AVAILABLE' | 'LIMITED' | 'BOOKED';
 
-export interface PartnerPricingPackage {
-  id: string;
-  title: string;
-  priceFcfa: number;
-  deliveryDays: number;
-  details: string;
-}
+export type PartnerPricingPackage = ProPricingPackageItem;
 
 export type PartnerSubmissionStatus =
   | 'PENDING_REVIEW'
@@ -92,6 +93,8 @@ export interface PartnerPortalRecord {
   minRateFcfa: number;
   maxRateFcfa: number;
   pricingPackages: PartnerPricingPackage[];
+  commercialTerms: ProCommercialTermsConfig;
+  legalProfile: ProLegalProfile;
   termsAndConditions: string;
   equipmentAndSkills: string[];
   portfolioHighlights: string[];
@@ -297,6 +300,76 @@ export function isPartnerProActive(
   return !Number.isFinite(expMs) || expMs > Date.now();
 }
 
+function normalizePricingPackages(raw: unknown): PartnerPricingPackage[] {
+  if (!Array.isArray(raw)) return [];
+  const list: PartnerPricingPackage[] = [];
+  for (const item of raw.slice(0, 20)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const title = String(obj.title || '').trim();
+    if (!title) continue;
+    const rawMode = String(obj.pricingMode || 'FIXED').toUpperCase();
+    const pricingMode: PartnerPricingPackage['pricingMode'] =
+      rawMode === 'RANGE' || rawMode === 'ON_QUOTE' ? rawMode : 'FIXED';
+    const priceFcfa = Math.max(0, Math.floor(Number(obj.priceFcfa || 0)));
+    const maxPriceRaw =
+      obj.maxPriceFcfa !== undefined && obj.maxPriceFcfa !== null
+        ? Math.max(0, Math.floor(Number(obj.maxPriceFcfa || 0)))
+        : null;
+    list.push({
+      id: String(obj.id || `pkg-${list.length + 1}`),
+      title: title.slice(0, 120),
+      pricingMode,
+      priceFcfa,
+      maxPriceFcfa: pricingMode === 'RANGE' ? maxPriceRaw : null,
+      unitLabel: String(obj.unitLabel || 'par projet').trim().slice(0, 50),
+      deliveryDays: Math.max(0, Math.min(365, Math.floor(Number(obj.deliveryDays || 0)))),
+      negotiable: obj.negotiable !== false,
+      details: String(obj.details || '').trim().slice(0, 500),
+    });
+  }
+  return list;
+}
+
+function normalizeCommercialTerms(raw: unknown): ProCommercialTermsConfig {
+  if (!raw || typeof raw !== 'object') return { ...EMPTY_COMMERCIAL_TERMS };
+  const obj = raw as Record<string, unknown>;
+  const cleanArr = (val: unknown): string[] =>
+    Array.isArray(val)
+      ? Array.from(
+          new Set(
+            val
+              .map((v) => String(v || '').trim().slice(0, 180))
+              .filter(Boolean)
+          )
+        ).slice(0, 12)
+      : [];
+  return {
+    paymentDelayOptions: cleanArr(obj.paymentDelayOptions),
+    volumeDiscountOptions: cleanArr(obj.volumeDiscountOptions),
+    cancellationClauses: cleanArr(obj.cancellationClauses),
+    latePenaltyClauses: cleanArr(obj.latePenaltyClauses),
+    deliverablesAndRightsClauses: cleanArr(obj.deliverablesAndRightsClauses),
+    customNegotiationNote: String(obj.customNegotiationNote || '').trim().slice(0, 800),
+  };
+}
+
+function normalizeLegalProfile(raw: unknown): ProLegalProfile {
+  if (!raw || typeof raw !== 'object') return { ...EMPTY_LEGAL_PROFILE };
+  const obj = raw as Record<string, unknown>;
+  return {
+    legalStatus: String(obj.legalStatus || '').trim().slice(0, 120),
+    companyOrTradeName: String(obj.companyOrTradeName || '').trim().slice(0, 140),
+    registrationNumber: String(obj.registrationNumber || '').trim().slice(0, 100),
+    businessAddress: String(obj.businessAddress || '').trim().slice(0, 200),
+    professionalContact: String(obj.professionalContact || '').trim().slice(0, 140),
+    cguText: String(obj.cguText || '').trim().slice(0, 8000),
+    mentionsLegalesText: String(obj.mentionsLegalesText || '').trim().slice(0, 6000),
+    privacyAndRightsNotice: String(obj.privacyAndRightsNotice || '').trim().slice(0, 4000),
+    updatedAtIso: typeof obj.updatedAtIso === 'string' ? obj.updatedAtIso : null,
+  };
+}
+
 function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
   const rawAvail = String(row.availability_status || 'AVAILABLE');
   const availabilityStatus: PartnerAvailabilityStatus =
@@ -326,9 +399,9 @@ function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
     availabilityStatus,
     minRateFcfa: Math.max(0, Number(row.min_rate_fcfa ?? 0)),
     maxRateFcfa: Math.max(0, Number(row.max_rate_fcfa ?? 0)),
-    pricingPackages: Array.isArray(row.pricing_packages)
-      ? (row.pricing_packages as PartnerPricingPackage[])
-      : [],
+    pricingPackages: normalizePricingPackages(row.pricing_packages),
+    commercialTerms: normalizeCommercialTerms(row.commercial_terms_json),
+    legalProfile: normalizeLegalProfile(row.legal_profile_json),
     termsAndConditions:
       typeof row.terms_and_conditions === 'string' ? row.terms_and_conditions : '',
     equipmentAndSkills: Array.isArray(row.equipment_and_skills)
@@ -543,6 +616,8 @@ export async function createPartnerPortalByAdmin(params: {
     minRateFcfa: Math.max(0, Math.floor(params.minRateFcfa ?? 0)),
     maxRateFcfa: Math.max(0, Math.floor(params.maxRateFcfa ?? 0)),
     pricingPackages: [],
+    commercialTerms: { ...EMPTY_COMMERCIAL_TERMS },
+    legalProfile: { ...EMPTY_LEGAL_PROFILE },
     termsAndConditions: '',
     equipmentAndSkills: [],
     portfolioHighlights: [],
@@ -1169,6 +1244,8 @@ export async function updatePartnerOwnSettings(
     minRateFcfa?: number;
     maxRateFcfa?: number;
     pricingPackages?: PartnerPricingPackage[];
+    commercialTerms?: ProCommercialTermsConfig;
+    legalProfile?: ProLegalProfile;
     termsAndConditions?: string;
     equipmentAndSkills?: string[];
     portfolioHighlights?: string[];
@@ -1217,7 +1294,21 @@ export async function updatePartnerOwnSettings(
       updates.maxRateFcfa !== undefined
         ? Math.max(0, Math.floor(updates.maxRateFcfa))
         : existing.maxRateFcfa,
-    pricingPackages: updates.pricingPackages ?? existing.pricingPackages,
+    pricingPackages:
+      updates.pricingPackages !== undefined
+        ? normalizePricingPackages(updates.pricingPackages)
+        : existing.pricingPackages,
+    commercialTerms:
+      updates.commercialTerms !== undefined
+        ? normalizeCommercialTerms(updates.commercialTerms)
+        : existing.commercialTerms,
+    legalProfile:
+      updates.legalProfile !== undefined
+        ? {
+            ...normalizeLegalProfile(updates.legalProfile),
+            updatedAtIso: nowIso,
+          }
+        : existing.legalProfile,
     termsAndConditions:
       updates.termsAndConditions !== undefined
         ? updates.termsAndConditions.trim()
@@ -1247,6 +1338,8 @@ export async function updatePartnerOwnSettings(
           min_rate_fcfa: updated.minRateFcfa,
           max_rate_fcfa: updated.maxRateFcfa,
           pricing_packages: updated.pricingPackages,
+          commercial_terms_json: updated.commercialTerms,
+          legal_profile_json: updated.legalProfile,
           terms_and_conditions: updated.termsAndConditions,
           equipment_and_skills: updated.equipmentAndSkills,
           portfolio_highlights: updated.portfolioHighlights,
