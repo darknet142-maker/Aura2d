@@ -160,6 +160,55 @@ describe('Fil DROP — composants reconstruits', () => {
     expect(screen.getByText(/12 écoutes/i)).toBeTruthy();
   });
 
+  it('FeedPostCard luxe met en valeur les #hashtags, gère l’ajout rapide (+), le partage et la pilule Réact 30s', () => {
+    const post = createManualFeedPost({
+      actor: ACTOR,
+      archetype: 'TRACK_VINYL',
+      target: SAMPLE_TARGET,
+      caption: 'Statut Drop 30s sur #AKALEZE',
+      initialPoints: 0.35,
+    });
+    const onToggleSave = vi.fn();
+    const onOpenStudio = vi.fn();
+
+    render(
+      <FeedPostCard
+        post={post}
+        currentUserId={ACTOR.id}
+        trackPlays={245}
+        canPreviewAudio={true}
+        isInlinePlaying={false}
+        inlineElapsedSec={0}
+        inlineMaxSec={30}
+        isTrackSaved={false}
+        onToggleSaveTrack={onToggleSave}
+        onToggleInlinePreview={vi.fn()}
+        onSeekInlinePreview={vi.fn()}
+        onPlayFullTrack={vi.fn()}
+        onBeforePlayVideo={vi.fn()}
+        onOpenAuthorProfile={vi.fn()}
+        onOpenTargetSheet={vi.fn()}
+        onOpenArtistProfile={vi.fn()}
+        onToggleLike={vi.fn()}
+        onToggleDislike={vi.fn()}
+        onOpenComments={vi.fn()}
+        onToggleReDrop={vi.fn()}
+        onOpenStudioReaction={onOpenStudio}
+      />
+    );
+
+    const hashSpan = screen.getByText('#AKALEZE');
+    expect(hashSpan.className).toContain('#F2C45A');
+
+    fireEvent.click(screen.getByRole('button', { name: /Ajouter .* à vos favoris/i }));
+    expect(onToggleSave).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByRole('button', { name: /Partager la publication/i })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Réagir en vidéo 30 secondes/i }));
+    expect(onOpenStudio).toHaveBeenCalledWith('DROP_MUSIC_30S');
+  });
+
   it('FeedInlineComposer s’ouvre en ligne et publie directement un avis', () => {
     const onPublishCard = vi.fn(() => true);
     render(

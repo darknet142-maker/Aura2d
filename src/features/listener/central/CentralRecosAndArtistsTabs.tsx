@@ -45,6 +45,8 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
           }}
           allTracksFlat={allTracksFlat}
           trackRankMap={trackRankMap}
+          likedTrackIds={likedTrackIds}
+          onToggleSaveTrack={onToggleLike}
           onPauseMainPlayer={() => {
             if (isPlaying) {
               if (onForceStopPlay) onForceStopPlay();

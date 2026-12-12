@@ -39,6 +39,8 @@ export interface SocialRecommendationsFeedViewProps {
     trackIndex: number;
   }[];
   trackRankMap: Record<string, { rank: number; delta: number }>;
+  likedTrackIds?: Record<string, boolean>;
+  onToggleSaveTrack?: (trackId: string) => void;
   onPauseMainPlayer: () => void;
   onPlaySpecificTrack: (albumIdx: number, trackIdx: number) => void;
   onOpenTrackSheet: (trackId: string) => void;
@@ -61,6 +63,8 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
   currentTrack,
   allTracksFlat,
   trackRankMap,
+  likedTrackIds,
+  onToggleSaveTrack,
   onPauseMainPlayer,
   onPlaySpecificTrack,
   onOpenTrackSheet,
@@ -267,6 +271,12 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 isInlinePlaying={inlineAudio.activePostId === post.id}
                 inlineElapsedSec={inlineAudio.activePostId === post.id ? inlineAudio.elapsedSec : 0}
                 inlineMaxSec={inlineAudio.activePostId === post.id ? inlineAudio.maxSec : dropMaxSec}
+                isTrackSaved={Boolean(matchedTrack && likedTrackIds?.[matchedTrack.id])}
+                onToggleSaveTrack={
+                  matchedTrack && onToggleSaveTrack
+                    ? () => onToggleSaveTrack(matchedTrack.id)
+                    : undefined
+                }
                 onToggleInlinePreview={() =>
                   inlineAudio.toggleInlinePreview(
                     post.id,

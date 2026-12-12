@@ -147,7 +147,10 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
     expect(olderFmt.group).toBe('OLDER');
 
     const nowIso = new Date().toISOString();
-    const yesterdayIso = new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString();
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    yesterdayDate.setHours(12, 0, 0, 0);
+    const yesterdayIso = yesterdayDate.toISOString();
     const items: AppNotification[] = [
       {
         id: 'n-today-1',
