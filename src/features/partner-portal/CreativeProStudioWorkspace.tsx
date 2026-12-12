@@ -16,6 +16,7 @@ import {
 import { CoverArtwork } from '../../components/CoverArtwork';
 import { PresenceIndicatorLed } from '../../shared/ui/PresenceIndicatorLed';
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
+import { ProDemoCatalogManager } from './ProDemoCatalogManager';
 import { formatCompactCount } from './PartnerRealtimeAnalyticsPanel';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
@@ -471,6 +472,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
         <PartnerProNetworkHub
           token={token}
           currentPortalId={portal.id}
+          currentEntityType={portal.entityType}
           defaultSubView={preselectedTarget ? 'DIRECTORY' : 'CHAT'}
           preselectedTarget={preselectedTarget}
           onClearPreselected={() => setPreselectedTarget(null)}
@@ -626,10 +628,18 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       )}
 
       {tab === 'PROFILE' && (
-        <form
-          onSubmit={handleSaveProProfile}
-          className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] max-w-2xl space-y-3.5"
-        >
+        <div className="space-y-5">
+          <ProDemoCatalogManager
+            token={token}
+            entityType={portal.entityType}
+            isProActive={isProActive}
+            onNotice={onNotice}
+          />
+
+          <form
+            onSubmit={handleSaveProProfile}
+            className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] max-w-2xl space-y-3.5"
+          >
           <h3 className="text-sm font-black text-white flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-amber-400" />
             Vitrine Professionnelle, Grille Tarifaire &amp; Conditions
@@ -721,7 +731,8 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             <CheckCircle2 className="w-4 h-4" />
             <span>{savingProfile ? 'Enregistrement...' : 'Enregistrer ma vitrine Pro'}</span>
           </button>
-        </form>
+          </form>
+        </div>
       )}
     </div>
   );

@@ -165,6 +165,19 @@ import {
   startCollaborationChatFromMatch,
 } from './services/proCollaborationMatch.service.js';
 import {
+  createProDemo,
+  deleteProDemo,
+  FREE_PORTAL_MAX_DEMOS,
+  getConsultableProProfile,
+  listProAbuseReportsForAdmin,
+  listProDemosForPortal,
+  PRO_PORTAL_MAX_DEMOS,
+  recordProDemoPlay,
+  resolveProAbuseReportByAdmin,
+  submitProAbuseReport,
+  verifyDemoBinarySignature,
+} from './services/proPortfolioAndSafety.service.js';
+import {
   authenticateBugadaPortal,
   buildBugadaDashboardPayload,
   certifyBugadaStatement,
@@ -488,6 +501,49 @@ const trackProductionStatusSchema = z
     openForVideoPitch: z.boolean().optional(),
     openForMixOrMaster: z.boolean().optional(),
     productionNotes: z.string().trim().max(600).optional(),
+  })
+  .strict();
+
+const proDemoCreateSchema = z
+  .object({
+    title: z.string().trim().min(2).max(120),
+    description: z.string().trim().max(500).optional(),
+    mediaKind: z.enum(['AUDIO', 'VIDEO', 'IMAGE']),
+    mediaUrl: z.string().trim().min(5).max(3_000_000),
+    posterUrl: z.string().trim().max(500_000).nullable().optional(),
+    mimeType: z.string().trim().min(3).max(80),
+    durationSeconds: z.number().min(0).max(30),
+    originalSizeBytes: z.number().min(0).max(500_000_000).default(0),
+    compressedSizeBytes: z.number().min(0).max(20_000_000).default(0),
+    compressionCodec: z.string().trim().max(60).default('OPUS_96K'),
+    demoTag: z.string().trim().max(60).optional(),
+    waveformPeaks: z.array(z.number().min(0).max(1)).max(64).optional(),
+  })
+  .strict();
+
+const proAbuseReportCreateSchema = z
+  .object({
+    reportedPortalId: z.string().trim().min(3).max(120),
+    targetKind: z.enum(['PROFILE', 'DEMO', 'COLLABORATION_CHAT']).default('PROFILE'),
+    targetRefId: z.string().trim().max(120).nullable().optional(),
+    category: z.enum([
+      'ARNAQUE_PAIEMENT',
+      'USURPATION_IDENTITE',
+      'VOL_OEUVRE_DROITS',
+      'HARCELEMENT_PROPOS',
+      'CONTENU_INAPPROPRIE',
+      'SPAM_DEMARCHAGE',
+    ]),
+    details: z.string().trim().min(10).max(1200),
+  })
+  .strict();
+
+const adminResolveProReportSchema = z
+  .object({
+    status: z.enum(['OPEN', 'UNDER_REVIEW', 'RESOLVED_WARNED', 'RESOLVED_SUSPENDED', 'DISMISSED']),
+    adminResolutionNote: z.string().trim().max(800).optional(),
+    suspendReportedPortal: z.boolean().optional(),
+    hideReportedDemo: z.boolean().optional(),
   })
   .strict();
 
@@ -3348,6 +3404,258 @@ export function createDropApiApp(): express.Express {
         return;
       }
       res.status(200).json({ status: 'ok', collaboration: result.collaboration });
+    }
+  );
+
+  // --- Profils Pro Consultables, Démos 30s Compressées & Signalements d'Abus ---
+  app.get('/api/partner/network/profiles/:portalId', requirePartnerAuth, async (req, res) => {
+    const portalId = String(req.params.portalId || '').trim();
+    const result = await getConsultableProProfile(portalId);
+    if (!result) {
+      res.status(404).json({ status: 'error', message: 'Profil professionnel introuvable ou inactif.' });
+      return;
+    }
+    res.status(200).json({ status: 'ok', ...result });
+  });
+
+  app.get('/api/partner/me/demos', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    if (!portal || !portal.isActive) {
+      res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    const demos = await listProDemosForPortal(portal.id, { includeHidden: false });
+    const isProActive = isPartnerProActive(portal);
+    res.status(200).json({
+      status: 'ok',
+      demos,
+      quota: {
+        isProActive,
+        usedCount: demos.length,
+        maxAllowed: isProActive ? PRO_PORTAL_MAX_DEMOS : FREE_PORTAL_MAX_DEMOS,
+      },
+    });
+  });
+
+  app.post(
+    '/api/partner/me/demos/upload-media',
+    requirePartnerAuth,
+    uploadMulter.single('file'),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.length === 0) {
+        res.status(400).json({ status: 'error', message: 'Fichier démo requis.' });
+        return;
+      }
+      const declaredKind = String(req.body?.mediaKind || '');
+      const verified = verifyDemoBinarySignature(file.buffer, declaredKind);
+      if (!verified) {
+        res.status(400).json({
+          status: 'error',
+          message: 'Format démo invalide ou signature binaire refusée (SVG/HTML/JS interdits).',
+        });
+        return;
+      }
+
+      const maxBytes =
+        verified.mediaKind === 'VIDEO'
+          ? 5_500_000
+          : verified.mediaKind === 'AUDIO'
+            ? 4_000_000
+            : 1_500_000;
+      if (file.buffer.length > maxBytes) {
+        res.status(413).json({
+          status: 'error',
+          message: `Fichier démo trop volumineux après compression (max ${Math.round(maxBytes / 1024 / 1024 * 10) / 10} Mo).`,
+        });
+        return;
+      }
+
+      const sb = getServerSupabase();
+      if (sb && process.env.VITEST !== 'true') {
+        try {
+          const bucket = verified.mediaKind === 'IMAGE' ? 'cover_files' : 'audio_files';
+          const storagePath = `pro_demos/${claims.slug}/${verified.safeFilename}`;
+          const { error: uploadErr } = await sb.storage
+            .from(bucket)
+            .upload(storagePath, file.buffer, {
+              contentType: verified.mimeType,
+              upsert: true,
+            });
+          if (!uploadErr) {
+            const { data: pub } = sb.storage.from(bucket).getPublicUrl(storagePath);
+            res.status(201).json({
+              status: 'ok',
+              url: pub.publicUrl,
+              mediaKind: verified.mediaKind,
+              mimeType: verified.mimeType,
+              sizeBytes: file.buffer.length,
+            });
+            return;
+          }
+        } catch {
+          // Fallback ci-dessous
+        }
+      }
+
+      if (verified.mediaKind === 'IMAGE' && file.buffer.length <= 1_200_000) {
+        const dataUrl = `data:${verified.mimeType};base64,${file.buffer.toString('base64')}`;
+        res.status(201).json({
+          status: 'ok',
+          url: dataUrl,
+          mediaKind: verified.mediaKind,
+          mimeType: verified.mimeType,
+          sizeBytes: file.buffer.length,
+        });
+        return;
+      }
+
+      const safeTarget = resolveSafeMediaPath(env.storageRoot, verified.safeFilename);
+      if (!safeTarget.valid) {
+        res.status(400).json({ status: 'error', message: safeTarget.error });
+        return;
+      }
+      await fsPromises.mkdir(env.storageRoot, { recursive: true });
+      await fsPromises.writeFile(safeTarget.filePath, file.buffer, { flag: 'wx' });
+      res.status(201).json({
+        status: 'ok',
+        url: `/api/media/${encodeURIComponent(verified.safeFilename)}`,
+        mediaKind: verified.mediaKind,
+        mimeType: verified.mimeType,
+        sizeBytes: file.buffer.length,
+      });
+    }
+  );
+
+  app.post(
+    '/api/partner/me/demos',
+    requirePartnerAuth,
+    validateBody(proDemoCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await createProDemo({
+        portalId: portal.id,
+        isProActive: isPartnerProActive(portal),
+        title: req.body.title,
+        description: req.body.description,
+        mediaKind: req.body.mediaKind,
+        mediaUrl: req.body.mediaUrl,
+        posterUrl: req.body.posterUrl ?? null,
+        mimeType: req.body.mimeType,
+        durationSeconds: req.body.durationSeconds,
+        originalSizeBytes: req.body.originalSizeBytes,
+        compressedSizeBytes: req.body.compressedSizeBytes,
+        compressionCodec: req.body.compressionCodec,
+        demoTag: req.body.demoTag,
+        waveformPeaks: req.body.waveformPeaks,
+      });
+      if (!result.ok) {
+        const statusCode = result.code === 'PRO_SUBSCRIPTION_REQUIRED' ? 403 : 400;
+        res.status(statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+        });
+        return;
+      }
+      res.status(201).json({ status: 'ok', demo: result.demo });
+    }
+  );
+
+  app.delete('/api/partner/me/demos/:demoId', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const result = await deleteProDemo({
+      portalId: claims.portalId,
+      demoId: String(req.params.demoId || ''),
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok' });
+  });
+
+  app.post('/api/partner/network/demos/:demoId/play', requirePartnerAuth, async (req, res) => {
+    const result = await recordProDemoPlay(String(req.params.demoId || ''));
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: 'Démo introuvable.' });
+      return;
+    }
+    res.status(200).json({ status: 'ok', playsCount: result.playsCount });
+  });
+
+  app.post(
+    '/api/partner/network/reports',
+    requirePartnerAuth,
+    validateBody(proAbuseReportCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await submitProAbuseReport({
+        reporterPortalId: portal.id,
+        reporterName: portal.entityName,
+        reportedPortalId: req.body.reportedPortalId,
+        targetKind: req.body.targetKind,
+        targetRefId: req.body.targetRefId ?? null,
+        category: req.body.category,
+        details: req.body.details,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: portal.id,
+        actorRole: 'ARTIST',
+        action: 'PRO_ABUSE_REPORT_CREATED',
+        targetResource: `${result.report.reportedPortalId}:${result.report.category}`,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(201).json({
+        status: 'ok',
+        report: result.report,
+        autoWatchlistTriggered: result.autoWatchlistTriggered,
+      });
+    }
+  );
+
+  app.get('/api/admin/pro-reports', requireAuth, requireAdmin, async (_req, res) => {
+    const reports = await listProAbuseReportsForAdmin();
+    res.status(200).json({ status: 'ok', reports });
+  });
+
+  app.patch(
+    '/api/admin/pro-reports/:reportId',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminResolveProReportSchema),
+    async (req, res) => {
+      const reviewerName = req.authUser?.displayName || 'Admin DROP';
+      const result = await resolveProAbuseReportByAdmin({
+        reportId: String(req.params.reportId || ''),
+        status: req.body.status,
+        adminResolutionNote: req.body.adminResolutionNote,
+        reviewerName,
+        suspendReportedPortal: req.body.suspendReportedPortal,
+        hideReportedDemo: req.body.hideReportedDemo,
+      });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', report: result.report });
     }
   );
 

@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileAudio,
+  Flag,
   KeyRound,
   Landmark,
   Loader2,
@@ -42,7 +43,7 @@ type PartnerEntityType =
   | 'PHOTOGRAPHER'
   | 'PROMOTER'
   | 'CHOREOGRAPHER';
-type AdminPartnerSubTab = 'PORTALS' | 'SUBMISSIONS' | 'CHAT' | 'BUGADA';
+type AdminPartnerSubTab = 'PORTALS' | 'SUBMISSIONS' | 'CHAT' | 'REPORTS' | 'BUGADA';
 type SubmissionFilter = 'ALL' | 'PENDING_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED_PUBLISHED' | 'REJECTED';
 
 interface AdminPartnerPortalItem {
@@ -103,6 +104,22 @@ interface AdminSubmissionItem {
   publishedTrackId: string | null;
   submittedAtIso: string;
   reviewedAtIso: string | null;
+}
+
+interface AdminProAbuseReportItem {
+  id: string;
+  reporterPortalId: string;
+  reporterName: string;
+  reportedPortalId: string;
+  reportedName: string;
+  targetKind: 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT';
+  targetRefId: string | null;
+  category: string;
+  details: string;
+  status: 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED_WARNED' | 'RESOLVED_SUSPENDED' | 'DISMISSED';
+  adminResolutionNote: string | null;
+  reviewedBy: string | null;
+  createdAtIso: string;
 }
 
 interface AdminPartnerMessageItem {
@@ -201,6 +218,9 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
   const [subTab, setSubTab] = useState<AdminPartnerSubTab>('PORTALS');
   const [portals, setPortals] = useState<AdminPartnerPortalItem[]>([]);
   const [submissions, setSubmissions] = useState<AdminSubmissionItem[]>([]);
+  const [abuseReports, setAbuseReports] = useState<AdminProAbuseReportItem[]>([]);
+  const [resolvingReportId, setResolvingReportId] = useState<string | null>(null);
+  const [confirmSuspendReportId, setConfirmSuspendReportId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -263,9 +283,10 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
     }
     setLoading(true);
     try {
-      const [pRes, sRes] = await Promise.all([
+      const [pRes, sRes, rRes] = await Promise.all([
         fetch('/api/admin/partner-portals', { headers: { Authorization: `Bearer ${accessToken}` } }),
         fetch('/api/admin/partner-submissions', { headers: { Authorization: `Bearer ${accessToken}` } }),
+        fetch('/api/admin/pro-reports', { headers: { Authorization: `Bearer ${accessToken}` } }),
       ]);
       if (pRes.ok) {
         const pData = (await pRes.json()) as { portals?: AdminPartnerPortalItem[] };
@@ -276,6 +297,10 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       if (sRes.ok) {
         const sData = (await sRes.json()) as { submissions?: AdminSubmissionItem[] };
         setSubmissions(sData.submissions || []);
+      }
+      if (rRes.ok) {
+        const rData = (await rRes.json()) as { reports?: AdminProAbuseReportItem[] };
+        setAbuseReports(rData.reports || []);
       }
     } finally {
       setLoading(false);
@@ -462,6 +487,41 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       }
     } finally {
       setUpdatingPortalId(null);
+    }
+  };
+
+  const handleResolveReport = async (
+    report: AdminProAbuseReportItem,
+    nextStatus: AdminProAbuseReportItem['status'],
+    opts?: { suspendReportedPortal?: boolean; hideReportedDemo?: boolean; note?: string }
+  ) => {
+    if (!accessToken) return;
+    setResolvingReportId(report.id);
+    try {
+      const res = await fetch(`/api/admin/pro-reports/${encodeURIComponent(report.id)}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({
+          status: nextStatus,
+          adminResolutionNote: opts?.note || `Décision modération Admin (${nextStatus})`,
+          suspendReportedPortal: Boolean(opts?.suspendReportedPortal),
+          hideReportedDemo: Boolean(opts?.hideReportedDemo),
+        }),
+      });
+      if (res.ok) {
+        setConfirmSuspendReportId(null);
+        onToast(
+          'Signalement traité',
+          opts?.suspendReportedPortal
+            ? `Portail ${report.reportedName} suspendu et dossier clôturé.`
+            : opts?.hideReportedDemo
+              ? `Démo signalée retirée sur ${report.reportedName}.`
+              : `Statut du signalement mis à jour (${nextStatus}).`
+        );
+        await loadAll();
+      }
+    } finally {
+      setResolvingReportId(null);
     }
   };
 
@@ -773,6 +833,16 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               id: 'CHAT' as const,
               label: 'Messagerie Directe',
               icon: MessageSquare,
+            },
+            {
+              id: 'REPORTS' as const,
+              label: `Signalements (${abuseReports.length})`,
+              badge:
+                abuseReports.filter((r) => r.status === 'OPEN' || r.status === 'UNDER_REVIEW')
+                  .length > 0
+                  ? `${abuseReports.filter((r) => r.status === 'OPEN' || r.status === 'UNDER_REVIEW').length} ouverts`
+                  : undefined,
+              icon: Flag,
             },
             {
               id: 'BUGADA' as const,
@@ -1602,6 +1672,132 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               </>
             )}
           </div>
+        </div>
+      )}
+
+      {subTab === 'REPORTS' && (
+        <div className="space-y-3">
+          {abuseReports.length === 0 ? (
+            <div className="p-10 rounded-2xl bg-[#0D1017] border border-dashed border-white/15 text-center space-y-2">
+              <ShieldCheck className="w-8 h-8 text-emerald-400 mx-auto" />
+              <p className="text-sm font-bold text-[#F8FAFC]">Aucun signalement d&apos;abus en attente</p>
+              <p className="text-xs text-[#A3A9BA]">
+                Tout signalement soumis depuis un profil Pro, une démo 30s ou un chat de collaboration apparaît ici en temps réel.
+              </p>
+            </div>
+          ) : (
+            abuseReports.map((rep) => {
+              const isOpen = rep.status === 'OPEN' || rep.status === 'UNDER_REVIEW';
+              return (
+                <article
+                  key={rep.id}
+                  className={`rounded-2xl bg-[#0D1017] border p-4 space-y-3 ${
+                    isOpen ? 'border-rose-500/40' : 'border-white/10'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[10px] font-extrabold">
+                          {rep.category.replace(/_/g, ' ')}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-white/10 text-[#CBD5E1] text-[10px] font-bold">
+                          {rep.targetKind}
+                        </span>
+                        <span className="text-[10.5px] text-[#8A93A8]">
+                          {new Date(rep.createdAtIso).toLocaleString('fr-FR')}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-extrabold text-white">
+                        Profil visé : <span className="text-rose-300">{rep.reportedName}</span>{' '}
+                        <span className="text-xs font-normal text-[#A3A9BA]">
+                          (signalé par {rep.reporterName})
+                        </span>
+                      </h4>
+                      <p className="text-xs text-[#D3D8E6] leading-relaxed whitespace-pre-wrap">
+                        {rep.details}
+                      </p>
+                    </div>
+
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 text-[10.5px] font-extrabold text-white shrink-0">
+                      {rep.status}
+                    </span>
+                  </div>
+
+                  {isOpen && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+                      {rep.status === 'OPEN' && (
+                        <button
+                          type="button"
+                          disabled={resolvingReportId === rep.id}
+                          onClick={() => void handleResolveReport(rep, 'UNDER_REVIEW')}
+                          className="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 text-xs font-bold cursor-pointer"
+                        >
+                          Passer en examen
+                        </button>
+                      )}
+                      {rep.targetKind === 'DEMO' && rep.targetRefId && (
+                        <button
+                          type="button"
+                          disabled={resolvingReportId === rep.id}
+                          onClick={() =>
+                            void handleResolveReport(rep, 'RESOLVED_WARNED', {
+                              hideReportedDemo: true,
+                              note: 'Démo retirée par la modération DROP',
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-orange-200 text-xs font-bold cursor-pointer"
+                        >
+                          Retirer la démo signalée
+                        </button>
+                      )}
+                      {confirmSuspendReportId === rep.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={resolvingReportId === rep.id}
+                            onClick={() =>
+                              void handleResolveReport(rep, 'RESOLVED_SUSPENDED', {
+                                suspendReportedPortal: true,
+                                note: 'Portail suspendu suite à signalement vérifié',
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold cursor-pointer"
+                          >
+                            Confirmer suspension de {rep.reportedName}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmSuspendReportId(null)}
+                            className="px-2.5 py-1.5 text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={resolvingReportId === rep.id}
+                          onClick={() => setConfirmSuspendReportId(rep.id)}
+                          className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-300 text-xs font-bold cursor-pointer"
+                        >
+                          Suspendre le portail
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={resolvingReportId === rep.id}
+                        onClick={() => void handleResolveReport(rep, 'DISMISSED')}
+                        className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#A3A9BA] text-xs font-semibold cursor-pointer"
+                      >
+                        Classer sans suite
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
         </div>
       )}
 

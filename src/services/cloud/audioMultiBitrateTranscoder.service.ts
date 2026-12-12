@@ -228,9 +228,9 @@ async function resampleBufferTo48kStereo(decoded: AudioBuffer): Promise<AudioBuf
   return offline.startRendering();
 }
 
-async function encodeBufferToOpusOggAtBitrate(
+export async function encodeBufferToOpusOggAtBitrate(
   buffer48k: AudioBuffer,
-  bitrateKbps: 192 | 128 | 64,
+  bitrateKbps: 192 | 128 | 96 | 64,
   fileName: string
 ): Promise<File | null> {
   const globalAny = globalThis as unknown as {

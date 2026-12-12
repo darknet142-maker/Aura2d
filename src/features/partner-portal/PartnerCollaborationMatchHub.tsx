@@ -4,6 +4,7 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  Eye,
   EyeOff,
   Handshake,
   Loader2,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
+import { ProPublicProfileModal } from './ProPublicProfileModal';
 
 type MatchRoleCode =
   | 'CLIP_DIRECTION'
@@ -177,6 +179,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
   const [threadLoading, setThreadLoading] = useState(false);
   const [threadReply, setThreadReply] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const [previewProfileId, setPreviewProfileId] = useState<string | null>(null);
 
   // Formulaire de souhait de collaboration
   const [targetQuery, setTargetQuery] = useState('');
@@ -887,6 +890,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
+                        onClick={() => setPreviewProfileId(sig.requesterPortalId)}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                        <span>Voir profil &amp; démos</span>
+                      </button>
+                      <button
+                        type="button"
                         disabled={busyWishlistId === sig.id}
                         onClick={() => void handleStartChat(sig.id)}
                         className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
@@ -1072,6 +1083,24 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           </div>
         </div>
       </div>
+      <ProPublicProfileModal
+        isOpen={Boolean(previewProfileId)}
+        portalId={previewProfileId}
+        token={token}
+        onClose={() => setPreviewProfileId(null)}
+        onContactPro={({ profile }) => {
+          setPreviewProfileId(null);
+          const matchingSignal = incomingSignals.find(
+            (s) => s.requesterPortalId === profile.id
+          );
+          if (matchingSignal) {
+            void handleStartChat(matchingSignal.id);
+          } else {
+            setTargetQuery(profile.entityName);
+          }
+        }}
+        onNotice={onNotice}
+      />
     </section>
   );
 };

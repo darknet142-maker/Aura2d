@@ -40,6 +40,7 @@ import {
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
 import { PartnerCollaborationMatchHub } from './PartnerCollaborationMatchHub';
+import { ProDemoCatalogManager } from './ProDemoCatalogManager';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 
@@ -1087,6 +1088,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <PartnerProNetworkHub
                 token={token}
                 currentPortalId={portal.id}
+                currentEntityType={portal.entityType}
                 ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
                 onNotice={(msg) => setPortalNotice(msg)}
               />
@@ -1558,12 +1560,23 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
 
-          {/* 7. PARAMÈTRES & SÉCURITÉ DU PORTAIL */}
+          {/* 7. PARAMÈTRES, CATALOGUE DE DÉMOS 30S & SÉCURITÉ DU PORTAIL */}
           {activeTab === 'SETTINGS' && (
-            <form
-              onSubmit={handleSaveSettings}
-              className="rounded-2xl bg-[#0D1018] border border-white/[0.09] p-5 space-y-4 max-w-2xl"
-            >
+            <div className="space-y-5">
+              {!isCreativePro && (
+                <ProDemoCatalogManager
+                  token={token}
+                  entityType={portal.entityType}
+                  isProActive={isProActive}
+                  onNotice={(msg) => setPortalNotice(msg)}
+                  onOpenProPlan={() => setActiveTab('PRO_PLAN')}
+                />
+              )}
+
+              <form
+                onSubmit={handleSaveSettings}
+                className="rounded-2xl bg-[#0D1018] border border-white/[0.09] p-5 space-y-4 max-w-2xl"
+              >
               <h2 className="text-base font-extrabold text-white">
                 Coordonnées, Paiement &amp; Mot de Passe du Portail
               </h2>
@@ -1632,7 +1645,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               >
                 Enregistrer les paramètres
               </button>
-            </form>
+              </form>
+            </div>
           )}
         </div>
       </main>

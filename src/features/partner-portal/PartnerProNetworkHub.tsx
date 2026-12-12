@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  Eye,
+  Flag,
   MapPin,
   Megaphone,
   MessageSquare,
@@ -13,6 +15,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
+import { buildContextualProposalDefaults } from '../../shared/constants/proProfessionMessaging.config';
+import { ProPublicProfileModal, type ConsultableProProfile } from './ProPublicProfileModal';
+import { ProAbuseReportModal } from './ProAbuseReportModal';
 
 export interface DirectoryProItem {
   id: string;
@@ -80,6 +85,7 @@ export interface ProCollaborationItem {
 export interface PartnerProNetworkHubProps {
   token: string;
   currentPortalId: string;
+  currentEntityType?: string;
   ownTracks?: { id: string; title: string }[];
   defaultSubView?: 'DIRECTORY' | 'CHAT';
   preselectedTarget?: {
@@ -119,6 +125,7 @@ const COLLAB_STATUS_META: Record<ProCollaborationItem['status'], { label: string
 export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   token,
   currentPortalId,
+  currentEntityType,
   ownTracks = [],
   defaultSubView = 'DIRECTORY',
   preselectedTarget = null,
@@ -135,22 +142,32 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   const [professionFilter, setProfessionFilter] = useState<string>('ALL');
   const [availabilityFilter, setAvailabilityFilter] = useState<string>('ALL');
 
-  // Formulaire de proposition Pro <-> Pro
+  // Formulaire de proposition Pro <-> Pro (prérempli selon le métier exact du pro ciblé)
   const [draftTarget, setDraftTarget] = useState<{
     portalId: string;
     name: string;
+    targetEntityType?: string | null;
     defaultService: string;
+    quickReplies: string[];
     sourceCampaignId?: string | null;
     trackId?: string | null;
     trackTitle?: string | null;
   } | null>(null);
-  const [serviceType, setServiceType] = useState('Réalisation de clip officiel');
+  const [serviceType, setServiceType] = useState('Proposition de collaboration');
   const [selectedTrackId, setSelectedTrackId] = useState<string>('');
-  const [budgetFcfa, setBudgetFcfa] = useState<string>('350000');
-  const [deadlineLabel, setDeadlineLabel] = useState('Sous 3 semaines');
-  const [conditionsText, setConditionsText] = useState('50 % à la signature, 50 % à la livraison du master.');
+  const [budgetFcfa, setBudgetFcfa] = useState<string>('250000');
+  const [deadlineLabel, setDeadlineLabel] = useState('À convenir ensemble');
+  const [conditionsText, setConditionsText] = useState('Modalités, droits et livrables à valider ensemble.');
   const [initialMsg, setInitialMsg] = useState('');
   const [submittingProposal, setSubmittingProposal] = useState(false);
+
+  // Profil consultable & signalement d'abus
+  const [viewingProfilePortalId, setViewingProfilePortalId] = useState<string | null>(null);
+  const [chatReportTarget, setChatReportTarget] = useState<{
+    portalId: string;
+    name: string;
+    collabId: string;
+  } | null>(null);
 
   // Chat interne
   const [selectedCollabId, setSelectedCollabId] = useState<string | null>(null);
@@ -196,23 +213,30 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
 
   useEffect(() => {
     if (preselectedTarget) {
+      const defaults = buildContextualProposalDefaults({
+        senderEntityType: currentEntityType,
+        targetEntityType: 'ARTIST',
+        targetName: preselectedTarget.targetName,
+        trackTitle: preselectedTarget.trackTitle,
+      });
       setDraftTarget({
         portalId: preselectedTarget.targetPortalId,
         name: preselectedTarget.targetName,
-        defaultService: preselectedTarget.defaultServiceType || 'Proposition de collaboration',
+        targetEntityType: 'ARTIST',
+        defaultService: preselectedTarget.defaultServiceType || defaults.serviceType,
+        quickReplies: defaults.quickReplies,
         trackId: preselectedTarget.trackId ?? null,
         trackTitle: preselectedTarget.trackTitle ?? null,
       });
-      setServiceType(preselectedTarget.defaultServiceType || 'Réalisation de clip officiel');
+      setServiceType(preselectedTarget.defaultServiceType || defaults.serviceType);
+      setDeadlineLabel(defaults.deadlineLabel);
+      setConditionsText(defaults.conditionsText);
+      setBudgetFcfa(String(defaults.budgetFcfa));
       setSelectedTrackId(preselectedTarget.trackId || '');
-      setInitialMsg(
-        preselectedTarget.trackTitle
-          ? `Bonjour ${preselectedTarget.targetName}, je vous contacte au sujet du titre « ${preselectedTarget.trackTitle} » publié sur DROP.`
-          : `Bonjour ${preselectedTarget.targetName}, je souhaite discuter d’une collaboration professionnelle sur DROP.`
-      );
+      setInitialMsg(defaults.openingMessage);
       setSubView('DIRECTORY');
     }
-  }, [preselectedTarget]);
+  }, [preselectedTarget, currentEntityType]);
 
   const filteredPros = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -235,8 +259,12 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   );
 
   const openContactForm = (
-    targetPortal: DirectoryProItem,
-    sourceCampaignId?: string | null
+    targetPortal: Pick<
+      DirectoryProItem,
+      'id' | 'entityName' | 'entityType' | 'professionLabel' | 'minRateFcfa' | 'termsAndConditions'
+    >,
+    sourceCampaignId?: string | null,
+    demoTitle?: string | null
   ) => {
     if (sourceCampaignId) {
       void fetch(`/api/partner/network/ad-campaigns/${encodeURIComponent(sourceCampaignId)}/event`, {
@@ -248,16 +276,47 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
         body: JSON.stringify({ metric: 'CLICK' }),
       });
     }
+    const defaults = buildContextualProposalDefaults({
+      senderEntityType: currentEntityType,
+      targetEntityType: targetPortal.entityType,
+      targetName: targetPortal.entityName,
+      demoTitle,
+    });
     setDraftTarget({
       portalId: targetPortal.id,
       name: targetPortal.entityName,
-      defaultService: targetPortal.professionLabel,
+      targetEntityType: targetPortal.entityType,
+      defaultService: defaults.serviceType,
+      quickReplies: defaults.quickReplies,
       sourceCampaignId: sourceCampaignId ?? null,
     });
-    setServiceType(`Prestation ${targetPortal.professionLabel}`);
-    setBudgetFcfa(String(targetPortal.minRateFcfa || 250000));
-    setInitialMsg(
-      `Bonjour ${targetPortal.entityName}, j’ai consulté votre profil sur DROP et j’aimerais vous proposer une collaboration.`
+    setServiceType(defaults.serviceType);
+    setDeadlineLabel(defaults.deadlineLabel);
+    setConditionsText(targetPortal.termsAndConditions?.trim() || defaults.conditionsText);
+    setBudgetFcfa(String(targetPortal.minRateFcfa || defaults.budgetFcfa));
+    setInitialMsg(defaults.openingMessage);
+    setSubView('DIRECTORY');
+  };
+
+  const handleContactFromProfileModal = ({
+    profile,
+    demoTitle,
+  }: {
+    profile: ConsultableProProfile;
+    demoTitle?: string | null;
+  }) => {
+    setViewingProfilePortalId(null);
+    openContactForm(
+      {
+        id: profile.id,
+        entityName: profile.entityName,
+        entityType: profile.entityType,
+        professionLabel: profile.professionLabel,
+        minRateFcfa: profile.minRateFcfa,
+        termsAndConditions: profile.termsAndConditions,
+      },
+      null,
+      demoTitle
     );
   };
 
@@ -484,7 +543,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           </label>
 
           <label className="block space-y-1 text-[11px]">
-            <span className="text-[#A3A9BA] font-semibold">Message initial</span>
+            <span className="text-[#A3A9BA] font-semibold">Message initial adapté au métier</span>
             <textarea
               rows={3}
               required
@@ -493,6 +552,23 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
               className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
             />
           </label>
+
+          {draftTarget.quickReplies.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {draftTarget.quickReplies.map((qr) => (
+                <button
+                  key={qr}
+                  type="button"
+                  onClick={() =>
+                    setInitialMsg((prev) => (prev.trim() ? `${prev.trim()}\n${qr}` : qr))
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[10.5px] text-[#CBD5E1] cursor-pointer transition text-left"
+                >
+                  + {qr}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex justify-end">
             <button
@@ -552,13 +628,23 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         </strong>
                       </div>
                       {ad.proPortal && (
-                        <button
-                          type="button"
-                          onClick={() => openContactForm(ad.proPortal!, ad.id)}
-                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold cursor-pointer transition"
-                        >
-                          Contacter {ad.proPortal.entityName}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewingProfilePortalId(ad.proPortal!.id)}
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Profil &amp; Démos</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openContactForm(ad.proPortal!, ad.id)}
+                            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold cursor-pointer transition"
+                          >
+                            Contacter {ad.proPortal.entityName}
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -676,14 +762,24 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => openContactForm(pro, pro.activeCampaign?.id ?? null)}
-                      className="min-h-[40px] w-full px-3 py-2 rounded-xl bg-white/[0.08] hover:bg-[#DE1B34] border border-white/10 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Contacter &amp; Proposer un projet</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setViewingProfilePortalId(pro.id)}
+                        className="min-h-[40px] px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#F5F2EB] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Profil &amp; Démos</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openContactForm(pro, pro.activeCampaign?.id ?? null)}
+                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#DE1B34]/90 hover:bg-[#DE1B34] border border-[#DE1B34]/40 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Contacter</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -757,6 +853,39 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const otherId =
+                          activeCollab.initiatorPortalId === currentPortalId
+                            ? activeCollab.targetPortalId
+                            : activeCollab.initiatorPortalId;
+                        setViewingProfilePortalId(otherId);
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Profil</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const otherId =
+                          activeCollab.initiatorPortalId === currentPortalId
+                            ? activeCollab.targetPortalId
+                            : activeCollab.initiatorPortalId;
+                        setChatReportTarget({
+                          portalId: otherId,
+                          name: activeCollab.counterpartName,
+                          collabId: activeCollab.id,
+                        });
+                      }}
+                      aria-label={`Signaler un abus dans la discussion avec ${activeCollab.counterpartName}`}
+                      className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 text-[#94A3B8] hover:text-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                      <span>Signaler</span>
+                    </button>
                     {activeCollab.status !== 'ACCEPTED' && activeCollab.status !== 'COMPLETED' && (
                       <button
                         type="button"
@@ -862,6 +991,28 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
             )}
           </div>
         </div>
+      )}
+      <ProPublicProfileModal
+        isOpen={Boolean(viewingProfilePortalId)}
+        portalId={viewingProfilePortalId}
+        token={token}
+        onClose={() => setViewingProfilePortalId(null)}
+        onContactPro={handleContactFromProfileModal}
+        onNotice={onNotice}
+      />
+
+      {chatReportTarget && (
+        <ProAbuseReportModal
+          isOpen
+          onClose={() => setChatReportTarget(null)}
+          token={token}
+          reportedPortalId={chatReportTarget.portalId}
+          reportedName={chatReportTarget.name}
+          targetKind="COLLABORATION_CHAT"
+          targetRefId={chatReportTarget.collabId}
+          targetLabel={`Discussion avec ${chatReportTarget.name}`}
+          onSubmitted={(msg) => onNotice?.(msg)}
+        />
       )}
     </div>
   );
