@@ -178,7 +178,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
   const dropStartEnabled = !isPro || props.playbackPrefs?.defaultStartMode !== 'FULL_NONSTOP';
 
   const openCentralTab = (
-    tab?: 'EXPLORER' | 'OVIO' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
+    tab?: 'EXPLORER' | 'RANGS' | 'AWARDS' | 'RECOS' | 'ARTISTES' | 'PROFIL' | 'MISSIONS'
   ) => {
     closeAllAnalyticsSheets();
     if (tab) {
@@ -270,7 +270,6 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           {/* 1. EN-TÊTE STUDIO & TÉLÉMÉTRIE MATÉRIELLE 2D */}
           <PlayerHeader
             onOpenCentral={() => openCentralTab()}
-            onOpenOvio={() => openCentralTab('OVIO')}
             onOpenQueue={() => setActiveModal('QUEUE')}
             onOpenOptions={() => setActiveModal('OPTIONS')}
             onOpenNotifications={onOpenNotifications}

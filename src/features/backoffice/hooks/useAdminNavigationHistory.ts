@@ -112,7 +112,6 @@ const SPACE_PRETTY_LABELS: Record<AdminSpaceId, string> = {
   '06_ADS': 'Publicité',
   '07_INFRASTRUCTURE': 'Infrastructure',
   '08_SECURITY': 'Sécurité & DRM',
-  '09_OVIO': 'OVIO Vidéo & Droits',
 };
 
 export interface UseAdminNavigationHistoryReturn {

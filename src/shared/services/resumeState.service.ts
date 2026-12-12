@@ -14,7 +14,6 @@ export type ResumeModalId =
 
 export type ResumeHubTabId =
   | 'EXPLORER'
-  | 'OVIO'
   | 'RANGS'
   | 'AWARDS'
   | 'RECOS'

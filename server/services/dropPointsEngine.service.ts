@@ -1,5 +1,5 @@
 /**
- * Moteur officiel de calcul des Points d'Utilisation DROP (DROP Music + OVIO Video).
+ * Moteur officiel de calcul des Points d'Utilisation DROP (100 % Audio).
  *
  * Principes de rigueur :
  * 1. Zéro point gratuit ou gonflé : chaque point correspond à une action réelle vérifiée.
@@ -19,7 +19,6 @@ export type DropPointsActionCode =
   | 'DAILY_PRESENCE'
   | 'TRACK_FULL_LISTEN'
   | 'NEW_ARTIST_DISCOVERY'
-  | 'OVIO_VIDEO_WATCH'
   | 'LIKE_CONTENT'
   | 'SHARE_CONTENT'
   | 'COMMENT_CONSTRUCTIVE'
@@ -51,7 +50,7 @@ export const DROP_LOYALTY_TIERS: readonly DropLoyaltyTierSpec[] = [
     multiplier: 1.0,
     bonusPlaylistSlots: 0,
     awardsVoteMultiplier: 1,
-    perks: ['Cumul de points sur chaque écoute, clip OVIO et interaction réelle'],
+    perks: ['Cumul de points sur chaque écoute validée et interaction réelle'],
   },
   {
     id: 'DECOUVREUR',
@@ -124,13 +123,6 @@ export const DROP_POINTS_ACTION_RULES: Record<DropPointsActionCode, DropPointsAc
     dailyCountCap: 5,
     dedupePolicy: 'ONCE_PER_TARGET_EVER',
   },
-  OVIO_VIDEO_WATCH: {
-    code: 'OVIO_VIDEO_WATCH',
-    label: 'Visionnage complet d’un clip OVIO',
-    basePoints: 12,
-    dailyCountCap: 10,
-    dedupePolicy: 'ONCE_PER_TARGET_DAY',
-  },
   LIKE_CONTENT: {
     code: 'LIKE_CONTENT',
     label: 'Mention J’aime sur une œuvre',
@@ -140,7 +132,7 @@ export const DROP_POINTS_ACTION_RULES: Record<DropPointsActionCode, DropPointsAc
   },
   SHARE_CONTENT: {
     code: 'SHARE_CONTENT',
-    label: 'Partage d’un titre ou clip OVIO',
+    label: 'Partage d’un titre ou album DROP',
     basePoints: 10,
     dailyCountCap: 5,
     dedupePolicy: 'ONCE_PER_TARGET_DAY',
@@ -218,7 +210,7 @@ export const DROP_POINTS_BENEFITS: readonly DropPointsBenefitSpec[] = [
   {
     id: 'PASS_7J_REWARD',
     title: 'Pass 7 Jours DROP Premium',
-    description: 'Active immédiatement 7 jours complets FLAC Lossless, OVIO 4K, sans pub et 25 titres hors-ligne.',
+    description: 'Active immédiatement 7 jours complets FLAC Lossless, sans pub et 25 titres hors-ligne.',
     pointsCost: 1200,
     minTier: 'DECOUVREUR',
     deliveryKind: 'SUBSCRIPTION_PASS',
@@ -228,7 +220,7 @@ export const DROP_POINTS_BENEFITS: readonly DropPointsBenefitSpec[] = [
   {
     id: 'PREMIUM_30J_REWARD',
     title: '1 Mois DROP Premium Offert',
-    description: 'Active immédiatement 30 jours complets DROP Premium (audio sans perte, OVIO 4K, hors-ligne illimité).',
+    description: 'Active immédiatement 30 jours complets DROP Premium (audio sans perte, hors-ligne illimité, zéro pub).',
     pointsCost: 3500,
     minTier: 'AMBASSADEUR',
     deliveryKind: 'SUBSCRIPTION_PASS',
@@ -532,13 +524,6 @@ export async function awardDropPointsForAction(params: {
     params.listenSeconds < 30
   ) {
     return returnSkip('LISTEN_TOO_SHORT');
-  }
-  if (
-    params.actionCode === 'OVIO_VIDEO_WATCH' &&
-    typeof params.listenSeconds === 'number' &&
-    params.listenSeconds < 15
-  ) {
-    return returnSkip('WATCH_TOO_SHORT');
   }
   if (
     params.actionCode === 'COMMENT_CONSTRUCTIVE' &&

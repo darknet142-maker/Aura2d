@@ -8,7 +8,6 @@ import { AdminFinanceWorkspace } from '../spaces/finance/AdminFinanceWorkspace';
 import { AdminAdsWorkspace } from '../spaces/ads/AdminAdsWorkspace';
 import { AdminInfrastructureWorkspace } from '../spaces/infrastructure/AdminInfrastructureWorkspace';
 import { AdminSecurityWorkspace } from '../spaces/security/AdminSecurityWorkspace';
-import { AdminOvioWorkspace } from '../spaces/ovio/AdminOvioWorkspace';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
 import type { ReturnTypeUseDropPlatformController } from '../../../listener/hooks/useDropPlatformController';
 
@@ -71,9 +70,6 @@ export const AdminSpaceContentRouter: React.FC<AdminSpaceContentRouterProps> = (
 
     case '08_SECURITY':
       return <AdminSecurityWorkspace ctrl={ctrl} />;
-
-    case '09_OVIO':
-      return <AdminOvioWorkspace ctrl={ctrl} />;
 
     default:
       return null;

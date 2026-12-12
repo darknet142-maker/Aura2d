@@ -123,7 +123,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
             </h3>
           </div>
           <p className="text-xs text-[#9AA2B5]">
-            Calculés uniquement sur votre activité réelle (écoutes validées, découvertes, clips OVIO, régularité).
+            Calculés uniquement sur votre activité réelle (écoutes validées, découvertes, régularité).
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
         <div className="rounded-xl bg-[#07090E] border border-white/[0.07] divide-y divide-white/[0.06] max-h-56 overflow-y-auto text-[11px] font-mono">
           {snapshot.recentLedger.length === 0 ? (
             <p className="p-3 text-[#9AA2B5]">
-              Aucune opération enregistrée. Écoutez des titres ou regardez des clips OVIO pour cumuler vos premiers points.
+              Aucune opération enregistrée. Écoutez des titres pour cumuler vos premiers points.
             </p>
           ) : (
             snapshot.recentLedger.map((entry) => (

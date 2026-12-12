@@ -5,7 +5,7 @@ export interface SkeletonBlockProps {
 }
 
 /**
- * Bloc squelette ultra-léger DROP/OVIO :
+ * Bloc squelette ultra-léger DROP :
  * - Réserve l'espace exact (CLS = 0)
  * - Shimmer GPU composite-only (respecte prefers-reduced-motion)
  */
@@ -88,35 +88,6 @@ export const CentralTabSkeleton: React.FC = () => (
       ))}
     </div>
     <span className="sr-only">Chargement du contenu...</span>
-  </div>
-);
-
-export const OvioFeedSkeleton: React.FC = () => (
-  <div role="status" aria-live="polite" aria-label="Chargement des clips OVIO" className="space-y-4 py-1">
-    <div className="flex items-center justify-between gap-2">
-      <DropSkeletonBlock className="h-7 w-32 rounded-lg" />
-      <DropSkeletonBlock className="h-8 w-36 rounded-full" />
-    </div>
-    <div className="flex items-center gap-2 overflow-hidden">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <DropSkeletonBlock key={i} className="h-8 w-24 rounded-full shrink-0" />
-      ))}
-    </div>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-      {Array.from({ length: 4 }).map((_, idx) => (
-        <div key={idx} className="space-y-2.5 p-2.5 rounded-2xl bg-[#0D1017]/80 border border-white/[0.06]">
-          <DropSkeletonBlock className="aspect-video w-full rounded-xl" />
-          <div className="flex items-start gap-2.5">
-            <DropSkeletonBlock className="w-9 h-9 rounded-full shrink-0" />
-            <div className="flex-1 space-y-1.5">
-              <DropSkeletonBlock className="h-3.5 w-4/5" />
-              <DropSkeletonBlock className="h-3 w-3/5" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-    <span className="sr-only">Chargement des clips vidéo OVIO...</span>
   </div>
 );
 

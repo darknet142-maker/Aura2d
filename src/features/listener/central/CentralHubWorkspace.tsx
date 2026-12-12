@@ -3,7 +3,6 @@ import {
   Search,
   X,
   Compass,
-  Clapperboard,
   ChartNoAxesColumn,
   Trophy,
   MessageCircle,
@@ -25,7 +24,6 @@ import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../../shared/ui/spri
 import {
   CentralTabSkeleton,
   DelayedSkeletonFallback,
-  OvioFeedSkeleton,
 } from '../../../shared/ui/DropSkeleton';
 import { scheduleIdlePrefetch } from '../../../shared/utils/idlePrefetch';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
@@ -37,9 +35,6 @@ import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.serv
 import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 
-const LazyOvioHubScreen = lazy(() =>
-  import('../../ovio/components/OvioHubScreen').then((m) => ({ default: m.OvioHubScreen }))
-);
 const LazyCentralRankingsTab = lazy(() =>
   import('./CentralRankingsTab').then((m) => ({ default: m.CentralRankingsTab }))
 );
@@ -104,7 +99,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     onOpenNotifications,
     onOpenAdminStudio,
     onTogglePlay,
-    onForceStopPlay,
     onNavigateTrack,
     onToggleLike,
     onRecommendTrack,
@@ -134,8 +128,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
     instantSearchResults,
     hasOpenAnalyticsSheet,
     enableAwardsCeremony,
-    isPro,
-    requestPremiumFeature,
   } = state;
 
   const [isTokenWalletOpen, setIsTokenWalletOpen] = useState(false);
@@ -145,7 +137,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
   const isAdminSession = authUser?.role === 'ADMIN';
 
   useEffect(() => {
-    scheduleIdlePrefetch('ovio-hub', () => import('../../ovio/components/OvioHubScreen'));
     scheduleIdlePrefetch('central-rankings', () => import('./CentralRankingsTab'));
   }, []);
 
@@ -399,39 +390,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
           <>
             {hubTab === 'EXPLORER' && <CentralExplorerTab state={state} />}
 
-            {hubTab === 'OVIO' && (
-              <Suspense
-                fallback={
-                  <DelayedSkeletonFallback delayMs={100}>
-                    <OvioFeedSkeleton />
-                  </DelayedSkeletonFallback>
-                }
-              >
-                <LazyOvioHubScreen
-                  isPremium={isPro}
-                  isAdmin={isAdminSession}
-                  onPauseDropAudio={() => onForceStopPlay?.()}
-                  onPlayLinkedDropTrack={(trackId) => {
-                    const found = allTracksFlat.find((m) => m.track.id === trackId);
-                    if (found) {
-                      handlePlayOrToggleSpecificTrack(found.albumIndex, found.trackIndex);
-                      setActiveModal('NONE');
-                    }
-                  }}
-                  onOpenAdminOvio={
-                    isAdminSession
-                      ? () => {
-                          setActiveModal('NONE');
-                          onOpenAdminStudio?.();
-                        }
-                      : undefined
-                  }
-                  onRequestPremium={requestPremiumFeature}
-                  onToast={showToast}
-                />
-              </Suspense>
-            )}
-
             {hubTab === 'RANGS' && (
               <Suspense
                 fallback={
@@ -572,11 +530,6 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   id: 'EXPLORER',
                   label: 'Explorer',
                   icon: <Compass className="w-5 h-5 stroke-[2]" />,
-                },
-                {
-                  id: 'OVIO',
-                  label: 'OVIO',
-                  icon: <Clapperboard className="w-5 h-5 stroke-[2]" />,
                 },
                 {
                   id: 'RANGS',

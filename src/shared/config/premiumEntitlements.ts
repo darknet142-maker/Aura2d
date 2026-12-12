@@ -1,7 +1,7 @@
 /**
  * Matrice centrale des droits & verrouillages DROP Premium.
  * Direction Artistique : expérience gratuite généreuse pour découvrir et engager,
- * fonctionnalités studio, haute fidélité, hors-ligne, vidéo 4K OVIO et zéro-pub
+ * fonctionnalités studio, haute fidélité, hors-ligne et zéro-pub
  * réservées aux membres DROP Premium (et débloquées par défaut pour tout compte ADMIN).
  */
 
@@ -15,9 +15,6 @@ export type PremiumFeatureId =
   | 'FULLSCREEN_LYRICS_KARAOKE'
   | 'UNLIMITED_PLAYLISTS'
   | 'SMART_PLAYLISTS_AI'
-  | 'OVIO_4K_HDR'
-  | 'OVIO_PIP_BACKGROUND'
-  | 'OVIO_EXCLUSIVE_CLIPS'
   | 'AD_FREE_EXPERIENCE'
   | 'PRO_ANALYTICS_INSIGHTS'
   | 'FULL_NONSTOP_DEFAULT'
@@ -85,30 +82,6 @@ export const PREMIUM_FEATURE_CATALOG: Record<PremiumFeatureId, PremiumFeatureSpe
     shortBadge: 'Mix IA',
     reason:
       'Débloquez les sélections musicales adaptées à votre énergie, votre BPM et votre rythme d’écoute.',
-    tier: 'PREMIUM',
-  },
-  OVIO_4K_HDR: {
-    id: 'OVIO_4K_HDR',
-    title: 'OVIO Cinéma 1080p Full HD & 4K HDR',
-    shortBadge: '4K HDR',
-    reason:
-      'Regardez les clips officiels OVIO en 1080p Full HD et 4K HDR sans compression excessive (720p HD inclus gratuitement).',
-    tier: 'PREMIUM',
-  },
-  OVIO_PIP_BACKGROUND: {
-    id: 'OVIO_PIP_BACKGROUND',
-    title: 'OVIO Image dans l’image (PiP)',
-    shortBadge: 'PiP',
-    reason:
-      'Continuez à regarder vos clips OVIO en fenêtre flottante tout en parcourant DROP ou vos autres applications.',
-    tier: 'PREMIUM',
-  },
-  OVIO_EXCLUSIVE_CLIPS: {
-    id: 'OVIO_EXCLUSIVE_CLIPS',
-    title: 'Avant-Premières & Clips Exclusifs OVIO',
-    shortBadge: 'Exclusif',
-    reason:
-      'Accédez en avant-première aux clips exclusifs, sessions live privées et documentaires OVIO.',
     tier: 'PREMIUM',
   },
   AD_FREE_EXPERIENCE: {

@@ -186,7 +186,6 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       'Navigateur',
       'Zone',
       'Titres Ecoutes',
-      'Videos OVIO',
     ];
     const rows = filteredSessions.map((s) => [
       s.id,
@@ -202,7 +201,6 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       s.browserName,
       s.geoLabel,
       s.tracksPlayedCount,
-      s.videosWatchedCount,
     ]);
     const csv = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(';')).join('\n');
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });

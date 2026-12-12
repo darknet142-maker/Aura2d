@@ -1,6 +1,6 @@
 /**
  * Client léger du moteur de Points d'Utilisation DROP.
- * Synchronise les gains réels (écoutes validées, découvertes, clips OVIO, likes, partages,
+ * Synchronise les gains réels (écoutes validées, découvertes, likes, partages,
  * playlists, présence quotidienne) et les échanges d'avantages concrets.
  */
 import type {
