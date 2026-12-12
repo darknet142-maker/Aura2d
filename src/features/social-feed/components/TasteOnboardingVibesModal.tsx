@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, Music, Layers, Zap, Mic, Heart, Radio, Disc3, ShieldCheck } from 'lucide-react';
-import { motion } from 'motion/react';
-import { SPRING_DRAWER } from '../../../shared/ui/springMotion';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 
 export type AcousticEnergyPreference = 'CALM' | 'BALANCED' | 'EXPLOSIVE';
 export interface UserTasteProfile { selectedStyles: string[]; acousticEnergy: AcousticEnergyPreference; blindDiscoveryBoost: boolean; }
@@ -21,7 +20,7 @@ export const TASTE_STORAGE_KEY = 'drop_user_selected_vibes_v1';
 export const TASTE_PROFILE_STORAGE_KEY = 'drop_user_taste_profile_v1';
 
 export function loadUserTasteProfile(): UserTasteProfile {
-  try { const raw = localStorage.getItem(TASTE_PROFILE_STORAGE_KEY); if (raw) return JSON.parse(raw); } catch {}
+  try { const raw = localStorage.getItem(TASTE_PROFILE_STORAGE_KEY); if (raw) return JSON.parse(raw); } catch { /* ignore storage */ }
   return { selectedStyles: ['AFROBEATS', 'AMAPIANO', 'RAP_DRILL'], acousticEnergy: 'BALANCED', blindDiscoveryBoost: true };
 }
 
@@ -34,7 +33,6 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
   const selectedIds = profile.selectedStyles;
 
   useEffect(() => { if (isOpen) setProfile(loadUserTasteProfile()); }, [isOpen]);
-  if (!isOpen) return null;
 
   const toggleStyle = (id: string) => {
     setProfile((prev) => ({
@@ -47,7 +45,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
     try {
       localStorage.setItem(TASTE_STORAGE_KEY, JSON.stringify(selectedIds));
       localStorage.setItem(TASTE_PROFILE_STORAGE_KEY, JSON.stringify(profile));
-    } catch {}
+    } catch { /* ignore storage */ }
     onApplyVibes(selectedIds);
     onClose();
   };
@@ -55,13 +53,12 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
   const canContinue = selectedIds.length >= 3;
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-[150] bg-[#07090E]/90 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <motion.div
-        role="dialog" aria-modal="true" aria-label="Profil d'Écoute & Goûts Musicaux DROP"
-        initial={{ opacity: 0, y: 32, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-[#0D1017] border border-white/[0.08] p-5 sm:p-6 space-y-4 shadow-[0_24px_70px_rgba(6,8,14,0.95)] max-h-[92dvh] overflow-y-auto"
-      >
+    <AccessibleModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Profil d’écoute et goûts musicaux DROP"
+      contentClassName="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] p-5 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto focus:outline-none"
+    >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 pr-2 space-y-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-medium text-emerald-300">
@@ -80,7 +77,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#A3A9BA]">Styles &amp; Univers Sonores (min. 3)</label>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A3A9BA]">Styles &amp; Univers Sonores (min. 3)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {DROP_VIBES_CATALOG.map(({ id, label, icon: Icon }) => {
               const sel = selectedIds.includes(id);
@@ -103,7 +100,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-[#A3A9BA]">Énergie Acoustique Préférée</label>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#A3A9BA]">Énergie Acoustique Préférée</p>
           <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#080A0F] border border-white/10">
             {([{ id: 'CALM', label: 'Calme' }, { id: 'BALANCED', label: 'Équilibré' }, { id: 'EXPLOSIVE', label: 'Club / Drop' }] as const).map((e) => (
               <button
@@ -140,7 +137,6 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
             {canContinue ? `Appliquer mon profil d'écoute (${selectedIds.length})` : `Sélectionnez au moins 3 univers (${selectedIds.length}/3)`}
           </button>
         </div>
-      </motion.div>
-    </div>
+    </AccessibleModal>
   );
 };

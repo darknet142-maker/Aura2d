@@ -1,115 +1,241 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Send } from 'lucide-react';
-import { motion } from 'motion/react';
-import { SPRING_DRAWER } from '../../../shared/ui/springMotion';
-import type { SocialFeedPost } from '../types/social-feed.types';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CornerDownRight, Send, ThumbsUp, X } from 'lucide-react';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import type { FeedCommentItem, SocialFeedPost } from '../types/social-feed.types';
+import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-format.service';
+import { FeedAvatar } from './FeedAvatar';
+
+const MAX_COMMENT_LENGTH = 400;
 
 export interface RecoCommentsDrawerProps {
   post: SocialFeedPost | null;
+  currentUserId: string;
   onClose: () => void;
-  onSubmitComment: (postId: string, body: string) => void;
+  onSubmitComment: (postId: string, body: string, parentId?: string | null) => void;
+  onToggleCommentLike?: (postId: string, commentId: string) => void;
   onOpenUserProfile: (userId: string) => void;
 }
 
 export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
-  post, onClose, onSubmitComment, onOpenUserProfile,
+  post,
+  currentUserId,
+  onClose,
+  onSubmitComment,
+  onToggleCommentLike,
+  onOpenUserProfile,
 }) => {
   const [draft, setDraft] = useState('');
+  const [replyingTo, setReplyingTo] = useState<{ id: string; authorName: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!post) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 60);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.clearTimeout(t); window.removeEventListener('keydown', onKey); };
-  }, [post, onClose]);
+    if (!post) {
+      setReplyingTo(null);
+      setDraft('');
+      return;
+    }
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [post?.id]);
 
-  if (!post) return null;
+  const { rootComments, repliesByParentId } = useMemo(() => {
+    const roots: FeedCommentItem[] = [];
+    const byParent = new Map<string, FeedCommentItem[]>();
+    if (!post) return { rootComments: roots, repliesByParentId: byParent };
+    for (const item of post.comments) {
+      if (!item.parentId) {
+        roots.push(item);
+      } else {
+        const list = byParent.get(item.parentId) ?? [];
+        list.push(item);
+        byParent.set(item.parentId, list);
+      }
+    }
+    return { rootComments: roots, repliesByParentId: byParent };
+  }, [post]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || submitting) return;
+    if (!post || !draft.trim() || submitting) return;
     setSubmitting(true);
-    onSubmitComment(post.id, draft);
+    onSubmitComment(post.id, draft, replyingTo?.id ?? null);
     setDraft('');
-    window.setTimeout(() => setSubmitting(false), 180);
+    setReplyingTo(null);
+    window.setTimeout(() => setSubmitting(false), 160);
+  };
+
+  const startReply = (root: FeedCommentItem) => {
+    setReplyingTo({ id: root.id, authorName: root.authorName });
+    window.setTimeout(() => inputRef.current?.focus(), 30);
+  };
+
+  const renderCommentRow = (c: FeedCommentItem, isReply: boolean) => {
+    const liked = c.likedByUserIds.includes(currentUserId);
+    const relTime = formatRelativeTimeFr(c.createdAtIso) || c.createdAtLabel;
+    const exactTime = formatExactDateTimeFr(c.createdAtIso);
+
+    return (
+      <div key={c.id} className="flex items-start gap-2.5">
+        <button
+          type="button"
+          onClick={() => { onClose(); onOpenUserProfile(c.authorId); }}
+          aria-label={`Voir le profil de ${c.authorName}`}
+          className="shrink-0 mt-0.5 rounded-full focus-visible:outline-2 focus-visible:outline-[#DE1B34] cursor-pointer"
+        >
+          <FeedAvatar initials={c.authorAvatar} size="sm" />
+        </button>
+
+        <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => { onClose(); onOpenUserProfile(c.authorId); }}
+              className="text-xs font-semibold text-[#F4F5F7] hover:underline truncate cursor-pointer"
+            >
+              {c.authorName}
+            </button>
+            <span className="text-[11px] text-[#6B7285]" aria-hidden="true">·</span>
+            <time dateTime={c.createdAtIso} title={exactTime} className="text-[11px] text-[#6B7285] shrink-0 tabular-nums">
+              {relTime}
+            </time>
+          </div>
+
+          <p className="text-[13.5px] leading-relaxed text-[#E6E8EE] break-words">{c.body}</p>
+
+          <div className="flex items-center gap-3 pt-0.5">
+            {onToggleCommentLike && post && (
+              <button
+                type="button"
+                onClick={() => onToggleCommentLike(post.id, c.id)}
+                aria-pressed={liked}
+                aria-label={`Aimer le commentaire de ${c.authorName} (${c.likedByUserIds.length})`}
+                className={`inline-flex items-center gap-1 text-xs py-1 transition-colors duration-150 cursor-pointer ${
+                  liked ? 'text-[#DE1B34] font-medium' : 'text-[#8F96A8] hover:text-[#F4F5F7]'
+                }`}
+              >
+                <ThumbsUp className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} strokeWidth={1.5} />
+                <span className="tabular-nums">{c.likedByUserIds.length}</span>
+              </button>
+            )}
+
+            {!isReply && (
+              <button
+                type="button"
+                onClick={() => startReply(c)}
+                className="inline-flex items-center gap-1 text-xs py-1 text-[#8F96A8] hover:text-[#F4F5F7] transition-colors duration-150 cursor-pointer"
+              >
+                <CornerDownRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Répondre</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-[135] bg-[#07090E]/82 backdrop-blur-lg flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <motion.div
-        role="dialog" aria-modal="true" aria-label="Commentaires de la recommandation"
-        initial={{ opacity: 0, y: 28, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[82dvh] rounded-t-3xl sm:rounded-3xl bg-[#0D1017] border border-white/15 flex flex-col overflow-hidden shadow-[0_24px_70px_rgba(6,8,14,0.95)]"
-      >
-        <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-[#F8FAFC] truncate">
-              Commentaires ({post.comments.length})
-            </h3>
-            <p className="text-[11px] text-[#A3A9BA] truncate">
-              Discussion autour de « {post.target.title} »
-            </p>
+    <AccessibleModal
+      isOpen={Boolean(post)}
+      onClose={onClose}
+      title={post ? `Commentaires sur ${post.target.title}` : 'Commentaires'}
+      description="Discussion de la communauté autour de la publication"
+      contentClassName="w-full max-w-lg max-h-[84dvh] rounded-t-3xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] flex flex-col overflow-hidden focus:outline-none"
+    >
+      {post && (
+        <>
+          <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#F4F5F7] truncate tabular-nums">
+                Commentaires ({post.comments.length})
+              </h3>
+              <p className="text-xs text-[#8F96A8] truncate">
+                Autour de « {post.target.title} »
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer les commentaires"
+              className="w-10 h-10 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="w-8 h-8 rounded-full bg-white/10 text-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3">
-          {post.comments.length === 0 ? (
-            <p className="text-xs text-[#A3A9BA] text-center py-8">
-              Aucun commentaire pour le moment. Partagez votre ressenti sur « {post.target.title} » !
-            </p>
-          ) : (
-            post.comments.map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#131722] border border-white/[0.06]">
+          <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+            {rootComments.length === 0 ? (
+              <p className="text-xs text-[#8F96A8] text-center py-10">
+                Aucun commentaire pour le moment. Donnez le premier avis sur « {post.target.title} ».
+              </p>
+            ) : (
+              rootComments.map((root) => {
+                const replies = repliesByParentId.get(root.id) ?? [];
+                return (
+                  <div key={root.id} className="space-y-3">
+                    {renderCommentRow(root, false)}
+                    {replies.length > 0 && (
+                      <div className="ml-4 pl-3 border-l border-white/[0.08] space-y-3">
+                        {replies.map((reply) => renderCommentRow(reply, true))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <form onSubmit={handleSend} className="p-3.5 border-t border-white/[0.08] bg-[#090B11] space-y-2 shrink-0">
+            {replyingTo && (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#131722] text-xs text-[#C9CED9]">
+                <span className="truncate">
+                  Réponse à <strong className="font-semibold text-[#F4F5F7]">{replyingTo.authorName}</strong>
+                </span>
                 <button
                   type="button"
-                  onClick={() => { onClose(); onOpenUserProfile(c.authorId); }}
-                  className="w-8 h-8 rounded-full bg-[#080A0F] border border-white/15 hover:border-amber-400 text-[11px] font-bold text-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
+                  onClick={() => setReplyingTo(null)}
+                  aria-label="Annuler la réponse"
+                  className="text-[#8F96A8] hover:text-[#F4F5F7] cursor-pointer"
                 >
-                  {c.authorAvatar}
+                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { onClose(); onOpenUserProfile(c.authorId); }}
-                      className="text-xs font-bold text-[#F8FAFC] hover:text-amber-300 truncate text-left cursor-pointer"
-                    >
-                      {c.authorName}
-                    </button>
-                    <span className="text-[10px] font-mono text-[#A3A9BA] shrink-0">
-                      {c.createdAtLabel}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#F8FAFC]/90 mt-0.5 break-words">{c.body}</p>
-                </div>
               </div>
-            ))
-          )}
-        </div>
+            )}
 
-        <form onSubmit={handleSend} className="p-3.5 border-t border-white/10 bg-[#080A0F] flex items-center gap-2 shrink-0">
-          <input
-            ref={inputRef} type="text" value={draft} onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Écrire un commentaire sur ${post.target.title}...`}
-            className="flex-1 min-w-0 bg-[#131722] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-[#F8FAFC] placeholder-[#A3A9BA]/60 focus:outline-none focus:border-amber-400"
-          />
-          <button
-            type="submit" disabled={!draft.trim() || submitting}
-            aria-label="Envoyer le commentaire"
-            className="px-3.5 py-2.5 rounded-xl bg-[#DE1B34] disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>Envoyer</span>
-          </button>
-        </form>
-      </motion.div>
-    </div>
+            <div className="flex items-center gap-2">
+              <input
+                ref={inputRef}
+                type="text"
+                maxLength={MAX_COMMENT_LENGTH}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={
+                  replyingTo
+                    ? `Répondre à ${replyingTo.authorName}…`
+                    : `Donner votre avis sur ${post.target.title}…`
+                }
+                className="flex-1 min-w-0 min-h-[44px] bg-[#131722] border border-white/[0.1] rounded-xl px-3.5 text-sm text-[#F4F5F7] placeholder-[#6B7285] focus:outline-none focus:border-[#DE1B34]"
+              />
+              <button
+                type="submit"
+                disabled={!draft.trim() || submitting}
+                aria-label="Publier le commentaire"
+                className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Publier</span>
+              </button>
+            </div>
+
+            {draft.length > 320 && (
+              <p className="text-[11px] text-[#8F96A8] text-right tabular-nums">
+                {draft.length} / {MAX_COMMENT_LENGTH}
+              </p>
+            )}
+          </form>
+        </>
+      )}
+    </AccessibleModal>
   );
 };

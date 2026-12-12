@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useId } from 'react';
 import { ChevronDown, Check, Search, X, Music2, Disc3, UserRound, Play, Pause } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
@@ -33,6 +33,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
   selectedTarget, options, onSelectTarget, onPreviewTargetDrop, previewingKey, variant = 'modal-surface', ariaLabel = 'Sélectionner une chanson ou un artiste',
   catalogueLookup,
 }) => {
+  const listboxId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -87,7 +88,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
   return (
     <div ref={rootRef} className={`relative ${variant === 'studio-glass' ? 'w-full max-w-[340px]' : 'w-full'}`}>
       <button
-        type="button" role="combobox" aria-expanded={isOpen} aria-label={ariaLabel}
+        type="button" role="combobox" aria-expanded={isOpen} aria-controls={listboxId} aria-label={ariaLabel}
         onClick={() => { setIsOpen((v) => !v); setHighlightIdx(0); }}
         className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border px-2.5 py-2 text-left transition cursor-pointer ${
           variant === 'studio-glass' ? 'bg-[#080A0F]/88 backdrop-blur-xl border-white/20 shadow-[0_12px_30px_rgba(6,8,14,0.85)]' : 'bg-[#131722] border-white/15 hover:border-amber-400/45'
@@ -120,7 +121,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
             transition={SPRING_SNAPPY} style={{ transformOrigin: 'top center' }}
             className="absolute left-0 right-0 top-[calc(100%+6px)] z-[95] rounded-2xl bg-[#0D1017] border border-white/20 shadow-[0_22px_60px_rgba(6,8,14,0.96)] overflow-hidden flex flex-col"
           >
-            <div role="listbox" aria-label="Liste des chansons" className="max-h-52 overflow-y-auto p-1.5 space-y-1">
+            <div id={listboxId} role="listbox" aria-label="Liste des chansons" className="max-h-52 overflow-y-auto p-1.5 space-y-1">
               {filtered.length === 0 ? (
                 <div className="py-5 px-3 text-center space-y-2">
                   <p className="text-xs text-[#A3A9BA]">Aucun résultat pour « {query} »</p>
@@ -132,7 +133,24 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
                   const isSelected = key === selectedKey;
                   const isPlayingThis = activePlayKey === key;
                   return (
-                    <div key={key} onMouseEnter={() => setHighlightIdx(idx)} onClick={() => { fallbackPreview.stopPreview(); onSelectTarget(item); setIsOpen(false); setQuery(''); }} className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#DE1B34]/18 border border-[#DE1B34]/45' : idx === highlightIdx ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'}`}>
+                    <div
+                      key={key}
+                      role="option"
+                      aria-selected={isSelected}
+                      tabIndex={0}
+                      onMouseEnter={() => setHighlightIdx(idx)}
+                      onClick={() => { fallbackPreview.stopPreview(); onSelectTarget(item); setIsOpen(false); setQuery(''); }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          fallbackPreview.stopPreview();
+                          onSelectTarget(item);
+                          setIsOpen(false);
+                          setQuery('');
+                        }
+                      }}
+                      className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#DE1B34]/18 border border-[#DE1B34]/45' : idx === highlightIdx ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'}`}
+                    >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shrink-0"><CoverArtwork artworkType={item.artworkType} coverUrl={item.cover} title={item.title} artist={item.entityName} /></div>
                         <div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#F8FAFC] truncate">{item.title}</p><p className="text-[10.5px] text-[#A3A9BA] truncate">{item.subtitle} • {item.genre}</p></div>

@@ -1,0 +1,249 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { ChevronDown, Mic, Send, Video, X } from 'lucide-react';
+import { CoverArtwork } from '../../../components/CoverArtwork';
+import type {
+  ComposerSelectableOption,
+  PostArchetype,
+  SocialTargetKind,
+  SocialTargetSubject,
+  StudioAudioCaptureMode,
+} from '../types/social-feed.types';
+import type { TargetAudioLookupItem } from '../hooks/useTargetDropAudioPreview';
+import { StudioSearchableTargetDropdown } from './StudioSearchableTargetDropdown';
+import { FeedAvatar } from './FeedAvatar';
+
+const MAX_POST_CHARS = 500;
+
+export interface FeedInlineComposerProps {
+  currentUserAvatar: string;
+  currentUserName: string;
+  defaultTrackTarget: SocialTargetSubject;
+  trackOptions: ComposerSelectableOption[];
+  albumOptions: ComposerSelectableOption[];
+  artistOptions: ComposerSelectableOption[];
+  catalogueLookup?: TargetAudioLookupItem[];
+  onPublishCard: (archetype: PostArchetype, target: SocialTargetSubject, caption: string) => boolean | void;
+  onOpenCameraStudio: (mode: StudioAudioCaptureMode, target: SocialTargetSubject) => void;
+}
+
+export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
+  currentUserAvatar,
+  currentUserName,
+  defaultTrackTarget,
+  trackOptions,
+  albumOptions,
+  artistOptions,
+  catalogueLookup,
+  onPublishCard,
+  onOpenCameraStudio,
+}) => {
+  const [expanded, setExpanded] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [targetKind, setTargetKind] = useState<SocialTargetKind>('TRACK');
+  const [selectedKey, setSelectedKey] = useState<string>('');
+  const [caption, setCaption] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const optionsList = useMemo(() => {
+    if (targetKind === 'ALBUM') return albumOptions;
+    if (targetKind === 'ARTIST') return artistOptions;
+    return trackOptions;
+  }, [targetKind, trackOptions, albumOptions, artistOptions]);
+
+  const activeTarget = useMemo(() => {
+    if (!selectedKey && targetKind === 'TRACK') return defaultTrackTarget;
+    const found = optionsList.find((o) => o.key === selectedKey);
+    return found?.target || optionsList[0]?.target || defaultTrackTarget;
+  }, [optionsList, selectedKey, targetKind, defaultTrackTarget]);
+
+  const targetSubjects = useMemo(() => optionsList.map((o) => o.target), [optionsList]);
+
+  const openExpanded = () => {
+    setExpanded(true);
+    window.setTimeout(() => textareaRef.current?.focus(), 40);
+  };
+
+  const handlePublish = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = caption.trim();
+    if (!trimmed) return;
+    const archetype: PostArchetype = activeTarget.kind === 'TRACK' ? 'TRACK_VINYL' : 'SPOTLIGHT_VISUAL';
+    const ok = onPublishCard(archetype, activeTarget, trimmed);
+    if (ok !== false) {
+      setCaption('');
+      setPickerOpen(false);
+      setExpanded(false);
+    }
+  };
+
+  if (!expanded) {
+    return (
+      <section
+        aria-label="Prendre la parole sur le Fil"
+        className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-3 flex items-center gap-2.5"
+      >
+        <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
+        <button
+          type="button"
+          onClick={openExpanded}
+          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-[#131722] hover:bg-[#171C29] border border-white/[0.06] text-left text-xs sm:text-sm text-[#8F96A8] hover:text-[#C9CED9] truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+        >
+          Donner votre avis sur « {defaultTrackTarget.title} »…
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', defaultTrackTarget)}
+          aria-label={`Réagir en vidéo 30 secondes sur ${defaultTrackTarget.title}`}
+          className="w-11 h-11 shrink-0 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] text-white flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+        >
+          <Video className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', defaultTrackTarget)}
+          aria-label={`Enregistrer un avis micro sur ${defaultTrackTarget.title}`}
+          className="w-11 h-11 shrink-0 rounded-xl bg-[#131722] hover:bg-white/[0.08] border border-white/[0.08] text-[#C9CED9] flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+        >
+          <Mic className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handlePublish}
+      aria-label="Rédiger un avis musical"
+      className="rounded-2xl bg-[#0D1018] border border-white/[0.12] p-4 space-y-3"
+    >
+      <div className="flex items-start gap-3">
+        <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
+        <div className="flex-1 min-w-0 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#F4F5F7] truncate">{currentUserName}</span>
+            <button
+              type="button"
+              onClick={() => { setExpanded(false); setPickerOpen(false); }}
+              aria-label="Fermer la zone de publication"
+              className="w-8 h-8 -mr-1 rounded-lg text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <textarea
+            ref={textareaRef}
+            rows={3}
+            maxLength={MAX_POST_CHARS}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder={`Qu’avez-vous pensé de « ${activeTarget.title} » ? Lancez la discussion…`}
+            className="w-full rounded-xl bg-[#131722] border border-white/[0.08] px-3.5 py-2.5 text-sm text-[#F4F5F7] placeholder-[#6B7285] focus:outline-none focus:border-[#DE1B34] resize-none leading-relaxed"
+          />
+
+          {/* Œuvre liée sélectionnée */}
+          <div className="rounded-xl bg-[#131722] border border-white/[0.07] p-2.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-white/[0.08]">
+                  <CoverArtwork
+                    artworkType={activeTarget.artworkType}
+                    coverUrl={activeTarget.cover}
+                    title={activeTarget.title}
+                    artist={activeTarget.entityName}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#F4F5F7] truncate">{activeTarget.title}</p>
+                  <p className="text-[11px] text-[#8F96A8] truncate">{activeTarget.entityName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen((o) => !o)}
+                className="min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-[#C9CED9] hover:text-[#F4F5F7] hover:bg-white/[0.06] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+              >
+                <span>Changer</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${pickerOpen ? 'rotate-180' : ''}`} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {pickerOpen && (
+              <div className="space-y-2 pt-2 border-t border-white/[0.07]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#090B11] border border-white/[0.06]">
+                  {([
+                    { id: 'TRACK', label: 'Chanson' },
+                    { id: 'ALBUM', label: 'Projet' },
+                    { id: 'ARTIST', label: 'Artiste' },
+                  ] as const).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => { setTargetKind(tab.id); setSelectedKey(''); }}
+                      className={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                        targetKind === tab.id ? 'bg-[#F4F5F7] text-[#0B0D12]' : 'text-[#8F96A8] hover:text-[#F4F5F7]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <StudioSearchableTargetDropdown
+                  selectedTarget={activeTarget}
+                  options={targetSubjects}
+                  onSelectTarget={(chosen) => {
+                    const match = optionsList.find(
+                      (o) => o.target.title === chosen.title && o.target.entityName === chosen.entityName
+                    );
+                    setSelectedKey(match?.key || '');
+                    setPickerOpen(false);
+                  }}
+                  variant="modal-surface"
+                  catalogueLookup={catalogueLookup}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Barre d'actions publication */}
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', activeTarget)}
+            className="min-h-[40px] px-3 rounded-xl bg-[#131722] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#E6E8EE] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Video className="w-3.5 h-3.5 text-[#DE1B34]" strokeWidth={1.5} />
+            <span>Réact 30 s</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', activeTarget)}
+            className="min-h-[40px] px-3 rounded-xl bg-[#131722] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#E6E8EE] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Mic className="w-3.5 h-3.5 text-[#8F96A8]" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Avis micro</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {caption.length > 400 && (
+            <span className="text-[11px] text-[#8F96A8] tabular-nums">
+              {caption.length}/{MAX_POST_CHARS}
+            </span>
+          )}
+          <button
+            type="submit"
+            disabled={!caption.trim()}
+            className="min-h-[40px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Publier</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+};

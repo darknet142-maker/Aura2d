@@ -7,6 +7,12 @@ import {
   STATUS_MAX_LIFESPAN_MS,
 } from './social-feed-seeds.service';
 import { uploadSharedMediaBlob } from '../../../services/remoteServerSync';
+import {
+  normalizePost,
+  normalizeStatus,
+  type LegacySocialFeedPost,
+  type LegacyUserStatusStory,
+} from './social-feed-normalize.service';
 
 export { MAX_ACTIVE_ITEMS_PER_PROFILE, STATUS_MAX_LIFESPAN_MS };
 
@@ -72,7 +78,7 @@ export async function loadSocialVideoBlob(videoKey: string): Promise<Blob | null
       inMemoryBlobCache.set(videoKey, b);
       return b;
     }
-  } catch {}
+  } catch { /* ignore network error */ }
   return null;
 }
 
@@ -111,7 +117,8 @@ export function countUserActiveProfileItems(userId: string, posts: SocialFeedPos
   return posts.filter((p) => p.authorId === userId).length + statuses.filter((s) => s.userId === userId && isStatusActive4h(s, nowMs)).length;
 }
 
-function sanitizePost(p: SocialFeedPost): SocialFeedPost {
+function sanitizePost(raw: LegacySocialFeedPost): SocialFeedPost {
+  const p = normalizePost(raw);
   const cName = (p.authorName || '').replace(/\s*\(\+241\)/gi, '').replace(/\+241/g, '').trim();
   const cHandle = (p.authorHandle || '').replace(/\s*\(\+241\)/gi, '').replace(/\+241/g, '').replace(/241$/, '') || '@auditeur';
   return {
@@ -123,6 +130,8 @@ function sanitizePost(p: SocialFeedPost): SocialFeedPost {
 }
 
 const MOCK_ID_REGEX = /^(t-10[0-9]|t-20[0-9]|t-30[0-9]|t-main-|t-beat-|track-mock-)/;
+const FAKE_SEED_POST_REGEX = /^post-seed-/;
+const FAKE_SEED_STATUS_REGEX = /^st-seed-/;
 
 export function loadPersistedSocialPosts(legacyRecos: CommunityRecommendationItem[]): SocialFeedPost[] {
   if (typeof localStorage === 'undefined') return buildSeedSocialPosts(legacyRecos);
@@ -131,10 +140,10 @@ export function loadPersistedSocialPosts(legacyRecos: CommunityRecommendationIte
     if (raw === null) return buildSeedSocialPosts(legacyRecos);
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
-      const clean = (parsed as SocialFeedPost[])
+      return (parsed as LegacySocialFeedPost[])
+        .filter((p) => !FAKE_SEED_POST_REGEX.test(p.id || ''))
         .filter((p) => !p.target?.trackId || !MOCK_ID_REGEX.test(p.target.trackId))
         .map(sanitizePost);
-      return clean.length > 0 ? clean : buildSeedSocialPosts(legacyRecos);
     }
   } catch { /* fallback */ }
   return buildSeedSocialPosts(legacyRecos);
@@ -152,11 +161,11 @@ export function loadPersistedUserStatuses(): UserStatusStory[] {
     if (raw === null) return buildSeedUserStatuses();
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
-      const clean = (parsed as UserStatusStory[]).filter(
-        (s) => !s.target?.trackId || !MOCK_ID_REGEX.test(s.target.trackId)
-      );
-      const { active } = purgeExpiredStatusesIrreversibly(clean);
-      return active.length > 0 ? active : buildSeedUserStatuses();
+      const clean = (parsed as LegacyUserStatusStory[])
+        .filter((s) => !FAKE_SEED_STATUS_REGEX.test(s.id || ''))
+        .filter((s) => !s.target?.trackId || !MOCK_ID_REGEX.test(s.target.trackId))
+        .map(normalizeStatus);
+      return purgeExpiredStatusesIrreversibly(clean).active;
     }
   } catch { /* fallback */ }
   return buildSeedUserStatuses();

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { X, ShieldAlert, Check } from 'lucide-react';
-import { motion } from 'motion/react';
-import { SPRING_DRAWER } from '../../../shared/ui/springMotion';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 
 export const REPORT_REASONS = [
   { id: 'INAPPROPRIATE', label: 'Contenu inapproprié ou offensant' },
@@ -23,23 +22,14 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
   isOpen, postId, authorName, onConfirmReport, onClose,
 }) => {
   const [selectedReason, setSelectedReason] = useState<string>('INAPPROPRIATE');
-  if (!isOpen) return null;
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[260] bg-[#07090E]/88 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4"
+    <AccessibleModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Signaler cette publication"
+      contentClassName="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] p-4 sm:p-5 space-y-4 focus:outline-none"
     >
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Signaler cette publication"
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-[#0D1017] border border-white/15 p-4 sm:p-5 space-y-4 shadow-[0_24px_70px_rgba(6,8,14,0.95)]"
-      >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
@@ -105,8 +95,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
             Confirmer le signalement
           </button>
         </div>
-      </motion.div>
-    </div>
+    </AccessibleModal>
   );
 };
 

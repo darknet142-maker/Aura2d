@@ -1,9 +1,10 @@
 import React from 'react';
-import { Plus, Mic, Music2, Video } from 'lucide-react';
-import { motion } from 'motion/react';
-import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
+import { Mic, Music2, Plus, Video } from 'lucide-react';
+import { CoverArtwork } from '../../../components/CoverArtwork';
 import type { GroupedUserStatusRing } from '../hooks/useStatusStoriesState';
 import type { StudioAudioCaptureMode } from '../types/social-feed.types';
+import { formatRemaining4hLabel } from './ProfileQuotaCleanupModal';
+import { FeedAvatar } from './FeedAvatar';
 
 export interface WhatsAppStyleStatusRailProps {
   currentUserId: string;
@@ -14,26 +15,6 @@ export interface WhatsAppStyleStatusRailProps {
   onOpenStudioCapture: (mode: StudioAudioCaptureMode) => void;
 }
 
-const SegmentedRingSvg: React.FC<{ total: number; unseenCount: number }> = ({ total, unseenCount }) => {
-  const r = 25;
-  const c = 2 * Math.PI * r;
-  const count = Math.max(1, Math.min(10, total));
-  const gap = count === 1 ? 0 : 4.5;
-  const segLen = Math.max(4, c / count - gap);
-
-  return (
-    <svg viewBox="0 0 56 56" className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" aria-hidden="true">
-      {Array.from({ length: count }).map((_, idx) => {
-        const isUnseen = idx >= count - unseenCount;
-        const offset = -(idx * (c / count));
-        return (
-          <circle key={idx} cx="28" cy="28" r={r} fill="none" stroke={isUnseen ? '#DE1B34' : '#334155'} strokeWidth="2.5" strokeLinecap="round" strokeDasharray={`${segLen} ${c - segLen}`} strokeDashoffset={offset} />
-        );
-      })}
-    </svg>
-  );
-};
-
 export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = ({
   currentUserId,
   currentUserAvatar,
@@ -43,85 +24,128 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
 }) => {
   const ownRing = groupedRings.find((g) => g.userId === currentUserId);
   const communityRings = groupedRings.filter((g) => g.userId !== currentUserId);
+  const totalUnseen = communityRings.reduce(
+    (sum, ring) => sum + (ring.statuses.some((s) => !s.seenByUserIds.includes(currentUserId)) ? 1 : 0),
+    0
+  );
 
   return (
-    <section
-      aria-label="Statuts éphémères de la communauté"
-      className="rounded-2xl bg-[#0D1017] border border-white/10 px-3.5 py-3 shadow-[0_12px_30px_-14px_rgba(6,8,14,0.9)]"
-    >
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <h3 className="text-xs font-bold text-[#F8FAFC] truncate">
-          Statuts Communauté (4h)
-        </h3>
+    <section aria-label="Statuts vidéo éphémères de la communauté" className="space-y-2">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-xs font-semibold text-[#C9CED9] truncate">Statuts · 4 h</h2>
+          {totalUnseen > 0 && (
+            <span className="text-[11px] font-medium text-[#DE1B34] tabular-nums">
+              {totalUnseen} nouveau{totalUnseen > 1 ? 'x' : ''}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => onOpenStudioCapture('DROP_MUSIC_30S')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#DE1B34]/15 hover:bg-[#DE1B34]/25 border border-[#DE1B34]/35 text-[11px] font-semibold text-[#F8FAFC] transition cursor-pointer"
-          >
-            <Video className="w-3 h-3 text-[#DE1B34] shrink-0" />
-            <span>Vidéo musique</span>
-          </button>
-          <button
-            type="button"
             onClick={() => onOpenStudioCapture('VOICE_OPINION_NO_MUSIC')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#131722] hover:bg-white/10 border border-white/12 text-[11px] font-semibold text-[#F8FAFC] transition cursor-pointer"
+            className="min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.05] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
           >
-            <Mic className="w-3 h-3 text-amber-400 shrink-0" />
+            <Mic className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Avis micro</span>
           </button>
         </div>
       </div>
 
-      <div className="flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.96 }}
-          transition={SPRING_SNAPPY}
-          onClick={() => (ownRing ? onOpenViewerForUser(currentUserId) : onOpenStudioCapture('VOICE_OPINION_NO_MUSIC'))}
-          className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2"
-        >
-          <div className="relative w-14 h-14 flex items-center justify-center">
-            {ownRing ? (
-              <SegmentedRingSvg total={ownRing.statuses.length} unseenCount={ownRing.statuses.length} />
-            ) : (
-              <span className="absolute inset-0.5 rounded-full border border-dashed border-white/25 group-hover:border-[#DE1B34]" />
-            )}
-            <span className="w-11 h-11 rounded-full bg-[#131722] text-[#F8FAFC] text-xs font-bold flex items-center justify-center border border-white/10">
-              {currentUserAvatar || 'MO'}
-            </span>
-            <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#DE1B34] text-white flex items-center justify-center border-2 border-[#0D1017] shadow-md">
-              <Plus className="w-3 h-3 stroke-[2.6]" />
-            </span>
+      <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+        {/* Carte création / Mon statut */}
+        {ownRing ? (
+          <div className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#131722] border border-white/[0.1]">
+            <button
+              type="button"
+              onClick={() => onOpenViewerForUser(currentUserId)}
+              aria-label={`Voir mon statut (${ownRing.statuses.length})`}
+              className="absolute inset-0 w-full h-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+            >
+              <CoverArtwork
+                artworkType={ownRing.statuses[ownRing.statuses.length - 1].target.artworkType}
+                coverUrl={ownRing.statuses[ownRing.statuses.length - 1].target.cover}
+                title={ownRing.statuses[ownRing.statuses.length - 1].target.title}
+                artist={ownRing.statuses[ownRing.statuses.length - 1].target.entityName}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-[#07090F]/20" />
+              <div className="absolute top-2 left-2 rounded-full p-0.5 ring-2 ring-[#DE1B34] bg-[#0D1018]">
+                <FeedAvatar initials={currentUserAvatar || 'DR'} size="sm" />
+              </div>
+              <div className="absolute inset-x-2 bottom-2">
+                <p className="text-[11px] font-semibold text-[#F4F5F7] truncate">Mon statut</p>
+                <p className="text-[10px] text-[#A3A9BA] tabular-nums">{ownRing.statuses.length} actif{ownRing.statuses.length > 1 ? 's' : ''}</p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenStudioCapture('DROP_MUSIC_30S')}
+              aria-label="Ajouter un nouveau statut vidéo 30 secondes"
+              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#DE1B34] text-white flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+            </button>
           </div>
-          <span className="text-[11px] font-medium text-[#F8FAFC] truncate w-full text-center">
-            {ownRing ? `Mon statut (${ownRing.statuses.length})` : 'Mon statut'}
-          </span>
-        </motion.button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onOpenStudioCapture('DROP_MUSIC_30S')}
+            className="w-[92px] h-[128px] shrink-0 rounded-2xl bg-[#0D1018] hover:bg-[#131722] border border-dashed border-white/[0.16] hover:border-[#DE1B34]/60 p-2.5 flex flex-col items-center justify-between text-center transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          >
+            <div className="relative mt-1">
+              <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
+              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#DE1B34] text-white flex items-center justify-center border-2 border-[#0D1018]">
+                <Plus className="w-3 h-3" strokeWidth={2.2} />
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-[11px] font-semibold text-[#F4F5F7] leading-tight">Réact 30 s</p>
+              <p className="text-[10px] text-[#6B7285] inline-flex items-center gap-0.5">
+                <Video className="w-2.5 h-2.5" strokeWidth={1.5} />
+                <span>Publier</span>
+              </p>
+            </div>
+          </button>
+        )}
 
+        {/* Cartes statuts communauté */}
         {communityRings.map((ring) => {
           const latest = ring.statuses[ring.statuses.length - 1];
-          const unseenCount = ring.statuses.filter((s) => !s.seenByUserIds.includes(currentUserId)).length;
+          const hasUnseen = ring.statuses.some((s) => !s.seenByUserIds.includes(currentUserId));
           const isVoiceOnly = latest.captureMode === 'VOICE_OPINION_NO_MUSIC';
+
           return (
-            <motion.button
-              key={ring.userId} type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY}
+            <button
+              key={ring.userId}
+              type="button"
               onClick={() => onOpenViewerForUser(ring.userId)}
-              className="flex flex-col items-center gap-1.5 w-[64px] shrink-0 group cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2"
+              aria-label={`Voir le statut de ${ring.userName} sur ${latest.target.title}`}
+              className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#131722] border border-white/[0.08] text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
             >
-              <div className="relative w-14 h-14 flex items-center justify-center">
-                <SegmentedRingSvg total={ring.statuses.length} unseenCount={unseenCount} />
-                <span className="w-11 h-11 rounded-full bg-[#131722] text-[#F8FAFC] text-xs font-bold flex items-center justify-center border border-white/10 group-hover:border-amber-400/50 transition-colors">
-                  {ring.userAvatar}
+              <CoverArtwork
+                artworkType={latest.target.artworkType}
+                coverUrl={latest.target.cover}
+                title={latest.target.title}
+                artist={latest.target.entityName}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-[#07090F]/15" />
+
+              <div className="absolute top-2 inset-x-2 flex items-center justify-between">
+                <span className={`rounded-full p-0.5 bg-[#0D1018] ${hasUnseen ? 'ring-2 ring-[#DE1B34]' : 'ring-1 ring-white/25'}`}>
+                  <FeedAvatar initials={ring.userAvatar} size="sm" />
                 </span>
-                <span className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 border-[#0D1017] ${isVoiceOnly ? 'bg-amber-400 text-[#080A0F]' : 'bg-emerald-500 text-[#080A0F]'}`}>
-                  {isVoiceOnly ? <Mic className="w-2.5 h-2.5 stroke-[2.5]" /> : <Music2 className="w-2.5 h-2.5 stroke-[2.5]" />}
+                <span className="w-6 h-6 rounded-full bg-black/60 text-[#F4F5F7] flex items-center justify-center">
+                  {isVoiceOnly ? <Mic className="w-3 h-3" strokeWidth={1.5} /> : <Music2 className="w-3 h-3" strokeWidth={1.5} />}
                 </span>
               </div>
-              <span className="text-[11px] font-medium text-[#A3A9BA] group-hover:text-[#F8FAFC] truncate w-full text-center transition-colors">
-                {ring.userName}
-              </span>
-            </motion.button>
+
+              <div className="absolute inset-x-2 bottom-2">
+                <p className="text-[11px] font-semibold text-[#F4F5F7] truncate">{ring.userName}</p>
+                <p className="text-[10px] text-[#A3A9BA] truncate tabular-nums">
+                  {formatRemaining4hLabel(latest.expiresAtIso)}
+                </p>
+              </div>
+            </button>
           );
         })}
       </div>

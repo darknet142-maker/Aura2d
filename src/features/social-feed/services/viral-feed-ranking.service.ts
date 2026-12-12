@@ -72,7 +72,7 @@ export function computeSinglePostViralScore(post: SocialFeedPost, options: RankF
   const ageHours = Math.max(0, (now - boostTs) / 3_600_000);
   const rCount = post.reDroppedByUserIds.length;
   const vBonus = post.archetype === 'VIDEO_OPINION' ? 1.5 : 0;
-  const engagementCore = 1 + 0.45 * Math.log(1 + rCount + 0.8 * vBonus) + 0.22 * Math.log(1 + post.likedByUserIds.length + 0.6 * post.comments.length) + 0.08 * Math.log(1 + post.discoveriesCount);
+  const engagementCore = 1 + 0.45 * Math.log(1 + rCount + 0.8 * vBonus) + 0.22 * Math.log(1 + Math.max(0, post.likedByUserIds.length - 0.5 * post.dislikedByUserIds.length) + 0.6 * post.comments.length) + 0.08 * Math.log(1 + post.discoveriesCount);
   return engagementCore * computeDspAffinity(post, options.likedTrackIds, options.tracksById, options.tasteProfile) * Math.pow(1 + ageHours / 8, -0.8) + deterministicUnitHash(post.id, options.randomSeed) * 0.08;
 }
 

@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { SocialTargetSubject, UserStatusStory } from '../types/social-feed.types';
-import { computePostLikePointDelta, computeReDropPointDelta } from '../services/social-points-ledger.service';
+import { computePostLikePointDelta, computeReDropPointDelta, LIKE_RECO_QUARTER_POINT } from '../services/social-points-ledger.service';
+import { normalizeStatus } from '../services/social-feed-normalize.service';
 import {
   deleteSocialVideoBlob,
   loadPersistedUserStatuses,
@@ -30,8 +31,8 @@ export function useStatusStoriesState(params: {
   useEffect(() => savePersistedUserStatuses(statuses), [statuses]);
 
   useEffect(() => {
-    fetchSharedStatuses().then((r) => { if (r.length > 0) setStatuses((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)); return add.length > 0 ? [...add, ...p] : p; }); });
-    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'STATUS_CREATED' && ev.payload) setStatuses((p) => p.some((x) => x.id === ev.payload.id) ? p : [ev.payload, ...p]); });
+    fetchSharedStatuses().then((r) => { if (r.length > 0) setStatuses((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)).map(normalizeStatus); return add.length > 0 ? [...add, ...p] : p; }); });
+    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'STATUS_CREATED' && ev.payload) setStatuses((p) => p.some((x) => x.id === ev.payload.id) ? p : [normalizeStatus(ev.payload), ...p]); });
   }, []);
 
   useEffect(() => {
@@ -101,6 +102,24 @@ export function useStatusStoriesState(params: {
       return {
         ...st,
         likedByUserIds: nextLiked ? [...st.likedByUserIds, actorId] : st.likedByUserIds.filter((id) => id !== actorId),
+        dislikedByUserIds: nextLiked ? st.dislikedByUserIds.filter((id) => id !== actorId) : st.dislikedByUserIds,
+      };
+    }));
+  }, [actorId, creditPointsToTarget]);
+
+  const handleToggleStatusDislike = useCallback((statusId: string) => {
+    setStatuses((prev) => prev.map((st) => {
+      if (st.id !== statusId) return st;
+      if (st.dislikedByUserIds.includes(actorId)) {
+        return { ...st, dislikedByUserIds: st.dislikedByUserIds.filter((id) => id !== actorId) };
+      }
+      if (st.likedByUserIds.includes(actorId) && st.userId !== actorId) {
+        creditPointsToTarget(st.target, -LIKE_RECO_QUARTER_POINT);
+      }
+      return {
+        ...st,
+        dislikedByUserIds: [...st.dislikedByUserIds, actorId],
+        likedByUserIds: st.likedByUserIds.filter((id) => id !== actorId),
       };
     }));
   }, [actorId, creditPointsToTarget]);
@@ -120,6 +139,6 @@ export function useStatusStoriesState(params: {
 
   return {
     activeStatuses, groupedStatusRings, activeStatusUserId, setActiveStatusUserId,
-    prependStatus, handleDeleteStatus, handleMarkStatusSeen, handleToggleStatusLike, handleToggleStatusReDrop,
+    prependStatus, handleDeleteStatus, handleMarkStatusSeen, handleToggleStatusLike, handleToggleStatusDislike, handleToggleStatusReDrop,
   };
 }

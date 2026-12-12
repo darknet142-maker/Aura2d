@@ -1,5 +1,5 @@
 import type { FeedCommentItem, PostArchetype, SocialFeedPost, SocialTargetSubject, StudioAudioCaptureMode, UserStatusStory } from '../types/social-feed.types';
-import { computeCommentPointDelta, computePostLikePointDelta, computeReDropPointDelta, computeVideoPublishPointDelta, roundPoints2 } from './social-points-ledger.service';
+import { computeCommentPointDelta, computePostLikePointDelta, computeReDropPointDelta, computeVideoPublishPointDelta, LIKE_RECO_QUARTER_POINT, roundPoints2 } from './social-points-ledger.service';
 import { toUserHandle, STATUS_MAX_LIFESPAN_MS } from './social-feed-seeds.service';
 
 export interface ActingSocialUser { id: string; name: string; avatar: string; }
@@ -16,10 +16,40 @@ export function mutatePostToggleLike(
     updated: {
       ...post,
       likedByUserIds,
+      // « J'aime » et « Je n'aime pas » sont exclusifs
+      dislikedByUserIds: nextLiked
+        ? post.dislikedByUserIds.filter((id) => id !== actor.id)
+        : post.dislikedByUserIds,
       totalPointsGenerated: Math.max(0, roundPoints2(post.totalPointsGenerated + pointsDelta)),
     },
     pointsDelta,
     blockedSelfFarm,
+  };
+}
+
+/** « Je n'aime pas » : n'attribue aucun point, retire seulement un éventuel « J'aime » précédent. */
+export function mutatePostToggleDislike(
+  post: SocialFeedPost,
+  actor: ActingSocialUser
+): { updated: SocialFeedPost; pointsDelta: number } {
+  const alreadyDisliked = post.dislikedByUserIds.includes(actor.id);
+  if (alreadyDisliked) {
+    return {
+      updated: { ...post, dislikedByUserIds: post.dislikedByUserIds.filter((id) => id !== actor.id) },
+      pointsDelta: 0,
+    };
+  }
+  const hadLike = post.likedByUserIds.includes(actor.id);
+  const revertsPaidLike = hadLike && post.authorId !== actor.id;
+  const pointsDelta = revertsPaidLike ? -LIKE_RECO_QUARTER_POINT : 0;
+  return {
+    updated: {
+      ...post,
+      dislikedByUserIds: Array.from(new Set([...post.dislikedByUserIds, actor.id])),
+      likedByUserIds: post.likedByUserIds.filter((id) => id !== actor.id),
+      totalPointsGenerated: Math.max(0, roundPoints2(post.totalPointsGenerated + pointsDelta)),
+    },
+    pointsDelta,
   };
 }
 
@@ -53,14 +83,21 @@ export function mutatePostToggleReDrop(
   };
 }
 
+export const MAX_COMMENT_CHARS = 400;
+
 export function mutatePostAddComment(
   post: SocialFeedPost,
   actor: ActingSocialUser,
-  body: string
+  body: string,
+  parentId?: string | null
 ): { updated: SocialFeedPost; pointsDelta: number } | null {
-  const clean = body.trim();
+  const clean = body.trim().slice(0, MAX_COMMENT_CHARS);
   if (!clean) return null;
+  // Un seul niveau de réponses : répondre à une réponse rattache au commentaire racine
+  const parent = parentId ? post.comments.find((c) => c.id === parentId) : undefined;
+  const rootParentId = parent ? parent.parentId ?? parent.id : null;
   const pointsDelta = computeCommentPointDelta(post.authorId, post.comments, actor.id, clean);
+  const nowIso = new Date().toISOString();
   const nextComment: FeedCommentItem = {
     id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     authorId: actor.id,
@@ -69,6 +106,9 @@ export function mutatePostAddComment(
     authorAvatar: actor.avatar,
     body: clean,
     createdAtLabel: 'à l’instant',
+    createdAtIso: nowIso,
+    parentId: rootParentId,
+    likedByUserIds: [],
     awardedPoint: pointsDelta > 0,
   };
   return {
@@ -78,6 +118,26 @@ export function mutatePostAddComment(
       totalPointsGenerated: roundPoints2(post.totalPointsGenerated + pointsDelta),
     },
     pointsDelta,
+  };
+}
+
+export function mutateCommentToggleLike(
+  post: SocialFeedPost,
+  commentId: string,
+  actor: ActingSocialUser
+): SocialFeedPost {
+  return {
+    ...post,
+    comments: post.comments.map((c) => {
+      if (c.id !== commentId) return c;
+      const liked = c.likedByUserIds.includes(actor.id);
+      return {
+        ...c,
+        likedByUserIds: liked
+          ? c.likedByUserIds.filter((id) => id !== actor.id)
+          : [...c.likedByUserIds, actor.id],
+      };
+    }),
   };
 }
 
@@ -102,6 +162,7 @@ export function createManualFeedPost(params: {
     lastBoostedAtIso: nowIso,
     target: params.target,
     likedByUserIds: [],
+    dislikedByUserIds: [],
     reDroppedByUserIds: [],
     reDropRelays: [],
     comments: [],
@@ -126,7 +187,7 @@ export function createStudioVideoArtifacts(params: {
     id: `st-${now}`, userId: params.actor.id, userName: params.actor.name, userHandle: toUserHandle(params.actor.name),
     userAvatar: params.actor.avatar, captureMode: params.captureMode, videoIdbKey: params.videoIdbKey,
     caption: cleanCaption, durationSec: dur, target: params.target, createdAtIso: nowIso,
-    expiresAtIso: new Date(now + STATUS_MAX_LIFESPAN_MS).toISOString(), seenByUserIds: [params.actor.id], likedByUserIds: [], reDroppedByUserIds: [],
+    expiresAtIso: new Date(now + STATUS_MAX_LIFESPAN_MS).toISOString(), seenByUserIds: [params.actor.id], likedByUserIds: [], dislikedByUserIds: [], reDroppedByUserIds: [],
   } : undefined;
   const feedPost: SocialFeedPost | undefined = params.publishToFeed ? {
     ...createManualFeedPost({ archetype: 'VIDEO_OPINION', actor: params.actor, caption: cleanCaption, target: params.target, initialPoints: pointsDelta }),

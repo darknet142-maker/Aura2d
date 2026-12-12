@@ -25,6 +25,11 @@ export interface SocialTargetSubject {
   lyricistName?: string;
 }
 
+export interface ComposerSelectableOption {
+  key: string;
+  target: SocialTargetSubject;
+}
+
 export interface FeedCommentItem {
   id: string;
   authorId: string;
@@ -33,6 +38,10 @@ export interface FeedCommentItem {
   authorAvatar: string;
   body: string;
   createdAtLabel: string;
+  createdAtIso: string;
+  /** null = commentaire racine ; sinon identifiant du commentaire racine auquel il répond (1 seul niveau) */
+  parentId: string | null;
+  likedByUserIds: string[];
   awardedPoint: boolean;
 }
 
@@ -60,6 +69,7 @@ export interface SocialFeedPost {
   videoIdbKey?: string;
   videoDurationSec?: number;
   likedByUserIds: string[];
+  dislikedByUserIds: string[];
   reDroppedByUserIds: string[];
   reDropRelays: ReDropRelayActor[];
   comments: FeedCommentItem[];
@@ -85,6 +95,7 @@ export interface UserStatusStory {
   expiresAtIso: string;
   seenByUserIds: string[];
   likedByUserIds: string[];
+  dislikedByUserIds: string[];
   reDroppedByUserIds: string[];
 }
 

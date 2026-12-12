@@ -4,7 +4,8 @@ import type { FeedLensId, PostArchetype, SocialFeedPost, SocialTargetSubject, St
 import { resolveFlagshipTrackIdForTarget, type MinimalCatalogueTrackRef } from '../services/social-points-ledger.service';
 import { rankSocialFeedPosts, type RankableTrackContext } from '../services/viral-feed-ranking.service';
 import { countUserActiveProfileItems, deleteSocialVideoBlob, loadPersistedSocialPosts, MAX_ACTIVE_ITEMS_PER_PROFILE, savePersistedSocialPosts, saveSocialVideoBlob } from '../services/status-video-storage.service';
-import { createManualFeedPost, createStudioVideoArtifacts, mutatePostAddComment, mutatePostToggleLike, mutatePostToggleReDrop, type ActingSocialUser } from '../services/social-feed-mutations.service';
+import { createManualFeedPost, createStudioVideoArtifacts, mutateCommentToggleLike, mutatePostAddComment, mutatePostToggleDislike, mutatePostToggleLike, mutatePostToggleReDrop, type ActingSocialUser } from '../services/social-feed-mutations.service';
+import { normalizePost } from '../services/social-feed-normalize.service';
 import { loadUserTasteProfile } from '../components/TasteOnboardingVibesModal';
 import { useStatusStoriesState } from './useStatusStoriesState';
 import { fetchSharedFeedPosts, publishSharedFeedPost, subscribeToRemoteLiveEvents } from '../../../services/remoteServerSync';
@@ -29,8 +30,8 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   useEffect(() => savePersistedSocialPosts(posts), [posts]);
 
   useEffect(() => {
-    fetchSharedFeedPosts().then((r) => { if (r.length > 0) setPosts((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)); return add.length > 0 ? [...add, ...p] : p; }); });
-    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'POST_CREATED' && ev.payload) setPosts((p) => p.some((x) => x.id === ev.payload.id) ? p : [ev.payload, ...p]); });
+    fetchSharedFeedPosts().then((r) => { if (r.length > 0) setPosts((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)).map(normalizePost); return add.length > 0 ? [...add, ...p] : p; }); });
+    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'POST_CREATED' && ev.payload) setPosts((p) => p.some((x) => x.id === ev.payload.id) ? p : [normalizePost(ev.payload), ...p]); });
   }, []);
   const tracksById = useMemo(() => new Map(catalogueTracks.map((t) => [t.id, t])), [catalogueTracks]);
   const creditPointsToTarget = useCallback((target: SocialTargetSubject, delta: number, recDelta = 0) => {
@@ -57,12 +58,21 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleLike(p, actor); creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
   }, [actor, creditPointsToTarget]);
 
+  const handleTogglePostDislike = useCallback((pId: string) => {
+    setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleDislike(p, actor); creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
+  }, [actor, creditPointsToTarget]);
+
+  const handleToggleCommentLike = useCallback((pId: string, commentId: string) => {
+    setPosts((prev) => prev.map((p) => (p.id === pId ? mutateCommentToggleLike(p, commentId, actor) : p)));
+  }, [actor]);
+
   const handleTogglePostReDrop = useCallback((pId: string, q?: string) => {
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleReDrop(p, actor, q); creditPointsToTarget(p.target, r.pointsDelta, r.recommendationsDelta); if (r.nextReDropped) onToast('Recommandation republiée', 'bg-emerald-400'); return r.updated; }));
   }, [actor, creditPointsToTarget, onToast]);
 
-  const handleAddComment = useCallback((pId: string, body: string) => {
-    setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostAddComment(p, actor, body); if (!r) return p; creditPointsToTarget(p.target, r.pointsDelta); onToast('Commentaire publié', 'bg-amber-400'); return r.updated; }));
+  const handleAddComment = useCallback((pId: string, body: string, parentId?: string | null) => {
+    setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostAddComment(p, actor, body, parentId); if (!r) return p; creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
+    onToast(parentId ? 'Réponse publiée' : 'Commentaire publié', 'bg-amber-400');
   }, [actor, creditPointsToTarget, onToast]);
 
   const handleRecordDiscovery = useCallback((pId: string) => {
@@ -80,7 +90,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     onToast('Recommandation supprimée', 'bg-amber-400');
   }, [actor.id, onToast]);
   const handleConfirmReport = useCallback((pId: string) => {
-    setReportedIds((prev) => { const n = [...prev, pId]; try { window.localStorage.setItem('drop_reported_posts_v1', JSON.stringify(n)); } catch {} return n; });
+    setReportedIds((prev) => { const n = [...prev, pId]; try { window.localStorage.setItem('drop_reported_posts_v1', JSON.stringify(n)); } catch { /* ignore storage */ } return n; });
     setReportingPost(null);
     onToast('Publication signalée et masquée', 'bg-amber-400');
   }, [onToast]);
@@ -118,7 +128,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     posts, rankedPosts, activeLens, setActiveLens, ownActiveItemsCount, maxProfileItems: MAX_ACTIVE_ITEMS_PER_PROFILE,
     isQuotaCleanupOpen, setIsQuotaCleanupOpen, shuffleDiscoveryFeed: () => setRandomSeed((s) => s + 1),
     activeCommentsPostId, setActiveCommentsPostId, isComposerOpen, setIsComposerOpen, reportingPost, setReportingPost,
-    handleConfirmReport, handleTogglePostLike, handleTogglePostReDrop, handleAddComment, handleRecordDiscovery,
+    handleConfirmReport, handleTogglePostLike, handleTogglePostDislike, handleToggleCommentLike, handleTogglePostReDrop, handleAddComment, handleRecordDiscovery,
     handleDeletePost, handleCreateFeedPost, handlePublishStudioVideo, ...statusCtrl,
   };
 }

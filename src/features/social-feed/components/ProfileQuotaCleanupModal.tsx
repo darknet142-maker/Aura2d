@@ -1,8 +1,7 @@
 import React from 'react';
 import { X, Trash2, Clock, Compass } from 'lucide-react';
-import { motion } from 'motion/react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
-import { SPRING_DRAWER } from '../../../shared/ui/springMotion';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import type { SocialFeedPost, UserStatusStory } from '../types/social-feed.types';
 
 export interface ProfileQuotaCleanupModalProps {
@@ -27,17 +26,15 @@ export function formatRemaining4hLabel(expiresAtIso: string, nowMs = Date.now())
 export const ProfileQuotaCleanupModal: React.FC<ProfileQuotaCleanupModalProps> = ({
   isOpen, maxItems, ownStatuses, ownPosts, onDeleteStatus, onDeletePost, onClose,
 }) => {
-  if (!isOpen) return null;
   const totalActive = ownStatuses.length + ownPosts.length;
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-[240] bg-[#07090E]/88 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <motion.div
-        role="dialog" aria-modal="true" aria-label="Gérer vos statuts et recommandations actifs"
-        initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[84dvh] rounded-t-3xl sm:rounded-3xl bg-[#0D1017] border border-white/15 flex flex-col overflow-hidden shadow-[0_24px_70px_rgba(6,8,14,0.95)]"
-      >
+    <AccessibleModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Gérer vos statuts et recommandations actifs"
+      contentClassName="w-full max-w-md max-h-[84dvh] rounded-t-3xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] flex flex-col overflow-hidden focus:outline-none"
+    >
         <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-[#F8FAFC] truncate">
@@ -108,8 +105,7 @@ export const ProfileQuotaCleanupModal: React.FC<ProfileQuotaCleanupModalProps> =
             {totalActive < maxItems ? `Continuer (${maxItems - totalActive} place${maxItems - totalActive > 1 ? 's' : ''} libre${maxItems - totalActive > 1 ? 's' : ''})` : 'Fermer'}
           </button>
         </div>
-      </motion.div>
-    </div>
+    </AccessibleModal>
   );
 };
 

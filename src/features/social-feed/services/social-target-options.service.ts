@@ -1,6 +1,5 @@
 import type { AnalyticsAlbumNode, AnalyticsTrackItem } from '../../../components/ReusableAnalyticsSheets';
-import type { SocialTargetSubject } from '../types/social-feed.types';
-import type { ComposerSelectableOption } from '../components/PublishRecoAndStatusModal';
+import type { ComposerSelectableOption, SocialTargetSubject } from '../types/social-feed.types';
 
 export function buildComposerOptionsFromCatalogue(
   allTracksFlat: { track: AnalyticsTrackItem; album: AnalyticsAlbumNode }[]
