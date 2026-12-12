@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, Play, Pause, ChevronRight, Share2, ArrowUp } from 'lucide-react';
 import { formatTime } from '../playerEngineHelpers';
 import type { LyricLine, PlayerTrackItem } from '../types';
@@ -26,15 +26,18 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
   const [blackOpacityPct, setBlackOpacityPct] = useState<number>(90);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const trackLyrics: LyricLine[] = currentTrack.lyrics?.length
-    ? currentTrack.lyrics
-    : [
-        { time: 0, text: 'Rythme & Groove du titre...' },
-        { time: currentTrack.dropStart, text: '🔥 [DROP] Entrée du refrain' },
-        { time: currentTrack.dropStart + 12, text: 'Puissance maximale DROP' },
-      ];
+  const trackLyrics: LyricLine[] = currentTrack.lyrics?.length ? currentTrack.lyrics : [];
 
   const scrollToTop = () => {
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -70,11 +73,11 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Lecture'} className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#DE1B34] text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
+          <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Lecture'} className="w-11 h-11 rounded-full bg-white/10 hover:bg-[#DE1B34] text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
             {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
           <span className="font-mono text-xs text-[#A3A9BA] tabular-nums hidden sm:inline">{formatTime(currentTime)} / {formatTime(currentTrack.duration)}</span>
-          <button type="button" onClick={onClose} aria-label="Fermer les paroles plein écran" className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Fermer les paroles plein écran" className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -110,7 +113,16 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
       {/* Conteneur de paroles à défilement 100% libre et manuel (sans saut brusque au scroll) */}
       <div ref={scrollContainerRef} className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-8 md:px-16 pt-8 pb-36 space-y-4 sm:space-y-6 overscroll-contain">
         <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4">
-          {trackLyrics.map((line, idx) => {
+          {trackLyrics.length === 0 ? (
+            <div className="rounded-2xl bg-[#0D1018]/90 border border-white/[0.08] p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-[#F4F5F7]">
+                Paroles non encore publiées pour « {currentTrack.title} »
+              </p>
+              <p className="text-xs text-[#8F96A8]">
+                Les paroles synchronisées apparaîtront ici dès leur ajout par l’artiste ou l’équipe éditoriale DROP.
+              </p>
+            </div>
+          ) : trackLyrics.map((line, idx) => {
             const isActive = idx === activeLyricIdx;
             const isPast = idx < activeLyricIdx;
             const cleanText = line.text.replace(/^🔥\s*/, '');
@@ -133,7 +145,7 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
                     <span>{formatTime(line.time)}</span>
                   </button>
                   {onShareExcerpt && (
-                    <button type="button" onClick={() => onShareExcerpt(cleanText)} title="Citer cette punchline" aria-label={`Partager : ${cleanText}`} className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg bg-white/10 hover:bg-amber-400 hover:text-[#080A0F] text-[#F8FAFC] transition cursor-pointer">
+                    <button type="button" onClick={() => onShareExcerpt(cleanText)} title="Citer cette punchline" aria-label={`Partager : ${cleanText}`} className="min-w-[36px] min-h-[36px] opacity-80 sm:opacity-60 sm:group-hover:opacity-100 p-2 rounded-lg bg-white/10 hover:bg-amber-400 hover:text-[#080A0F] text-[#F8FAFC] flex items-center justify-center transition cursor-pointer">
                       <Share2 className="w-3.5 h-3.5" />
                     </button>
                   )}

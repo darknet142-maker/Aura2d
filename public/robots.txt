@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /studio/
+Disallow: /bugada
+
+Sitemap: https://aura2d.vercel.app/sitemap.xml

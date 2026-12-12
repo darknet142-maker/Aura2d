@@ -278,7 +278,10 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         saved === 'OVERVIEW' ||
         saved === 'REALTIME' ||
         saved === 'CATALOG' ||
+        saved === 'ROSTER' ||
         saved === 'PRO_NETWORK' ||
+        saved === 'DROP_MATCH' ||
+        saved === 'CONTRACTS' ||
         saved === 'SUBMIT' ||
         saved === 'SUBMISSIONS' ||
         saved === 'FINANCES' ||
@@ -1186,6 +1189,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {effectiveTab === 'DROP_MATCH' && (
             <PartnerCollaborationMatchHub
               token={token}
+              currentPortalId={portal.id}
               portalEntityType={portal.entityType}
               isProActive={isProActive}
               liveRefreshNonce={liveRefreshNonce}

@@ -525,7 +525,7 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
     })
     .map((ad) => {
       const proPortal = portalById.get(ad.portalId);
-      if (!proPortal) return null;
+      if (!proPortal || !isPartnerProActive(proPortal)) return null;
       return {
         ...ad,
         proPortal,
@@ -959,7 +959,10 @@ export async function createProCollaborationProposal(params: {
   return { ok: true, collaboration: collab, message: firstMsg };
 }
 
-export async function listPortalCollaborations(portalId: string) {
+export async function listPortalCollaborations(
+  portalId: string,
+  options?: { skipDeliveryAck?: boolean }
+) {
   const byId = new Map<string, ProCollaborationRecord>();
   for (const c of memoryCollaborations.values()) {
     if (c.initiatorPortalId === portalId || c.targetPortalId === portalId) {
@@ -1062,15 +1065,18 @@ export async function listPortalCollaborations(portalId: string) {
   const nowDeliveredIso = new Date().toISOString();
 
   // Marque automatiquement comme « Reçu » (`deliveredAtIso`) tous les messages entrants fraîchement récupérés
+  // (sauf consultation publique du profil tiers via `skipDeliveryAck: true`)
   const newlyDeliveredSenders = new Set<string>();
   const newlyDeliveredIds: string[] = [];
-  for (const c of collabList) {
-    const msgs = messagesByCollab.get(c.id) || [];
-    for (const m of msgs) {
-      if (m.senderPortalId !== portalId && !m.deliveredAtIso) {
-        m.deliveredAtIso = nowDeliveredIso;
-        newlyDeliveredIds.push(m.id);
-        newlyDeliveredSenders.add(m.senderPortalId);
+  if (!options?.skipDeliveryAck) {
+    for (const c of collabList) {
+      const msgs = messagesByCollab.get(c.id) || [];
+      for (const m of msgs) {
+        if (m.senderPortalId !== portalId && !m.deliveredAtIso) {
+          m.deliveredAtIso = nowDeliveredIso;
+          newlyDeliveredIds.push(m.id);
+          newlyDeliveredSenders.add(m.senderPortalId);
+        }
       }
     }
   }
@@ -1329,9 +1335,16 @@ export async function markProCollaborationMessagesRead(params: {
   }
 
   const nowIso = new Date().toISOString();
-  const markedIds: string[] = [];
+  const markedIdSet = new Set<string>();
   const sendersToNotify = new Set<string>();
 
+  // Inclut aussi les messages hydratés depuis Postgres (critique après cold start Vercel)
+  for (const m of existing.messages) {
+    if (m.senderPortalId !== params.readerPortal.id && !m.readAtIso) {
+      markedIdSet.add(m.id);
+      sendersToNotify.add(m.senderPortalId);
+    }
+  }
   for (const m of memoryCollabMessages) {
     if (
       m.collaborationId === existing.id &&
@@ -1340,10 +1353,11 @@ export async function markProCollaborationMessagesRead(params: {
     ) {
       m.deliveredAtIso = m.deliveredAtIso || nowIso;
       m.readAtIso = nowIso;
-      markedIds.push(m.id);
+      markedIdSet.add(m.id);
       sendersToNotify.add(m.senderPortalId);
     }
   }
+  const markedIds = Array.from(markedIdSet);
 
   const sb = getLiveSupabase();
   if (sb) {

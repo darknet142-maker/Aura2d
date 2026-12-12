@@ -15,6 +15,10 @@ import {
 import { publishPartnerLiveEvent } from './partnerRealtimeBus.service.js';
 import { appendPortalDossierEvent } from './portalAuditDossier.service.js';
 
+function buildActiveProPortalIdSet(portals: PublicPartnerPortal[]): Set<string> {
+  return new Set(portals.filter((p) => isPartnerProActive(p)).map((p) => p.id));
+}
+
 export type CollaborationMatchRoleCode =
   | 'CLIP_DIRECTION'
   | 'BEATMAKING'
@@ -557,9 +561,7 @@ export async function createCollaborationMatchWish(params: {
   | { ok: false; code?: string; error: string }
 > {
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const allWishlists = await loadAllWishlists(proPortalIds);
 
   // Vérification quota gratuit (3 souhaits actifs simultanés, illimité pour les abonnés Pro)
@@ -769,9 +771,7 @@ export async function createCollaborationMatchWish(params: {
 
 export async function getCollaborationMatchOverview(currentPortal: PublicPartnerPortal) {
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const allWishlists = await loadAllWishlists(proPortalIds);
   await reconcileUnlinkedWishlistsForPortal(currentPortal, allWishlists);
 
@@ -805,12 +805,24 @@ export async function getCollaborationMatchOverview(currentPortal: PublicPartner
     }
   }
 
-  const mutualMatches = allWishlists.filter(
+  // Déduplication stricte des Matchs Mutuels par paire unique (A <-> B = 1 seul match, jamais 2 doublons)
+  const rawMutuals = allWishlists.filter(
     (w) =>
       w.isMutualMatch &&
       w.status !== 'ARCHIVED' &&
       (w.requesterPortalId === currentPortal.id || w.targetPortalId === currentPortal.id)
   );
+  const mutualByPair = new Map<string, ProCollaborationWishlistRecord>();
+  for (const w of rawMutuals) {
+    const otherId = w.requesterPortalId === currentPortal.id ? w.targetPortalId : w.requesterPortalId;
+    const pairKey = [currentPortal.id, otherId || w.targetName.toLowerCase()].sort().join('::');
+    const prev = mutualByPair.get(pairKey);
+    // Préfère la ligne où currentPortal est demandeur (pour afficher directement le nom de l'interlocuteur)
+    if (!prev || (w.requesterPortalId === currentPortal.id && prev.requesterPortalId !== currentPortal.id)) {
+      mutualByPair.set(pairKey, w);
+    }
+  }
+  const mutualMatches = Array.from(mutualByPair.values());
 
   const notifications = await loadNotificationsForPortal(currentPortal.id);
   const unreadNotificationsCount = notifications.filter((n) => !n.isRead).length;
@@ -934,9 +946,14 @@ export async function markMatchNotificationsRead(params: {
       portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
     );
     const allWishes = await loadAllWishlists(proPortalIds);
+    const viewerIsPro = proPortalIds.has(params.portalId);
     for (const w of allWishes) {
       if (!viewedWishlistIds.has(w.id) || w.targetPortalId !== params.portalId) continue;
       if (w.visibilityMode === 'DISCREET_MUTUAL_ONLY' && !w.isMutualMatch) continue;
+      // Ne pas envoyer « Lu » si l'identité du signal reste verrouillée/masquée côté compte Gratuit
+      const isIdentityLocked =
+        !viewerIsPro && !w.isMutualMatch && w.status !== 'CONVERSATION_STARTED';
+      if (isIdentityLocked) continue;
       if (!w.viewedAtIso) {
         w.deliveredAtIso = w.deliveredAtIso || nowIso;
         w.viewedAtIso = nowIso;
@@ -960,9 +977,7 @@ export async function markMatchWishlistViewed(params: {
   wishlistId: string;
 }): Promise<{ ok: boolean; viewedAtIso: string | null }> {
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const all = await loadAllWishlists(proPortalIds);
   const w = all.find((x) => x.id === params.wishlistId && x.targetPortalId === params.portalId);
   if (!w) return { ok: false, viewedAtIso: null };
@@ -991,9 +1006,7 @@ export async function archiveOrDeclineMatchWish(params: {
   wishlistId: string;
 }): Promise<{ ok: true; status: CollaborationWishlistStatus } | { ok: false; error: string }> {
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const all = await loadAllWishlists(proPortalIds);
   const target = all.find((w) => w.id === params.wishlistId);
   if (!target) {
@@ -1043,9 +1056,7 @@ export async function startCollaborationChatFromMatch(params: {
   | { ok: false; code?: string; error: string }
 > {
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const all = await loadAllWishlists(proPortalIds);
   const wish = all.find((w) => w.id === params.wishlistId);
   if (!wish) {
@@ -1146,9 +1157,7 @@ export async function getPortalMatchUnreadCount(portalId: string): Promise<numbe
   if (!raw) return 0;
   const pub = toPublicPartnerPortal(raw);
   const portals = await listAllActivePortalsPublic();
-  const proPortalIds = new Set(
-    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
-  );
+  const proPortalIds = buildActiveProPortalIdSet(portals);
   const all = await loadAllWishlists(proPortalIds);
   await reconcileUnlinkedWishlistsForPortal(pub, all);
   const notifs = await loadNotificationsForPortal(portalId);

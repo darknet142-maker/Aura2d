@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Compass, Heart, MessageCircle, Play, Repeat, Radio, ChevronRight } from 'lucide-react';
 import { RankBadgeSvg } from '../../../components/ReusableAnalyticsSheets';
+import { DropAvatar } from '../../../shared/ui/DropAvatar';
 import type { CommunityMemberCompleteStats, ScoutLeaderboardDimension } from '../services/community-scouts-leaderboard.service';
 
 export interface ScoutsLeaderboardPanelProps {
@@ -96,9 +97,12 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <RankBadgeSvg rank={idx + 1} delta={0} />
-                <div className="w-10 h-10 rounded-full bg-[#131722] border border-white/15 text-xs font-bold text-[#F8FAFC] flex items-center justify-center shrink-0">
-                  {member.user.avatar}
-                </div>
+                <DropAvatar
+                  avatarId={member.user.avatar}
+                  displayName={member.user.name}
+                  size="sm"
+                  className="shrink-0"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-xs sm:text-sm font-bold text-[#F8FAFC] truncate">{member.user.name}</span>

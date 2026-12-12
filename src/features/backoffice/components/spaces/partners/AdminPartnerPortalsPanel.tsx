@@ -114,7 +114,7 @@ interface AdminProAbuseReportItem {
   reporterName: string;
   reportedPortalId: string;
   reportedName: string;
-  targetKind: 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT';
+  targetKind: 'PROFILE' | 'DEMO' | 'COLLABORATION_CHAT' | 'REVIEW';
   targetRefId: string | null;
   category: string;
   details: string;
@@ -1754,19 +1754,24 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           Passer en examen
                         </button>
                       )}
-                      {rep.targetKind === 'DEMO' && rep.targetRefId && (
+                      {(rep.targetKind === 'DEMO' || rep.targetKind === 'REVIEW') && rep.targetRefId && (
                         <button
                           type="button"
                           disabled={resolvingReportId === rep.id}
                           onClick={() =>
                             void handleResolveReport(rep, 'RESOLVED_WARNED', {
                               hideReportedDemo: true,
-                              note: 'Démo retirée par la modération DROP',
+                              note:
+                                rep.targetKind === 'REVIEW'
+                                  ? 'Avis public masqué par la modération DROP'
+                                  : 'Démo retirée par la modération DROP',
                             })
                           }
                           className="px-3 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-orange-200 text-xs font-bold cursor-pointer"
                         >
-                          Retirer la démo signalée
+                          {rep.targetKind === 'REVIEW'
+                            ? 'Masquer l’avis signalé'
+                            : 'Retirer la démo signalée'}
                         </button>
                       )}
                       {confirmSuspendReportId === rep.id ? (

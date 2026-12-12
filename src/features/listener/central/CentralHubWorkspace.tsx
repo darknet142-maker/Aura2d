@@ -182,7 +182,12 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
               whileTap={{ scale: 0.94 }}
               transition={SPRING_SNAPPY}
               onClick={onOpenNotifications}
-              className="relative w-8 h-8 rounded-full bg-[#121622] hover:bg-[#191F2E] border border-white/10 flex items-center justify-center text-[#F8FAFC]"
+              aria-label={
+                unreadNotificationsCount > 0
+                  ? `Notifications (${unreadNotificationsCount} non lues)`
+                  : 'Notifications'
+              }
+              className="relative w-11 h-11 rounded-full bg-[#121622] hover:bg-[#191F2E] border border-white/10 flex items-center justify-center text-[#F8FAFC] cursor-pointer"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />

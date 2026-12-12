@@ -1,6 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { DropOfficialLogo, CoverArtwork } from '../../CoverArtwork';
+import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { PlayerAlbumNode } from '../types';
 
 export interface QueueModalProps {
@@ -30,59 +31,52 @@ export const QueueModal: React.FC<QueueModalProps> = ({
   formatCompactPlays,
   formatTime,
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div
-      onClick={onClose}
-      className="absolute inset-0 z-40 bg-[#07090E]/75 backdrop-blur-md flex flex-col justify-end p-4"
+    <AccessibleModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="File de lecture DROP"
+      description="Sélectionnez un titre dans la file de lecture"
+      contentClassName="w-full max-w-lg bg-[#0D1018] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-5 space-y-4 focus:outline-none"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full bg-zinc-900/95 border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <DropOfficialLogo className="h-[18px] w-auto max-w-[90px]" />
-            <span className="text-xs text-zinc-400 font-medium">• File de lecture</span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition active:scale-95"
-            aria-label="Fermer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <DropOfficialLogo className="h-[18px] w-auto max-w-[90px] shrink-0" />
+          <span className="text-xs text-[#8F96A8] font-medium truncate">· File de lecture</span>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-11 h-11 -mr-1.5 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          aria-label="Fermer la file de lecture"
+        >
+          <X className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+      </div>
 
-        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-          {catalogue.map((alb, aIdx) =>
-            alb.tracks.map((t, tIdx) => {
-              const isCurrent = aIdx === albumIdx && tIdx === trackIdx;
-              return (
-                <div
-                  key={t.id}
+      <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+        {catalogue.map((alb, aIdx) =>
+          alb.tracks.map((t, tIdx) => {
+            const isCurrent = aIdx === albumIdx && tIdx === trackIdx;
+            return (
+              <div
+                key={t.id}
+                className={`w-full flex items-center gap-2.5 p-2 rounded-2xl border transition-colors duration-150 ${
+                  isCurrent
+                    ? 'bg-white/[0.10] border-[#DE1B34]/45'
+                    : 'bg-[#131722]/75 border-white/[0.06] hover:bg-[#131722]'
+                }`}
+              >
+                <button
+                  type="button"
                   onClick={() => {
                     onSelectTrack(aIdx, tIdx);
                     onClose();
                   }}
-                  className={`w-full flex items-center gap-3 p-2.5 rounded-2xl border transition text-left cursor-pointer ${
-                    isCurrent
-                      ? 'bg-white/15 border-amber-400/50'
-                      : 'bg-white/5 border-white/5 hover:bg-white/10'
-                  }`}
+                  aria-label={`Écouter ${t.title} par ${t.artist}`}
+                  className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34] rounded-xl"
                 >
-                  <div
-                    onClick={(e) => {
-                      if (onOpenTrackSheet) {
-                        e.stopPropagation();
-                        onOpenTrackSheet(t.id);
-                      }
-                    }}
-                    title="Ouvrir la fiche et les paramètres du titre"
-                    className="w-11 h-11 rounded-xl overflow-hidden shrink-0 hover:ring-2 hover:ring-amber-400 transition"
-                  >
+                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/[0.08]">
                     <CoverArtwork
                       artworkType={t.artworkType}
                       coverUrl={t.cover}
@@ -90,63 +84,58 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                       artist={t.artist}
                     />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p
-                      onClick={(e) => {
-                        if (onOpenTrackSheet) {
-                          e.stopPropagation();
-                          onOpenTrackSheet(t.id);
-                        }
-                      }}
-                      className="text-sm font-semibold text-white hover:text-amber-300 truncate transition"
-                    >
-                      {t.title}
-                    </p>
-                    <p className="text-xs text-zinc-400 truncate">
-                      <span
-                        onClick={(e) => {
-                          if (onOpenArtistProfile) {
-                            e.stopPropagation();
-                            onOpenArtistProfile(t.artist);
-                          }
-                        }}
-                        className="hover:text-amber-300 hover:underline transition"
-                      >
-                        {t.artist}
-                      </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#F4F5F7] truncate">{t.title}</p>
+                    <p className="text-xs text-[#8F96A8] truncate tabular-nums">
+                      {t.artist}
                       {t.featuringArtists && t.featuringArtists.length > 0
                         ? ` feat. ${t.featuringArtists.join(', ')}`
                         : ''}{' '}
-                      • {formatCompactPlays(t.realPlays, t.displayPlaysFormatted)} écoutes
+                      · {formatCompactPlays(t.realPlays, t.displayPlaysFormatted)} écoutes
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {onOpenTrackSheet && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenTrackSheet(t.id);
-                        }}
-                        className="px-2 py-1 rounded-lg bg-white/10 hover:bg-amber-400 hover:text-black text-[10px] font-bold text-zinc-200 transition"
-                      >
-                        Fiche
-                      </button>
-                    )}
-                    <span className="text-xs font-medium text-amber-400">
-                      {isCurrent
-                        ? isPlaying
-                          ? 'En écoute'
-                          : 'En pause'
-                        : formatTime(t.duration)}
-                    </span>
-                  </div>
+                </button>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {onOpenArtistProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenArtistProfile(t.artist);
+                      }}
+                      aria-label={`Voir le profil de ${t.artist}`}
+                      className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#C9CED9] cursor-pointer"
+                    >
+                      Artiste
+                    </button>
+                  )}
+                  {onOpenTrackSheet && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenTrackSheet(t.id);
+                      }}
+                      aria-label={`Ouvrir la fiche de ${t.title}`}
+                      className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#C9CED9] cursor-pointer"
+                    >
+                      Fiche
+                    </button>
+                  )}
+                  <span className="text-xs font-medium text-[#DE1B34] tabular-nums pl-1">
+                    {isCurrent
+                      ? isPlaying
+                        ? 'En écoute'
+                        : 'En pause'
+                      : formatTime(t.duration)}
+                  </span>
                 </div>
-              );
-            })
-          )}
-        </div>
+              </div>
+            );
+          })
+        )}
       </div>
-    </div>
+    </AccessibleModal>
   );
 };

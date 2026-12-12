@@ -866,7 +866,7 @@ export async function getConsultableProProfile(targetPortalId: string) {
   const pub = toPublicPartnerPortal(raw);
   const [demos, collabs, reviews, reports] = await Promise.all([
     listProDemosForPortal(pub.id, { includeHidden: false }),
-    listPortalCollaborations(pub.id),
+    listPortalCollaborations(pub.id, { skipDeliveryAck: true }),
     listPublicReviewsForPortal(pub.id, { includeHidden: false }),
     loadAllAbuseReports(),
   ]);

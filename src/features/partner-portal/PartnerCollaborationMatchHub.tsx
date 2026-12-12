@@ -141,6 +141,7 @@ interface InlineCollabThread {
 
 export interface PartnerCollaborationMatchHubProps {
   token: string;
+  currentPortalId?: string;
   portalEntityType: string;
   isProActive: boolean;
   liveRefreshNonce?: number;
@@ -194,6 +195,7 @@ const AVAILABILITY_LABEL_SHORT: Record<CandidateItem['availabilityStatus'], { la
 
 export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHubProps> = ({
   token,
+  currentPortalId,
   portalEntityType,
   isProActive,
   liveRefreshNonce = 0,
@@ -1338,23 +1340,38 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 )}
               </div>
 
-              <form onSubmit={handleSendThreadReply} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={threadReply}
-                  onChange={(e) => setThreadReply(e.target.value)}
-                  placeholder="Écrivez votre réponse (disponibilités, tarif, idées)..."
-                  className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-emerald-400"
-                />
-                <button
-                  type="submit"
-                  disabled={sendingReply || !threadReply.trim()}
-                  className="min-h-[42px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                >
-                  {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  <span>Envoyer</span>
-                </button>
-              </form>
+              {activeThread?.hasLockedProMessages ? (
+                <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between gap-3">
+                  <p className="text-xs text-amber-200">
+                    Abonnement DROP Pro requis pour déchiffrer et répondre à ce fil de discussion.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenProPlan}
+                    className="px-3 py-1.5 rounded-lg bg-amber-400 text-[#07090F] text-xs font-extrabold shrink-0 cursor-pointer"
+                  >
+                    Passer DROP Pro
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSendThreadReply} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={threadReply}
+                    onChange={(e) => setThreadReply(e.target.value)}
+                    placeholder="Écrivez votre réponse (disponibilités, tarif, idées)..."
+                    className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-emerald-400"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingReply || !threadReply.trim()}
+                    className="min-h-[42px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#07090F] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    <span>Envoyer</span>
+                  </button>
+                </form>
+              )}
             </div>
           )}
 
@@ -1654,6 +1671,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
       <ProPublicProfileModal
         isOpen={Boolean(previewProfileId)}
         portalId={previewProfileId}
+        currentViewerPortalId={currentPortalId}
         token={token}
         onClose={() => setPreviewProfileId(null)}
         onContactPro={({ profile }) => {
