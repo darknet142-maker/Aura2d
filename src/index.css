@@ -1061,7 +1061,26 @@ input[type='range'].fat-slider::-moz-range-thumb {
   contain-intrinsic-size: auto 240px;
 }
 
+@keyframes dropLiveDotBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.22;
+  }
+}
+
+.drop-live-blink {
+  animation: dropLiveDotBlink 1.15s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .drop-live-blink {
+    animation: none !important;
+    opacity: 1;
+  }
+
   .drop-skeleton-shimmer::after {
     display: none !important;
     animation: none !important;

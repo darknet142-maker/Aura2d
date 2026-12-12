@@ -37,18 +37,12 @@ export const PresenceIndicatorLed: React.FC<PresenceIndicatorLedProps> = ({
       className={`inline-flex items-center gap-1.5 shrink-0 ${className}`}
     >
       <span className="relative inline-flex items-center justify-center shrink-0">
-        {isOnline && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-emerald-400/55 animate-ping motion-reduce:animate-none"
-          />
-        )}
         <span
           aria-hidden="true"
-          className={`relative rounded-full transition-all duration-200 ${dotSize} ${
+          className={`relative rounded-full transition-colors duration-200 ${dotSize} ${
             isOnline
-              ? 'bg-emerald-400 ring-2 ring-emerald-400/30 shadow-[0_0_9px_rgba(52,211,153,0.9)]'
-              : 'bg-zinc-700/90 border border-white/15 shadow-none'
+              ? 'bg-emerald-400 drop-live-blink'
+              : 'bg-zinc-700/90 border border-white/15'
           }`}
         />
       </span>

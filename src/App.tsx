@@ -55,6 +55,7 @@ import {
   type WelcomeBriefingActionIntent,
 } from './features/listener/components/WelcomeBriefingStage';
 import { MandatoryAppUpdateModal } from './shared/ui/MandatoryAppUpdateModal';
+import { NetworkStatusBanner } from './shared/ui/NetworkStatusBanner';
 import { SessionTakeoverModal } from './features/auth/components/SessionTakeoverModal';
 import { ActiveDeviceHandoverApprovalModal } from './features/auth/components/ActiveDeviceHandoverApprovalModal';
 import { resolveLegalDocFromPathname } from './features/legal/legalDocuments.data';
@@ -1276,21 +1277,17 @@ export function App() {
         />
       )}
 
-      {/* Indicateur temps réel du comptage hors-ligne (détection à la seconde, sobre sans clignotement) */}
-      {isAccessGranted && deviceLockStatus === 'GRANTED' && ctrl.syncSnapshot.offlineCountingActive && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-2 left-1/2 -translate-x-1/2 z-[155] px-3.5 py-1.5 rounded-full bg-[#0D1017]/95 border border-amber-400/45 shadow-xl backdrop-blur-xl flex items-center gap-2 text-[11px] font-semibold text-amber-200"
-        >
-          <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
-          <span>
-            Mode hors-ligne • Comptage actif ({ctrl.syncSnapshot.queue.length} écoute
-            {ctrl.syncSnapshot.queue.length > 1 ? 's' : ''} notée
-            {ctrl.syncSnapshot.queue.length > 1 ? 's' : ''})
-          </span>
-        </div>
-      )}
+      {/* Indicateur temps réel hors-connexion / reconnexion (visible dès perte ou retour réseau) */}
+      <NetworkStatusBanner
+        offlineDownloadedCount={
+          ctrl.catalogue.reduce(
+            (sum, alb) => sum + alb.tracks.filter((t) => Boolean(t.downloadedOffline)).length,
+            0
+          )
+        }
+        queuedOfflinePlaysCount={ctrl.syncSnapshot.queue.length}
+        effectivelyOnline={ctrl.syncSnapshot.isOnline}
+      />
 
       {/* Carte modale de mise à jour OBLIGATOIRE centrée avec cover Drop et animation de chargement */}
       {mandatoryUpdateOverlay}

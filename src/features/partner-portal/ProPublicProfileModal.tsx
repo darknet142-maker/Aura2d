@@ -26,6 +26,7 @@ import {
 import { AccessibleModal } from '../../shared/ui/AccessibleModal';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
 import { ProAbuseReportModal } from './ProAbuseReportModal';
+import { PartnerLogoAvatar } from './components/PartnerLogoAvatar';
 import {
   buildYoutubeEmbedUrl,
   extractYoutubeVideoId,
@@ -80,6 +81,7 @@ export interface ConsultableProProfile {
   slug: string;
   entityName: string;
   entityType: string;
+  logoUrl?: string | null;
   professionLabel: string;
   professionCategory: 'CREATOR' | 'VIDEO_VISUAL' | 'AUDIO_PRODUCTION' | 'BUSINESS_STAGE';
   isCreativePro: boolean;
@@ -434,9 +436,15 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               {/* Identité + Badges + Disponibilité */}
               <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-xl font-black text-white">{profile.entityName}</h2>
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <PartnerLogoAvatar
+                      logoUrl={profile.logoUrl}
+                      entityName={profile.entityName}
+                      size="lg"
+                    />
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-xl font-black text-white">{profile.entityName}</h2>
                       {profile.hasBlueBadge && (
                         <DropVerifiedBlueBadge className="w-5 h-5" label="Compte Certifié DROP" />
                       )}
@@ -469,6 +477,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         </span>
                       )}
                     </div>
+                  </div>
                   </div>
 
                   <button

@@ -895,6 +895,7 @@ export async function getConsultableProProfile(targetPortalId: string) {
       slug: pub.slug,
       entityName: pub.entityName,
       entityType: pub.entityType,
+      logoUrl: pub.logoUrl,
       professionLabel: meta?.label || pub.entityType,
       professionCategory: meta?.category || 'CREATOR',
       isCreativePro: isCreativeServiceProType(pub.entityType),

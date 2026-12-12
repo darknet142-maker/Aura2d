@@ -9,7 +9,10 @@
  */
 import crypto from 'node:crypto';
 import { getServerEnv } from '../config/env.js';
-import { getServerSupabase } from '../../src/services/cloud/serverSupabaseBridge.js';
+import {
+  getServerSupabase,
+  getServerSupabaseAdmin,
+} from '../../src/services/cloud/serverSupabaseBridge.js';
 import type { AlbumNode, Track } from '../../src/shared/types/domain.types.js';
 import {
   computeAggregatedRealtimeAnalytics,
@@ -79,6 +82,7 @@ export interface PartnerPortalRecord {
   slug: string;
   entityName: string;
   entityType: PartnerEntityType;
+  logoUrl: string | null;
   passwordHash: string;
   contactEmail: string | null;
   contactPhone: string | null;
@@ -175,6 +179,20 @@ export interface PartnerPayoutRequestRecord {
   processedAtIso: string | null;
 }
 
+export interface PartnerPasswordResetRequestRecord {
+  id: string;
+  portalId: string;
+  portalSlug: string;
+  entityName: string;
+  requesterContact: string;
+  reasonNote: string;
+  status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
+  resolvedByAdminId: string | null;
+  adminNote: string | null;
+  createdAtIso: string;
+  resolvedAtIso: string | null;
+}
+
 export interface PartnerTokenClaims {
   scope: 'PARTNER_PORTAL';
   portalId: string;
@@ -191,12 +209,14 @@ const memoryPortals = new Map<string, PartnerPortalRecord>();
 const memorySubmissions = new Map<string, PartnerTrackSubmissionRecord>();
 const memoryMessages: PartnerSupportMessageRecord[] = [];
 const memoryPayouts = new Map<string, PartnerPayoutRequestRecord>();
+const memoryPasswordResetRequests = new Map<string, PartnerPasswordResetRequestRecord>();
 
 export function resetPartnerPortalsForTests(): void {
   memoryPortals.clear();
   memorySubmissions.clear();
   memoryMessages.length = 0;
   memoryPayouts.clear();
+  memoryPasswordResetRequests.clear();
 }
 
 function getLiveSupabase() {
@@ -383,6 +403,7 @@ function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
     slug: String(row.slug),
     entityName: String(row.entity_name),
     entityType,
+    logoUrl: typeof row.logo_url === 'string' && row.logo_url.trim() ? row.logo_url.trim() : null,
     passwordHash: String(row.password_hash || ''),
     contactEmail: typeof row.contact_email === 'string' ? row.contact_email : null,
     contactPhone: typeof row.contact_phone === 'string' ? row.contact_phone : null,
@@ -580,6 +601,7 @@ export async function createPartnerPortalByAdmin(params: {
   entityType: PartnerEntityType;
   slug?: string;
   password: string;
+  logoDataUrl?: string | null;
   contactEmail?: string;
   contactPhone?: string;
   royaltySplitPct?: number;
@@ -597,11 +619,22 @@ export async function createPartnerPortalByAdmin(params: {
   }
 
   const nowIso = new Date().toISOString();
+  const portalId = `prt-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+  let resolvedLogoUrl: string | null = null;
+  if (params.logoDataUrl && params.logoDataUrl.trim()) {
+    const logoUpload = await storeValidatedPartnerLogo(portalId, params.logoDataUrl);
+    if (!logoUpload.ok) {
+      return { ok: false, error: logoUpload.error };
+    }
+    resolvedLogoUrl = logoUpload.logoUrl;
+  }
+
   const record: PartnerPortalRecord = {
-    id: `prt-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`,
+    id: portalId,
     slug,
     entityName: params.entityName.trim(),
     entityType: params.entityType,
+    logoUrl: resolvedLogoUrl,
     passwordHash: hashPartnerPassword(params.password),
     contactEmail: params.contactEmail?.trim() || null,
     contactPhone: params.contactPhone?.trim() || null,
@@ -647,6 +680,7 @@ export async function createPartnerPortalByAdmin(params: {
         slug: record.slug,
         entity_name: record.entityName,
         entity_type: record.entityType,
+        logo_url: record.logoUrl,
         password_hash: record.passwordHash,
         contact_email: record.contactEmail,
         contact_phone: record.contactPhone,
@@ -1655,4 +1689,267 @@ export async function buildPartnerDashboardPayload(
     messages,
     payouts,
   };
+}
+
+const MAX_PARTNER_LOGO_BYTES = 340 * 1024; // 340 Ko max pour un logo 512x512 WebP/AVIF
+
+function detectCompressedLogoFormat(bytes: Buffer): { mime: 'image/webp' | 'image/avif'; ext: 'webp' | 'avif' } | null {
+  if (bytes.length < 12) return null;
+  // RIFF....WEBP
+  const isWebp =
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50;
+  if (isWebp) return { mime: 'image/webp', ext: 'webp' };
+
+  // ISO BMFF ftyp box with avif/avis brand
+  const isFtyp = bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+  if (isFtyp) {
+    const head = bytes.subarray(8, Math.min(bytes.length, 32)).toString('ascii');
+    if (head.includes('avif') || head.includes('avis')) {
+      return { mime: 'image/avif', ext: 'avif' };
+    }
+  }
+  return null;
+}
+
+export async function storeValidatedPartnerLogo(
+  portalId: string,
+  logoDataUrl: string
+): Promise<{ ok: true; logoUrl: string } | { ok: false; error: string }> {
+  const trimmed = logoDataUrl.trim();
+  const match = /^data:image\/(webp|avif);base64,([A-Za-z0-9+/=]+)$/.exec(trimmed);
+  if (!match) {
+    return {
+      ok: false,
+      error: 'Format de logo invalide : conversion WebP ou AVIF (512×512) requise.',
+    };
+  }
+  const bytes = Buffer.from(match[2], 'base64');
+  if (bytes.length === 0 || bytes.length > MAX_PARTNER_LOGO_BYTES) {
+    return {
+      ok: false,
+      error: 'Logo trop volumineux (max 340 Ko après compression 512×512 WebP/AVIF).',
+    };
+  }
+  const detected = detectCompressedLogoFormat(bytes);
+  if (!detected) {
+    return {
+      ok: false,
+      error: 'Signature binaire du logo non conforme (WebP ou AVIF authentique exigé).',
+    };
+  }
+
+  const sbAdmin = process.env.VITEST === 'true' || process.env.NODE_ENV === 'test' ? null : getServerSupabaseAdmin();
+  if (sbAdmin) {
+    try {
+      const storagePath = `partner-logos/${portalId.replace(/[^a-zA-Z0-9_-]/g, '')}-${Date.now()}.${detected.ext}`;
+      const { error } = await sbAdmin.storage.from('covers').upload(storagePath, bytes, {
+        contentType: detected.mime,
+        upsert: true,
+        cacheControl: '31536000',
+      });
+      if (!error) {
+        const { data: pub } = sbAdmin.storage.from('covers').getPublicUrl(storagePath);
+        if (pub?.publicUrl) {
+          return { ok: true, logoUrl: pub.publicUrl };
+        }
+      }
+    } catch {
+      // Fallback sécurisé sur data URL WebP compressé (~20-50 Ko)
+    }
+  }
+
+  return { ok: true, logoUrl: `data:${detected.mime};base64,${bytes.toString('base64')}` };
+}
+
+export async function updatePartnerPortalLogo(
+  portalId: string,
+  logoDataUrl: string | null
+): Promise<{ ok: true; portal: PublicPartnerPortal } | { ok: false; error: string }> {
+  const existing = await findPartnerPortalById(portalId);
+  if (!existing) return { ok: false, error: 'Portail introuvable.' };
+
+  let nextLogoUrl: string | null = null;
+  if (logoDataUrl && logoDataUrl.trim()) {
+    const stored = await storeValidatedPartnerLogo(portalId, logoDataUrl);
+    if (!stored.ok) return stored;
+    nextLogoUrl = stored.logoUrl;
+  }
+
+  const nowIso = new Date().toISOString();
+  const updated: PartnerPortalRecord = {
+    ...existing,
+    logoUrl: nextLogoUrl,
+    updatedAtIso: nowIso,
+  };
+  memoryPortals.set(updated.id, updated);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('partner_portals')
+        .update({ logo_url: nextLogoUrl, updated_at: nowIso })
+        .eq('id', portalId);
+    } catch {
+      // Colonne optionnelle si migration 0023 pas encore collée
+    }
+  }
+
+  return { ok: true, portal: toPublicPartnerPortal(updated) };
+}
+
+function mapPasswordResetRow(row: Record<string, unknown>): PartnerPasswordResetRequestRecord {
+  const rawStatus = String(row.status || 'PENDING');
+  const status: PartnerPasswordResetRequestRecord['status'] =
+    rawStatus === 'RESOLVED' || rawStatus === 'DISMISSED' ? rawStatus : 'PENDING';
+  return {
+    id: String(row.id),
+    portalId: String(row.portal_id),
+    portalSlug: String(row.portal_slug),
+    entityName: String(row.entity_name || ''),
+    requesterContact: String(row.requester_contact || ''),
+    reasonNote: String(row.reason_note || ''),
+    status,
+    resolvedByAdminId:
+      typeof row.resolved_by_admin_id === 'string' ? row.resolved_by_admin_id : null,
+    adminNote: typeof row.admin_note === 'string' ? row.admin_note : null,
+    createdAtIso: String(row.created_at || new Date().toISOString()),
+    resolvedAtIso: typeof row.resolved_at === 'string' ? row.resolved_at : null,
+  };
+}
+
+export async function submitPartnerPasswordResetRequest(params: {
+  slug: string;
+  requesterContact: string;
+  reasonNote?: string;
+}): Promise<{ ok: true; requestId: string; matchedPortal: boolean }> {
+  const cleanContact = params.requesterContact.trim().slice(0, 140);
+  const cleanReason = (params.reasonNote || '').trim().slice(0, 400);
+  const portal = await findPartnerPortalBySlug(params.slug);
+  const reqId = `prst-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+
+  if (!portal) {
+    // Anti-énumération : on renvoie un identifiant neutre sans révéler si le portail existe
+    return { ok: true, requestId: reqId, matchedPortal: false };
+  }
+
+  const record: PartnerPasswordResetRequestRecord = {
+    id: reqId,
+    portalId: portal.id,
+    portalSlug: portal.slug,
+    entityName: portal.entityName,
+    requesterContact: cleanContact,
+    reasonNote: cleanReason,
+    status: 'PENDING',
+    resolvedByAdminId: null,
+    adminNote: null,
+    createdAtIso: new Date().toISOString(),
+    resolvedAtIso: null,
+  };
+  memoryPasswordResetRequests.set(record.id, record);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('partner_password_reset_requests').insert([
+        {
+          id: record.id,
+          portal_id: record.portalId,
+          portal_slug: record.portalSlug,
+          entity_name: record.entityName,
+          requester_contact: record.requesterContact,
+          reason_note: record.reasonNote,
+          status: record.status,
+        },
+      ]);
+    } catch {
+      // Fallback mémoire garanti
+    }
+  }
+
+  return { ok: true, requestId: record.id, matchedPortal: true };
+}
+
+export async function listPartnerPasswordResetRequests(): Promise<PartnerPasswordResetRequestRecord[]> {
+  const byId = new Map<string, PartnerPasswordResetRequestRecord>();
+  for (const r of memoryPasswordResetRequests.values()) {
+    byId.set(r.id, r);
+  }
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb
+        .from('partner_password_reset_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (Array.isArray(data)) {
+        for (const row of data) {
+          const mapped = mapPasswordResetRow(row as Record<string, unknown>);
+          byId.set(mapped.id, mapped);
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    if (a.status === 'PENDING' && b.status !== 'PENDING') return -1;
+    if (a.status !== 'PENDING' && b.status === 'PENDING') return 1;
+    return Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso);
+  });
+}
+
+export async function resolvePartnerPasswordResetRequest(params: {
+  requestId: string;
+  adminId: string;
+  status: 'RESOLVED' | 'DISMISSED';
+  newPassword?: string;
+  adminNote?: string;
+}): Promise<{ ok: true; request: PartnerPasswordResetRequestRecord } | { ok: false; error: string }> {
+  const all = await listPartnerPasswordResetRequests();
+  const existing = all.find((r) => r.id === params.requestId);
+  if (!existing) return { ok: false, error: 'Demande de réinitialisation introuvable.' };
+
+  if (params.status === 'RESOLVED' && params.newPassword && params.newPassword.trim().length >= 8) {
+    await updatePartnerPortalByAdmin(existing.portalId, {
+      newPassword: params.newPassword.trim(),
+    });
+  }
+
+  const nowIso = new Date().toISOString();
+  const updated: PartnerPasswordResetRequestRecord = {
+    ...existing,
+    status: params.status,
+    resolvedByAdminId: params.adminId,
+    adminNote: params.adminNote?.trim().slice(0, 300) || null,
+    resolvedAtIso: nowIso,
+  };
+  memoryPasswordResetRequests.set(updated.id, updated);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('partner_password_reset_requests')
+        .update({
+          status: updated.status,
+          resolved_by_admin_id: updated.resolvedByAdminId,
+          admin_note: updated.adminNote,
+          resolved_at: nowIso,
+        })
+        .eq('id', updated.id);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  return { ok: true, request: updated };
 }

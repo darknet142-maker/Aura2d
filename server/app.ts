@@ -137,13 +137,17 @@ import {
   isPartnerProActive,
   listAllPartnerPortalsForAdmin,
   listPartnerMessages,
+  listPartnerPasswordResetRequests,
   listPartnerSubmissions,
+  resolvePartnerPasswordResetRequest,
   reviewPartnerSubmissionByAdmin,
   sendPartnerSupportMessage,
+  submitPartnerPasswordResetRequest,
   submitPartnerTrack,
   toPublicPartnerPortal,
   updatePartnerOwnSettings,
   updatePartnerPortalByAdmin,
+  updatePartnerPortalLogo,
   verifyPartnerSessionToken,
   type PartnerEntityType,
   type PartnerTokenClaims,
@@ -167,6 +171,7 @@ import {
   listPortalCollaborations,
   listProAdCampaigns,
   listProDirectoryAndSpotlight,
+  listPublicListenerProAdCampaigns,
   markProCollaborationMessagesRead,
   openOrCreateDirectCollaboration,
   recordProAdCampaignMetric,
@@ -411,6 +416,7 @@ const adminCreatePartnerPortalSchema = z
     entityType: partnerEntityTypeEnum,
     slug: z.string().trim().max(64).optional(),
     password: z.string().min(6, 'Mot de passe de 6 caractères minimum requis').max(128),
+    logoDataUrl: z.string().max(480_000).nullable().optional(),
     contactEmail: z.string().trim().email().max(160).optional().or(z.literal('')),
     contactPhone: z.string().trim().max(40).optional().or(z.literal('')),
     royaltySplitPct: z.number().min(1).max(100).optional(),
@@ -419,6 +425,27 @@ const adminCreatePartnerPortalSchema = z
     minRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
     maxRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
     proPlanTier: z.enum(['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL']).optional(),
+  })
+  .strict();
+
+const partnerLogoUpdateSchema = z
+  .object({
+    logoDataUrl: z.string().max(480_000).nullable(),
+  })
+  .strict();
+
+const partnerForgotPasswordSchema = z
+  .object({
+    requesterContact: z.string().trim().min(3, 'Veuillez indiquer votre contact WhatsApp ou e-mail.').max(140),
+    reasonNote: z.string().trim().max(400).optional(),
+  })
+  .strict();
+
+const adminResolvePasswordResetSchema = z
+  .object({
+    status: z.enum(['RESOLVED', 'DISMISSED']),
+    newPassword: z.string().min(8).max(128).optional(),
+    adminNote: z.string().trim().max(300).optional(),
   })
   .strict();
 
@@ -762,6 +789,7 @@ const proAdCampaignCreateSchema = z
     headline: z.string().trim().min(4).max(160),
     pitchDescription: z.string().trim().min(10).max(1500),
     targetEntityTypes: z.array(partnerEntityTypeEnum).max(12).optional(),
+    audienceScope: z.enum(['PRO_ONLY', 'LISTENERS_ONLY', 'PRO_AND_LISTENERS']).optional(),
     featuredRateFcfa: z.number().int().min(0).max(500_000_000),
     availabilityNote: z.string().trim().min(2).max(160),
     conditionsSummary: z.string().trim().max(1000).default(''),
@@ -3437,10 +3465,39 @@ export function createDropApiApp(): express.Express {
         slug: portal.slug,
         entityName: portal.entityName,
         entityType: portal.entityType,
+        logoUrl: portal.logoUrl,
         isActive: portal.isActive,
       },
     });
   });
+
+  app.post(
+    '/api/partner/portal/:slug/forgot-password',
+    authRateLimiter,
+    validateBody(partnerForgotPasswordSchema),
+    async (req, res) => {
+      const slug = String(req.params.slug || '').trim().toLowerCase();
+      const result = await submitPartnerPasswordResetRequest({
+        slug,
+        requesterContact: req.body.requesterContact,
+        reasonNote: req.body.reasonNote,
+      });
+      recordSecurityAudit({
+        actorId: `portal-slug:${slug}`,
+        actorRole: 'ARTIST',
+        action: 'PARTNER_PASSWORD_RESET_REQUESTED',
+        targetResource: result.requestId,
+        ip: req.ip,
+        outcome: 'ALLOW',
+      });
+      res.status(200).json({
+        status: 'ok',
+        requestId: result.requestId,
+        message:
+          'Votre demande de réinitialisation a été transmise aux administrateurs DROP. Vous serez recontacté sur le canal indiqué.',
+      });
+    }
+  );
 
   app.post(
     '/api/partner/portal/:slug/login',
@@ -4842,6 +4899,21 @@ export function createDropApiApp(): express.Express {
   });
 
   app.post(
+    '/api/partner/me/logo',
+    requirePartnerAuth,
+    validateBody(partnerLogoUpdateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await updatePartnerPortalLogo(claims.portalId, req.body.logoDataUrl);
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', portal: result.portal });
+    }
+  );
+
+  app.post(
     '/api/partner/network/ad-campaigns',
     requirePartnerAuth,
     validateBody(proAdCampaignCreateSchema),
@@ -4853,7 +4925,7 @@ export function createDropApiApp(): express.Express {
           status: 'error',
           code: 'PRO_SUBSCRIPTION_REQUIRED',
           message:
-            'Les campagnes publicitaires recommandées auprès des artistes & labels sont réservées aux abonnés DROP Réseau Pro.',
+            'Les campagnes publicitaires recommandées auprès des artistes, pros et auditeurs sont réservées aux abonnés DROP Pro.',
         });
         return;
       }
@@ -4862,6 +4934,7 @@ export function createDropApiApp(): express.Express {
         headline: req.body.headline,
         pitchDescription: req.body.pitchDescription,
         targetEntityTypes: req.body.targetEntityTypes,
+        audienceScope: req.body.audienceScope,
         featuredRateFcfa: req.body.featuredRateFcfa,
         availabilityNote: req.body.availabilityNote,
         conditionsSummary: req.body.conditionsSummary,
@@ -4869,6 +4942,21 @@ export function createDropApiApp(): express.Express {
         endsAtIso: req.body.endsAtIso ?? null,
       });
       res.status(201).json({ status: 'ok', campaign });
+    }
+  );
+
+  // Publicités Pro actives diffusables côté auditeurs (LISTENERS_ONLY ou PRO_AND_LISTENERS)
+  app.get('/api/ads/public-pro-campaigns', async (_req, res) => {
+    const campaigns = await listPublicListenerProAdCampaigns();
+    res.status(200).json({ status: 'ok', campaigns });
+  });
+
+  app.post(
+    '/api/ads/public-pro-campaigns/:campaignId/event',
+    validateBody(proAdCampaignEventSchema),
+    async (req, res) => {
+      await recordProAdCampaignMetric(String(req.params.campaignId || ''), req.body.metric);
+      res.status(200).json({ status: 'ok' });
     }
   );
 
@@ -5101,6 +5189,7 @@ export function createDropApiApp(): express.Express {
         entityType: req.body.entityType,
         slug: req.body.slug,
         password: req.body.password,
+        logoDataUrl: req.body.logoDataUrl ?? null,
         contactEmail: req.body.contactEmail || undefined,
         contactPhone: req.body.contactPhone || undefined,
         royaltySplitPct: req.body.royaltySplitPct,
@@ -5124,6 +5213,50 @@ export function createDropApiApp(): express.Express {
         outcome: 'ALLOW',
       });
       res.status(201).json({ status: 'ok', portal: result.portal });
+    }
+  );
+
+  app.post(
+    '/api/admin/partner-portals/:portalId/logo',
+    requireAuth,
+    requireAdmin,
+    validateBody(partnerLogoUpdateSchema),
+    async (req, res) => {
+      const result = await updatePartnerPortalLogo(
+        String(req.params.portalId || ''),
+        req.body.logoDataUrl
+      );
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', portal: result.portal });
+    }
+  );
+
+  app.get('/api/admin/partner-password-resets', requireAuth, requireAdmin, async (_req, res) => {
+    const requests = await listPartnerPasswordResetRequests();
+    res.status(200).json({ status: 'ok', requests });
+  });
+
+  app.post(
+    '/api/admin/partner-password-resets/:requestId/resolve',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminResolvePasswordResetSchema),
+    async (req, res) => {
+      const result = await resolvePartnerPasswordResetRequest({
+        requestId: String(req.params.requestId || ''),
+        adminId: req.authUser!.id,
+        status: req.body.status,
+        newPassword: req.body.newPassword,
+        adminNote: req.body.adminNote,
+      });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', request: result.request });
     }
   );
 

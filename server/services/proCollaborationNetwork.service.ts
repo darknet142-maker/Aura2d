@@ -36,6 +36,7 @@ export type ProCollaborationStatus =
   | 'DECLINED'
   | 'COMPLETED';
 export type ProAdCampaignStatus = 'ACTIVE' | 'PAUSED' | 'ENDED';
+export type ProAdAudienceScope = 'PRO_ONLY' | 'LISTENERS_ONLY' | 'PRO_AND_LISTENERS';
 
 export interface TrackProductionStatusRecord {
   trackId: string;
@@ -94,6 +95,7 @@ export interface ProAdCampaignRecord {
   headline: string;
   pitchDescription: string;
   targetEntityTypes: PartnerEntityType[];
+  audienceScope: ProAdAudienceScope;
   featuredRateFcfa: number;
   availabilityNote: string;
   conditionsSummary: string;
@@ -330,6 +332,10 @@ export async function listProAdCampaigns(filters?: {
             targetEntityTypes: Array.isArray(row.target_entity_types)
               ? (row.target_entity_types as PartnerEntityType[])
               : ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+            audienceScope:
+              row.audience_scope === 'LISTENERS_ONLY' || row.audience_scope === 'PRO_AND_LISTENERS'
+                ? row.audience_scope
+                : 'PRO_ONLY',
             featuredRateFcfa: Math.max(0, Number(row.featured_rate_fcfa || 0)),
             availabilityNote: String(row.availability_note || 'Disponible'),
             conditionsSummary: String(row.conditions_summary || ''),
@@ -367,6 +373,7 @@ export async function createProAdCampaign(params: {
   headline: string;
   pitchDescription: string;
   targetEntityTypes?: PartnerEntityType[];
+  audienceScope?: ProAdAudienceScope;
   featuredRateFcfa: number;
   availabilityNote: string;
   conditionsSummary: string;
@@ -374,6 +381,10 @@ export async function createProAdCampaign(params: {
   endsAtIso?: string | null;
 }): Promise<ProAdCampaignRecord> {
   const nowIso = new Date().toISOString();
+  const audienceScope: ProAdAudienceScope =
+    params.audienceScope === 'LISTENERS_ONLY' || params.audienceScope === 'PRO_AND_LISTENERS'
+      ? params.audienceScope
+      : 'PRO_ONLY';
   const ad: ProAdCampaignRecord = {
     id: `pad-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
     portalId: params.portalId,
@@ -383,6 +394,7 @@ export async function createProAdCampaign(params: {
       params.targetEntityTypes && params.targetEntityTypes.length > 0
         ? params.targetEntityTypes
         : ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+    audienceScope,
     featuredRateFcfa: Math.max(0, Math.floor(params.featuredRateFcfa)),
     availabilityNote: params.availabilityNote.trim() || 'Disponible immédiatement',
     conditionsSummary: params.conditionsSummary.trim(),
@@ -408,6 +420,7 @@ export async function createProAdCampaign(params: {
           headline: ad.headline,
           pitch_description: ad.pitchDescription,
           target_entity_types: ad.targetEntityTypes,
+          audience_scope: ad.audienceScope,
           featured_rate_fcfa: ad.featuredRateFcfa,
           availability_note: ad.availabilityNote,
           conditions_summary: ad.conditionsSummary,
@@ -518,6 +531,7 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
   const spotlightCampaigns = activeAds
     .filter((ad) => {
       if (ad.portalId === viewerPortal.id) return false;
+      if (ad.audienceScope === 'LISTENERS_ONLY') return false;
       return (
         ad.targetEntityTypes.length === 0 ||
         ad.targetEntityTypes.includes(viewerPortal.entityType)
@@ -583,6 +597,57 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
     });
 
   return { spotlightCampaigns, professionals };
+}
+
+export interface ListenerPublicProAdItem {
+  id: string;
+  headline: string;
+  pitchDescription: string;
+  featuredRateFcfa: number;
+  availabilityNote: string;
+  audienceScope: ProAdAudienceScope;
+  proName: string;
+  proSlug: string;
+  proLogoUrl: string | null;
+  professionLabel: string;
+  city: string;
+  createdAtIso: string;
+}
+
+/**
+ * Retourne les campagnes publicitaires Pro actives autorisées à s'afficher côté auditeurs
+ * (`LISTENERS_ONLY` ou `PRO_AND_LISTENERS`) dont le créateur dispose d'un abonnement Pro actif.
+ */
+export async function listPublicListenerProAdCampaigns(): Promise<ListenerPublicProAdItem[]> {
+  const [allPortals, activeAds] = await Promise.all([
+    listAllActivePortalsPublic(),
+    listProAdCampaigns({ activeOnly: true }),
+  ]);
+  const portalById = new Map(allPortals.map((p) => [p.id, p]));
+  const items: ListenerPublicProAdItem[] = [];
+
+  for (const ad of activeAds) {
+    if (ad.audienceScope !== 'LISTENERS_ONLY' && ad.audienceScope !== 'PRO_AND_LISTENERS') {
+      continue;
+    }
+    const proPortal = portalById.get(ad.portalId);
+    if (!proPortal || !isPartnerProActive(proPortal)) continue;
+    items.push({
+      id: ad.id,
+      headline: ad.headline,
+      pitchDescription: ad.pitchDescription,
+      featuredRateFcfa: ad.featuredRateFcfa,
+      availabilityNote: ad.availabilityNote,
+      audienceScope: ad.audienceScope,
+      proName: proPortal.entityName,
+      proSlug: proPortal.slug,
+      proLogoUrl: proPortal.logoUrl,
+      professionLabel: PRO_PROFESSION_LABELS[proPortal.entityType]?.label || proPortal.entityType,
+      city: proPortal.city || 'Libreville, Gabon',
+      createdAtIso: ad.createdAtIso,
+    });
+  }
+  return items;
 }
 
 /**

@@ -47,6 +47,11 @@ import { LabelRosterManager } from './LabelRosterManager';
 import { ProContractsVaultPanel } from './ProContractsVaultPanel';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
 import { ProPricingTermsAndLegalManager } from './ProPricingTermsAndLegalManager';
+import { ProPublicProfileModal } from './ProPublicProfileModal';
+import {
+  PartnerLogoAvatar,
+  PartnerLogoUploader,
+} from './components/PartnerLogoAvatar';
 import { usePartnerLiveStream } from './hooks/usePartnerLiveStream';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 import type {
@@ -58,6 +63,7 @@ import type {
 type PortalTab =
   | 'OVERVIEW'
   | 'REALTIME'
+  | 'SHOWCASE_CATALOG'
   | 'CATALOG'
   | 'ROSTER'
   | 'DROP_MATCH'
@@ -88,6 +94,7 @@ interface PartnerPublicInfo {
   slug: string;
   entityName: string;
   entityType: PartnerEntityType;
+  logoUrl?: string | null;
   isActive: boolean;
 }
 
@@ -265,6 +272,16 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   const [showPassword, setShowPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotContact, setForgotContact] = useState('');
+  const [forgotReason, setForgotReason] = useState('');
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
+  const [forgotResult, setForgotResult] = useState<{
+    kind: 'ok' | 'err';
+    text: string;
+    requestId?: string;
+  } | null>(null);
+  const [previewOwnProfileOpen, setPreviewOwnProfileOpen] = useState(false);
 
   const tabStorageKey = `drop_partner_tab_v1:${slug}`;
   const [dashboard, setDashboard] = useState<PartnerDashboardResponse | null>(null);
@@ -277,6 +294,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       if (
         saved === 'OVERVIEW' ||
         saved === 'REALTIME' ||
+        saved === 'SHOWCASE_CATALOG' ||
         saved === 'CATALOG' ||
         saved === 'ROSTER' ||
         saved === 'PRO_NETWORK' ||
@@ -606,6 +624,72 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     );
   }, [dashboard, catalogSearch]);
 
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forgotContact.trim() || !slug) return;
+    setForgotSubmitting(true);
+    setForgotResult(null);
+    try {
+      const res = await fetch(`/api/partner/portal/${encodeURIComponent(slug)}/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requesterContact: forgotContact.trim(),
+          reasonNote: forgotReason.trim() || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        requestId?: string;
+        message?: string;
+      };
+      if (!res.ok) {
+        setForgotResult({
+          kind: 'err',
+          text: data.message || 'Impossible d’envoyer votre demande pour le moment.',
+        });
+      } else {
+        setForgotResult({
+          kind: 'ok',
+          text:
+            data.message ||
+            'Demande transmise aux administrateurs DROP. Vous serez recontacté rapidement.',
+          requestId: data.requestId,
+        });
+        setForgotReason('');
+      }
+    } catch {
+      setForgotResult({
+        kind: 'err',
+        text: 'Connexion au serveur DROP impossible. Vérifiez votre réseau.',
+      });
+    } finally {
+      setForgotSubmitting(false);
+    }
+  };
+
+  const handleUploadPortalLogo = async (logoDataUrl: string | null) => {
+    if (!token) return;
+    const res = await fetch('/api/partner/me/logo', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ logoDataUrl }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    if (!res.ok) {
+      setPortalNotice(data.message || 'Impossible de mettre à jour le logo.');
+      return;
+    }
+    setPortalNotice(
+      logoDataUrl
+        ? 'Logo d’entreprise (512×512 WebP) enregistré et publié sur votre vitrine.'
+        : 'Logo retiré de votre portail.'
+    );
+    await fetchDashboard();
+  };
+
   // 1. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug)
   if (!token || !dashboard) {
     return (
@@ -633,71 +717,161 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <p className="text-xs text-[#CBD5E1]">{infoError}</p>
               </div>
             ) : (
-              <form onSubmit={handleUnlock} className="space-y-5">
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                    {ENTITY_TYPE_LABELS[portalInfo.entityType]}
-                  </span>
-                  <h1 className="text-2xl font-black text-white flex items-center gap-2">
-                    <span>{portalInfo.entityName}</span>
-                    {portalInfo.entityType === 'ARTIST' && (
-                      <DropVerifiedBlueBadge className="w-5 h-5" label="Artiste Officiel Certifié Drop" />
-                    )}
-                  </h1>
-                  <p className="text-xs text-[#A3A9BA] leading-relaxed">
-                    Accès protégé par mot de passe. Consultez vos statistiques réelles, vos revenus FCFA, soumettez vos œuvres et discutez directement avec les admins DROP.
-                  </p>
-                </div>
-
-                {loginError && (
-                  <div role="alert" className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-rose-200 font-medium">
-                    {loginError}
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <label htmlFor="partner-pwd" className="text-xs font-semibold text-[#CBD5E1] block">
-                    Mot de passe d’accès privé
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="partner-pwd"
-                      type={showPassword ? 'text' : 'password'}
-                      required
-                      value={passwordInput}
-                      onChange={(e) => setPasswordInput(e.target.value)}
-                      placeholder="Saisissez le mot de passe fourni par DROP"
-                      className="w-full min-h-[48px] pl-4 pr-11 rounded-xl bg-[#080B12] border border-white/15 focus:border-amber-400 text-sm text-white"
+              <div className="space-y-5">
+                <form onSubmit={handleUnlock} className="space-y-5">
+                  <div className="flex items-start gap-3.5">
+                    <PartnerLogoAvatar
+                      logoUrl={portalInfo.logoUrl}
+                      entityName={portalInfo.entityName}
+                      size="lg"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#A3A9BA] hover:text-white flex items-center justify-center cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                    <div className="min-w-0 space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                        {ENTITY_TYPE_LABELS[portalInfo.entityType]}
+                      </span>
+                      <h1 className="text-2xl font-black text-white flex items-center gap-2 flex-wrap">
+                        <span className="truncate">{portalInfo.entityName}</span>
+                        {portalInfo.entityType === 'ARTIST' && (
+                          <DropVerifiedBlueBadge className="w-5 h-5" label="Artiste Officiel Certifié Drop" />
+                        )}
+                      </h1>
+                    </div>
                   </div>
-                </div>
+                  <p className="text-xs text-[#A3A9BA] leading-relaxed">
+                    Accès protégé par mot de passe. Consultez vos statistiques réelles, gérez votre catalogue &amp; démos, vos revenus FCFA et discutez directement avec les admins DROP.
+                  </p>
 
-                <button
-                  type="submit"
-                  disabled={loginLoading || !passwordInput}
-                  className="w-full min-h-[52px] rounded-full bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
-                >
-                  {loginLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      <span>Vérification...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                      <span>Déverrouiller mon Studio</span>
-                    </>
+                  {loginError && (
+                    <div role="alert" className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-rose-200 font-medium">
+                      {loginError}
+                    </div>
                   )}
-                </button>
-              </form>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="partner-pwd" className="text-xs font-semibold text-[#CBD5E1]">
+                        Mot de passe d’accès privé
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotOpen((v) => !v);
+                          setForgotResult(null);
+                        }}
+                        className="text-[11px] font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
+                      >
+                        {forgotOpen ? 'Fermer l’aide' : 'Mot de passe oublié ?'}
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="partner-pwd"
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        placeholder="Saisissez le mot de passe fourni par DROP"
+                        className="w-full min-h-[48px] pl-4 pr-11 rounded-xl bg-[#080B12] border border-white/15 focus:border-amber-400 text-sm text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#A3A9BA] hover:text-white flex items-center justify-center cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loginLoading || !passwordInput}
+                    className="w-full min-h-[52px] rounded-full bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    {loginLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                        <span>Vérification...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                        <span>Déverrouiller mon Studio</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {forgotOpen && (
+                  <form
+                    onSubmit={handleForgotPasswordSubmit}
+                    className="p-4 rounded-2xl bg-[#080B12] border border-amber-400/30 space-y-3"
+                  >
+                    <div className="space-y-0.5">
+                      <h2 className="text-xs font-extrabold text-amber-300">
+                        Demander une réinitialisation de mot de passe
+                      </h2>
+                      <p className="text-[11px] text-[#A3A9BA]">
+                        Votre demande est envoyée directement à l’administration DROP qui vous transmettra un nouveau mot de passe sécurisé.
+                      </p>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      value={forgotContact}
+                      onChange={(e) => setForgotContact(e.target.value)}
+                      placeholder="Votre numéro WhatsApp ou e-mail officiel"
+                      className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={forgotReason}
+                      onChange={(e) => setForgotReason(e.target.value)}
+                      placeholder="Précision utile (optionnel : nom du responsable)"
+                      className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                    />
+                    {forgotResult && (
+                      <div
+                        role={forgotResult.kind === 'err' ? 'alert' : 'status'}
+                        className={`p-2.5 rounded-xl text-[11px] font-semibold border ${
+                          forgotResult.kind === 'ok'
+                            ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+                            : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
+                        }`}
+                      >
+                        <p>{forgotResult.text}</p>
+                        {forgotResult.requestId && (
+                          <p className="mt-1 font-mono text-[10px] text-emerald-300">
+                            Réf. demande : {forgotResult.requestId}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={forgotSubmitting || !forgotContact.trim()}
+                        className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#07090F] text-xs font-extrabold cursor-pointer transition"
+                      >
+                        {forgotSubmitting ? 'Envoi...' : 'Envoyer la demande'}
+                      </button>
+                      <a
+                        href={`https://wa.me/24174747013?text=${encodeURIComponent(
+                          `Bonjour Support DROP, j'ai oublié le mot de passe de mon portail privé /studio/${portalInfo.slug} (${portalInfo.entityName}).${
+                            forgotResult?.requestId ? ` Réf: ${forgotResult.requestId}` : ''
+                          }`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[42px] px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center justify-center"
+                      >
+                        WhatsApp Support
+                      </a>
+                    </div>
+                  </form>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -738,6 +912,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             icon: <Briefcase className="w-4 h-4" />,
           },
           {
+            id: 'SHOWCASE_CATALOG',
+            label: 'Mon Catalogue & Démos',
+            icon: <FileAudio className="w-4 h-4" />,
+          },
+          {
             id: 'DROP_MATCH',
             label: 'Drop Match',
             badge: liveMatchUnreadCount || undefined,
@@ -770,6 +949,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             label: 'Temps Réel & Stats',
             badge: isProActive && liveListenersNow > 0 ? liveListenersNow : undefined,
             icon: <Activity className="w-4 h-4" />,
+          },
+          {
+            id: 'SHOWCASE_CATALOG',
+            label: 'Mon Catalogue & Démos',
+            icon: <Briefcase className="w-4 h-4" />,
           },
           {
             id: 'CATALOG',
@@ -830,6 +1014,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
   const effectiveTab: PortalTab =
     isCreativePro &&
+    activeTab !== 'SHOWCASE_CATALOG' &&
     activeTab !== 'DROP_MATCH' &&
     activeTab !== 'CONTRACTS' &&
     activeTab !== 'CHAT' &&
@@ -853,6 +1038,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         <div className="flex items-center gap-3 min-w-0">
           <DropOfficialLogo className="h-[22px] w-auto max-w-[115px] shrink-0" />
           <div className="h-6 w-px bg-white/10 hidden sm:block" />
+          <PartnerLogoAvatar
+            logoUrl={portal.logoUrl}
+            entityName={portal.entityName}
+            size="sm"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h1 className="text-sm sm:text-base font-black text-white truncate">
@@ -885,7 +1075,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                isLiveStreamConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                isLiveStreamConnected ? 'bg-emerald-400 drop-live-blink' : 'bg-amber-400'
               }`}
               aria-hidden="true"
             />
@@ -1015,6 +1205,61 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               onRefreshDashboard={fetchDashboard}
               onNotice={(msg) => setPortalNotice(msg)}
             />
+          )}
+
+          {/* 0A. ONGLET DÉDIÉ « MON CATALOGUE & DÉMOS » (TOUS LES PROS, ARTISTES & LABELS) */}
+          {effectiveTab === 'SHOWCASE_CATALOG' && (
+            <div className="space-y-5">
+              <div className="rounded-2xl bg-[#0D1018] border border-white/[0.09] p-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-amber-300">
+                    Vitrine Publique &amp; Promotion Pro
+                  </span>
+                  <h2 className="text-lg font-black text-white">
+                    Mon Catalogue, Logo &amp; Démos Consultables
+                  </h2>
+                  <p className="text-xs text-[#A3A9BA] max-w-2xl">
+                    Personnalisez votre logo, ajoutez vos extraits 30 s compressés ou liens YouTube, et configurez vos tarifs et conditions afin que les artistes et autres pros découvrent votre travail.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOwnProfileOpen(true)}
+                  className="min-h-[42px] px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-xs font-extrabold text-white inline-flex items-center gap-2 cursor-pointer transition"
+                >
+                  <Eye className="w-4 h-4 text-amber-300" aria-hidden="true" />
+                  <span>Prévisualiser ma fiche publique</span>
+                </button>
+              </div>
+
+              <PartnerLogoUploader
+                currentLogoUrl={portal.logoUrl}
+                entityName={portal.entityName}
+                onCompressedLogoReady={async (res) => {
+                  await handleUploadPortalLogo(res ? res.dataUrl : null);
+                }}
+              />
+
+              <ProDemoCatalogManager
+                token={token}
+                entityType={portal.entityType}
+                isProActive={isProActive}
+                onNotice={(msg) => setPortalNotice(msg)}
+                onOpenProPlan={() => setActiveTab('PRO_PLAN')}
+              />
+
+              <ProPricingTermsAndLegalManager
+                token={token}
+                entityName={portal.entityName}
+                professionLabel={ENTITY_TYPE_LABELS[portal.entityType]}
+                city={portal.city}
+                initialPackages={portal.pricingPackages || []}
+                initialCommercialTerms={portal.commercialTerms}
+                initialLegalProfile={portal.legalProfile}
+                onSaved={fetchDashboard}
+                onNotice={(msg) => setPortalNotice(msg)}
+              />
+            </div>
           )}
 
           {/* 0B. ONGLET ABONNEMENT PRO (SOBRE, MENSUEL / ANNUEL) */}
@@ -1825,6 +2070,16 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           )}
         </div>
       </main>
+
+      <ProPublicProfileModal
+        isOpen={previewOwnProfileOpen}
+        portalId={portal.id}
+        currentViewerPortalId={portal.id}
+        token={token}
+        onClose={() => setPreviewOwnProfileOpen(false)}
+        onContactPro={() => setPreviewOwnProfileOpen(false)}
+        onNotice={(msg) => setPortalNotice(msg)}
+      />
     </div>
   );
 };

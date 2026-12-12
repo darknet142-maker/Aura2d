@@ -58,6 +58,7 @@ interface ProAdCampaignItem {
   id: string;
   headline: string;
   pitchDescription: string;
+  audienceScope?: 'PRO_ONLY' | 'LISTENERS_ONLY' | 'PRO_AND_LISTENERS';
   featuredRateFcfa: number;
   availabilityNote: string;
   conditionsSummary: string;
@@ -147,6 +148,9 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
   const [adAvail, setAdAvail] = useState('Disponible dès cette semaine — 2 créneaux ouverts');
   const [adConds, setAdConds] = useState('Acompte 40 %, livraison 10 jours ouvrés, révisions incluses.');
   const [adBudget, setAdBudget] = useState('50000');
+  const [adAudienceScope, setAdAudienceScope] = useState<
+    'PRO_ONLY' | 'LISTENERS_ONLY' | 'PRO_AND_LISTENERS'
+  >('PRO_AND_LISTENERS');
   const [creatingAd, setCreatingAd] = useState(false);
 
   // Profil pro, tarifs & disponibilités
@@ -226,6 +230,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           headline: adHeadline.trim(),
           pitchDescription: adPitch.trim(),
           targetEntityTypes: ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+          audienceScope: adAudienceScope,
           featuredRateFcfa: Math.max(0, Number(adRate) || 0),
           availabilityNote: adAvail.trim(),
           conditionsSummary: adConds.trim(),
@@ -235,7 +240,13 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       if (res.ok) {
         setAdHeadline('');
         setAdPitch('');
-        onNotice('Campagne publicitaire Pro activée : votre profil est maintenant recommandé aux artistes & labels.');
+        onNotice(
+          adAudienceScope === 'PRO_ONLY'
+            ? 'Campagne publicitaire activée uniquement côté Pros & Artistes.'
+            : adAudienceScope === 'LISTENERS_ONLY'
+              ? 'Campagne publicitaire activée uniquement côté Auditeurs DROP.'
+              : 'Campagne publicitaire activée en double diffusion : Pros & Auditeurs DROP.'
+        );
         await loadData();
       }
     } finally {
@@ -542,8 +553,31 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               Injecter une Campagne Publicitaire Pro
             </h3>
             <p className="text-[11px] text-[#9AA2B5]">
-              Votre offre s’affiche dans l’espace « Professionnels Recommandés » des artistes, labels et maisons de disques sur DROP.
+              Choisissez la diffusion de votre publicité : uniquement côté Pros/Artistes, uniquement côté Auditeurs DROP, ou les deux simultanément.
             </p>
+            <label className="block space-y-1 text-[11px]">
+              <span className="text-[#CBD5E1] font-bold">Audience de diffusion</span>
+              <select
+                aria-label="Audience de diffusion publicitaire"
+                value={adAudienceScope}
+                onChange={(e) =>
+                  setAdAudienceScope(
+                    e.target.value as 'PRO_ONLY' | 'LISTENERS_ONLY' | 'PRO_AND_LISTENERS'
+                  )
+                }
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#07090E] border border-white/15 text-xs text-white outline-none focus:border-amber-400"
+              >
+                <option value="PRO_AND_LISTENERS">
+                  Pros, Artistes &amp; Auditeurs DROP (double diffusion)
+                </option>
+                <option value="PRO_ONLY">
+                  Uniquement côté Pros &amp; Artistes (Réseau Pro)
+                </option>
+                <option value="LISTENERS_ONLY">
+                  Uniquement côté Auditeurs (application DROP)
+                </option>
+              </select>
+            </label>
             <input
               type="text"
               required
@@ -619,7 +653,16 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <strong className="text-sm text-white block">{c.headline}</strong>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <strong className="text-sm text-white">{c.headline}</strong>
+                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-sky-500/15 border border-sky-400/30 text-sky-300">
+                          {c.audienceScope === 'LISTENERS_ONLY'
+                            ? 'Auditeurs DROP'
+                            : c.audienceScope === 'PRO_AND_LISTENERS'
+                              ? 'Pros + Auditeurs'
+                              : 'Pros uniquement'}
+                        </span>
+                      </div>
                       <span className="text-[11px] text-amber-300">
                         {c.featuredRateFcfa.toLocaleString('fr-FR')} FCFA · {c.availabilityNote}
                       </span>

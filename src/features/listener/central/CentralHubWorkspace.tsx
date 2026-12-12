@@ -558,7 +558,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   : []),
                 {
                   id: 'RECOS',
-                  label: 'Fil Recos',
+                  label: 'Fil',
                   icon: <MessageCircle className="w-5 h-5 stroke-[2]" />,
                 },
                 {

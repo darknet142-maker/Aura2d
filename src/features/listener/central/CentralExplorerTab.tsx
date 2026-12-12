@@ -18,6 +18,7 @@ import {
   SmartPlaylistExplorerBar,
 } from '../../music-intelligence';
 import { CentralExplorerFullView } from './CentralExplorerFullView';
+import { ListenerProAdsStrip } from './ListenerProAdsStrip';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
 export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerState }> = ({ state }) => {
@@ -59,33 +60,36 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                         /* FLUX PRINCIPAL AÉRÉ « CENTRAL » (GÉOMÉTRIES ALTERNÉES)      */
                         /* =========================================================== */
                         <>
-                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE HAUT — MASQUÉE POUR PREMIUM / ADMIN */}
+                          {/* BANNIÈRE SLIDESHOW PUBLICITAIRE HAUT + ANNONCES PRO AUDITEURS — MASQUÉES POUR PREMIUM / ADMIN */}
                           {!isPro && (
-                            <CentralAdSlideshowBanner
-                              position="TOP"
-                              slides={adBanners}
-                              settings={adBannerSettings}
-                              onSelectTrackId={(tId) => {
-                                const found = allTracksFlat.find(
-                                  (m) => m.track.id === tId
-                                );
-                                if (found) {
-                                  handlePlayOrToggleSpecificTrack(
-                                    found.albumIndex,
-                                    found.trackIndex
+                            <>
+                              <CentralAdSlideshowBanner
+                                position="TOP"
+                                slides={adBanners}
+                                settings={adBannerSettings}
+                                onSelectTrackId={(tId) => {
+                                  const found = allTracksFlat.find(
+                                    (m) => m.track.id === tId
                                   );
-                                }
-                              }}
-                              onSelectAlbumId={(albId) => {
-                                const albIdx = analyticsCatalogue.findIndex(
-                                  (a) => a.id === albId
-                                );
-                                if (albIdx >= 0) {
-                                  onSelectAlbumIndex(albIdx, 0, false);
-                                  setActiveModal('NONE');
-                                }
-                              }}
-                            />
+                                  if (found) {
+                                    handlePlayOrToggleSpecificTrack(
+                                      found.albumIndex,
+                                      found.trackIndex
+                                    );
+                                  }
+                                }}
+                                onSelectAlbumId={(albId) => {
+                                  const albIdx = analyticsCatalogue.findIndex(
+                                    (a) => a.id === albId
+                                  );
+                                  if (albIdx >= 0) {
+                                    onSelectAlbumIndex(albIdx, 0, false);
+                                    setActiveModal('NONE');
+                                  }
+                                }}
+                              />
+                              <ListenerProAdsStrip />
+                            </>
                           )}
 
                           {/* RECHERCHE LANGAGE NATUREL MUSIC INTELLIGENCE (Section 6.C) */}

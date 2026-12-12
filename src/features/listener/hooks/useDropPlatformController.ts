@@ -571,6 +571,10 @@ export function useDropPlatformController() {
     CommunityRecommendationItem[]
   >(() => {
     try {
+      if (window.localStorage.getItem('drop_fil_purge_2026_12_12_v1') !== '1') {
+        window.localStorage.removeItem('drop_community_recs_v1');
+        return [];
+      }
       const saved = window.localStorage.getItem('drop_community_recs_v1');
       if (saved) return JSON.parse(saved);
     } catch {
@@ -2299,29 +2303,77 @@ export function useDropPlatformController() {
         ? 1
         : Math.max(0, Math.min(1, (masterVolume / 100) * Math.min(1.15, Math.max(0.45, targetNormGain))));
 
-      // Si hors-ligne détecté : privilégier immédiatement le coffre chiffré in-app DRP2 (zéro concurrence réseau)
-      if (!streamTracker.isEffectivelyOnline()) {
+      // Politique stricte hors-connexion : AUCUNE chanson ne peut jouer sans réseau
+      // SAUF si elle a été téléchargée et déchiffrée depuis le coffre DRP2 avant la perte de connexion.
+      const isNetworkOffline =
+        (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        !streamTracker.isEffectivelyOnline();
+      if (isNetworkOffline) {
+        if (!currentTrack.downloadedOffline) {
+          try {
+            audio.pause();
+            if (audio.src && !audio.src.startsWith('blob:')) {
+              audio.removeAttribute('src');
+              audio.load();
+            }
+          } catch {
+            // Ignore pause/reset error
+          }
+          setIsPlaying(false);
+          pushNotification(
+            'Hors connexion',
+            `Connexion requise pour lire « ${currentTrack.title} ». Seuls vos titres téléchargés avant la coupure sont jouables hors ligne.`,
+            'COMMUNITY',
+            currentTrack.id
+          );
+          return;
+        }
         openDecryptedOfflineTrackUrl(currentTrack.id, currentUser.id)
           .then((decrypted) => {
             if (!htmlAudioRef.current) return;
-            if (decrypted) {
-              if (activeOfflineRevokeRef.current) {
-                activeOfflineRevokeRef.current();
+            if (!decrypted) {
+              try {
+                htmlAudioRef.current.pause();
+                htmlAudioRef.current.removeAttribute('src');
+                htmlAudioRef.current.load();
+              } catch {
+                // Ignore pause/reset error
               }
-              activeOfflineRevokeRef.current = decrypted.revoke;
-              htmlAudioRef.current.src = decrypted.blobUrl;
-              pendingSeekSecRef.current = currentTime;
+              setIsPlaying(false);
+              pushNotification(
+                'Titre indisponible hors ligne',
+                `« ${currentTrack.title} » n’est pas présent dans votre coffre hors-ligne. Reconnectez-vous pour l’écouter.`,
+                'COMMUNITY',
+                currentTrack.id
+              );
+              return;
             }
+            if (activeOfflineRevokeRef.current) {
+              activeOfflineRevokeRef.current();
+            }
+            activeOfflineRevokeRef.current = decrypted.revoke;
+            htmlAudioRef.current.src = decrypted.blobUrl;
+            pendingSeekSecRef.current = currentTime;
             const p = htmlAudioRef.current.play();
             if (p && typeof p.catch === 'function') {
-              p.catch(() => {});
+              p.catch(() => {
+                setIsPlaying(false);
+              });
             }
           })
           .catch(() => {
-            const p = audio.play();
-            if (p && typeof p.catch === 'function') {
-              p.catch(() => {});
+            try {
+              audio.pause();
+            } catch {
+              // Ignore
             }
+            setIsPlaying(false);
+            pushNotification(
+              'Hors connexion',
+              `Impossible de lire « ${currentTrack.title} » sans connexion internet.`,
+              'COMMUNITY',
+              currentTrack.id
+            );
           });
         return;
       }
@@ -2389,6 +2441,7 @@ export function useDropPlatformController() {
     currentTrack.id,
     currentTrack.audioUrl,
     currentTrack.title,
+    currentTrack.downloadedOffline,
     currentTrack.lufsMasterLevel,
     effectiveStreamingQualityTier,
     authEffectivePlanId,
@@ -2397,6 +2450,34 @@ export function useDropPlatformController() {
     computeTrackLoudnessGain,
     pushNotification,
   ]);
+
+  // --- Coupure immédiate si perte de connexion sur un titre NON téléchargé hors ligne ---
+  useEffect(() => {
+    const handleConnectionLost = () => {
+      if (!currentTrack.downloadedOffline) {
+        if (htmlAudioRef.current) {
+          try {
+            htmlAudioRef.current.pause();
+            if (htmlAudioRef.current.src && !htmlAudioRef.current.src.startsWith('blob:')) {
+              htmlAudioRef.current.removeAttribute('src');
+              htmlAudioRef.current.load();
+            }
+          } catch {
+            // Ignore
+          }
+        }
+        setIsPlaying(false);
+        pushNotification(
+          'Connexion perdue',
+          `Lecture mise en pause : « ${currentTrack.title} » n’a pas été téléchargé hors ligne.`,
+          'COMMUNITY',
+          currentTrack.id
+        );
+      }
+    };
+    window.addEventListener('offline', handleConnectionLost);
+    return () => window.removeEventListener('offline', handleConnectionLost);
+  }, [currentTrack.id, currentTrack.title, currentTrack.downloadedOffline, pushNotification]);
 
   // --- Arrêt immédiat de l'audio dès que la session n'est plus authentifiée ---
   useEffect(() => {
@@ -2836,6 +2917,28 @@ export function useDropPlatformController() {
         );
       }
 
+      const isOfflineNow =
+        (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        !streamTracker.isEffectivelyOnline();
+      if (isOfflineNow && !targetTrack.downloadedOffline) {
+        setTrackIdx(clampedT);
+        setIsPlaying(false);
+        if (htmlAudioRef.current) {
+          try {
+            htmlAudioRef.current.pause();
+          } catch {
+            // Ignore
+          }
+        }
+        pushNotification(
+          'Hors connexion',
+          `« ${targetTrack.title} » nécessite une connexion internet (non téléchargé hors ligne).`,
+          'COMMUNITY',
+          targetTrack.id
+        );
+        return;
+      }
+
       if (targetTrack.audioUrl && htmlAudioRef.current) {
         const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
         if (htmlAudioRef.current.src !== desiredHref) {
@@ -2855,6 +2958,7 @@ export function useDropPlatformController() {
       applySmoothCrossfadeRamp,
       playbackPrefs.defaultStartMode,
       playbackPrefs.autoTrimSilence,
+      pushNotification,
     ]
   );
 
@@ -2903,6 +3007,29 @@ export function useDropPlatformController() {
         );
       }
 
+      const isOfflineNow =
+        (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        !streamTracker.isEffectivelyOnline();
+      if (isOfflineNow && !targetTrack.downloadedOffline) {
+        setAlbumIdx(clampedA);
+        setTrackIdx(clampedT);
+        setIsPlaying(false);
+        if (htmlAudioRef.current) {
+          try {
+            htmlAudioRef.current.pause();
+          } catch {
+            // Ignore
+          }
+        }
+        pushNotification(
+          'Hors connexion',
+          `« ${targetTrack.title} » nécessite une connexion internet (non téléchargé hors ligne).`,
+          'COMMUNITY',
+          targetTrack.id
+        );
+        return;
+      }
+
       if (targetTrack.audioUrl && htmlAudioRef.current) {
         const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
         if (htmlAudioRef.current.src !== desiredHref) {
@@ -2922,6 +3049,7 @@ export function useDropPlatformController() {
       applySmoothCrossfadeRamp,
       playbackPrefs.defaultStartMode,
       playbackPrefs.autoTrimSilence,
+      pushNotification,
     ]
   );
 
@@ -3754,7 +3882,7 @@ export function useDropPlatformController() {
     setCommunityRecommendations((prev) => [recItem, ...prev.slice(0, 29)]);
     pushNotification(
       isLyricExcerpt ? 'Extrait partagé' : 'Titre recommandé',
-      `« ${targetTrack.title} » de ${targetTrack.artist} a été partagé dans le Fil Recos.`,
+      `« ${targetTrack.title} » de ${targetTrack.artist} a été partagé dans le Fil.`,
       'COMMUNITY',
       targetTrack.id
     );

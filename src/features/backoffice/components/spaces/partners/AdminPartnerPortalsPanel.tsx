@@ -31,6 +31,10 @@ import { DropProDBadge, DropVerifiedBlueBadge } from '../../../../../shared/ui/P
 import { transcodeRemoteAudioUrlAndUploadVariants } from '../../../../../services/cloud/catalogueAndEntitiesCloud.service';
 import { AdminBugadaAccessPanel } from './AdminBugadaAccessPanel';
 import { AdminPortalDossierModal } from './AdminPortalDossierModal';
+import {
+  PartnerLogoAvatar,
+  PartnerLogoUploader,
+} from '../../../../partner-portal/components/PartnerLogoAvatar';
 
 type PartnerEntityType =
   | 'ARTIST'
@@ -53,6 +57,7 @@ interface AdminPartnerPortalItem {
   slug: string;
   entityName: string;
   entityType: PartnerEntityType;
+  logoUrl?: string | null;
   contactEmail: string | null;
   contactPhone: string | null;
   payoutOperator: string;
@@ -131,6 +136,17 @@ interface AdminPartnerMessageItem {
   senderName: string;
   category: string;
   messageText: string;
+  createdAtIso: string;
+}
+
+interface AdminPasswordResetRequestItem {
+  id: string;
+  portalId: string;
+  portalSlug: string;
+  entityName: string;
+  requesterContact: string;
+  reasonNote: string;
+  status: 'PENDING' | 'RESOLVED' | 'DISMISSED';
   createdAtIso: string;
 }
 
@@ -221,6 +237,11 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
   const [portals, setPortals] = useState<AdminPartnerPortalItem[]>([]);
   const [submissions, setSubmissions] = useState<AdminSubmissionItem[]>([]);
   const [abuseReports, setAbuseReports] = useState<AdminProAbuseReportItem[]>([]);
+  const [passwordResetRequests, setPasswordResetRequests] = useState<
+    AdminPasswordResetRequestItem[]
+  >([]);
+  const [resolvingResetId, setResolvingResetId] = useState<string | null>(null);
+  const [newLogoDataUrl, setNewLogoDataUrl] = useState<string | null>(null);
   const [resolvingReportId, setResolvingReportId] = useState<string | null>(null);
   const [confirmSuspendReportId, setConfirmSuspendReportId] = useState<string | null>(null);
   const [dossierPortal, setDossierPortal] = useState<AdminPartnerPortalItem | null>(null);
@@ -286,10 +307,13 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
     }
     setLoading(true);
     try {
-      const [pRes, sRes, rRes] = await Promise.all([
+      const [pRes, sRes, rRes, pwdRes] = await Promise.all([
         fetch('/api/admin/partner-portals', { headers: { Authorization: `Bearer ${accessToken}` } }),
         fetch('/api/admin/partner-submissions', { headers: { Authorization: `Bearer ${accessToken}` } }),
         fetch('/api/admin/pro-reports', { headers: { Authorization: `Bearer ${accessToken}` } }),
+        fetch('/api/admin/partner-password-resets', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }),
       ]);
       if (pRes.ok) {
         const pData = (await pRes.json()) as { portals?: AdminPartnerPortalItem[] };
@@ -304,6 +328,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       if (rRes.ok) {
         const rData = (await rRes.json()) as { reports?: AdminProAbuseReportItem[] };
         setAbuseReports(rData.reports || []);
+      }
+      if (pwdRes.ok) {
+        const prData = (await pwdRes.json()) as {
+          requests?: AdminPasswordResetRequestItem[];
+        };
+        setPasswordResetRequests(prData.requests || []);
       }
     } finally {
       setLoading(false);
@@ -432,6 +462,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           entityType,
           slug: customSlug.trim() || undefined,
           password: password.trim(),
+          logoDataUrl: newLogoDataUrl,
           contactEmail: contactEmail.trim() || undefined,
           contactPhone: contactPhone.trim() || undefined,
           royaltySplitPct,
@@ -458,11 +489,58 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       setCustomSlug('');
       setContactEmail('');
       setContactPhone('');
+      setNewLogoDataUrl(null);
       setPassword(generateStrongPartnerPassword());
       setShowCreateForm(false);
       onToast('Portail Partenaire créé', `Lien sécurisé prêt : /studio/${data.portal.slug}`);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleResolvePasswordReset = async (
+    reqItem: AdminPasswordResetRequestItem,
+    status: 'RESOLVED' | 'DISMISSED'
+  ) => {
+    if (!accessToken) return;
+    setResolvingResetId(reqItem.id);
+    try {
+      const generatedPwd = status === 'RESOLVED' ? generateStrongPartnerPassword() : undefined;
+      const res = await fetch(
+        `/api/admin/partner-password-resets/${encodeURIComponent(reqItem.id)}/resolve`,
+        {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            status,
+            ...(generatedPwd ? { newPassword: generatedPwd } : {}),
+            adminNote:
+              status === 'RESOLVED'
+                ? 'Mot de passe réinitialisé par Admin DROP.'
+                : 'Demande classée sans suite.',
+          }),
+        }
+      );
+      if (res.ok) {
+        setPasswordResetRequests((prev) =>
+          prev.map((r) => (r.id === reqItem.id ? { ...r, status } : r))
+        );
+        if (generatedPwd) {
+          setJustCreatedCredentials({
+            entityName: `${reqItem.entityName} (Nouveau mot de passe)`,
+            url: `${origin}/studio/${reqItem.portalSlug}`,
+            password: generatedPwd,
+          });
+          onToast(
+            'Mot de passe réinitialisé',
+            `Nouveau mot de passe généré pour ${reqItem.entityName}. Transmettez-le sur ${reqItem.requesterContact}.`
+          );
+        } else {
+          onToast('Demande ignorée', `Demande de ${reqItem.entityName} clôturée.`);
+        }
+      }
+    } finally {
+      setResolvingResetId(null);
     }
   };
 
@@ -1021,6 +1099,15 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 </label>
               </div>
 
+              <PartnerLogoUploader
+                currentLogoUrl={newLogoDataUrl}
+                entityName={entityName || 'Nouveau portail'}
+                compact
+                onCompressedLogoReady={(res) => {
+                  setNewLogoDataUrl(res ? res.dataUrl : null);
+                }}
+              />
+
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
                 <p className="text-[11px] text-[#A3A9BA]">
                   URL finale :{' '}
@@ -1043,6 +1130,65 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 </button>
               </div>
             </form>
+          )}
+
+          {/* Demandes de réinitialisation mot de passe en attente */}
+          {passwordResetRequests.some((r) => r.status === 'PENDING') && (
+            <div className="rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                  <KeyRound className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    Demandes de réinitialisation mot de passe en attente (
+                    {passwordResetRequests.filter((r) => r.status === 'PENDING').length})
+                  </span>
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {passwordResetRequests
+                  .filter((r) => r.status === 'PENDING')
+                  .map((reqItem) => (
+                    <div
+                      key={reqItem.id}
+                      className="p-3 rounded-xl bg-[#07090E] border border-white/10 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <strong className="text-xs text-white">{reqItem.entityName}</strong>
+                          <code className="text-[10.5px] text-sky-300">/studio/{reqItem.portalSlug}</code>
+                          <span className="text-[10px] font-mono text-[#8A93A8]">
+                            {new Date(reqItem.createdAtIso).toLocaleString('fr-FR')}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#CBD5E1]">
+                          Contact demandeur : <strong className="text-emerald-300">{reqItem.requesterContact}</strong>
+                          {reqItem.reasonNote ? ` — ${reqItem.reasonNote}` : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={resolvingResetId === reqItem.id}
+                          onClick={() => void handleResolvePasswordReset(reqItem, 'RESOLVED')}
+                          className="min-h-[36px] px-3 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#07090F] text-[11px] font-extrabold cursor-pointer"
+                        >
+                          {resolvingResetId === reqItem.id
+                            ? 'Génération...'
+                            : 'Réinitialiser & générer MDP'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={resolvingResetId === reqItem.id}
+                          onClick={() => void handleResolvePasswordReset(reqItem, 'DISMISSED')}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#A3A9BA] text-[11px] font-semibold cursor-pointer"
+                        >
+                          Ignorer
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
           )}
 
           {/* Barre de recherche */}
@@ -1086,11 +1232,17 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-sm font-extrabold text-[#F8FAFC] truncate">
-                              {portal.entityName}
-                            </h4>
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <PartnerLogoAvatar
+                            logoUrl={portal.logoUrl}
+                            entityName={portal.entityName}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h4 className="text-sm font-extrabold text-[#F8FAFC] truncate">
+                                {portal.entityName}
+                              </h4>
                             {(portal.entityType === 'ARTIST' || portal.blueBadgeVerified) && (
                               <DropVerifiedBlueBadge size={15} />
                             )}
@@ -1105,6 +1257,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             {portal.contactEmail || 'Aucun email'} • Part royalties :{' '}
                             <strong className="text-emerald-300">{portal.royaltySplitPct}%</strong>
                           </p>
+                          </div>
                         </div>
 
                         <span

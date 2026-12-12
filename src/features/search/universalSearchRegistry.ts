@@ -180,10 +180,10 @@ export const UNIVERSAL_SEARCH_ACTIONS: UniversalSearchActionItem[] = [
   },
   {
     id: 'OPEN_FEED_RECOS',
-    title: 'Fil Communautaire & Recommandations',
-    subtitle: 'Découvrez les coups de cœur et vidéos Trend de la communauté',
+    title: 'Fil',
+    subtitle: 'Avis, discussions, vidéos de réaction et statuts de la communauté DROP',
     category: 'DECOUVERTE',
-    categoryLabel: 'Communauté',
+    categoryLabel: 'Fil',
     keywords: ['fil', 'feed', 'communaute', 'recommandations', 'recos', 'social', 'statuts', 'amis'],
   },
   {

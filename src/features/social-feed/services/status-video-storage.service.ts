@@ -1,7 +1,6 @@
 import type { CommunityRecommendationItem } from '../../../utils/rankingEngine';
 import type { SocialFeedPost, UserStatusStory } from '../types/social-feed.types';
 import {
-  buildSeedSocialPosts,
   buildSeedUserStatuses,
   MAX_ACTIVE_ITEMS_PER_PROFILE,
   STATUS_MAX_LIFESPAN_MS,
@@ -18,7 +17,26 @@ export { MAX_ACTIVE_ITEMS_PER_PROFILE, STATUS_MAX_LIFESPAN_MS };
 
 const SOCIAL_POSTS_LS_KEY = 'drop_social_feed_posts_v1';
 const USER_STATUSES_LS_KEY = 'drop_user_statuses_v1';
+const LEGACY_FIL_PURGE_FLAG = 'drop_fil_purge_2026_12_12_v1';
 const IDB_NAME = 'drop_social_videos_idb_v1';
+
+/**
+ * Purge unique (une seule fois par navigateur) de toutes les anciennes données « Fil Recos »
+ * afin de repartir sur un « Fil » 100 % vierge sans anciens posts ou statuts résiduels.
+ */
+export function ensureLegacyFilRecosPurgedOnce(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (localStorage.getItem(LEGACY_FIL_PURGE_FLAG) === '1') return;
+    localStorage.removeItem(SOCIAL_POSTS_LS_KEY);
+    localStorage.removeItem(USER_STATUSES_LS_KEY);
+    localStorage.removeItem('drop_community_recs_v1');
+    localStorage.removeItem('drop_reported_posts_v1');
+    localStorage.setItem(LEGACY_FIL_PURGE_FLAG, '1');
+  } catch {
+    // Ignore storage error
+  }
+}
 const IDB_STORE = 'status_video_blobs';
 const inMemoryBlobCache = new Map<string, Blob>();
 
@@ -137,11 +155,13 @@ const MOCK_ID_REGEX = /^(t-10[0-9]|t-20[0-9]|t-30[0-9]|t-main-|t-beat-|track-moc
 const FAKE_SEED_POST_REGEX = /^post-seed-/;
 const FAKE_SEED_STATUS_REGEX = /^st-seed-/;
 
-export function loadPersistedSocialPosts(legacyRecos: CommunityRecommendationItem[]): SocialFeedPost[] {
-  if (typeof localStorage === 'undefined') return buildSeedSocialPosts(legacyRecos);
+export function loadPersistedSocialPosts(_legacyRecos: CommunityRecommendationItem[]): SocialFeedPost[] {
+  void _legacyRecos;
+  if (typeof localStorage === 'undefined') return [];
+  ensureLegacyFilRecosPurgedOnce();
   try {
     const raw = localStorage.getItem(SOCIAL_POSTS_LS_KEY);
-    if (raw === null) return buildSeedSocialPosts(legacyRecos);
+    if (raw === null) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (Array.isArray(parsed)) {
       return (parsed as LegacySocialFeedPost[])
@@ -150,7 +170,7 @@ export function loadPersistedSocialPosts(legacyRecos: CommunityRecommendationIte
         .map(sanitizePost);
     }
   } catch { /* fallback */ }
-  return buildSeedSocialPosts(legacyRecos);
+  return [];
 }
 
 export function savePersistedSocialPosts(posts: SocialFeedPost[]): void {
@@ -160,6 +180,7 @@ export function savePersistedSocialPosts(posts: SocialFeedPost[]): void {
 
 export function loadPersistedUserStatuses(): UserStatusStory[] {
   if (typeof localStorage === 'undefined') return buildSeedUserStatuses();
+  ensureLegacyFilRecosPurgedOnce();
   try {
     const raw = localStorage.getItem(USER_STATUSES_LS_KEY);
     if (raw === null) return buildSeedUserStatuses();
