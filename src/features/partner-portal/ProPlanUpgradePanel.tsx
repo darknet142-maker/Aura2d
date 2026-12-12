@@ -1,0 +1,206 @@
+import React, { useState } from 'react';
+import { Check, Lock } from 'lucide-react';
+import { DropProDBadge } from '../../shared/ui/PremiumIcons';
+import {
+  PRO_PLAN_OFFERS,
+  resolveProSegmentForEntityType,
+  type ProPlanTier,
+} from '../../shared/constants/proPlans.config';
+
+export interface ProPlanUpgradePanelProps {
+  token: string;
+  entityType: string;
+  currentTier: ProPlanTier;
+  isProActive: boolean;
+  expiresAtIso?: string | null;
+  lockedFeatureLabel?: string;
+  onUpgraded: (message: string) => Promise<void> | void;
+}
+
+/**
+ * Carte sobre et élégante de gestion d'abonnement DROP Pro (Mensuel / Annuel).
+ * Aucune bannière agressive : présentée calmement sur l'onglet Abonnement Pro ou lorsqu'une
+ * fonctionnalité Pro est consultée par un compte gratuit.
+ */
+export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
+  token,
+  entityType,
+  currentTier,
+  isProActive,
+  expiresAtIso,
+  lockedFeatureLabel,
+  onUpgraded,
+}) => {
+  const segment = resolveProSegmentForEntityType(entityType);
+  const spec = PRO_PLAN_OFFERS[segment];
+  const [billing, setBilling] = useState<'PRO_ANNUAL' | 'PRO_MONTHLY'>('PRO_ANNUAL');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const selectedPrice =
+    billing === 'PRO_ANNUAL' ? spec.annualPriceFcfa : spec.monthlyPriceFcfa;
+
+  const handleActivate = async () => {
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/partner/me/subscription', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ tier: billing }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        chargedFcfa?: number;
+      };
+      if (!res.ok) {
+        setErrorMsg(data.message || 'Impossible d’activer cet abonnement.');
+        return;
+      }
+      await onUpgraded(
+        `${spec.productName} (${billing === 'PRO_ANNUAL' ? 'Annuel' : 'Mensuel'}) activé — votre badge « D » Pro et toutes les fonctionnalités sont débloqués.`
+      );
+    } catch {
+      setErrorMsg('Serveur inaccessible pour le moment.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="rounded-3xl bg-[#0D1017] border border-white/[0.1] p-5 sm:p-6 space-y-5 max-w-4xl mx-auto">
+      {lockedFeatureLabel && !isProActive && (
+        <div className="flex items-center gap-2 text-xs text-[#CBD5E1] pb-3 border-b border-white/[0.07]">
+          <Lock className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+          <span>
+            <strong className="text-white">{lockedFeatureLabel}</strong> fait partie de l’offre{' '}
+            <strong className="text-amber-300">{spec.productName}</strong>. Votre espace gratuit reste entièrement fonctionnel pour vos usages essentiels.
+          </span>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <DropProDBadge size={20} label={spec.productName} />
+            <h3 className="text-base sm:text-lg font-black text-white">{spec.productName}</h3>
+            {isProActive && (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10.5px] font-bold text-emerald-300">
+                Actif ({currentTier === 'PRO_ANNUAL' ? 'Annuel' : 'Mensuel'})
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[#9AA2B5]">
+            {isProActive && expiresAtIso
+              ? `Renouvellement prévu le ${new Date(expiresAtIso).toLocaleDateString('fr-FR')}. Votre badge « D » est actif.`
+              : 'Choisissez votre rythme mensuel ou annuel. Aucun engagement caché.'}
+          </p>
+        </div>
+
+        {/* Sélecteur Mensuel / Annuel sobre */}
+        <div
+          role="group"
+          aria-label="Période de facturation Pro"
+          className="inline-flex items-center p-1 rounded-xl bg-[#07090E] border border-white/10 text-xs"
+        >
+          <button
+            type="button"
+            onClick={() => setBilling('PRO_MONTHLY')}
+            className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition ${
+              billing === 'PRO_MONTHLY' ? 'bg-white/15 text-white' : 'text-[#9AA2B5] hover:text-white'
+            }`}
+          >
+            Mensuel
+          </button>
+          <button
+            type="button"
+            onClick={() => setBilling('PRO_ANNUAL')}
+            className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1.5 ${
+              billing === 'PRO_ANNUAL' ? 'bg-amber-400 text-[#07090F]' : 'text-[#9AA2B5] hover:text-white'
+            }`}
+          >
+            <span>Annuel</span>
+            <span className="text-[10px] opacity-85">-2 mois</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Plan Gratuit */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#07090E] border border-white/[0.07] space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-extrabold text-white">Standard (Gratuit)</h4>
+              <p className="text-[11px] text-[#8C93A6] mt-0.5">{spec.freeSummary}</p>
+            </div>
+            <strong className="text-lg font-black text-white shrink-0">0 FCFA</strong>
+          </div>
+          <ul className="space-y-2 pt-2 border-t border-white/[0.06] text-xs text-[#A3A9BA]">
+            {spec.freeFeatures.map((feat) => (
+              <li key={feat} className="flex items-start gap-2">
+                <Check className="w-3.5 h-3.5 text-[#7C8498] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{feat}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Plan Pro */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#111521] border border-amber-400/35 flex flex-col justify-between gap-4">
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-extrabold text-amber-200 flex items-center gap-1.5">
+                  <DropProDBadge size={16} />
+                  <span>{spec.productName}</span>
+                </h4>
+                <p className="text-[11px] text-[#CBD5E1] mt-0.5">
+                  {billing === 'PRO_ANNUAL' ? spec.annualSavingsLabel : 'Facturation mensuelle souple'}
+                </p>
+              </div>
+              <div className="text-right shrink-0">
+                <strong className="text-xl font-black text-amber-300 tabular-nums block leading-none">
+                  {selectedPrice.toLocaleString('fr-FR')} F
+                </strong>
+                <span className="text-[10.5px] text-[#9AA2B5]">
+                  {billing === 'PRO_ANNUAL' ? '/ an' : '/ mois'}
+                </span>
+              </div>
+            </div>
+
+            <ul className="space-y-2 pt-2 border-t border-white/[0.08] text-xs text-[#E2E8F0]">
+              {spec.proFeatures.map((feat) => (
+                <li key={feat} className="flex items-start gap-2">
+                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {errorMsg && (
+            <p role="alert" className="text-xs text-rose-300 font-semibold">
+              {errorMsg}
+            </p>
+          )}
+
+          {!isProActive && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleActivate()}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#07090F] text-xs font-black cursor-pointer transition disabled:opacity-50"
+            >
+              {submitting
+                ? 'Activation en cours...'
+                : `Passer à ${spec.productName} (${selectedPrice.toLocaleString('fr-FR')} FCFA)`}
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};

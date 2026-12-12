@@ -17,6 +17,8 @@ import { CoverArtwork } from '../../components/CoverArtwork';
 import { PresenceIndicatorLed } from '../../shared/ui/PresenceIndicatorLed';
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { formatCompactCount } from './PartnerRealtimeAnalyticsPanel';
+import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
+import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 
 interface RadarTrackItem {
   trackId: string;
@@ -75,6 +77,9 @@ export interface CreativeProStudioWorkspaceProps {
     bio?: string | null;
   };
   professionLabel: string;
+  isProActive: boolean;
+  currentProTier: ProPlanTier;
+  proExpiresAtIso?: string | null;
   onRefreshDashboard: () => Promise<void>;
   onNotice: (msg: string) => void;
 }
@@ -83,12 +88,16 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
   token,
   portal,
   professionLabel,
+  isProActive,
+  currentProTier,
+  proExpiresAtIso,
   onRefreshDashboard,
   onNotice,
 }) => {
   const [tab, setTab] = useState<'RADAR' | 'NETWORK_CHAT' | 'CAMPAIGNS' | 'PROFILE'>('RADAR');
   const [radarTracks, setRadarTracks] = useState<RadarTrackItem[]>([]);
   const [radarArtists, setRadarArtists] = useState<RadarArtistItem[]>([]);
+  const [hiddenRadarCount, setHiddenRadarCount] = useState(0);
   const [adCampaigns, setAdCampaigns] = useState<ProAdCampaignItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [onlyNoVideo, setOnlyNoVideo] = useState(true);
@@ -137,10 +146,15 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       ]);
       if (radarRes.ok) {
         const d = (await radarRes.json()) as {
-          radar?: { tracks?: RadarTrackItem[]; artists?: RadarArtistItem[] };
+          radar?: {
+            tracks?: RadarTrackItem[];
+            artists?: RadarArtistItem[];
+            hiddenTracksCount?: number;
+          };
         };
         setRadarTracks(d.radar?.tracks || []);
         setRadarArtists(d.radar?.artists || []);
+        setHiddenRadarCount(d.radar?.hiddenTracksCount || 0);
       }
       if (adsRes.ok) {
         const a = (await adsRes.json()) as { campaigns?: ProAdCampaignItem[] };
@@ -399,25 +413,35 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                 </div>
 
                 {tr.ownerPortalId ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreselectedTarget({
-                        targetPortalId: tr.ownerPortalId!,
-                        targetName: tr.ownerPortalName,
-                        trackId: tr.trackId,
-                        trackTitle: tr.title,
-                        defaultServiceType:
-                          tr.videoStatus === 'NO_VIDEO'
-                            ? `Réalisation du clip officiel — ${tr.title}`
-                            : `Prestation ${professionLabel} — ${tr.title}`,
-                      });
-                      setTab('NETWORK_CHAT');
-                    }}
-                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold shrink-0 cursor-pointer transition"
-                  >
-                    Proposer mes services
-                  </button>
+                  isProActive ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreselectedTarget({
+                          targetPortalId: tr.ownerPortalId!,
+                          targetName: tr.ownerPortalName,
+                          trackId: tr.trackId,
+                          trackTitle: tr.title,
+                          defaultServiceType:
+                            tr.videoStatus === 'NO_VIDEO'
+                              ? `Réalisation du clip officiel — ${tr.title}`
+                              : `Prestation ${professionLabel} — ${tr.title}`,
+                        });
+                        setTab('NETWORK_CHAT');
+                      }}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold shrink-0 cursor-pointer transition"
+                    >
+                      Proposer mes services
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setTab('CAMPAIGNS')}
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[#CBD5E1] text-xs font-bold shrink-0 cursor-pointer transition"
+                    >
+                      Pro requis
+                    </button>
+                  )
                 ) : (
                   <span className="text-[10px] text-[#7C8498] text-right shrink-0 max-w-[110px]">
                     Portail artiste non encore activé
@@ -426,6 +450,20 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               </div>
             ))}
           </div>
+          {!isProActive && hiddenRadarCount > 0 && (
+            <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-[#A3A9BA]">
+                Aperçu gratuit limité à 3 sorties ({hiddenRadarCount} autres chansons DROP disponibles avec DROP Réseau Pro).
+              </span>
+              <button
+                type="button"
+                onClick={() => setTab('CAMPAIGNS')}
+                className="px-3.5 py-1.5 rounded-xl bg-amber-400 text-[#07090F] font-extrabold cursor-pointer"
+              >
+                Découvrir DROP Réseau Pro
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -441,6 +479,21 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       )}
 
       {tab === 'CAMPAIGNS' && (
+        !isProActive ? (
+          <ProPlanUpgradePanel
+            token={token}
+            entityType={portal.entityType}
+            currentTier={currentProTier}
+            isProActive={false}
+            expiresAtIso={proExpiresAtIso}
+            lockedFeatureLabel="La prospection directe et les Campagnes Publicitaires Pro recommandées"
+            onUpgraded={async (msg) => {
+              onNotice(msg);
+              await onRefreshDashboard();
+              await loadData();
+            }}
+          />
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <form
             onSubmit={handleCreateCampaign}
@@ -569,6 +622,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             )}
           </div>
         </div>
+        )
       )}
 
       {tab === 'PROFILE' && (

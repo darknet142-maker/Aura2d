@@ -14,6 +14,7 @@ import {
 } from '../server/services/realtimeListeningAnalytics.service';
 import { resetProCollaborationNetworkForTests } from '../server/services/proCollaborationNetwork.service';
 import { resetBugadaPortalForTests } from '../server/services/bugadaPortal.service';
+import { resetBlueBadgeRegistryForTests } from '../server/services/blueBadgeRegistry.service';
 
 const SECRET_LISTENER_NAME = 'AuditeurConfidentielSecret99';
 const SECRET_LISTENER_EMAIL = 'confidentiel.secret99@drop.ga';
@@ -27,6 +28,7 @@ describe('Temps Réel Pro Anonymisé, Réseau Collaboratif Métiers & Portail Ex
     resetRealtimeListeningAnalyticsForTests();
     resetProCollaborationNetworkForTests();
     resetBugadaPortalForTests();
+    resetBlueBadgeRegistryForTests();
   });
 
   it('1. Calcule les écoutes temps réel par titre, pics simultanés et périodes pour un artiste SANS JAMAIS exposer les noms/comptes auditeurs', async () => {
@@ -45,13 +47,14 @@ describe('Temps Réel Pro Anonymisé, Réseau Collaboratif Métiers & Portail Ex
     const targetTrack = firstAlbum.tracks[0];
     const artistName = targetTrack.artist as string;
 
-    // 1. Crée un portail Artiste pour cet artiste
+    // 1. Crée un portail Artiste Pro pour cet artiste
     const portalRes = await request(app)
       .post('/api/admin/partner-portals')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         entityName: artistName,
         entityType: 'ARTIST',
+        proPlanTier: 'PRO_MONTHLY',
         password: 'ArtistPortal2026#Safe',
       });
     expect(portalRes.status).toBe(201);
@@ -160,6 +163,7 @@ describe('Temps Réel Pro Anonymisé, Réseau Collaboratif Métiers & Portail Ex
       .send({
         entityName: track.artist,
         entityType: 'ARTIST',
+        proPlanTier: 'PRO_MONTHLY',
         password: 'ArtistCollab2026!',
       });
     const directorPortalRes = await request(app)
@@ -168,6 +172,7 @@ describe('Temps Réel Pro Anonymisé, Réseau Collaboratif Métiers & Portail Ex
       .send({
         entityName: 'Studio Vision Libreville',
         entityType: 'DIRECTOR',
+        proPlanTier: 'PRO_MONTHLY',
         professionSpecialty: 'Clips Cinéma 4K & Étalonnage',
         city: 'Libreville, Gabon',
         minRateFcfa: 450000,
@@ -357,5 +362,182 @@ describe('Temps Réel Pro Anonymisé, Réseau Collaboratif Métiers & Portail Ex
         body: 'Le bordereau a été vérifié et validé par la Direction BUGADA.',
       });
     expect(msgRes.status).toBe(201);
+  });
+
+  it('4. Verrouille les options Pro (file prioritaire, temps réel, Réseau Pro, pub Pro), active le Badge D sur abonnement Pro et sépare le Badge Bleu côté auditeur', async () => {
+    const app = createDropApiApp();
+    const adminToken = signServerSessionToken({
+      id: 'admin-pro-gates',
+      email: 'admin@drop.ga',
+      displayName: 'Super Admin DROP',
+      role: 'ADMIN',
+    });
+
+    // 4.1 Portail Artiste gratuit par défaut
+    const freeArtistRes = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        entityName: 'Artiste Indé Libreville',
+        entityType: 'ARTIST',
+        password: 'FreeArtist2026!',
+      });
+    expect(freeArtistRes.status).toBe(201);
+    const freeArtistLogin = await request(app)
+      .post(`/api/partner/portal/${freeArtistRes.body.portal.slug}/login`)
+      .send({ password: 'FreeArtist2026!' });
+    const freeArtistToken = freeArtistLogin.body.token as string;
+
+    // Peut soumettre un titre mais SANS priorité, et temps réel + Réseau Pro sont verrouillés (403)
+    const freeSubRes = await request(app)
+      .post('/api/partner/me/submissions')
+      .set('Authorization', `Bearer ${freeArtistToken}`)
+      .send({
+        title: 'Titre File Normale',
+        artist: 'Artiste Indé Libreville',
+        album: 'Single 2026',
+        category: 'Afropop',
+        labelName: 'Indé Libreville',
+        beatmakerName: 'Beat GA',
+        soundEngineerName: 'Mix GA',
+        lyricistName: 'Artiste Indé Libreville',
+        audioUrl: 'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/tracks/normal.flac',
+        coverUrl: 'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/cover_files/covers/normal.jpg',
+        audioCodec: 'FLAC',
+        lufsMasterLevel: -14,
+        duration: 185,
+        dropStart: 30,
+        dropDuration: 30,
+        bpm: 112,
+        musicalKey: 'Cm',
+      });
+    expect(freeSubRes.status).toBe(201);
+    expect(freeSubRes.body.submission.isPriorityQueue).toBe(false);
+
+    const blockedRt = await request(app)
+      .get('/api/partner/me/realtime')
+      .set('Authorization', `Bearer ${freeArtistToken}`);
+    expect(blockedRt.status).toBe(403);
+    expect(blockedRt.body.code).toBe('PRO_SUBSCRIPTION_REQUIRED');
+
+    const blockedNet = await request(app)
+      .get('/api/partner/network/directory')
+      .set('Authorization', `Bearer ${freeArtistToken}`);
+    expect(blockedNet.status).toBe(403);
+    expect(blockedNet.body.code).toBe('PRO_SUBSCRIPTION_REQUIRED');
+
+    // 4.2 Activation Pro Annuel -> badge D actif, temps réel & Réseau débloqués, soumission prioritaire en tête de file Admin
+    const subUpgrade = await request(app)
+      .post('/api/partner/me/subscription')
+      .set('Authorization', `Bearer ${freeArtistToken}`)
+      .send({ tier: 'PRO_ANNUAL' });
+    expect(subUpgrade.status).toBe(200);
+    expect(subUpgrade.body.portal.proPlanTier).toBe('PRO_ANNUAL');
+
+    const proSubRes = await request(app)
+      .post('/api/partner/me/submissions')
+      .set('Authorization', `Bearer ${freeArtistToken}`)
+      .send({
+        title: 'Titre File Prioritaire Pro',
+        artist: 'Artiste Indé Libreville',
+        album: 'Single Pro 2026',
+        category: 'Ntcham',
+        labelName: 'Indé Libreville',
+        beatmakerName: 'Beat GA',
+        soundEngineerName: 'Mix GA',
+        lyricistName: 'Artiste Indé Libreville',
+        audioUrl: 'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/audio_files/tracks/prio.flac',
+        coverUrl: 'https://djjgozsaylesngxshxey.supabase.co/storage/v1/object/public/cover_files/covers/prio.jpg',
+        audioCodec: 'FLAC',
+        lufsMasterLevel: -14,
+        duration: 200,
+        dropStart: 40,
+        dropDuration: 30,
+        bpm: 120,
+        musicalKey: 'Gm',
+      });
+    expect(proSubRes.status).toBe(201);
+    expect(proSubRes.body.submission.isPriorityQueue).toBe(true);
+
+    const adminQueue = await request(app)
+      .get('/api/admin/partner-submissions')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminQueue.status).toBe(200);
+    expect(adminQueue.body.submissions[0].title).toBe('Titre File Prioritaire Pro');
+
+    const unlockedRt = await request(app)
+      .get('/api/partner/me/realtime')
+      .set('Authorization', `Bearer ${freeArtistToken}`);
+    expect(unlockedRt.status).toBe(200);
+
+    // 4.3 Pro créatif gratuit : aperçu radar limité à 3 titres + campagne pub bloquée (403)
+    const freeDirRes = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        entityName: 'Beatmaker Découverte',
+        entityType: 'BEATMAKER',
+        password: 'FreeBeat2026!',
+      });
+    const freeDirLogin = await request(app)
+      .post(`/api/partner/portal/${freeDirRes.body.portal.slug}/login`)
+      .send({ password: 'FreeBeat2026!' });
+    const freeDirToken = freeDirLogin.body.token as string;
+
+    const limitedRadar = await request(app)
+      .get('/api/partner/network/catalog-radar')
+      .set('Authorization', `Bearer ${freeDirToken}`);
+    expect(limitedRadar.status).toBe(200);
+    expect(limitedRadar.body.radar.isLimitedPreview).toBe(true);
+    expect(limitedRadar.body.radar.tracks.length).toBeLessThanOrEqual(3);
+
+    const blockedAd = await request(app)
+      .post('/api/partner/network/ad-campaigns')
+      .set('Authorization', `Bearer ${freeDirToken}`)
+      .send({
+        headline: 'Prod Trap Afro',
+        pitchDescription: 'Instrus sur mesure mixées en studio à Libreville.',
+        featuredRateFcfa: 150000,
+        availabilityNote: 'Dispo cette semaine',
+        conditionsSummary: '50 % acompte',
+        budgetFcfa: 25000,
+      });
+    expect(blockedAd.status).toBe(403);
+    expect(blockedAd.body.code).toBe('PRO_SUBSCRIPTION_REQUIRED');
+
+    // 4.4 Badge Bleu séparé côté auditeur : inactif par défaut -> activable séparément + contrôlable par Admin
+    const listenerReg = await request(app).post('/api/auth/register').send({
+      email: 'auditeur.badge@drop.ga',
+      password: 'ListenerBadge2026#!',
+      displayName: 'Auditeur Badge Test',
+    });
+    expect(listenerReg.status).toBe(201);
+    const listenerToken = listenerReg.body.accessToken as string;
+    const listenerId = listenerReg.body.user.id as string;
+
+    const meBefore = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${listenerToken}`);
+    expect(meBefore.status).toBe(200);
+    expect(meBefore.body.user.blueBadgeVerified).toBe(false);
+
+    const reqBadge = await request(app)
+      .post('/api/auth/blue-badge/request')
+      .set('Authorization', `Bearer ${listenerToken}`)
+      .send({ activateImmediately: true });
+    expect(reqBadge.status).toBe(200);
+    expect(reqBadge.body.blueBadgeVerified).toBe(true);
+
+    const meAfter = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${listenerToken}`);
+    expect(meAfter.body.user.blueBadgeVerified).toBe(true);
+
+    const adminRevoke = await request(app)
+      .patch(`/api/admin/users/${encodeURIComponent(listenerId)}/blue-badge`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ verified: false });
+    expect(adminRevoke.status).toBe(200);
+    expect(adminRevoke.body.blueBadgeVerified).toBe(false);
   });
 });

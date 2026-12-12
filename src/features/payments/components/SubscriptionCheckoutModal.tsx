@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -13,7 +13,9 @@ import { TokenUnlockForm } from './TokenUnlockForm';
 import type { PlanTier } from './SubscriptionPlanCard';
 import { recordNewSubscription } from '../services/subscription-store.service';
 import { UNIFIED_PLANS } from '../../../shared/constants/plans.config';
+import { BLUE_BADGE_ADDON_PRICE_FCFA } from '../../../shared/constants/proPlans.config';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import { DropVerifiedBlueBadge, hasDropBlueBadge } from '../../../shared/ui/PremiumIcons';
 import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
 
@@ -108,6 +110,8 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
     mode: 'DIRECT_PAID',
   });
   const [step, setStep] = useState<'SELECT' | 'PAY'>('SELECT');
+  const [wantsBlueBadge, setWantsBlueBadge] = useState(false);
+  const blueBadgeCheckboxId = useId();
   const [receipt, setReceipt] = useState<{
     txnId: string;
     label: string;
@@ -116,6 +120,11 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
   } | null>(null);
 
   const authUser = useAuthStore((s) => s.user);
+  const requestBlueBadge = useAuthStore((s) => s.requestBlueBadge);
+  const alreadyHasBlueBadge = hasDropBlueBadge({
+    role: authUser?.role,
+    blueBadgeVerified: authUser?.blueBadgeVerified,
+  });
   const activePlan = PLAN_LABELS[selection.planId];
 
   const handleCloseAll = () => {
@@ -158,6 +167,9 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
     });
 
     if (!isPending) {
+      if (wantsBlueBadge && !alreadyHasBlueBadge) {
+        void requestBlueBadge(true);
+      }
       onActivatePass(selection.planId, method, ref);
     }
   };
@@ -282,7 +294,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                     FLAC Lossless, OPUS 192 kbps &amp; téléchargements hors-ligne illimités
                   </p>
                   <p className="text-[11px] text-[#A89E8E]">
-                    Badge bleu inclus · Sans engagement
+                    Sans engagement · Audio studio &amp; hors-ligne
                   </p>
                 </div>
 
@@ -372,6 +384,36 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
               })}
             </div>
 
+            {/* Option séparée : Demande & activation du Badge Bleu Vérifié */}
+            {!alreadyHasBlueBadge && (
+              <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#111520] border border-sky-400/25 hover:border-sky-400/45 transition">
+                <input
+                  id={blueBadgeCheckboxId}
+                  type="checkbox"
+                  checked={wantsBlueBadge}
+                  onChange={(e) => setWantsBlueBadge(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded accent-[#1D9BF0] shrink-0 cursor-pointer"
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor={blueBadgeCheckboxId}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F5F2EB] cursor-pointer"
+                    >
+                      <DropVerifiedBlueBadge className="w-4 h-4 shrink-0" />
+                      <span>Demander le Badge Bleu Vérifié</span>
+                    </label>
+                    <span className="text-[11px] font-extrabold text-sky-300 tabular-nums shrink-0">
+                      +{BLUE_BADGE_ADDON_PRICE_FCFA.toLocaleString('fr-FR')} FCFA
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#9AA1B2] leading-snug">
+                    Option séparée de l&apos;abonnement classique : affiche votre badge bleu à côté de votre nom pour tous les auditeurs DROP.
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Bouton principal unique et clair */}
             <div className="pt-2 space-y-2">
               <button
@@ -380,8 +422,8 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                 className="w-full min-h-[50px] px-5 rounded-2xl bg-[#F4C97A] hover:bg-[#f7d594] text-[#0B0C10] text-sm font-extrabold transition cursor-pointer"
               >
                 {selection.mode === 'DIRECT_PAID'
-                  ? `Continuer · ${activePlan.priceFcfa.toLocaleString('fr-FR')} FCFA`
-                  : `Débloquer avec ${activePlan.tokensCost} jetons`}
+                  ? `Continuer · ${(activePlan.priceFcfa + (wantsBlueBadge && !alreadyHasBlueBadge ? BLUE_BADGE_ADDON_PRICE_FCFA : 0)).toLocaleString('fr-FR')} FCFA`
+                  : `Débloquer avec ${activePlan.tokensCost} jetons${wantsBlueBadge && !alreadyHasBlueBadge ? ' + Badge Bleu' : ''}`}
               </button>
               <p className="text-center text-[11px] text-[#7E8596]">
                 Mobile Money (Airtel / Moov), Carte ou 100 % Jetons Drop
@@ -394,11 +436,14 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
             <div className="rounded-2xl bg-[#14151B] border border-white/[0.08] px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-[#8A93A8]">Offre sélectionnée</p>
-                <p className="text-sm font-bold text-white truncate">{activePlan.title}</p>
+                <p className="text-sm font-bold text-white truncate">
+                  {activePlan.title}
+                  {wantsBlueBadge && !alreadyHasBlueBadge ? ' + Badge Bleu' : ''}
+                </p>
               </div>
               <span className="text-sm font-extrabold text-[#F4C97A] tabular-nums shrink-0">
                 {selection.mode === 'DIRECT_PAID'
-                  ? `${activePlan.priceFcfa.toLocaleString('fr-FR')} FCFA`
+                  ? `${(activePlan.priceFcfa + (wantsBlueBadge && !alreadyHasBlueBadge ? BLUE_BADGE_ADDON_PRICE_FCFA : 0)).toLocaleString('fr-FR')} FCFA`
                   : `${activePlan.tokensCost} jetons`}
               </span>
             </div>

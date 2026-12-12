@@ -25,7 +25,7 @@ import {
   hasDropBlueBadge,
 } from '../../../shared/ui/PremiumIcons';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../../shared/ui/springMotion';
-import { useAuthStore, type AuthSessionUser } from '../../auth/stores/useAuthStore';
+import type { AuthSessionUser } from '../../auth/stores/useAuthStore';
 
 export type WelcomeBriefingActionIntent =
   | 'ENTER_PLAYER'
@@ -212,8 +212,10 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
 }) => {
   const [briefing, setBriefing] = useState<WelcomeBriefingData>(DEFAULT_BRIEFING_FALLBACK);
   const [isLoaded, setIsLoaded] = useState(false);
-  const effectivePlanId = useAuthStore((s) => s.effectivePlanId);
-  const isCertifiedBlue = hasDropBlueBadge({ role: user.role, effectivePlanId });
+  const isCertifiedBlue = hasDropBlueBadge({
+    role: user.role,
+    blueBadgeVerified: user.blueBadgeVerified,
+  });
 
   const greeting = useMemo(() => getTimeOfDayGreeting(), []);
   const firstName = useMemo(

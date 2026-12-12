@@ -27,6 +27,7 @@ import {
 import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
 import {
   DropCrownIcon,
+  DropProDBadge,
   DropTrophyCrestIcon,
   DropVerifiedBlueBadge,
 } from '../../shared/ui/PremiumIcons';
@@ -37,6 +38,8 @@ import {
 } from './PartnerRealtimeAnalyticsPanel';
 import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
+import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
+import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 
 type PortalTab =
   | 'OVERVIEW'
@@ -46,6 +49,7 @@ type PortalTab =
   | 'SUBMIT'
   | 'SUBMISSIONS'
   | 'FINANCES'
+  | 'PRO_PLAN'
   | 'CHAT'
   | 'SETTINGS';
 
@@ -86,8 +90,18 @@ interface PartnerDashboardResponse {
     minRateFcfa?: number;
     maxRateFcfa?: number;
     termsAndConditions?: string;
+    proPlanTier?: ProPlanTier;
+    proPlanExpiresAtIso?: string | null;
+    blueBadgeVerified?: boolean;
   };
-  realtimeAnalytics?: PartnerRealtimeAnalyticsData;
+  subscription?: {
+    proPlanTier: ProPlanTier;
+    isProActive: boolean;
+    proPlanExpiresAtIso: string | null;
+    hasProDBadge: boolean;
+    hasBlueBadge: boolean;
+  };
+  realtimeAnalytics?: PartnerRealtimeAnalyticsData | null;
   kpis: {
     publishedTracksCount: number;
     pendingSubmissionsCount: number;
@@ -236,6 +250,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         saved === 'SUBMIT' ||
         saved === 'SUBMISSIONS' ||
         saved === 'FINANCES' ||
+        saved === 'PRO_PLAN' ||
         saved === 'CHAT' ||
         saved === 'SETTINGS'
       ) {
@@ -579,7 +594,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   </span>
                   <h1 className="text-2xl font-black text-white flex items-center gap-2">
                     <span>{portalInfo.entityName}</span>
-                    <DropVerifiedBlueBadge className="w-5 h-5" label="Portail Artiste / Label Officiel Drop" />
+                    {portalInfo.entityType === 'ARTIST' && (
+                      <DropVerifiedBlueBadge className="w-5 h-5" label="Artiste Officiel Certifié Drop" />
+                    )}
                   </h1>
                   <p className="text-xs text-[#A3A9BA] leading-relaxed">
                     Accès protégé par mot de passe. Consultez vos statistiques réelles, vos revenus FCFA, soumettez vos œuvres et discutez directement avec les admins DROP.
@@ -645,6 +662,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   // 2. TABLEAU DE BORD COMPLET PROFESSIONNEL (ARTISTE/LABEL OU MÉTIER CRÉATIF/TECHNIQUE)
   const { portal, kpis } = dashboard;
   const isCreativePro = isCreativeProEntity(portal.entityType);
+  const isProActive = Boolean(dashboard.subscription?.isProActive);
+  const currentProTier: ProPlanTier = dashboard.subscription?.proPlanTier || 'FREE';
+  const hasProDBadge = Boolean(dashboard.subscription?.hasProDBadge);
+  const hasBlueBadge = Boolean(
+    dashboard.subscription?.hasBlueBadge ?? portal.entityType === 'ARTIST'
+  );
   const liveListenersNow = dashboard.realtimeAnalytics?.totalCurrentListeners ?? 0;
 
   const tabs: { id: PortalTab; label: string; badge?: number; icon: React.ReactNode }[] =
@@ -654,6 +677,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             id: 'PRO_NETWORK',
             label: `Espace ${ENTITY_TYPE_LABELS[portal.entityType]}`,
             icon: <Briefcase className="w-4 h-4" />,
+          },
+          {
+            id: 'PRO_PLAN',
+            label: isProActive ? 'Mon Abonnement Pro' : 'Passer Pro',
+            icon: <DropProDBadge size={16} />,
           },
           {
             id: 'CHAT',
@@ -667,8 +695,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           { id: 'OVERVIEW', label: 'Vue d’Ensemble', icon: <BarChart3 className="w-4 h-4" /> },
           {
             id: 'REALTIME',
-            label: 'Temps Réel & Comportement',
-            badge: liveListenersNow || undefined,
+            label: 'Temps Réel & Stats',
+            badge: isProActive && liveListenersNow > 0 ? liveListenersNow : undefined,
             icon: <Activity className="w-4 h-4" />,
           },
           {
@@ -691,6 +719,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           },
           { id: 'FINANCES', label: 'Revenus & Retraits', icon: <Wallet className="w-4 h-4" /> },
           {
+            id: 'PRO_PLAN',
+            label: isProActive ? 'Abonnement Pro' : 'Offre Pro',
+            icon: <DropProDBadge size={16} />,
+          },
+          {
             id: 'CHAT',
             label: 'Assistance Admin',
             badge: dashboard.messages.length || undefined,
@@ -700,7 +733,10 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         ];
 
   const effectiveTab: PortalTab =
-    isCreativePro && activeTab !== 'CHAT' && activeTab !== 'SETTINGS'
+    isCreativePro &&
+    activeTab !== 'CHAT' &&
+    activeTab !== 'SETTINGS' &&
+    activeTab !== 'PRO_PLAN'
       ? 'PRO_NETWORK'
       : activeTab;
 
@@ -724,8 +760,13 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <h1 className="text-sm sm:text-base font-black text-white truncate">
                 {portal.entityName}
               </h1>
-              <DropVerifiedBlueBadge className="w-4 h-4" label="Compte Certifié Drop" />
-              <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-bold text-amber-300">
+              {hasBlueBadge && (
+                <DropVerifiedBlueBadge className="w-4 h-4" label="Artiste Certifié DROP" />
+              )}
+              {hasProDBadge && (
+                <DropProDBadge size={16} label="Abonnement DROP Pro actif" />
+              )}
+              <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-bold text-[#CBD5E1]">
                 {ENTITY_TYPE_LABELS[portal.entityType]}
               </span>
             </div>
@@ -817,34 +858,54 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               token={token}
               portal={portal}
               professionLabel={ENTITY_TYPE_LABELS[portal.entityType]}
+              isProActive={isProActive}
+              currentProTier={currentProTier}
+              proExpiresAtIso={dashboard.subscription?.proPlanExpiresAtIso ?? null}
               onRefreshDashboard={fetchDashboard}
               onNotice={(msg) => setPortalNotice(msg)}
+            />
+          )}
+
+          {/* 0B. ONGLET ABONNEMENT PRO (SOBRE, MENSUEL / ANNUEL) */}
+          {effectiveTab === 'PRO_PLAN' && (
+            <ProPlanUpgradePanel
+              token={token}
+              entityType={portal.entityType}
+              currentTier={currentProTier}
+              isProActive={isProActive}
+              expiresAtIso={dashboard.subscription?.proPlanExpiresAtIso ?? null}
+              onUpgraded={async (msg) => {
+                setPortalNotice(msg);
+                await fetchDashboard();
+              }}
             />
           )}
 
           {/* 1. VUE D'ENSEMBLE */}
           {!isCreativePro && effectiveTab === 'OVERVIEW' && (
             <div className="space-y-6">
-              <div className="rounded-2xl bg-[#0D1018] border border-emerald-500/25 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                    Audience en temps réel (100 % anonymisée)
-                  </span>
-                  <p className="text-lg font-black text-white tabular-nums">
-                    {liveListenersNow.toLocaleString('fr-FR')}{' '}
-                    {liveListenersNow > 1
-                      ? 'auditeurs écoutent vos chansons actuellement'
-                      : 'auditeur écoute vos chansons actuellement'}
-                  </p>
+              {isProActive && (
+                <div className="rounded-2xl bg-[#0D1018] border border-emerald-500/25 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                      Audience en temps réel (100 % anonymisée)
+                    </span>
+                    <p className="text-lg font-black text-white tabular-nums">
+                      {liveListenersNow.toLocaleString('fr-FR')}{' '}
+                      {liveListenersNow > 1
+                        ? 'auditeurs écoutent vos chansons actuellement'
+                        : 'auditeur écoute vos chansons actuellement'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('REALTIME')}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold cursor-pointer transition"
+                  >
+                    Ouvrir le direct détaillé par titre →
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('REALTIME')}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold cursor-pointer transition"
-                >
-                  Ouvrir le direct détaillé par titre →
-                </button>
-              </div>
+              )}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-1">
                   <span className="text-[11px] text-[#8A93A8]">Streams ECG Validés</span>
@@ -949,24 +1010,52 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
 
-          {/* 1B. ANALYTIQUE TEMPS RÉEL & COMPORTEMENT DÉTAILLÉ */}
+          {/* 1B. ANALYTIQUE TEMPS RÉEL & COMPORTEMENT DÉTAILLÉ (PRO) */}
           {!isCreativePro && effectiveTab === 'REALTIME' && (
-            <PartnerRealtimeAnalyticsPanel
-              token={token}
-              initialAnalytics={dashboard.realtimeAnalytics || null}
-              entityName={portal.entityName}
-              onStatusNotice={(msg) => setPortalNotice(msg)}
-            />
+            isProActive ? (
+              <PartnerRealtimeAnalyticsPanel
+                token={token}
+                initialAnalytics={dashboard.realtimeAnalytics || null}
+                entityName={portal.entityName}
+                onStatusNotice={(msg) => setPortalNotice(msg)}
+              />
+            ) : (
+              <ProPlanUpgradePanel
+                token={token}
+                entityType={portal.entityType}
+                currentTier={currentProTier}
+                isProActive={false}
+                lockedFeatureLabel="L’analytique temps réel, les pics simultanés et le comportement détaillé"
+                onUpgraded={async (msg) => {
+                  setPortalNotice(msg);
+                  await fetchDashboard();
+                }}
+              />
+            )
           )}
 
-          {/* 1C. RÉSEAU PRO & CHAT COLLABORATIONS */}
+          {/* 1C. RÉSEAU PRO & CHAT COLLABORATIONS (PRO) */}
           {!isCreativePro && effectiveTab === 'PRO_NETWORK' && (
-            <PartnerProNetworkHub
-              token={token}
-              currentPortalId={portal.id}
-              ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
-              onNotice={(msg) => setPortalNotice(msg)}
-            />
+            isProActive ? (
+              <PartnerProNetworkHub
+                token={token}
+                currentPortalId={portal.id}
+                ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
+                onNotice={(msg) => setPortalNotice(msg)}
+              />
+            ) : (
+              <ProPlanUpgradePanel
+                token={token}
+                entityType={portal.entityType}
+                currentTier={currentProTier}
+                isProActive={false}
+                lockedFeatureLabel="Le Réseau Pro DROP (réalisateurs, ingés son, studios, beatmakers & chat interne)"
+                onUpgraded={async (msg) => {
+                  setPortalNotice(msg);
+                  await fetchDashboard();
+                }}
+              />
+            )
           )}
 
           {/* 2. CATALOGUE & ANALYTIQUE DÉTAILLÉE PAR ŒUVRE */}

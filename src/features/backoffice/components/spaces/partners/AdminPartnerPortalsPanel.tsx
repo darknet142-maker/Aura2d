@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../../../../features/auth/stores/useAuthStore';
 import { CoverArtwork } from '../../../../../components/CoverArtwork';
-import { DropVerifiedBlueBadge } from '../../../../../shared/ui/PremiumIcons';
+import { DropProDBadge, DropVerifiedBlueBadge } from '../../../../../shared/ui/PremiumIcons';
 import { transcodeRemoteAudioUrlAndUploadVariants } from '../../../../../services/cloud/catalogueAndEntitiesCloud.service';
 import { AdminBugadaAccessPanel } from './AdminBugadaAccessPanel';
 
@@ -57,6 +57,9 @@ interface AdminPartnerPortalItem {
   taxRegime: string;
   royaltySplitPct: number;
   bio: string | null;
+  proPlanTier?: 'FREE' | 'PRO_MONTHLY' | 'PRO_ANNUAL';
+  proPlanExpiresAtIso?: string | null;
+  blueBadgeVerified?: boolean;
   isActive: boolean;
   lastLoginAtIso: string | null;
   createdAtIso: string;
@@ -95,6 +98,7 @@ interface AdminSubmissionItem {
   releaseDateTarget: string | null;
   artistNotes: string | null;
   status: string;
+  isPriorityQueue?: boolean;
   adminReviewNote: string | null;
   publishedTrackId: string | null;
   submittedAtIso: string;
@@ -431,6 +435,33 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       onToast('Portail Partenaire créé', `Lien sécurisé prêt : /studio/${data.portal.slug}`);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleUpdateProPlanTier = async (
+    portal: AdminPartnerPortalItem,
+    nextTier: 'FREE' | 'PRO_MONTHLY' | 'PRO_ANNUAL'
+  ) => {
+    if (!accessToken) return;
+    setUpdatingPortalId(portal.id);
+    try {
+      const res = await fetch(`/api/admin/partner-portals/${encodeURIComponent(portal.id)}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ proPlanTier: nextTier }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { portal?: AdminPartnerPortalItem };
+        if (data.portal) {
+          setPortals((prev) => prev.map((p) => (p.id === portal.id ? data.portal! : p)));
+          onToast(
+            'Formule Pro mise à jour',
+            `${portal.entityName} → ${nextTier === 'FREE' ? 'Gratuit' : nextTier === 'PRO_ANNUAL' ? 'Pro Annuel (Badge D)' : 'Pro Mensuel (Badge D)'}`
+          );
+        }
+      }
+    } finally {
+      setUpdatingPortalId(null);
     }
   };
 
@@ -987,7 +1018,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             <h4 className="text-sm font-extrabold text-[#F8FAFC] truncate">
                               {portal.entityName}
                             </h4>
-                            <DropVerifiedBlueBadge size={15} />
+                            {(portal.entityType === 'ARTIST' || portal.blueBadgeVerified) && (
+                              <DropVerifiedBlueBadge size={15} />
+                            )}
+                            {(portal.proPlanTier === 'PRO_MONTHLY' || portal.proPlanTier === 'PRO_ANNUAL') && (
+                              <DropProDBadge size={16} />
+                            )}
                             <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
                               {ENTITY_LABELS[portal.entityType]}
                             </span>
@@ -1122,6 +1158,22 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           <KeyRound className="w-3.5 h-3.5" />
                           <span>Nouveau mot de passe</span>
                         </button>
+                        <select
+                          value={portal.proPlanTier || 'FREE'}
+                          disabled={updatingPortalId === portal.id}
+                          onChange={(e) =>
+                            void handleUpdateProPlanTier(
+                              portal,
+                              e.target.value as 'FREE' | 'PRO_MONTHLY' | 'PRO_ANNUAL'
+                            )
+                          }
+                          aria-label={`Abonnement Pro de ${portal.entityName}`}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#07090E] border border-white/15 text-[#F8FAFC] text-[11px] font-semibold cursor-pointer"
+                        >
+                          <option value="FREE">Gratuit (Base)</option>
+                          <option value="PRO_MONTHLY">Pro Mensuel (Badge D)</option>
+                          <option value="PRO_ANNUAL">Pro Annuel (Badge D)</option>
+                        </select>
                       </div>
 
                       <button
@@ -1210,6 +1262,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <h4 className="text-sm font-extrabold text-[#F8FAFC]">{sub.title}</h4>
+                            {sub.isPriorityQueue && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DE1B34]/15 text-[#FF8C9B] border border-[#DE1B34]/40">
+                                <DropProDBadge size={12} />
+                                <span>Prioritaire Pro</span>
+                              </span>
+                            )}
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${statusMeta.badgeClass}`}
                             >
@@ -1428,7 +1486,14 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                       <h4 className="text-sm font-extrabold text-white">
                         {selectedChatPortal.entityName}
                       </h4>
-                      <DropVerifiedBlueBadge size={15} />
+                      {(selectedChatPortal.entityType === 'ARTIST' ||
+                        selectedChatPortal.blueBadgeVerified) && (
+                        <DropVerifiedBlueBadge size={15} />
+                      )}
+                      {(selectedChatPortal.proPlanTier === 'PRO_MONTHLY' ||
+                        selectedChatPortal.proPlanTier === 'PRO_ANNUAL') && (
+                        <DropProDBadge size={16} />
+                      )}
                     </div>
                     <p className="text-[11px] text-[#A3A9BA]">
                       Canal direct chiffré • /studio/{selectedChatPortal.slug}

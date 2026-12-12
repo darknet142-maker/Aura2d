@@ -15,6 +15,13 @@ import {
   computeAggregatedRealtimeAnalytics,
   type AggregatedRealtimeAnalytics,
 } from './realtimeListeningAnalytics.service.js';
+import {
+  PRO_PLAN_OFFERS,
+  resolveProSegmentForEntityType,
+  type ProPlanTier,
+} from '../../src/shared/constants/proPlans.config.js';
+
+export type { ProPlanTier };
 
 export type PartnerEntityType =
   | 'ARTIST'
@@ -88,6 +95,9 @@ export interface PartnerPortalRecord {
   termsAndConditions: string;
   equipmentAndSkills: string[];
   portfolioHighlights: string[];
+  proPlanTier: ProPlanTier;
+  proPlanExpiresAtIso: string | null;
+  blueBadgeVerified: boolean;
   isVerifiedPro: boolean;
   isActive: boolean;
   lastLoginAtIso: string | null;
@@ -129,6 +139,7 @@ export interface PartnerTrackSubmissionRecord {
   lyrics: { time: number; text: string }[];
   releaseDateTarget: string | null;
   artistNotes: string | null;
+  isPriorityQueue: boolean;
   status: PartnerSubmissionStatus;
   adminReviewNote: string | null;
   publishedTrackId: string | null;
@@ -275,15 +286,30 @@ function parseEntityTypeSafe(raw: unknown): PartnerEntityType {
     : 'ARTIST';
 }
 
+export function isPartnerProActive(
+  portal: Pick<PartnerPortalRecord, 'proPlanTier' | 'proPlanExpiresAtIso'>
+): boolean {
+  if (portal.proPlanTier !== 'PRO_MONTHLY' && portal.proPlanTier !== 'PRO_ANNUAL') {
+    return false;
+  }
+  if (!portal.proPlanExpiresAtIso) return true;
+  const expMs = Date.parse(portal.proPlanExpiresAtIso);
+  return !Number.isFinite(expMs) || expMs > Date.now();
+}
+
 function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
   const rawAvail = String(row.availability_status || 'AVAILABLE');
   const availabilityStatus: PartnerAvailabilityStatus =
     rawAvail === 'LIMITED' || rawAvail === 'BOOKED' ? rawAvail : 'AVAILABLE';
+  const entityType = parseEntityTypeSafe(row.entity_type);
+  const rawTier = String(row.pro_plan_tier || 'FREE');
+  const proPlanTier: ProPlanTier =
+    rawTier === 'PRO_MONTHLY' || rawTier === 'PRO_ANNUAL' ? rawTier : 'FREE';
   return {
     id: String(row.id),
     slug: String(row.slug),
     entityName: String(row.entity_name),
-    entityType: parseEntityTypeSafe(row.entity_type),
+    entityType,
     passwordHash: String(row.password_hash || ''),
     contactEmail: typeof row.contact_email === 'string' ? row.contact_email : null,
     contactPhone: typeof row.contact_phone === 'string' ? row.contact_phone : null,
@@ -311,6 +337,13 @@ function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
     portfolioHighlights: Array.isArray(row.portfolio_highlights)
       ? row.portfolio_highlights.map((x) => String(x))
       : [],
+    proPlanTier,
+    proPlanExpiresAtIso:
+      typeof row.pro_plan_expires_at === 'string' ? row.pro_plan_expires_at : null,
+    blueBadgeVerified:
+      typeof row.blue_badge_verified === 'boolean'
+        ? row.blue_badge_verified
+        : entityType === 'ARTIST',
     isVerifiedPro: row.is_verified_pro !== false,
     isActive: row.is_active !== false,
     lastLoginAtIso: typeof row.last_login_at === 'string' ? row.last_login_at : null,
@@ -361,6 +394,7 @@ function mapSubmissionRow(row: Record<string, unknown>): PartnerTrackSubmissionR
     releaseDateTarget:
       typeof row.release_date_target === 'string' ? row.release_date_target : null,
     artistNotes: typeof row.artist_notes === 'string' ? row.artist_notes : null,
+    isPriorityQueue: Boolean(row.is_priority_queue),
     status: (row.status as PartnerSubmissionStatus) || 'PENDING_REVIEW',
     adminReviewNote:
       typeof row.admin_review_note === 'string' ? row.admin_review_note : null,
@@ -463,6 +497,7 @@ export async function createPartnerPortalByAdmin(params: {
   city?: string;
   minRateFcfa?: number;
   maxRateFcfa?: number;
+  proPlanTier?: ProPlanTier;
   adminId: string;
 }): Promise<{ ok: true; portal: PublicPartnerPortal } | { ok: false; error: string }> {
   const slug = slugifyPartnerName(params.slug || params.entityName);
@@ -494,6 +529,14 @@ export async function createPartnerPortalByAdmin(params: {
     termsAndConditions: '',
     equipmentAndSkills: [],
     portfolioHighlights: [],
+    proPlanTier: params.proPlanTier ?? 'FREE',
+    proPlanExpiresAtIso:
+      params.proPlanTier === 'PRO_ANNUAL'
+        ? new Date(Date.now() + 365 * 86_400_000).toISOString()
+        : params.proPlanTier === 'PRO_MONTHLY'
+          ? new Date(Date.now() + 30 * 86_400_000).toISOString()
+          : null,
+    blueBadgeVerified: params.entityType === 'ARTIST',
     isVerifiedPro: true,
     isActive: true,
     lastLoginAtIso: null,
@@ -539,12 +582,24 @@ export async function updatePartnerPortalByAdmin(
     royaltySplitPct?: number;
     contactEmail?: string;
     contactPhone?: string;
+    proPlanTier?: ProPlanTier;
+    blueBadgeVerified?: boolean;
   }
 ): Promise<PublicPartnerPortal | null> {
   const existing = await findPartnerPortalById(portalId);
   if (!existing) return null;
 
   const nowIso = new Date().toISOString();
+  const nextProTier = updates.proPlanTier ?? existing.proPlanTier;
+  const nextProExpires =
+    updates.proPlanTier !== undefined
+      ? updates.proPlanTier === 'PRO_ANNUAL'
+        ? new Date(Date.now() + 365 * 86_400_000).toISOString()
+        : updates.proPlanTier === 'PRO_MONTHLY'
+          ? new Date(Date.now() + 30 * 86_400_000).toISOString()
+          : null
+      : existing.proPlanExpiresAtIso;
+
   const updated: PartnerPortalRecord = {
     ...existing,
     ...(updates.newPassword ? { passwordHash: hashPartnerPassword(updates.newPassword) } : {}),
@@ -554,26 +609,103 @@ export async function updatePartnerPortalByAdmin(
       : {}),
     ...(updates.contactEmail !== undefined ? { contactEmail: updates.contactEmail || null } : {}),
     ...(updates.contactPhone !== undefined ? { contactPhone: updates.contactPhone || null } : {}),
+    proPlanTier: nextProTier,
+    proPlanExpiresAtIso: nextProExpires,
+    blueBadgeVerified:
+      typeof updates.blueBadgeVerified === 'boolean'
+        ? updates.blueBadgeVerified
+        : existing.blueBadgeVerified,
     updatedAtIso: nowIso,
   };
   memoryPortals.set(updated.id, updated);
 
   const sb = getLiveSupabase();
   if (sb) {
-    await sb
-      .from('partner_portals')
-      .update({
-        password_hash: updated.passwordHash,
-        is_active: updated.isActive,
-        royalty_split_pct: updated.royaltySplitPct,
-        contact_email: updated.contactEmail,
-        contact_phone: updated.contactPhone,
-        updated_at: nowIso,
-      })
-      .eq('id', portalId);
+    try {
+      await sb
+        .from('partner_portals')
+        .update({
+          password_hash: updated.passwordHash,
+          is_active: updated.isActive,
+          royalty_split_pct: updated.royaltySplitPct,
+          contact_email: updated.contactEmail,
+          contact_phone: updated.contactPhone,
+          pro_plan_tier: updated.proPlanTier,
+          pro_plan_expires_at: updated.proPlanExpiresAtIso,
+          blue_badge_verified: updated.blueBadgeVerified,
+          updated_at: nowIso,
+        })
+        .eq('id', portalId);
+    } catch {
+      await sb
+        .from('partner_portals')
+        .update({
+          password_hash: updated.passwordHash,
+          is_active: updated.isActive,
+          royalty_split_pct: updated.royaltySplitPct,
+          contact_email: updated.contactEmail,
+          contact_phone: updated.contactPhone,
+          updated_at: nowIso,
+        })
+        .eq('id', portalId);
+    }
   }
 
   return toPublicPartnerPortal(updated);
+}
+
+export async function activatePartnerProSubscription(params: {
+  portalId: string;
+  tier: 'PRO_MONTHLY' | 'PRO_ANNUAL';
+}): Promise<
+  | {
+      ok: true;
+      portal: PublicPartnerPortal;
+      chargedFcfa: number;
+      expiresAtIso: string;
+    }
+  | { ok: false; error: string }
+> {
+  const existing = await findPartnerPortalById(params.portalId);
+  if (!existing) return { ok: false, error: 'Portail introuvable.' };
+
+  const segment = resolveProSegmentForEntityType(existing.entityType);
+  const spec = PRO_PLAN_OFFERS[segment];
+  const durationDays = params.tier === 'PRO_ANNUAL' ? 365 : 30;
+  const chargedFcfa = params.tier === 'PRO_ANNUAL' ? spec.annualPriceFcfa : spec.monthlyPriceFcfa;
+  const nowIso = new Date().toISOString();
+  const expiresAtIso = new Date(Date.now() + durationDays * 86_400_000).toISOString();
+
+  const updated: PartnerPortalRecord = {
+    ...existing,
+    proPlanTier: params.tier,
+    proPlanExpiresAtIso: expiresAtIso,
+    updatedAtIso: nowIso,
+  };
+  memoryPortals.set(updated.id, updated);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('partner_portals')
+        .update({
+          pro_plan_tier: updated.proPlanTier,
+          pro_plan_expires_at: updated.proPlanExpiresAtIso,
+          updated_at: nowIso,
+        })
+        .eq('id', updated.id);
+    } catch {
+      // Fallback mémoire garanti
+    }
+  }
+
+  return {
+    ok: true,
+    portal: toPublicPartnerPortal(updated),
+    chargedFcfa,
+    expiresAtIso,
+  };
 }
 
 export async function authenticatePartnerPortal(
@@ -646,9 +778,15 @@ export async function listPartnerSubmissions(
       byId.set(sub.id, sub);
     }
   }
-  return Array.from(byId.values()).sort(
-    (a, b) => Date.parse(b.submittedAtIso) - Date.parse(a.submittedAtIso)
-  );
+  return Array.from(byId.values()).sort((a, b) => {
+    // Les soumissions des abonnés Pro passent toujours en priorité dans la file d'attente Admin
+    if (a.status === 'PENDING_REVIEW' && b.status === 'PENDING_REVIEW') {
+      if (b.isPriorityQueue !== a.isPriorityQueue) {
+        return b.isPriorityQueue ? 1 : -1;
+      }
+    }
+    return Date.parse(b.submittedAtIso) - Date.parse(a.submittedAtIso);
+  });
 }
 
 export async function submitPartnerTrack(
@@ -657,6 +795,7 @@ export async function submitPartnerTrack(
     PartnerTrackSubmissionRecord,
     | 'id'
     | 'portalId'
+    | 'isPriorityQueue'
     | 'status'
     | 'adminReviewNote'
     | 'publishedTrackId'
@@ -666,10 +805,12 @@ export async function submitPartnerTrack(
   >
 ): Promise<PartnerTrackSubmissionRecord> {
   const nowIso = new Date().toISOString();
+  const isPriorityQueue = isPartnerProActive(portal);
   const submission: PartnerTrackSubmissionRecord = {
     ...input,
     id: `sub-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`,
     portalId: portal.id,
+    isPriorityQueue,
     status: 'PENDING_REVIEW',
     adminReviewNote: null,
     publishedTrackId: null,
@@ -1351,8 +1492,20 @@ export async function buildPartnerDashboardPayload(
           ? 'Disque de Platine (750K)'
           : 'Disque d’Or (300K)';
 
+  const isProActive = isPartnerProActive(portal);
+  const proSegment = resolveProSegmentForEntityType(portal.entityType);
+  const proOfferSpec = PRO_PLAN_OFFERS[proSegment];
+
   return {
     portal: toPublicPartnerPortal(portal),
+    subscription: {
+      proPlanTier: portal.proPlanTier,
+      isProActive,
+      proPlanExpiresAtIso: portal.proPlanExpiresAtIso,
+      hasProDBadge: isProActive,
+      hasBlueBadge: portal.entityType === 'ARTIST' || portal.blueBadgeVerified,
+      offer: proOfferSpec,
+    },
     kpis: {
       publishedTracksCount: trackBreakdown.length,
       pendingSubmissionsCount: submissions.filter(
@@ -1377,7 +1530,7 @@ export async function buildPartnerDashboardPayload(
         Math.round((totalValidatedStreams / nextCertThreshold) * 1000) / 10
       ),
     },
-    realtimeAnalytics,
+    realtimeAnalytics: isProActive ? realtimeAnalytics : null,
     tracks: trackBreakdown,
     submissions,
     messages,

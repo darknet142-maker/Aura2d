@@ -337,7 +337,10 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                     <div className="flex items-center gap-1.5">
                       <PresenceIndicatorLed isOnline={online} size="sm" title={seenHint} />
                       <span className="text-xs font-bold text-[#F8FAFC] truncate">{u.name}</span>
-                      {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
+                      {hasDropBlueBadge({
+                        role: u.role,
+                        blueBadgeVerified: u.blueBadgeVerified,
+                      }) && (
                         <DropVerifiedBlueBadge
                           className="w-3.5 h-3.5"
                           label={u.role === 'ADMIN' ? 'Compte Admin Certifié Drop' : 'Compte Certifié Drop'}
@@ -397,7 +400,10 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                         <PresenceIndicatorLed isOnline={online} size="sm" title={seenHint} />
                         <span className="text-sm">{u.avatar || '🎧'}</span>
                         <span className="font-bold text-[#F8FAFC]">{u.name}</span>
-                        {hasDropBlueBadge({ role: u.role, plan: u.plan }) && (
+                        {hasDropBlueBadge({
+                          role: u.role,
+                          blueBadgeVerified: u.blueBadgeVerified,
+                        }) && (
                           <DropVerifiedBlueBadge
                             className="w-3.5 h-3.5"
                             label={u.role === 'ADMIN' ? 'Compte Admin Certifié Drop' : 'Compte Certifié Drop'}
@@ -412,11 +418,11 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                     </td>
                     <td className="py-2.5 px-3">
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white/10 text-white">
-                        {hasDropBlueBadge({ role: u.role, plan: u.plan })
-                          ? u.role === 'ADMIN'
-                            ? 'Admin'
-                            : 'Certifié'
-                          : 'Gratuit'}
+                        {u.role === 'ADMIN'
+                          ? 'Admin'
+                          : u.plan === 'PRO' || u.activeSubscriptionPass
+                            ? 'Premium'
+                            : 'Gratuit'}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 font-mono text-emerald-400 font-bold">

@@ -11,8 +11,10 @@ import {
 import { resetAuthStoreForTests } from '../server/services/authStore.service';
 import { resetPartnerPortalsForTests } from '../server/services/partnerPortal.service';
 import {
+  DropProDBadge,
   DropVerifiedBlueBadge,
   hasDropBlueBadge,
+  hasDropProDBadge,
 } from '../src/shared/ui/PremiumIcons';
 import { REAL_CATALOGUE_SEED } from '../src/services/cloud/realCatalogueSeed';
 import { normalizeToAnalyticsTrack } from '../src/components/player/playerEngineHelpers';
@@ -33,18 +35,37 @@ describe('Badge bleu certification, Zéro faux compteurs & Portails Artistes/Lab
     vi.restoreAllMocks();
   });
 
-  it('1. Attribue systématiquement le badge bleu officiel aux Admins ET aux comptes Premium/PRO, jamais aux comptes Gratuits', () => {
+  it('1. Applique strictement le badge bleu (Admin/Artiste par défaut ou option séparée activée) et le badge D vectorisé pour les abonnements Pro', () => {
     expect(hasDropBlueBadge({ role: 'ADMIN', plan: 'BASIC', effectivePlanId: 'FREE' })).toBe(true);
-    expect(hasDropBlueBadge({ role: 'ADMIN', plan: 'PRO', effectivePlanId: 'PREMIUM_MENSUEL' })).toBe(true);
-    expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'PRO', effectivePlanId: 'PREMIUM_MENSUEL' })).toBe(true);
-    expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'PREMIUM', effectivePlanId: 'PASS_7J' })).toBe(true);
-    expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'BASIC', effectivePlanId: 'PASS_24H' })).toBe(true);
+    expect(hasDropBlueBadge({ role: 'ARTIST', plan: 'FREE', effectivePlanId: 'FREE' })).toBe(true);
+    expect(hasDropBlueBadge({ role: 'LISTENER', isArtist: true })).toBe(true);
+    // Un abonnement Premium classique seul n'active PLUS le badge bleu automatiquement
+    expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'PRO', effectivePlanId: 'PREMIUM_MENSUEL' })).toBe(false);
+    expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'PREMIUM', effectivePlanId: 'PASS_7J' })).toBe(false);
     expect(hasDropBlueBadge({ role: 'LISTENER', plan: 'BASIC', effectivePlanId: 'FREE' })).toBe(false);
-    expect(hasDropBlueBadge({ role: 'USER', plan: 'FREE', effectivePlanId: 'FREE' })).toBe(false);
+    // Option Badge Bleu séparée activée explicitement
+    expect(
+      hasDropBlueBadge({
+        role: 'LISTENER',
+        plan: 'PRO',
+        effectivePlanId: 'PREMIUM_MENSUEL',
+        blueBadgeVerified: true,
+      })
+    ).toBe(true);
 
-    render(<DropVerifiedBlueBadge size={18} />);
-    const badge = screen.getByRole('img', { name: /Certifié DROP/i });
-    expect(badge).toBeTruthy();
+    // Badge D vectorisé réservé aux abonnements Pro actifs
+    expect(hasDropProDBadge({ proPlanTier: 'FREE' })).toBe(false);
+    expect(hasDropProDBadge({ proPlanTier: 'PRO_MONTHLY' })).toBe(true);
+    expect(hasDropProDBadge({ proPlanTier: 'PRO_ANNUAL' })).toBe(true);
+
+    render(
+      <>
+        <DropVerifiedBlueBadge size={18} />
+        <DropProDBadge size={18} />
+      </>
+    );
+    expect(screen.getByRole('img', { name: /Certifié DROP/i })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Abonné DROP Pro/i })).toBeTruthy();
   });
 
   it('2. Garantit zéro compteur gonflé : catalogue initial, analytics, classements et votes publics tous à 0', () => {

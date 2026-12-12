@@ -24,7 +24,42 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
   const [accountStatus, setAccountStatus] = useState<'ACTIVE' | 'RESTRICTED' | 'SUSPENDED'>('ACTIVE');
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [blueBadgeActive, setBlueBadgeActive] = useState(Boolean(user.blueBadgeVerified));
+  const [togglingBadge, setTogglingBadge] = useState(false);
   const accessToken = useAuthStore((s) => s.accessToken);
+
+  const handleToggleBlueBadge = async () => {
+    if (!accessToken || togglingBadge || user.role === 'ADMIN') return;
+    setTogglingBadge(true);
+    try {
+      const nextVerified = !blueBadgeActive;
+      const res = await fetch(
+        `/api/admin/users/${encodeURIComponent(user.id)}/blue-badge`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ verified: nextVerified }),
+        }
+      );
+      if (!res.ok) {
+        onToast?.(`Impossible de modifier le Badge Bleu (HTTP ${res.status}).`);
+        return;
+      }
+      setBlueBadgeActive(nextVerified);
+      onToast?.(
+        nextVerified
+          ? `Badge Bleu Vérifié activé pour ${user.name}.`
+          : `Badge Bleu Vérifié retiré pour ${user.name}.`
+      );
+    } catch {
+      onToast?.('Serveur d’administration inaccessible.');
+    } finally {
+      setTogglingBadge(false);
+    }
+  };
 
   const handleServerStatusAction = async (nextStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED') => {
     if (submitting) return;
@@ -79,7 +114,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
             <div className="flex items-center gap-2 flex-wrap">
               <PresenceIndicatorLed isOnline={isOnlineNow} showLabel />
               <h3 className="text-sm font-black text-[#F5F2EB]">{user.name}</h3>
-              {hasDropBlueBadge({ role: user.role, plan: user.plan }) && (
+              {hasDropBlueBadge({ role: user.role, blueBadgeVerified: blueBadgeActive }) && (
                 <DropVerifiedBlueBadge
                   className="w-4 h-4"
                   label={
@@ -112,6 +147,25 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap">
+          {user.role !== 'ADMIN' && (
+            <button
+              type="button"
+              disabled={togglingBadge}
+              onClick={() => void handleToggleBlueBadge()}
+              className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 ${
+                blueBadgeActive
+                  ? 'bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/40 text-sky-200'
+                  : 'bg-white/5 hover:bg-white/10 border-white/15 text-[#D3D8E6]'
+              }`}
+            >
+              {togglingBadge ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <DropVerifiedBlueBadge className="w-3.5 h-3.5" />
+              )}
+              <span>{blueBadgeActive ? 'Retirer Badge Bleu' : 'Activer Badge Bleu'}</span>
+            </button>
+          )}
           {accountStatus !== 'ACTIVE' && (
             <button
               type="button"

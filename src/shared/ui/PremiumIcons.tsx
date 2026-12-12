@@ -339,20 +339,97 @@ export const DropTrophyCrestIcon: React.FC<PremiumIconProps> = ({ className = 'w
 };
 
 /**
- * Détermine si un compte mérite le Badge Bleu de Certification DROP :
- * - TOUS les comptes ADMIN (y compris Super Admin God)
- * - TOUS les comptes Premium / PRO (effectivePlanId !== 'FREE' ou plan === 'PRO')
+ * Détermine si un compte affiche le Badge Bleu de Certification DROP :
+ * - Super Admin / comptes ADMIN : activé par défaut
+ * - Artistes officiels (role === 'ARTIST' ou isArtist === true) : activé par défaut
+ * - Tout autre compte (y compris Premium classique) : UNIQUEMENT si l'option Badge Bleu
+ *   a été demandée et activée séparément (`blueBadgeVerified === true`).
  */
 export function hasDropBlueBadge(params: {
   role?: string | null;
+  isArtist?: boolean | null;
+  blueBadgeVerified?: boolean | null;
+  /** Conservé uniquement pour rétro-compatibilité de signature ; ne suffit plus seul. */
   plan?: string | null;
   effectivePlanId?: string | null;
 }): boolean {
   if (params.role === 'ADMIN') return true;
-  if (params.plan === 'PRO' || params.plan === 'PREMIUM') return true;
-  if (params.effectivePlanId && params.effectivePlanId !== 'FREE') return true;
+  if (params.role === 'ARTIST' || params.isArtist === true) return true;
+  if (params.blueBadgeVerified === true) return true;
   return false;
 }
+
+export function hasDropProDBadge(params: {
+  proPlanTier?: string | null;
+  isProActive?: boolean | null;
+}): boolean {
+  if (params.isProActive === true) return true;
+  return params.proPlanTier === 'PRO_MONTHLY' || params.proPlanTier === 'PRO_ANNUAL';
+}
+
+export interface DropProDBadgeProps {
+  className?: string;
+  size?: number;
+  label?: string;
+}
+
+/**
+ * Badge Officiel DROP Pro (« D » vectorisé issu du logo officiel DROP avec triangle play intégré).
+ * Attribué à tout abonnement Pro actif (Artiste Pro, Label Pro, Réseau Pro Métiers).
+ */
+export const DropProDBadge: React.FC<DropProDBadgeProps> = ({
+  className = 'w-4 h-4',
+  size,
+  label = 'Abonné DROP Pro',
+}) => {
+  const uid = useId().replace(/:/g, '');
+  const sizeStyle = size ? { width: size, height: size } : undefined;
+  return (
+    <span
+      className="inline-flex items-center justify-center shrink-0 align-middle"
+      title={label}
+      aria-label={label}
+      role="img"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        style={sizeStyle}
+        className={size ? '' : className}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`dpd-bg-${uid}`} x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1B1F2E" />
+            <stop offset="100%" stopColor="#090B12" />
+          </linearGradient>
+          <linearGradient id={`dpd-d-${uid}`} x1="5" y1="4" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="50%" stopColor="#F5B942" />
+            <stop offset="100%" stopColor="#DE1B34" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="1.25"
+          y="1.25"
+          width="21.5"
+          height="21.5"
+          rx="6"
+          fill={`url(#dpd-bg-${uid})`}
+          stroke={`url(#dpd-d-${uid})`}
+          strokeWidth="1.25"
+        />
+        {/* Lettre D officielle DROP vectorisée : contour D arrondi + encoche diagonale + triangle Play */}
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M5.6 5.2H12.3C16.65 5.2 19.3 8.05 19.3 12C19.3 15.95 16.65 18.8 12.3 18.8H5.6V15.55L9.1 12.95V15.75H11.9C14.55 15.75 16.15 14.3 16.15 12C16.15 9.7 14.55 8.25 11.9 8.25H8.85L5.6 10.95V5.2ZM9.45 9.15V14.85L14.4 12L9.45 9.15Z"
+          fill={`url(#dpd-d-${uid})`}
+        />
+      </svg>
+    </span>
+  );
+};
 
 export interface DropVerifiedBlueBadgeProps {
   className?: string;

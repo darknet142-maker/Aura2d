@@ -110,12 +110,15 @@ import {
 } from './services/offlineStreamPersistence.service.js';
 import {
   ALL_PARTNER_ENTITY_TYPES,
+  activatePartnerProSubscription,
   authenticatePartnerPortal,
   buildPartnerDashboardPayload,
   createPartnerPayoutRequest,
   createPartnerPortalByAdmin,
   findPartnerPortalById,
   findPartnerPortalBySlug,
+  isCreativeServiceProType,
+  isPartnerProActive,
   listAllPartnerPortalsForAdmin,
   listPartnerMessages,
   listPartnerSubmissions,
@@ -129,6 +132,11 @@ import {
   type PartnerEntityType,
   type PartnerTokenClaims,
 } from './services/partnerPortal.service.js';
+import {
+  getUserBlueBadgeState,
+  requestOrActivateUserBlueBadge,
+  setUserBlueBadgeByAdmin,
+} from './services/blueBadgeRegistry.service.js';
 import {
   clearRealtimeListeningPulse,
   recordAnonymizedStreamEvent,
@@ -341,6 +349,7 @@ const adminCreatePartnerPortalSchema = z
     city: z.string().trim().max(100).optional(),
     minRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
     maxRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
+    proPlanTier: z.enum(['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL']).optional(),
   })
   .strict();
 
@@ -351,6 +360,26 @@ const adminUpdatePartnerPortalSchema = z
     royaltySplitPct: z.number().min(1).max(100).optional(),
     contactEmail: z.string().trim().max(160).optional(),
     contactPhone: z.string().trim().max(40).optional(),
+    proPlanTier: z.enum(['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL']).optional(),
+    blueBadgeVerified: z.boolean().optional(),
+  })
+  .strict();
+
+const partnerProSubscriptionSchema = z
+  .object({
+    tier: z.enum(['PRO_MONTHLY', 'PRO_ANNUAL']),
+  })
+  .strict();
+
+const userBlueBadgeRequestSchema = z
+  .object({
+    activateImmediately: z.boolean().optional(),
+  })
+  .strict();
+
+const adminUserBlueBadgeSchema = z
+  .object({
+    verified: z.boolean(),
   })
   .strict();
 
@@ -1090,14 +1119,49 @@ export function createDropApiApp(): express.Express {
     const activeSubscription = getUserActiveSubscription(user.id);
     const effectivePlanId = getUserEffectivePlanId(user.id, Date.now(), user.role);
     const wallet = getOrCreateServerUserWallet(user.id);
+    const badgeState = await getUserBlueBadgeState(user.id, user.role);
     res.status(200).json({
       status: 'ok',
-      user,
+      user: {
+        ...user,
+        blueBadgeVerified: badgeState.blueBadgeVerified,
+        blueBadgeStatus: badgeState.blueBadgeStatus,
+      },
       effectivePlanId,
       activeSubscription,
       wallet,
     });
   });
+
+  // Option séparée Badge Bleu Vérifié (indépendante de l'abonnement Premium classique)
+  app.post(
+    '/api/auth/blue-badge/request',
+    requireAuth,
+    validateBody(userBlueBadgeRequestSchema),
+    async (req, res) => {
+      const state = await requestOrActivateUserBlueBadge({
+        userId: req.authUser!.id,
+        activateImmediately: Boolean(req.body.activateImmediately),
+      });
+      res.status(200).json({ status: 'ok', ...state });
+    }
+  );
+
+  app.patch(
+    '/api/admin/users/:userId/blue-badge',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminUserBlueBadgeSchema),
+    async (req, res) => {
+      const targetUserId = String(req.params.userId || '').trim();
+      if (!targetUserId) {
+        res.status(400).json({ status: 'error', message: 'Identifiant utilisateur requis.' });
+        return;
+      }
+      const state = await setUserBlueBadgeByAdmin(targetUserId, req.body.verified);
+      res.status(200).json({ status: 'ok', userId: targetUserId, ...state });
+    }
+  );
 
   app.get('/api/auth/username-available', requireAuth, async (req, res) => {
     const raw = String(req.query.username || '');
@@ -3031,12 +3095,39 @@ export function createDropApiApp(): express.Express {
     }
   );
 
-  // --- Analytique temps réel anonymisée + Statut Clip + Réseau Pro & Chat Pro <-> Pro + Campagnes Pro ---
+  // --- Abonnement Pro (Mensuel / Annuel) + Analytique temps réel anonymisée + Réseau Pro & Chat + Campagnes Pro ---
+  app.post(
+    '/api/partner/me/subscription',
+    requirePartnerAuth,
+    validateBody(partnerProSubscriptionSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await activatePartnerProSubscription({
+        portalId: claims.portalId,
+        tier: req.body.tier,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
   app.get('/api/partner/me/realtime', requirePartnerAuth, async (req, res) => {
     const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
     const portal = await findPartnerPortalById(claims.portalId);
     if (!portal) {
       res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    if (!isPartnerProActive(portal)) {
+      res.status(403).json({
+        status: 'error',
+        code: 'PRO_SUBSCRIPTION_REQUIRED',
+        message:
+          'L’analytique temps réel détaillée et le comportement des titres sont réservés aux abonnés DROP Pro.',
+      });
       return;
     }
     const [dash, prodMap] = await Promise.all([
@@ -3060,6 +3151,15 @@ export function createDropApiApp(): express.Express {
     validateBody(trackProductionStatusSchema),
     async (req, res) => {
       const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !isPartnerProActive(portal)) {
+        res.status(403).json({
+          status: 'error',
+          code: 'PRO_SUBSCRIPTION_REQUIRED',
+          message: 'La mise en relation clip & production est réservée aux abonnés DROP Pro.',
+        });
+        return;
+      }
       const trackId = String(req.params.trackId || '').trim();
       if (!trackId) {
         res.status(400).json({ status: 'error', message: 'Identifiant piste requis.' });
@@ -3084,12 +3184,24 @@ export function createDropApiApp(): express.Express {
       res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
       return;
     }
+    if (!isCreativeServiceProType(portal.entityType) && !isPartnerProActive(portal)) {
+      res.status(403).json({
+        status: 'error',
+        code: 'PRO_SUBSCRIPTION_REQUIRED',
+        message:
+          'L’accès au Réseau Pro DROP (réalisateurs, ingés son, studios, beatmakers) est réservé aux abonnés DROP Pro.',
+      });
+      return;
+    }
     const directory = await listProDirectoryAndSpotlight(toPublicPartnerPortal(portal));
     res.status(200).json({ status: 'ok', ...directory });
   });
 
-  app.get('/api/partner/network/catalog-radar', requirePartnerAuth, async (_req, res) => {
-    const radar = await buildCatalogOpportunityRadar(catalogCache);
+  app.get('/api/partner/network/catalog-radar', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    const isProActive = portal ? isPartnerProActive(portal) : false;
+    const radar = await buildCatalogOpportunityRadar(catalogCache, { isProActive });
     res.status(200).json({ status: 'ok', radar });
   });
 
@@ -3108,6 +3220,15 @@ export function createDropApiApp(): express.Express {
       const portal = await findPartnerPortalById(claims.portalId);
       if (!portal) {
         res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      if (!isPartnerProActive(portal)) {
+        res.status(403).json({
+          status: 'error',
+          code: 'PRO_SUBSCRIPTION_REQUIRED',
+          message:
+            'L’envoi direct de propositions de collaboration est réservé aux abonnés DROP Pro.',
+        });
         return;
       }
       const result = await createProCollaborationProposal({
@@ -3192,6 +3313,16 @@ export function createDropApiApp(): express.Express {
     validateBody(proAdCampaignCreateSchema),
     async (req, res) => {
       const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !isPartnerProActive(portal)) {
+        res.status(403).json({
+          status: 'error',
+          code: 'PRO_SUBSCRIPTION_REQUIRED',
+          message:
+            'Les campagnes publicitaires recommandées auprès des artistes & labels sont réservées aux abonnés DROP Réseau Pro.',
+        });
+        return;
+      }
       const campaign = await createProAdCampaign({
         portalId: claims.portalId,
         headline: req.body.headline,
@@ -3434,6 +3565,7 @@ export function createDropApiApp(): express.Express {
         city: req.body.city,
         minRateFcfa: req.body.minRateFcfa,
         maxRateFcfa: req.body.maxRateFcfa,
+        proPlanTier: req.body.proPlanTier,
         adminId: req.authUser!.id,
       });
       if (!result.ok) {

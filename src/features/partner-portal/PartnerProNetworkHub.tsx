@@ -12,7 +12,7 @@ import {
   Send,
   XCircle,
 } from 'lucide-react';
-import { DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
+import { DropProDBadge, DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
 
 export interface DirectoryProItem {
   id: string;
@@ -22,6 +22,8 @@ export interface DirectoryProItem {
   professionLabel: string;
   professionCategory: 'CREATOR' | 'VIDEO_VISUAL' | 'AUDIO_PRODUCTION' | 'BUSINESS_STAGE';
   isCreativePro: boolean;
+  hasProDBadge?: boolean;
+  hasBlueBadge?: boolean;
   city: string;
   bio: string | null;
   professionSpecialty: string;
@@ -628,7 +630,12 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <h4 className="text-sm font-black text-white truncate">{pro.entityName}</h4>
-                            <DropVerifiedBlueBadge className="w-3.5 h-3.5" label="Professionnel Vérifié DROP" />
+                            {pro.hasBlueBadge && (
+                              <DropVerifiedBlueBadge className="w-3.5 h-3.5" label="Artiste Certifié DROP" />
+                            )}
+                            {pro.hasProDBadge && (
+                              <DropProDBadge size={15} label="Abonné DROP Pro" />
+                            )}
                           </div>
                           <span className="text-[11px] font-semibold text-amber-300 block">
                             {pro.professionLabel}

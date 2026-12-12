@@ -141,9 +141,11 @@ export interface AppUser {
   id: string;
   name: string;
   email: string;
-  role: 'USER' | 'ADMIN';
+  role: 'USER' | 'ADMIN' | 'ARTIST';
   plan?: 'FREE' | 'PRO';
   activeSubscriptionPass?: boolean;
+  blueBadgeVerified?: boolean;
+  blueBadgeStatus?: 'NONE' | 'PENDING' | 'ACTIVE';
   joinedAt: string;
   avatar: string;
   totalLikes: number;

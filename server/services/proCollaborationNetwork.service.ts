@@ -18,6 +18,7 @@ import type { AlbumNode } from '../../src/shared/types/domain.types.js';
 import {
   findPartnerPortalById,
   isCreativeServiceProType,
+  isPartnerProActive,
   listAllActivePortalsPublic,
   type PartnerEntityType,
   type PublicPartnerPortal,
@@ -479,6 +480,8 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
     professionLabel: string;
     professionCategory: ProProfessionDescriptor['category'];
     isCreativePro: boolean;
+    hasProDBadge: boolean;
+    hasBlueBadge: boolean;
     activeCampaign: ProAdCampaignRecord | null;
   })[];
 }> {
@@ -518,18 +521,24 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
     .filter((p) => p.id !== viewerPortal.id)
     .map((p) => {
       const desc = PRO_PROFESSION_LABELS[p.entityType];
+      const hasProDBadge = isPartnerProActive(p);
       return {
         ...p,
         professionLabel: desc?.label || p.entityType,
         professionCategory: desc?.category || 'CREATOR',
         isCreativePro: isCreativeServiceProType(p.entityType),
-        activeCampaign: adByPortalId.get(p.id) || null,
+        hasProDBadge,
+        hasBlueBadge: p.entityType === 'ARTIST' || p.blueBadgeVerified,
+        activeCampaign: hasProDBadge ? adByPortalId.get(p.id) || null : null,
       };
     })
     .sort((a, b) => {
-      // Pros avec campagne sponsorisée active mis en avant en premier, puis disponibles
+      // Campagnes actives Pro -> Abonnés Pro (Badge D) -> Disponibles -> Gratuits basiques
       if (Boolean(b.activeCampaign) !== Boolean(a.activeCampaign)) {
         return b.activeCampaign ? 1 : -1;
+      }
+      if (b.hasProDBadge !== a.hasProDBadge) {
+        return b.hasProDBadge ? 1 : -1;
       }
       if (a.availabilityStatus !== b.availabilityStatus) {
         if (a.availabilityStatus === 'AVAILABLE') return -1;
@@ -547,7 +556,10 @@ export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPo
  * - Indique clairement si chaque chanson a déjà un clip officiel ou non
  * - Relie automatiquement chaque artiste/label à son portail /studio s'il existe
  */
-export async function buildCatalogOpportunityRadar(catalogAlbums: AlbumNode[]) {
+export async function buildCatalogOpportunityRadar(
+  catalogAlbums: AlbumNode[],
+  options?: { isProActive?: boolean }
+) {
   const allTracks = catalogAlbums.flatMap((a) => a.tracks || []);
   const [prodStatusMap, allPortals, realtime] = await Promise.all([
     getTrackProductionStatusMap(),
@@ -653,15 +665,21 @@ export async function buildCatalogOpportunityRadar(catalogAlbums: AlbumNode[]) {
     }
   }
 
+  const sortedTracks = trackOpportunities.sort((a, b) => {
+    if (b.currentListeners !== a.currentListeners) return b.currentListeners - a.currentListeners;
+    return b.playsAllTime - a.playsAllTime;
+  });
+  const isPro = options?.isProActive !== false;
+  const visibleTracks = isPro ? sortedTracks : sortedTracks.slice(0, 3);
+
   return {
     anonymizationGuarantee: 'AGGREGATED_ZERO_PII' as const,
+    isLimitedPreview: !isPro,
+    hiddenTracksCount: Math.max(0, sortedTracks.length - visibleTracks.length),
     totalTracksPublished: trackOpportunities.length,
     tracksWithoutVideoCount: trackOpportunities.filter((t) => !t.hasMusicVideo).length,
     artists: Array.from(artistMap.values()).sort((a, b) => b.totalPlays - a.totalPlays),
-    tracks: trackOpportunities.sort((a, b) => {
-      if (b.currentListeners !== a.currentListeners) return b.currentListeners - a.currentListeners;
-      return b.playsAllTime - a.playsAllTime;
-    }),
+    tracks: visibleTracks,
   };
 }
 

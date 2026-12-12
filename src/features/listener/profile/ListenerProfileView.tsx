@@ -156,6 +156,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     isSubmitting,
     checkUsernameAvailability,
     updateProfile,
+    requestBlueBadge,
     deactivateAccount,
     deleteAccount,
     logout,
@@ -376,8 +377,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
   const shownHandle = authUser?.username ? `@${authUser.username}` : null;
   const isCertifiedBlue = hasDropBlueBadge({
     role: authUser?.role || user?.role,
-    effectivePlanId,
+    blueBadgeVerified: authUser?.blueBadgeVerified || user?.blueBadgeVerified,
   });
+  const isArtistOrAdminDefaultBlue =
+    isAdminAccount || authUser?.role === 'ARTIST' || user?.role === 'ARTIST';
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1495,6 +1498,44 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Badge Bleu Vérifié (activation séparée de l'abonnement Premium classique) */}
+          {isAuthenticated && !isArtistOrAdminDefaultBlue && (
+            <div className="rounded-2xl bg-[#0D1017] border border-sky-400/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <DropVerifiedBlueBadge className="w-4 h-4 shrink-0" />
+                  <p className="text-sm font-bold text-[#F5F2EB]">Badge Bleu Vérifié DROP</p>
+                </div>
+                <p className="text-xs text-[#A3A9BA]">
+                  {isCertifiedBlue
+                    ? 'Activé et visible à côté de votre nom pour tous les auditeurs et utilisateurs DROP.'
+                    : 'Option distincte de l’abonnement classique : certifiez votre identité pour afficher le badge bleu publiquement.'}
+                </p>
+              </div>
+              {isCertifiedBlue ? (
+                <span className="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/35 text-xs font-bold text-sky-300 shrink-0">
+                  Badge actif
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={async () => {
+                    const res = await requestBlueBadge(true);
+                    if (res.ok) {
+                      onToast?.('Badge Bleu Vérifié activé sur votre profil DROP.', '#0ea5e9');
+                    } else {
+                      onToast?.(res.error || 'Impossible d’activer le Badge Bleu.', '#ef4444');
+                    }
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#07090F] text-xs font-extrabold cursor-pointer transition shrink-0 disabled:opacity-50"
+                >
+                  Activer le Badge Bleu
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Paramètres complets de Qualité Audio (Streaming vs Téléchargements séparés) */}
           <AudioQualitySettingsPanel

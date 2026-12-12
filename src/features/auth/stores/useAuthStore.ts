@@ -43,6 +43,8 @@ export interface AuthSessionUser {
   preferences?: UserPreferencesState;
   role: Exclude<ClientUserRole, 'GUEST'>;
   isSuperAdminGod?: boolean;
+  blueBadgeVerified?: boolean;
+  blueBadgeStatus?: 'NONE' | 'PENDING' | 'ACTIVE';
 }
 
 export interface CompleteOnboardingPayload {
@@ -90,6 +92,7 @@ interface AuthStoreState {
   checkUsernameAvailability: (username: string) => Promise<UsernameCheckResult>;
   completeOnboarding: (payload: CompleteOnboardingPayload) => Promise<boolean>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<ProfileMutationResult>;
+  requestBlueBadge: (activateImmediately?: boolean) => Promise<ProfileMutationResult>;
   deactivateAccount: (reason?: string) => Promise<ProfileMutationResult>;
   reactivateAccount: () => Promise<ProfileMutationResult>;
   deleteAccount: (confirmation: string) => Promise<ProfileMutationResult>;
@@ -583,6 +586,50 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           isSubmitting: false,
           errorMessage: null,
         });
+        return { ok: true };
+      } catch {
+        const msg = 'Connexion serveur interrompue.';
+        set({ isSubmitting: false, errorMessage: msg });
+        return { ok: false, error: msg };
+      }
+    },
+
+    requestBlueBadge: async (activateImmediately = true) => {
+      const token = get().accessToken;
+      if (!token) {
+        return { ok: false, error: 'Session authentifiée requise pour le Badge Bleu.' };
+      }
+      set({ isSubmitting: true, errorMessage: null });
+      try {
+        const res = await fetch('/api/auth/blue-badge/request', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ activateImmediately }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          blueBadgeVerified?: boolean;
+          blueBadgeStatus?: 'NONE' | 'PENDING' | 'ACTIVE';
+          message?: string;
+          code?: string;
+        };
+        if (!res.ok) {
+          const msg = data.message || 'Impossible de traiter la demande de Badge Bleu.';
+          set({ isSubmitting: false, errorMessage: msg });
+          return { ok: false, code: data.code, error: msg };
+        }
+        set((prev) => ({
+          isSubmitting: false,
+          user: prev.user
+            ? {
+                ...prev.user,
+                blueBadgeVerified: Boolean(data.blueBadgeVerified),
+                blueBadgeStatus: data.blueBadgeStatus ?? (data.blueBadgeVerified ? 'ACTIVE' : 'PENDING'),
+              }
+            : null,
+        }));
         return { ok: true };
       } catch {
         const msg = 'Connexion serveur interrompue.';
