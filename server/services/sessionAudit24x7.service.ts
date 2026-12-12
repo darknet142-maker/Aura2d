@@ -82,7 +82,7 @@ export interface AdminSessionAudit24x7Overview {
   recentSessions: ServerUserSessionLog[];
 }
 
-const ONLINE_HEARTBEAT_WINDOW_MS = 3 * 60 * 1000; // 3 minutes = connecté en direct 24/7
+const ONLINE_HEARTBEAT_WINDOW_MS = 45 * 1000; // 45s = présence temps réel stricte 24/7 (heartbeat 15s)
 const memorySessions = new Map<string, ServerUserSessionLog>();
 
 export function resetSessionAudit24x7ForTests(): void {

@@ -12,6 +12,9 @@ import { UserCompletedMissionsCard } from './user/UserCompletedMissionsCard';
 import { UserContestationsCard } from './user/UserContestationsCard';
 import { AdminSessionAudit24x7Panel } from '../spaces/listeners/AdminSessionAudit24x7Panel';
 import { DropPointsAndBenefitsCard } from '../../../listener/profile/DropPointsAndBenefitsCard';
+import { useAdminRealtimePresence } from '../../hooks/useAdminRealtimePresence';
+import { resolveUserOnlinePresence } from '../../../../shared/services/realtimePresence.service';
+import { PresenceIndicatorLed } from '../../../../shared/ui/PresenceIndicatorLed';
 import type { AppUser } from '../../../../shared/types/domain.types';
 import type { ConsumerAnalyticsData } from './drilldown.types';
 
@@ -34,6 +37,10 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
   initialTab = 'SYNTHESE', onTabChange,
 }) => {
   const [tab, setTab] = useState<AuditorTab>(initialTab);
+  const livePresence = useAdminRealtimePresence(selectedConsumerUser.id);
+  const isConsumerOnline = Boolean(
+    resolveUserOnlinePresence(selectedConsumerUser, livePresence)?.isOnline
+  );
 
   const handleSelectTab = (newTab: AuditorTab) => {
     setTab(newTab);
@@ -69,9 +76,12 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
             <span>Retour à l&apos;annuaire</span>
           </button>
           <div>
-            <h2 className="text-base font-black text-[#F8FAFC]">
-              Fiche Auditeur 360° — {selectedConsumerUser.name}
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <PresenceIndicatorLed isOnline={isConsumerOnline} showLabel />
+              <h2 className="text-base font-black text-[#F8FAFC]">
+                Fiche Auditeur 360° — {selectedConsumerUser.name}
+              </h2>
+            </div>
             <span className="text-[10.5px] text-[#A3A9BA]">
               ID: {selectedConsumerUser.id} • Rang Auditeur : #{rank} sur {users.length} • Anti-Fraude : 99.8%
             </span>
@@ -87,7 +97,7 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
       </div>
 
       {/* 2. Profil & Statut & Actions Rapides */}
-      <UserIdentityAndActionsCard user={selectedConsumerUser} onToast={onToast} />
+      <UserIdentityAndActionsCard user={selectedConsumerUser} isOnlineNow={isConsumerOnline} onToast={onToast} />
 
       {/* 3. Onglets de Navigation 360° */}
       <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1017] border border-white/10 overflow-x-auto text-xs shrink-0">

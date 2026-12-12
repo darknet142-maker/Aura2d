@@ -1,5 +1,5 @@
 import React from 'react';
-import { Radio, RefreshCw, Layers, ArrowRight } from 'lucide-react';
+import { Radio, RefreshCw } from 'lucide-react';
 import { OverviewTelemetryKpiBar } from './OverviewTelemetryKpiBar';
 import { OverviewDualStreamsChart } from './OverviewDualStreamsChart';
 import { OverviewMicroservicesHealthBar } from './OverviewMicroservicesHealthBar';
@@ -7,6 +7,8 @@ import { OverviewAlertsIncidentCenter } from './OverviewAlertsIncidentCenter';
 import { OverviewRecentActivityFeed } from './OverviewRecentActivityFeed';
 import { OverviewStudioAndCatalogueSpotlight } from './OverviewStudioAndCatalogueSpotlight';
 import { getLedgerHistory } from '../../../tokens';
+import { useAdminRealtimePresence } from '../../hooks/useAdminRealtimePresence';
+import { PresenceIndicatorLed } from '../../../../shared/ui/PresenceIndicatorLed';
 import type { AppUser, Track } from '../../../../shared/types/domain.types';
 import type { SyncStatusSnapshot } from '../../../../services/offlineStreamTracker';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
@@ -39,6 +41,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
 }) => {
   const [measuredPingMs, setMeasuredPingMs] = React.useState<number | null>(null);
   const [apiReachable, setApiReachable] = React.useState<boolean>(true);
+  const livePresence = useAdminRealtimePresence();
 
   React.useEffect(() => {
     let active = true;
@@ -64,7 +67,8 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
     .filter((e) => e.reason === 'MISSION_REWARD')
     .reduce((sum, e) => sum + e.amountTokens, 0);
 
-  const activeListeners = users.length;
+  const totalRegisteredListeners = Math.max(users.length, livePresence.overview?.userSummaries.length ?? 0);
+  const onlineNowCount = livePresence.onlineCount;
   const totalStreams = tracks.reduce((s, t) => s + (t.realPlays || 0), 0);
   const pendingSyncOps = syncSnapshot.queue.length;
 
@@ -85,6 +89,17 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigateToSpace('03_LISTENERS')}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#080A0F] border border-white/10 hover:border-emerald-400/40 text-xs font-bold cursor-pointer transition"
+            title="Voir les utilisateurs connectés en direct et les témoins lumineux"
+          >
+            <PresenceIndicatorLed isOnline={onlineNowCount > 0} size="sm" />
+            <span className={onlineNowCount > 0 ? 'text-emerald-300' : 'text-[#A3A9BA]'}>
+              {onlineNowCount} connecté{onlineNowCount > 1 ? 's' : ''} en direct
+            </span>
+          </button>
           <div
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#080A0F] border text-xs font-bold ${
               apiReachable
@@ -136,7 +151,8 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
       {/* 3. Cartes KPI Supérieures (Raccourcis cliquables) */}
       <OverviewTelemetryKpiBar
         onNavigateToSpace={onNavigateToSpace}
-        activeListenersCount={activeListeners}
+        activeListenersCount={onlineNowCount}
+        registeredListenersCount={totalRegisteredListeners}
         todayStreamsCount={totalStreams}
         distributedTokensCount={totalDistributedTokens}
       />

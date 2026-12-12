@@ -36,6 +36,10 @@ import {
   sendSessionAuditHeartbeat,
   startSessionAudit24x7,
 } from './shared/services/sessionAuditClient.service';
+import {
+  startLivePresenceClient,
+  stopLivePresenceClient,
+} from './shared/services/realtimePresence.service';
 import { AppScreenSkeleton, DelayedSkeletonFallback } from './shared/ui/DropSkeleton';
 import {
   broadcastLiveSync,
@@ -421,6 +425,11 @@ export function App() {
       }
       claimedForUserIdRef.current = null;
       setDeviceLockStatus('IDLE');
+      stopLivePresenceClient({
+        userId: authUser.id,
+        userEmail: authUser.email,
+        sessionId: clientSessionId,
+      });
       sendSessionAuditDisconnect({
         accessToken,
         sessionId: clientSessionId,
@@ -584,25 +593,74 @@ export function App() {
     };
   }, [isAccessGranted, accessToken]);
 
-  // Journal 24/7 des connexions / déconnexions utilisateurs (heure exacte login/logout + présence récompenses)
+  // Journal 24/7 + Présence Temps Réel (témoin lumineux instantané côté Admin)
   useEffect(() => {
     if (!isAccessGranted || !accessToken || !authUser) return;
     const activeUid = authUser.id;
+    const activeEmail = authUser.email;
+    const activeName = authUser.displayName || authUser.email?.split('@')[0] || 'Auditeur';
+    let disposed = false;
+
     void startSessionAudit24x7({ accessToken, sessionId: clientSessionId });
 
+    let stopRealtimePresence = startLivePresenceClient({
+      userId: activeUid,
+      userEmail: activeEmail,
+      userName: activeName,
+      deviceLabel: 'Session active',
+      sessionId: clientSessionId,
+    });
+
+    void collectCurrentDeviceProfile().then((prof) => {
+      if (disposed) return;
+      startLivePresenceClient({
+        userId: activeUid,
+        userEmail: activeEmail,
+        userName: activeName,
+        deviceLabel: prof.deviceLabel,
+        sessionId: clientSessionId,
+      });
+    });
+
     const hbTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
+      if (typeof navigator === 'undefined' || navigator.onLine) {
         void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
       }
-    }, 60_000);
+    }, 15_000);
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine)) {
         void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
       }
     };
 
-    const onPageHide = () => {
+    const onOnline = () => {
+      void startSessionAudit24x7({ accessToken, sessionId: clientSessionId });
+      stopRealtimePresence = startLivePresenceClient({
+        userId: activeUid,
+        userEmail: activeEmail,
+        userName: activeName,
+        deviceLabel: 'Reconnexion réseau',
+        sessionId: clientSessionId,
+      });
+    };
+
+    const onOffline = () => {
+      stopLivePresenceClient({
+        userId: activeUid,
+        userEmail: activeEmail,
+        userName: activeName,
+        sessionId: clientSessionId,
+      });
+    };
+
+    const onPageExit = () => {
+      stopLivePresenceClient({
+        userId: activeUid,
+        userEmail: activeEmail,
+        userName: activeName,
+        sessionId: clientSessionId,
+      });
       sendSessionAuditDisconnect({
         accessToken,
         sessionId: clientSessionId,
@@ -613,13 +671,21 @@ export function App() {
     };
 
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('pagehide', onPageExit);
+    window.addEventListener('beforeunload', onPageExit);
     return () => {
+      disposed = true;
       window.clearInterval(hbTimer);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('pagehide', onPageExit);
+      window.removeEventListener('beforeunload', onPageExit);
+      stopRealtimePresence();
     };
-  }, [isAccessGranted, accessToken, authUser?.id, clientSessionId]);
+  }, [isAccessGranted, accessToken, authUser?.id, authUser?.email, authUser?.displayName, clientSessionId]);
 
   // À la déconnexion, réinitialise le marqueur d'évaluation de session sans effacer l'historique d'activité localStorage
   useEffect(() => {
@@ -854,6 +920,12 @@ export function App() {
     }
     claimedForUserIdRef.current = null;
     setDeviceLockStatus('IDLE');
+    stopLivePresenceClient({
+      userId: authUser?.id,
+      userEmail: authUser?.email,
+      userName: authUser?.displayName,
+      sessionId: clientSessionId,
+    });
     sendSessionAuditDisconnect({
       accessToken,
       sessionId: clientSessionId,

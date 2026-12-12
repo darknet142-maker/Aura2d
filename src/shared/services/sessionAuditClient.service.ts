@@ -9,9 +9,14 @@ import { collectCurrentDeviceProfile } from './deviceTelemetry.service';
 import type {
   AdminSessionAudit24x7Overview,
   SessionDisconnectReason,
+  UserRewardActivitySummary,
 } from '../../../server/services/sessionAudit24x7.service';
 
-export type { AdminSessionAudit24x7Overview, SessionDisconnectReason };
+export type {
+  AdminSessionAudit24x7Overview,
+  SessionDisconnectReason,
+  UserRewardActivitySummary,
+};
 
 declare const __DROP_BUILD_ID__: string | undefined;
 

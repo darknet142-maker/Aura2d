@@ -6,15 +6,18 @@ import {
   hasDropBlueBadge,
 } from '../../../../../shared/ui/PremiumIcons';
 import { useAuthStore } from '../../../../auth/stores/useAuthStore';
+import { PresenceIndicatorLed } from '../../../../../shared/ui/PresenceIndicatorLed';
 
 export interface UserIdentityAndActionsCardProps {
   user: AppUser;
+  isOnlineNow?: boolean;
   onStatusChange?: (newStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED') => void;
   onToast?: (msg: string) => void;
 }
 
 export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProps> = ({
   user,
+  isOnlineNow = false,
   onStatusChange,
   onToast,
 }) => {
@@ -73,7 +76,8 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
             {user.avatar || user.name.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <PresenceIndicatorLed isOnline={isOnlineNow} showLabel />
               <h3 className="text-sm font-black text-[#F5F2EB]">{user.name}</h3>
               {hasDropBlueBadge({ role: user.role, plan: user.plan }) && (
                 <DropVerifiedBlueBadge

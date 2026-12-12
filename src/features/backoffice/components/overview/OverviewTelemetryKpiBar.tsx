@@ -2,11 +2,13 @@ import React from 'react';
 import { Users, Activity, Coins, DollarSign, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../../shared/ui/springMotion';
+import { PresenceIndicatorLed } from '../../../../shared/ui/PresenceIndicatorLed';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
 
 export interface OverviewTelemetryKpiBarProps {
   onNavigateToSpace: (spaceId: AdminSpaceId) => void;
   activeListenersCount?: number;
+  registeredListenersCount?: number;
   todayStreamsCount?: number;
   distributedTokensCount?: number;
 }
@@ -14,6 +16,7 @@ export interface OverviewTelemetryKpiBarProps {
 export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = ({
   onNavigateToSpace,
   activeListenersCount = 0,
+  registeredListenersCount = 0,
   todayStreamsCount = 0,
   distributedTokensCount = 0,
 }) => {
@@ -24,13 +27,18 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
     {
       id: 'listeners',
       spaceId: '03_LISTENERS' as AdminSpaceId,
-      label: 'Auditeurs Actifs',
+      label: 'Connectés en direct',
       value: activeListenersCount.toLocaleString('fr-FR'),
-      delta: activeListenersCount > 0 ? 'En direct' : 'En attente',
+      delta: activeListenersCount > 0 ? 'Temps réel' : 'Hors ligne',
       deltaColor: activeListenersCount > 0 ? 'text-emerald-400' : 'text-[#A3A9BA]',
-      footerLabel: 'Modèle A : 100% Jetons',
-      footerHighlight: '0 F Sortant',
-      icon: <Users className="w-4 h-4 text-[#A3A9BA]" />,
+      footerLabel: `${Math.max(registeredListenersCount, activeListenersCount).toLocaleString('fr-FR')} comptes inscrits`,
+      footerHighlight: activeListenersCount > 0 ? 'Témoin allumé' : 'Aucun connecté',
+      icon: (
+        <span className="inline-flex items-center gap-1.5">
+          <PresenceIndicatorLed isOnline={activeListenersCount > 0} size="sm" />
+          <Users className="w-4 h-4 text-[#A3A9BA]" />
+        </span>
+      ),
     },
     {
       id: 'streams',

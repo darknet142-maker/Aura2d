@@ -19,6 +19,12 @@ import {
   resolveIsPremiumAccount,
 } from '../src/shared/config/premiumEntitlements';
 import { AppScreenSkeleton } from '../src/shared/ui/DropSkeleton';
+import { PresenceIndicatorLed } from '../src/shared/ui/PresenceIndicatorLed';
+import {
+  buildMergedPresenceMaps,
+  type AdminPresenceSnapshot,
+} from '../src/shared/services/realtimePresence.service';
+import { AdminUsersDirectory } from '../src/features/backoffice/components/AdminUsersDirectory';
 
 const TEST_LISTENER_EMAIL = 'auditeur.247@drop.ga';
 const TEST_LISTENER_PASS = 'AuditeurDrop2026#Ok!';
@@ -244,5 +250,144 @@ describe('Perf Skeletons, Audit 24/7, Verrouillage Premium & Points DROP (100 % 
     expect(redeemRes.body.benefit.id).toBe('PASS_24H_REWARD');
     expect(redeemRes.body.snapshot.account.lifetimeSpentPoints).toBe(400);
     expect(redeemRes.body.snapshot.recentLedger[0].entryKind).toBe('REDEEM');
+  });
+
+  it('5. Affiche un témoin lumineux temps réel à côté de chaque nom et l’éteint dès la déconnexion', () => {
+    const { rerender } = render(<PresenceIndicatorLed isOnline={true} showLabel />);
+    expect(
+      screen.getByRole('status', {
+        name: 'Témoin lumineux allumé : utilisateur connecté en direct',
+      })
+    ).toBeTruthy();
+
+    rerender(<PresenceIndicatorLed isOnline={false} showLabel />);
+    expect(
+      screen.getByRole('status', {
+        name: 'Témoin lumineux éteint : utilisateur déconnecté',
+      })
+    ).toBeTruthy();
+
+    const baseOverview = {
+      generatedAtIso: '2026-12-12T06:00:00.000Z',
+      onlineUsersCount: 1,
+      activeSessionsCount: 1,
+      totalSessionsLogged: 1,
+      sessionsTodayCount: 1,
+      avgSessionDurationSeconds: 120,
+      rewardEligibleUsersCount: 0,
+      recentSessions: [],
+      userSummaries: [
+        {
+          userId: 'u-live-1',
+          userEmail: 'live1@drop.ga',
+          userName: 'Eboloko Test',
+          isOnlineNow: true,
+          lastConnectedAtIso: '2026-12-12T06:00:00.000Z',
+          lastDisconnectedAtIso: null,
+          lastDisconnectReason: 'ACTIVE' as const,
+          lastDeviceLabel: 'iPhone 15 · Safari',
+          totalSessionsCount: 1,
+          sessionsLast7Days: 1,
+          totalActiveSecondsAllTime: 120,
+          totalActiveSecondsLast7Days: 120,
+          totalActiveSecondsToday: 120,
+          avgSessionDurationSeconds: 120,
+          currentStreakDays: 1,
+          bestStreakDays: 1,
+          activeDaysLast30: 1,
+          favoriteTimeSlot: 'MATIN' as const,
+          favoriteTimeSlotLabel: 'Matin (06h – 12h)',
+          tracksPlayedTotal: 1,
+          videosWatchedTotal: 0,
+          offlineSyncTotal: 0,
+          loyaltyScore: 10,
+          rewardEligibilityTier: 'EN_PROGRESSION' as const,
+          recommendedRewardNote: 'Actif',
+        },
+      ],
+    };
+
+    const onlineMerged = buildMergedPresenceMaps({
+      overview: baseOverview,
+      wsOnlineUsers: new Map(),
+      explicitOfflineAtMs: new Map(),
+    });
+    expect(onlineMerged.onlineCount).toBe(1);
+    expect(onlineMerged.onlineUserIds.has('u-live-1')).toBe(true);
+
+    // Déconnexion explicite postérieure au dernier heartbeat -> lumière s'éteint instantanément
+    const offlineMerged = buildMergedPresenceMaps({
+      overview: baseOverview,
+      wsOnlineUsers: new Map(),
+      explicitOfflineAtMs: new Map([['u-live-1', Date.parse('2026-12-12T06:01:00.000Z')]]),
+    });
+    expect(offlineMerged.onlineCount).toBe(0);
+    expect(offlineMerged.onlineUserIds.has('u-live-1')).toBe(false);
+
+    const snapshotOnline: AdminPresenceSnapshot = {
+      overview: baseOverview,
+      ...onlineMerged,
+      realtimeConnected: true,
+      lastUpdatedIso: '2026-12-12T06:00:00.000Z',
+      refreshNow: async () => {},
+    };
+
+    const mockUsers = [
+      {
+        id: 'u-live-1',
+        name: 'Eboloko Test',
+        email: 'live1@drop.ga',
+        role: 'USER' as const,
+        plan: 'FREE' as const,
+        joinedAt: '2026-12-12T06:00:00.000Z',
+        avatar: '',
+        totalLikes: 0,
+        totalListenSeconds: 120,
+        totalValidatedPlays: 1,
+        totalLoops: 0,
+        trackStats: {},
+      },
+    ];
+
+    const dir = render(
+      <AdminUsersDirectory
+        users={mockUsers}
+        livePresence={snapshotOnline}
+        onSelectUser={() => {}}
+        onSaveAndSyncAll={() => {}}
+      />
+    );
+    expect(
+      dir.getAllByRole('status', {
+        name: 'Témoin lumineux allumé : utilisateur connecté en direct',
+      }).length
+    ).toBeGreaterThanOrEqual(1);
+
+    const snapshotOffline: AdminPresenceSnapshot = {
+      overview: baseOverview,
+      ...offlineMerged,
+      realtimeConnected: true,
+      lastUpdatedIso: '2026-12-12T06:01:00.000Z',
+      refreshNow: async () => {},
+    };
+
+    dir.rerender(
+      <AdminUsersDirectory
+        users={mockUsers}
+        livePresence={snapshotOffline}
+        onSelectUser={() => {}}
+        onSaveAndSyncAll={() => {}}
+      />
+    );
+    expect(
+      dir.queryByRole('status', {
+        name: 'Témoin lumineux allumé : utilisateur connecté en direct',
+      })
+    ).toBeNull();
+    expect(
+      dir.getAllByRole('status', {
+        name: 'Témoin lumineux éteint : utilisateur déconnecté',
+      }).length
+    ).toBeGreaterThanOrEqual(1);
   });
 });

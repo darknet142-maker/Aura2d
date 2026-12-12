@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Activity,
   Award,
@@ -13,17 +13,19 @@ import {
   Smartphone,
   Tablet,
 } from 'lucide-react';
-import { useAuthStore } from '../../../../auth/stores/useAuthStore';
+import { useAdminRealtimePresence } from '../../../hooks/useAdminRealtimePresence';
 import {
-  fetchAdminSessionAudit24x7,
-  type AdminSessionAudit24x7Overview,
-  type SessionDisconnectReason,
-} from '../../../../../shared/services/sessionAuditClient.service';
+  resolveUserOnlinePresence,
+  type AdminPresenceSnapshot,
+} from '../../../../../shared/services/realtimePresence.service';
+import type { SessionDisconnectReason } from '../../../../../shared/services/sessionAuditClient.service';
 import { AdminPanelSkeleton } from '../../../../../shared/ui/DropSkeleton';
+import { PresenceIndicatorLed } from '../../../../../shared/ui/PresenceIndicatorLed';
 
 export interface AdminSessionAudit24x7PanelProps {
   /** Si défini, restreint le journal et les métriques à un seul utilisateur (Fiche 360°). */
   filterUserId?: string;
+  livePresence?: AdminPresenceSnapshot & { loading?: boolean };
   onSelectUser?: (userId: string) => void;
 }
 
@@ -99,46 +101,43 @@ const TIER_STYLES: Record<
 
 export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProps> = ({
   filterUserId,
+  livePresence: externalLivePresence,
   onSelectUser,
 }) => {
-  const accessToken = useAuthStore((s) => s.accessToken);
-  const [overview, setOverview] = useState<AdminSessionAudit24x7Overview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const internalLivePresence = useAdminRealtimePresence(externalLivePresence ? undefined : filterUserId);
+  const livePresence = externalLivePresence || internalLivePresence;
+  const overview = livePresence.overview;
+  const loading = Boolean(externalLivePresence ? false : internalLivePresence.loading) && !overview;
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ONLINE' | 'REWARD_ELIGIBLE'>('ALL');
   const [selectedLogUserId, setSelectedLogUserId] = useState<string>(filterUserId || 'ALL');
 
-  const loadData = useCallback(
-    async (silent = false) => {
-      if (!accessToken) {
-        setLoading(false);
-        return;
-      }
-      if (!silent) setRefreshing(true);
-      try {
-        const res = await fetchAdminSessionAudit24x7(accessToken, filterUserId);
-        if (res) setOverview(res);
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [accessToken, filterUserId]
-  );
+  const loadData = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await livePresence.refreshNow();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [livePresence]);
 
-  useEffect(() => {
-    void loadData(false);
-    const interval = window.setInterval(() => {
-      void loadData(true);
-    }, 30_000);
-    return () => window.clearInterval(interval);
-  }, [loadData]);
+  const enrichedSummaries = useMemo(() => {
+    if (!overview) return [];
+    return overview.userSummaries.map((u) => {
+      const liveRec = resolveUserOnlinePresence(
+        { id: u.userId, email: u.userEmail },
+        livePresence
+      );
+      const isOnlineNow = liveRec ? liveRec.isOnline : u.isOnlineNow;
+      return { ...u, isOnlineNow };
+    });
+  }, [overview, livePresence]);
 
   const filteredSummaries = useMemo(() => {
-    if (!overview) return [];
     const q = searchQuery.trim().toLowerCase();
-    return overview.userSummaries.filter((u) => {
+    return enrichedSummaries.filter((u) => {
+      if (filterUserId && u.userId !== filterUserId) return false;
       if (statusFilter === 'ONLINE' && !u.isOnlineNow) return false;
       if (statusFilter === 'REWARD_ELIGIBLE' && u.rewardEligibilityTier === 'EN_PROGRESSION') {
         return false;
@@ -151,7 +150,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
         u.lastDeviceLabel.toLowerCase().includes(q)
       );
     });
-  }, [overview, searchQuery, statusFilter]);
+  }, [enrichedSummaries, filterUserId, searchQuery, statusFilter]);
 
   const filteredSessions = useMemo(() => {
     if (!overview) return [];
@@ -159,7 +158,12 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
     const q = searchQuery.trim().toLowerCase();
     return overview.recentSessions.filter((s) => {
       if (targetUid && s.userId !== targetUid) return false;
-      if (statusFilter === 'ONLINE' && !s.isOnlineNow) return false;
+      const liveRec = resolveUserOnlinePresence(
+        { id: s.userId, email: s.userEmail },
+        livePresence
+      );
+      const effectiveOnline = s.isOnlineNow && (liveRec ? liveRec.isOnline : true);
+      if (statusFilter === 'ONLINE' && !effectiveOnline) return false;
       if (!q) return true;
       return (
         (s.userName || '').toLowerCase().includes(q) ||
@@ -168,7 +172,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
         s.geoLabel.toLowerCase().includes(q)
       );
     });
-  }, [overview, filterUserId, selectedLogUserId, statusFilter, searchQuery]);
+  }, [overview, livePresence, filterUserId, selectedLogUserId, statusFilter, searchQuery]);
 
   const handleExportCsv = () => {
     if (!overview) return;
@@ -222,20 +226,20 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+            <PresenceIndicatorLed isOnline={livePresence.onlineCount > 0} size="sm" />
             <h3 className="text-sm font-extrabold text-[#F8FAFC]">
               Supervision 24/7 — Connexions, Déconnexions &amp; Programme Récompenses
             </h3>
           </div>
           <p className="text-[11px] text-[#A3A9BA] mt-0.5">
-            Horodatage exact à la seconde (login, heartbeat actif, fermeture onglet/logout), séries de fidélité et éligibilité aux récompenses.
+            Témoin lumineux temps réel (WebSocket + Postgres), horodatage exact à la seconde (login, heartbeat 15s, fermeture onglet/logout).
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => void loadData(false)}
+            onClick={() => void loadData()}
             disabled={refreshing}
             className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
@@ -262,10 +266,10 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
             En ligne maintenant
           </span>
           <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
-            {overview?.onlineUsersCount ?? 0}
+            {Math.max(livePresence.onlineCount, overview?.onlineUsersCount ?? 0)}
           </strong>
           <span className="text-[10px] text-[#A3A9BA]">
-            {overview?.activeSessionsCount ?? 0} session(s) active(s) (≤ 3 min)
+            {livePresence.realtimeConnected ? 'Temps réel Supabase actif' : `${overview?.activeSessionsCount ?? 0} session(s) active(s) (≤ 45s)`}
           </span>
         </div>
 
@@ -387,10 +391,10 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${
-                              u.isOnlineNow ? 'bg-emerald-400' : 'bg-zinc-600'
-                            }`}
+                          <PresenceIndicatorLed
+                            isOnline={u.isOnlineNow}
+                            size="sm"
+                            title={u.isOnlineNow ? 'Connecté en direct' : 'Déconnecté'}
                           />
                           <div className="min-w-0">
                             <p className="font-bold text-white truncate max-w-[170px]">
@@ -519,17 +523,37 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
+                        <PresenceIndicatorLed
+                          isOnline={
+                            s.isOnlineNow &&
+                            (resolveUserOnlinePresence(
+                              { id: s.userId, email: s.userEmail },
+                              livePresence
+                            )?.isOnline ?? true)
+                          }
+                          size="sm"
+                        />
                         <span className="font-bold text-white truncate">
                           {s.userName || s.userEmail || s.userId}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${
-                            s.isOnlineNow
+                            s.isOnlineNow &&
+                            (resolveUserOnlinePresence(
+                              { id: s.userId, email: s.userEmail },
+                              livePresence
+                            )?.isOnline ?? true)
                               ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
                               : 'bg-white/[0.05] border-white/10 text-[#A3A9BA]'
                           }`}
                         >
-                          {s.isOnlineNow ? 'EN LIGNE' : formatDisconnectReasonFr(s.disconnectReason)}
+                          {s.isOnlineNow &&
+                          (resolveUserOnlinePresence(
+                            { id: s.userId, email: s.userEmail },
+                            livePresence
+                          )?.isOnline ?? true)
+                            ? 'EN LIGNE'
+                            : formatDisconnectReasonFr(s.disconnectReason)}
                         </span>
                       </div>
                       <p className="text-[10.5px] text-[#A3A9BA] truncate mt-0.5">
