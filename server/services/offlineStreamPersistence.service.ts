@@ -159,8 +159,10 @@ export async function processAndPersistOfflineSyncBatch(params: {
       continue;
     }
 
-    const isPlayEvent =
-      evt.action === 'play' || evt.action === 'complete' || evt.action === 'loop';
+    // Règle anti-double comptage : 'play' (30s ECG) et 'loop' (boucle complète) comptent +1 écoute ;
+    // 'complete' enregistre la rétention et les secondes complémentaires SANS ré-incrémenter real_plays (+2 interdit).
+    const isPlayEvent = evt.action === 'play' || evt.action === 'loop';
+    const isCompleteEvent = evt.action === 'complete';
     const durationPlayed = Math.max(0, Math.round(evt.durationPlayedSeconds ?? 0));
     const volumePct = Math.max(0, Math.min(100, Math.round(evt.masterVolumePct ?? 85)));
     const knownTrackDur = params.getTrackDurationById?.(evt.trackId);
@@ -208,6 +210,23 @@ export async function processAndPersistOfflineSyncBatch(params: {
 
         if (isOrganic) {
           params.onCreditValidatedTrackPlay?.(evt.trackId, verifiedEcg);
+        }
+      }
+    } else if (isCompleteEvent) {
+      if (volumePct <= 0) {
+        validationStatus = 'REJECTED_MUTE';
+        rejectedInvalid += 1;
+      } else {
+        validationStatus = 'VALIDATED';
+        accepted += 1;
+        const delta = getOrInitTrackDelta(deltasByTrack, evt.trackId);
+        const isOrganic = (evt.streamCategory || 'ORGANIC_STREAM') === 'ORGANIC_STREAM';
+        const remainingSeconds = Math.max(0, durationPlayed - requiredMinSec);
+        if (remainingSeconds > 0) {
+          delta.listenSecondsDelta += remainingSeconds;
+        }
+        if (isOrganic) {
+          delta.ecgPointsDelta += 0.25;
         }
       }
     } else {

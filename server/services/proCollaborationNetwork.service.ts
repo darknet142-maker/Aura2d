@@ -1198,6 +1198,12 @@ export async function sendProCollaborationMessage(params: {
   if (!existing) {
     return { ok: false, error: 'Conversation de collaboration introuvable ou non autorisée.' };
   }
+  if (existing.hasLockedProMessages) {
+    return {
+      ok: false,
+      error: 'Abonnement DROP Pro requis pour déchiffrer et répondre à cette proposition Pro.',
+    };
+  }
   const rawStored = memoryCollaborations.get(existing.id);
   const previousBudget = rawStored ? rawStored.proposedBudgetFcfa : existing.proposedBudgetFcfa;
   const previousConditions = rawStored ? rawStored.conditionsText : existing.conditionsText;
@@ -1382,7 +1388,14 @@ export async function updateProCollaborationStatus(params: {
   if (!existing) {
     return { ok: false, error: 'Collaboration introuvable ou accès refusé.' };
   }
+  if (existing.hasLockedProMessages) {
+    return {
+      ok: false,
+      error: 'Abonnement DROP Pro requis pour accepter ou modifier cette proposition Pro.',
+    };
+  }
 
+  const rawStored = memoryCollaborations.get(existing.id);
   const nowIso = new Date().toISOString();
   const updated: ProCollaborationRecord = {
     id: existing.id,
@@ -1391,9 +1404,9 @@ export async function updateProCollaborationStatus(params: {
     trackId: existing.trackId,
     trackTitle: existing.trackTitle,
     serviceType: existing.serviceType,
-    proposedBudgetFcfa: existing.proposedBudgetFcfa,
+    proposedBudgetFcfa: rawStored ? rawStored.proposedBudgetFcfa : existing.proposedBudgetFcfa,
     deadlineLabel: existing.deadlineLabel,
-    conditionsText: existing.conditionsText,
+    conditionsText: rawStored ? rawStored.conditionsText : existing.conditionsText,
     status: params.status,
     createdAtIso: existing.createdAtIso,
     updatedAtIso: nowIso,

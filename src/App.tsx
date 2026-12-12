@@ -477,6 +477,7 @@ export function App() {
       await logout({
         deviceFingerprint: myFp,
         preserveOfflineVault: true,
+        localOnly: true,
         reasonMessage: `Transfert validé : votre session DROP est désormais ouverte sur ${reqTarget.requestingDeviceLabel}.`,
       });
       ctrl.setAppView('AUTH');
@@ -543,6 +544,32 @@ export function App() {
             setIncomingHandoverRequest(data.pendingHandover);
           } else {
             setIncomingHandoverRequest(null);
+          }
+        } else if (res.status === 409) {
+          const data = (await res.json().catch(() => ({}))) as {
+            displaced?: boolean;
+            message?: string;
+          };
+          if (data.displaced) {
+            ctrl.setIsPlaying(false);
+            if (ctrl.htmlAudioRef.current) {
+              try {
+                ctrl.htmlAudioRef.current.pause();
+              } catch {
+                // Ignore pause error
+              }
+            }
+            claimedForUserIdRef.current = null;
+            setDeviceLockStatus('IDLE');
+            await logout({
+              deviceFingerprint: myFp,
+              preserveOfflineVault: true,
+              localOnly: true,
+              reasonMessage:
+                data.message || 'Votre session a été transférée sur un autre appareil.',
+            });
+            ctrl.setAppView('AUTH');
+            navigate('/auth', { replace: true });
           }
         }
       } catch {
@@ -1180,6 +1207,7 @@ export function App() {
             void logout({
               deviceFingerprint: myFp,
               preserveOfflineVault: true,
+              localOnly: true,
             }).then(() => {
               ctrl.setAppView('AUTH');
               navigate('/auth', { replace: true });

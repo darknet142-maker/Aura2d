@@ -469,6 +469,7 @@ export async function listOfflineVaultSummaries(): Promise<OfflineVaultTrackSumm
       trackId: r.trackId,
       format: 'DROP-SEALED-V2' as const,
       mimeType: r.mimeType,
+      audioQualityTier: r.audioQualityTier,
       byteLength: r.byteLength,
       downloadedAtIso: new Date(r.downloadedAtMs).toISOString(),
       expiresAtIso: new Date(r.expiresAtMs).toISOString(),

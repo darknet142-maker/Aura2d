@@ -470,16 +470,16 @@ export async function uploadAndVerifyProPdfDocument(params: {
   const sb = getServerSupabase();
   if (sb && process.env.VITEST !== 'true') {
     try {
-      const storagePath = `pro_contracts/${params.ownerSlug}/${fileUuid}`;
+      const storagePath = `${params.ownerSlug}/${fileUuid}`;
       const { error: uploadErr } = await sb.storage
-        .from('audio_files')
+        .from('pro_contracts')
         .upload(storagePath, params.pdfBuffer, {
           contentType: 'application/pdf',
           upsert: true,
         });
       if (!uploadErr) {
-        const { data: pub } = sb.storage.from('audio_files').getPublicUrl(storagePath);
-        fileUrl = pub.publicUrl;
+        // Référence privée interne : jamais d'URL publique permanente sur un contrat confidentiel
+        fileUrl = `storage://pro_contracts/${storagePath}`;
       }
     } catch {
       // Fallback disque/mémoire sécurisé
@@ -689,6 +689,21 @@ export async function readAuthorizedProPdfDocument(params: {
   doc.updatedAtIso = new Date().toISOString();
   memoryPdfDocs.set(doc.id, doc);
 
+  const adminSb = getServerSupabaseAdmin();
+  if (adminSb && process.env.VITEST !== 'true') {
+    try {
+      await adminSb
+        .from('pro_pdf_documents')
+        .update({
+          consultations_count: doc.consultationsCount,
+          updated_at: doc.updatedAtIso,
+        })
+        .eq('id', doc.id);
+    } catch {
+      // Non bloquant
+    }
+  }
+
   const memBuf = memoryPdfBuffers.get(doc.id);
   if (memBuf) {
     return { ok: true, document: doc, buffer: memBuf };
@@ -698,8 +713,22 @@ export async function readAuthorizedProPdfDocument(params: {
     const diskBuf = await fsPromises.readFile(path.join(CONTRACTS_DIR, `${doc.id}.pdf`));
     return { ok: true, document: doc, buffer: diskBuf };
   } catch {
-    if (doc.fileUrl.startsWith('https://')) {
-      return { ok: true, document: doc, buffer: null, redirectUrl: doc.fileUrl };
+    // Téléchargement authentifié côté serveur depuis le bucket PRIVÉ pro_contracts (conserve CSP: sandbox)
+    if (adminSb && doc.fileUrl.startsWith('storage://pro_contracts/')) {
+      const storagePath = doc.fileUrl.slice('storage://pro_contracts/'.length);
+      try {
+        const { data: blob, error: dlErr } = await adminSb.storage
+          .from('pro_contracts')
+          .download(storagePath);
+        if (!dlErr && blob) {
+          const arrBuf = await blob.arrayBuffer();
+          const buf = Buffer.from(arrBuf);
+          memoryPdfBuffers.set(doc.id, buf);
+          return { ok: true, document: doc, buffer: buf };
+        }
+      } catch {
+        // Poursuit vers 404 propre
+      }
     }
     return { ok: false, statusCode: 404, error: 'Binaire PDF temporairement indisponible.' };
   }

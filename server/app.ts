@@ -214,6 +214,7 @@ import {
   certifyBugadaStatement,
   createBugadaAccountByAdmin,
   createBugadaStatement,
+  findBugadaAccountById,
   listBugadaAccountsForAdmin,
   listBugadaLiaisonMessages,
   postBugadaLiaisonMessage,
@@ -1280,7 +1281,24 @@ export function createDropApiApp(): express.Express {
   // --------------------------------------------------------------------------
   // 2. AUTHENTIFICATION & SESSIONS (RATE-LIMITED, ZÉRO MASS ASSIGNMENT)
   // --------------------------------------------------------------------------
+  const isPasswordAuthBlockedInProd = () =>
+    process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+
   app.post('/api/auth/register', authRateLimiter, validateBody(registerSchema), async (req, res) => {
+    if (isPasswordAuthBlockedInProd()) {
+      recordSecurityAudit({
+        action: 'AUTH_REGISTER_DENIED',
+        ip: req.ip,
+        outcome: 'DENY',
+        metadata: { reason: 'EMAIL_AUTH_DISABLED_IN_PROD' },
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'EMAIL_AUTH_DISABLED',
+        message: 'L’inscription par email est désactivée : utilisez « Continuer avec Google » sur DROP.',
+      });
+      return;
+    }
     const result = await registerUserAccount(req.body);
     if (!result.success) {
       recordSecurityAudit({
@@ -1303,6 +1321,20 @@ export function createDropApiApp(): express.Express {
   });
 
   app.post('/api/auth/login', authRateLimiter, validateBody(loginSchema), async (req, res) => {
+    if (isPasswordAuthBlockedInProd()) {
+      recordSecurityAudit({
+        action: 'AUTH_LOGIN_FAILED',
+        ip: req.ip,
+        outcome: 'DENY',
+        metadata: { reason: 'EMAIL_AUTH_DISABLED_IN_PROD' },
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'EMAIL_AUTH_DISABLED',
+        message: 'La connexion par email/mot de passe est désactivée : utilisez « Continuer avec Google » sur DROP.',
+      });
+      return;
+    }
     const result = await authenticateUserAccount(req.body);
     if (!result.success) {
       recordSecurityAudit({
@@ -1675,16 +1707,24 @@ export function createDropApiApp(): express.Express {
       typeof req.body?.deviceFingerprint === 'string'
         ? req.body.deviceFingerprint
         : undefined;
-    logoutUserGlobally(req.authUser!.id);
+    const isLocalOnly = req.body?.localOnly === true;
+    if (!isLocalOnly) {
+      logoutUserGlobally(req.authUser!.id);
+    }
     await releaseSingleDeviceSession(req.authUser!.id, deviceFp);
     recordSecurityAudit({
       actorId: req.authUser!.id,
       actorRole: req.authUser!.role,
-      action: 'AUTH_LOGOUT_GLOBAL',
+      action: isLocalOnly ? 'AUTH_LOGOUT_LOCAL_DEVICE' : 'AUTH_LOGOUT_GLOBAL',
       ip: req.ip,
       outcome: 'ALLOW',
     });
-    res.status(200).json({ status: 'ok', message: 'Toutes les sessions ont été révoquées.' });
+    res.status(200).json({
+      status: 'ok',
+      message: isLocalOnly
+        ? 'Session locale déconnectée sans affecter les autres appareils.'
+        : 'Toutes les sessions ont été révoquées.',
+    });
   });
 
   // Exclusivité mono-appareil stricte : on n'interrompt JAMAIS une session active sans validation expresse de l'appareil connecté
@@ -3081,7 +3121,7 @@ export function createDropApiApp(): express.Express {
   // --------------------------------------------------------------------------
   // 11. PORTAILS PRIVÉS ARTISTES, LABELS & MAISONS DE DISQUE (/studio/:slug)
   // --------------------------------------------------------------------------
-  const requirePartnerAuth = (
+  const requirePartnerAuth = async (
     req: Request & { partnerClaims?: PartnerTokenClaims },
     res: Response,
     next: NextFunction
@@ -3094,6 +3134,15 @@ export function createDropApiApp(): express.Express {
         status: 'error',
         code: 'PARTNER_AUTH_REQUIRED',
         message: 'Veuillez déverrouiller votre portail Artiste / Label avec votre mot de passe.',
+      });
+      return;
+    }
+    const livePortal = await findPartnerPortalById(claims.portalId);
+    if (!livePortal || !livePortal.isActive) {
+      res.status(403).json({
+        status: 'error',
+        code: 'PORTAL_SUSPENDED',
+        message: 'Ce portail professionnel est suspendu ou désactivé. Contactez l’équipe DROP.',
       });
       return;
     }
@@ -3358,6 +3407,40 @@ export function createDropApiApp(): express.Express {
     validateBody(partnerProSubscriptionSchema),
     async (req, res) => {
       const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const isProdStrict = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+      if (isProdStrict && req.body.tier !== 'FREE') {
+        const sb = getServerSupabase();
+        if (sb) {
+          try {
+            await sb.from('partner_upgrade_requests').insert([
+              {
+                portal_id: claims.portalId,
+                requested_tier: req.body.tier,
+                status: 'PENDING',
+                note: 'Demande initiée depuis le portail partenaire en attente passerelle paiement.',
+              },
+            ]);
+          } catch {
+            // Non bloquant si table non encore migrée
+          }
+        }
+        recordSecurityAudit({
+          actorId: claims.portalId,
+          actorRole: 'PARTNER',
+          action: 'PARTNER_PRO_UPGRADE_PAYMENT_REQUIRED',
+          ip: req.ip,
+          outcome: 'DENY',
+          metadata: { requestedTier: req.body.tier },
+        });
+        res.status(402).json({
+          status: 'error',
+          code: 'PAYMENT_GATEWAY_PENDING',
+          upgradeRequestRecorded: true,
+          message:
+            'Le paiement Mobile Money en ligne ouvre prochainement. Votre demande DROP Pro a été enregistrée : contactez le support WhatsApp (+24174747013) pour une activation par l’équipe DROP.',
+        });
+        return;
+      }
       const result = await activatePartnerProSubscription({
         portalId: claims.portalId,
         tier: req.body.tier,
@@ -3366,6 +3449,33 @@ export function createDropApiApp(): express.Express {
         res.status(400).json({ status: 'error', message: result.error });
         return;
       }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.patch(
+    '/api/admin/partner-portals/:portalId/subscription',
+    requireAuth,
+    requireAdmin,
+    validateBody(partnerProSubscriptionSchema),
+    async (req, res) => {
+      const portalId = String(req.params.portalId || '').trim();
+      const result = await activatePartnerProSubscription({
+        portalId,
+        tier: req.body.tier,
+      });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action: 'ADMIN_PARTNER_SUBSCRIPTION_UPDATED',
+        ip: req.ip,
+        outcome: 'ALLOW',
+        metadata: { portalId, tier: req.body.tier },
+      });
       res.status(200).json({ status: 'ok', ...result });
     }
   );
@@ -3420,6 +3530,34 @@ export function createDropApiApp(): express.Express {
       if (!trackId) {
         res.status(400).json({ status: 'error', message: 'Identifiant piste requis.' });
         return;
+      }
+      // Contrôle strict d'appartenance (anti-IDOR) : la piste doit appartenir au portail ou à son roster Label
+      const targetTrack = catalogCache
+        .flatMap((alb) => alb.tracks || [])
+        .find((t) => String(t.id || '') === trackId);
+      if (targetTrack) {
+        const entityLower = portal.entityName.trim().toLowerCase();
+        const artistLower = String(targetTrack.artist || '').trim().toLowerCase();
+        const labelLower = String(targetTrack.labelName || '').trim().toLowerCase();
+        const beatmakerLower = String(targetTrack.beatmakerName || '').trim().toLowerCase();
+        let ownsTrack =
+          artistLower === entityLower ||
+          labelLower === entityLower ||
+          beatmakerLower === entityLower;
+        if (!ownsTrack && (portal.entityType === 'LABEL' || portal.entityType === 'RECORD_HOUSE')) {
+          const roster = await listLabelRosterArtists(portal.id);
+          ownsTrack = roster.some(
+            (r) => r.artistName.trim().toLowerCase() === artistLower
+          );
+        }
+        if (!ownsTrack) {
+          res.status(403).json({
+            status: 'error',
+            code: 'TRACK_OWNERSHIP_REQUIRED',
+            message: 'Vous ne pouvez modifier le statut clip/production que sur vos propres œuvres.',
+          });
+          return;
+        }
       }
       const record = await updateTrackProductionStatus({
         trackId,
@@ -3476,6 +3614,15 @@ export function createDropApiApp(): express.Express {
       const portal = await findPartnerPortalById(claims.portalId);
       if (!portal || !portal.isActive) {
         res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      if (!isPartnerProActive(portal)) {
+        res.status(403).json({
+          status: 'error',
+          code: 'PRO_SUBSCRIPTION_REQUIRED',
+          message:
+            'L’ouverture d’une discussion directe dans le Réseau Pro est réservée aux abonnés DROP Pro.',
+        });
         return;
       }
       const result = await openOrCreateDirectCollaboration({
@@ -3608,13 +3755,30 @@ export function createDropApiApp(): express.Express {
   );
 
   // --- Flux Temps Réel SSE (Zero-Reload Push Notifications & Messages) ---
-  app.get('/api/partner/me/events', (req, res) => {
+  app.get('/api/partner/me/events', async (req, res) => {
     const authHeader = String(req.headers.authorization || '');
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
     const claims = verifyPartnerSessionToken(bearer || queryToken);
     if (!claims) {
       res.status(401).json({ status: 'error', message: 'Session partenaire invalide.' });
+      return;
+    }
+    const livePortal = await findPartnerPortalById(claims.portalId);
+    if (!livePortal || !livePortal.isActive) {
+      res.status(403).json({
+        status: 'error',
+        code: 'PORTAL_SUSPENDED',
+        message: 'Portail suspendu ou désactivé.',
+      });
+      return;
+    }
+    if (process.env.VERCEL) {
+      res.status(200).json({
+        status: 'ok',
+        mode: 'POLLING_FALLBACK',
+        message: 'Synchronisation temps réel adaptative active (Serverless).',
+      });
       return;
     }
 
@@ -4037,8 +4201,8 @@ export function createDropApiApp(): express.Express {
       const sb = getServerSupabase();
       if (sb && process.env.VITEST !== 'true') {
         try {
-          const bucket = verified.mediaKind === 'IMAGE' ? 'cover_files' : 'audio_files';
-          const storagePath = `pro_demos/${claims.slug}/${verified.safeFilename}`;
+          const bucket = verified.mediaKind === 'IMAGE' ? 'cover_files' : 'pro_demos';
+          const storagePath = `${claims.slug}/${verified.safeFilename}`;
           const { error: uploadErr } = await sb.storage
             .from(bucket)
             .upload(storagePath, file.buffer, {
@@ -4405,7 +4569,7 @@ export function createDropApiApp(): express.Express {
   // PORTAIL EXCLUSIF BUGADA (SUIVI DES MEMBRES, ŒUVRES, DROITS & BORDEREAUX)
   // STRICTEMENT ZÉRO EXPOSITION DES COMPTES / NOMS D'AUDITEURS
   // ============================================================================
-  const requireBugadaAuth = (req: Request, res: Response, next: NextFunction) => {
+  const requireBugadaAuth = async (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization || '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const claims = verifyBugadaSessionToken(bearer);
@@ -4413,6 +4577,15 @@ export function createDropApiApp(): express.Express {
       res.status(401).json({
         status: 'error',
         message: 'Session BUGADA expirée ou invalide. Veuillez vous reconnecter.',
+      });
+      return;
+    }
+    const account = await findBugadaAccountById(claims.accountId);
+    if (!account || !account.isActive) {
+      res.status(403).json({
+        status: 'error',
+        code: 'BUGADA_ACCOUNT_DISABLED',
+        message: 'Ce compte inspecteur BUGADA a été désactivé ou révoqué.',
       });
       return;
     }

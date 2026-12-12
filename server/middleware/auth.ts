@@ -362,10 +362,15 @@ async function resolveAuthenticatedUser(token: string): Promise<AuthenticatedUse
             ? profile.acoustic_energy
             : 'BALANCED',
         preferredAudioQuality:
+          profile?.preferred_audio_quality === 'FLAC_LOSSLESS' ||
+          profile?.preferred_audio_quality === 'OPUS_192' ||
+          profile?.preferred_audio_quality === 'OPUS_128' ||
+          profile?.preferred_audio_quality === 'OPUS_64' ||
           profile?.preferred_audio_quality === 'DATA_SAVER_64K' ||
+          profile?.preferred_audio_quality === 'STANDARD_128K' ||
           profile?.preferred_audio_quality === 'HIRES_256K'
             ? profile.preferred_audio_quality
-            : 'STANDARD_128K',
+            : 'OPUS_128',
         discoveryMode:
           profile?.discovery_mode === 'LOCAL_SCENE' ||
           profile?.discovery_mode === 'BLIND_DISCOVERY'

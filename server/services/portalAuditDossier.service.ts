@@ -85,7 +85,26 @@ export async function appendPortalDossierEvent(params: {
   metadata?: Record<string, unknown>;
 }): Promise<PortalDossierEvent> {
   const recordedAtIso = new Date().toISOString();
-  const prevHash = lastHashByPortal.get(params.portalId) || 'GENESIS';
+  const admin = getServerSupabaseAdmin();
+  let prevHash = lastHashByPortal.get(params.portalId);
+  if (!prevHash && admin && process.env.VITEST !== 'true') {
+    // Reprise froide après cold start : relire le dernier hash en Postgres pour préserver la chaîne SHA-256
+    try {
+      const { data: latestRow } = await admin
+        .from('portal_audit_dossier_events')
+        .select('event_hash')
+        .eq('portal_id', params.portalId)
+        .order('recorded_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (latestRow && typeof latestRow.event_hash === 'string' && latestRow.event_hash.length > 0) {
+        prevHash = latestRow.event_hash;
+      }
+    } catch {
+      // Fallback GENESIS
+    }
+  }
+  if (!prevHash) prevHash = 'GENESIS';
   const eventHash = computeDossierEventHash({
     prevHash,
     portalId: params.portalId,
@@ -110,7 +129,6 @@ export async function appendPortalDossierEvent(params: {
   lastHashByPortal.set(params.portalId, eventHash);
 
   // 1. Écriture froide Postgres (zéro RAM serveur)
-  const admin = getServerSupabaseAdmin();
   let persistedInDb = false;
   if (admin && process.env.VITEST !== 'true') {
     try {
@@ -164,6 +182,7 @@ export async function readPortalDossierOnDemand(params: {
   limit?: number;
   offset?: number;
   actionFilter?: string;
+  internalUnbounded?: boolean;
 }): Promise<{
   portalId: string;
   storageMode: 'POSTGRES_COLD' | 'DISK_JSONL_COLD' | 'MEMORY_FALLBACK';
@@ -171,7 +190,8 @@ export async function readPortalDossierOnDemand(params: {
   chainVerified: boolean;
   events: PortalDossierEvent[];
 }> {
-  const limit = Math.min(250, Math.max(1, params.limit ?? 80));
+  const maxAllowed = params.internalUnbounded ? 2000 : 250;
+  const limit = Math.min(maxAllowed, Math.max(1, params.limit ?? 80));
   const offset = Math.max(0, params.offset ?? 0);
   const filter = (params.actionFilter || '').trim().toUpperCase();
 
@@ -214,9 +234,14 @@ export async function readPortalDossierOnDemand(params: {
     allEvents = [...(fallbackTestEventsByPortal.get(params.portalId) || [])];
   }
 
-  // Vérification cryptographique de l'intégrité de chaque entrée du dossier
+  // Vérification cryptographique stricte de chaque entrée ET du chaînage continu prevHash[i] === eventHash[i-1]
   let chainVerified = true;
-  for (const ev of allEvents) {
+  for (let i = 0; i < allEvents.length; i += 1) {
+    const ev = allEvents[i];
+    if (i > 0 && ev.prevHash !== allEvents[i - 1].eventHash) {
+      chainVerified = false;
+      break;
+    }
     const expected = computeDossierEventHash({
       prevHash: ev.prevHash,
       portalId: ev.portalId,
@@ -264,6 +289,7 @@ export async function migratePortalDossierHistory(params: {
     portalId: params.sourcePortalId,
     limit: 2000,
     offset: 0,
+    internalUnbounded: true,
   });
 
   const chronological = [...sourceDossier.events].reverse();

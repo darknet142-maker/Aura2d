@@ -145,6 +145,7 @@ import {
   type DropAudioQualityTier,
 } from '../../../shared/constants/audioQuality.config';
 import {
+  listOfflineVaultSummaries,
   openDecryptedOfflineTrackUrl,
   removeOfflineTrackFromVault,
 } from '../../downloads/services/offlineAudioVault.service';
@@ -457,6 +458,36 @@ export function useDropPlatformController() {
       }
     }
   }, [catalogue]);
+
+  // Hydratation de l'état `downloadedOffline` depuis le coffre chiffré IndexedDB DRP2 après actualisation (F5)
+  useEffect(() => {
+    if (!isAuthAccessGranted || catalogue.length === 0) return;
+    let cancelled = false;
+    void listOfflineVaultSummaries().then((summaries) => {
+      if (cancelled) return;
+      const validIds = new Set(
+        summaries.filter((s) => !s.isExpired).map((s) => s.trackId)
+      );
+      if (validIds.size === 0) return;
+      setCatalogue((prev) => {
+        let changed = false;
+        const next = prev.map((alb) => ({
+          ...alb,
+          tracks: alb.tracks.map((t) => {
+            if (validIds.has(t.id) && !t.downloadedOffline) {
+              changed = true;
+              return { ...t, downloadedOffline: true };
+            }
+            return t;
+          }),
+        }));
+        return changed ? next : prev;
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthAccessGranted, catalogue.length]);
 
   // Redirection directe unique vers une chanson via ?track=<id> (ne ré-écrase plus la vue après mutation catalogue)
   useEffect(() => {
@@ -2460,7 +2491,12 @@ export function useDropPlatformController() {
         'Aperçu Drop en boucle (hors stream) • Cliquez sur Play pour écouter le titre entier dès 0:00'
       );
     }
-    setIsPlaying(true);
+    // Respecte la pause explicite lors d'une reprise sur lecture entière après F5/MAJ
+    const shouldResumePlaying =
+      hasExactResume && !shouldStartAtDrop && savedSnap?.wasPlaying === false
+        ? false
+        : true;
+    setIsPlaying(shouldResumePlaying);
   }, [
     isAuthAccessGranted,
     appView,

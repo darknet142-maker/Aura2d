@@ -208,7 +208,30 @@ export async function recordRealtimeListeningPulse(params: {
   }
 
   const nowIso = new Date(nowMs).toISOString();
-  const prevTrackPeak = memoryPeaks.get(normalizedTrackId);
+  const sb = getLiveSupabase();
+  let prevTrackPeak = memoryPeaks.get(normalizedTrackId);
+  if (!prevTrackPeak && sb) {
+    // Après un cold start serverless, relire le pic historique en base pour ne JAMAIS l'écraser par un chiffre inférieur
+    try {
+      const { data: existingPeakRow } = await sb
+        .from('track_peak_records')
+        .select('track_id, artist_name, track_title, peak_concurrent_listeners, peak_reached_at')
+        .eq('track_id', normalizedTrackId)
+        .maybeSingle();
+      if (existingPeakRow && typeof existingPeakRow.peak_concurrent_listeners === 'number') {
+        prevTrackPeak = {
+          trackId: String(existingPeakRow.track_id),
+          artistName: String(existingPeakRow.artist_name || normalizedArtist),
+          trackTitle: String(existingPeakRow.track_title || normalizedTitle),
+          peakConcurrentListeners: Number(existingPeakRow.peak_concurrent_listeners),
+          peakReachedAtIso: String(existingPeakRow.peak_reached_at || nowIso),
+        };
+        memoryPeaks.set(normalizedTrackId, prevTrackPeak);
+      }
+    } catch {
+      // Poursuit avec la mémoire locale
+    }
+  }
   if (!prevTrackPeak || trackCount > prevTrackPeak.peakConcurrentListeners) {
     const nextPeak: TrackPeakRecord = {
       trackId: normalizedTrackId,
@@ -218,7 +241,6 @@ export async function recordRealtimeListeningPulse(params: {
       peakReachedAtIso: nowIso,
     };
     memoryPeaks.set(normalizedTrackId, nextPeak);
-    const sb = getLiveSupabase();
     if (sb) {
       try {
         await sb.from('track_peak_records').upsert(

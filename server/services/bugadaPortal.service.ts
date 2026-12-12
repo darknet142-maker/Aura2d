@@ -172,6 +172,15 @@ function toPublicAccount(a: BugadaPortalAccount): PublicBugadaAccount {
   return rest;
 }
 
+export async function findBugadaAccountById(
+  accountId: string
+): Promise<PublicBugadaAccount | null> {
+  const cached = memoryBugadaAccounts.get(accountId);
+  if (cached) return toPublicAccount(cached);
+  const all = await listBugadaAccountsForAdmin();
+  return all.find((a) => a.id === accountId) || null;
+}
+
 export async function listBugadaAccountsForAdmin(): Promise<PublicBugadaAccount[]> {
   const byId = new Map<string, BugadaPortalAccount>(memoryBugadaAccounts);
   const sb = getLiveSupabase();
@@ -372,35 +381,46 @@ export async function upsertBugadaMember(params: {
   notes?: string;
 }): Promise<BugadaMemberRecord> {
   const nowIso = new Date().toISOString();
+  const normalizedAffiliation = params.affiliationNumber.trim().toUpperCase();
+  const existingMembers = await listBugadaMembers();
+  const existingMatch = existingMembers.find(
+    (m) => m.affiliationNumber.trim().toUpperCase() === normalizedAffiliation
+  );
+
   const member: BugadaMemberRecord = {
-    id: `bgm-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    id:
+      existingMatch?.id ||
+      `bgm-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
     memberName: params.memberName.trim(),
-    affiliationNumber: params.affiliationNumber.trim().toUpperCase(),
+    affiliationNumber: normalizedAffiliation,
     ipiCode: (params.ipiCode || '').trim(),
     memberRoles: params.memberRoles.length > 0 ? params.memberRoles : ['AUTEUR', 'INTERPRETE'],
     verificationStatus: params.verificationStatus || 'VERIFIED',
     bugadaSharePct: BUGADA_RATE_PCT,
     city: (params.city || 'Libreville, Gabon').trim(),
     notes: (params.notes || '').trim(),
-    createdAtIso: nowIso,
+    createdAtIso: existingMatch?.createdAtIso || nowIso,
   };
   memoryBugadaMembers.set(member.id, member);
   const sb = getLiveSupabase();
   if (sb) {
     try {
-      await sb.from('bugada_members').insert([
-        {
-          id: member.id,
-          member_name: member.memberName,
-          affiliation_number: member.affiliationNumber,
-          ipi_code: member.ipiCode,
-          member_roles: member.memberRoles,
-          verification_status: member.verificationStatus,
-          bugada_share_pct: member.bugadaSharePct,
-          city: member.city,
-          notes: member.notes,
-        },
-      ]);
+      await sb.from('bugada_members').upsert(
+        [
+          {
+            id: member.id,
+            member_name: member.memberName,
+            affiliation_number: member.affiliationNumber,
+            ipi_code: member.ipiCode,
+            member_roles: member.memberRoles,
+            verification_status: member.verificationStatus,
+            bugada_share_pct: member.bugadaSharePct,
+            city: member.city,
+            notes: member.notes,
+          },
+        ],
+        { onConflict: 'affiliation_number' }
+      );
     } catch {
       // Fallback mémoire
     }
@@ -503,6 +523,7 @@ export async function createBugadaStatement(params: {
           status: st.status,
           integrity_sha256: st.integritySha256,
           created_by: st.createdBy,
+          created_at: st.createdAtIso,
         },
       ]);
     } catch {
@@ -775,16 +796,50 @@ export async function buildBugadaDashboardPayload(
     entry.estimatedBugadaRightsFcfa += Math.round(work.bugadaDueFcfa * shareRatio);
   };
 
+  const isEligibleHolder = (rawName?: string) => {
+    const clean = (rawName || '').trim();
+    return Boolean(clean && clean !== 'Non renseigné' && clean !== 'Indépendant');
+  };
+
   for (const w of worksAudit) {
-    creditMember(w.artist, 'INTERPRETE', w, 0.5);
-    if (w.lyricistName && w.lyricistName.toLowerCase() !== w.artist.toLowerCase()) {
-      creditMember(w.lyricistName, 'AUTEUR', w, 0.25);
-    } else {
-      const e = memberStatsMap.get(w.artist.trim().toLowerCase());
-      e?.roles.add('AUTEUR');
+    const weightedHolders: Array<{ name: string; role: BugadaMemberRole; weight: number }> = [];
+    const validFeats = (w.featuringArtists || []).filter((f) => isEligibleHolder(f));
+
+    if (isEligibleHolder(w.artist)) {
+      if (validFeats.length > 0) {
+        weightedHolders.push({ name: w.artist, role: 'INTERPRETE', weight: 0.35 });
+        const featWeight = 0.15 / validFeats.length;
+        for (const feat of validFeats) {
+          weightedHolders.push({ name: feat, role: 'INTERPRETE', weight: featWeight });
+        }
+      } else {
+        weightedHolders.push({ name: w.artist, role: 'INTERPRETE', weight: 0.5 });
+      }
     }
-    creditMember(w.beatmakerName, 'COMPOSITEUR', w, 0.25);
-    creditMember(w.labelName, 'PRODUCTEUR', w, 0.25);
+
+    const hasDistinctLyricist =
+      isEligibleHolder(w.lyricistName) &&
+      w.lyricistName.trim().toLowerCase() !== (w.artist || '').trim().toLowerCase();
+    if (hasDistinctLyricist) {
+      weightedHolders.push({ name: w.lyricistName, role: 'AUTEUR', weight: 0.25 });
+    } else if (isEligibleHolder(w.artist)) {
+      weightedHolders.push({ name: w.artist, role: 'AUTEUR', weight: 0.15 });
+    }
+
+    if (isEligibleHolder(w.beatmakerName)) {
+      weightedHolders.push({ name: w.beatmakerName, role: 'COMPOSITEUR', weight: 0.25 });
+    }
+    if (isEligibleHolder(w.labelName)) {
+      weightedHolders.push({ name: w.labelName, role: 'PRODUCTEUR', weight: 0.25 });
+    }
+
+    // Normalisation mathématique stricte : la somme des clés de répartition d'une œuvre vaut TOUJOURS 100 % (1.0)
+    const totalWeight = weightedHolders.reduce((sum, h) => sum + h.weight, 0);
+    if (totalWeight > 0) {
+      for (const h of weightedHolders) {
+        creditMember(h.name, h.role, w, h.weight / totalWeight);
+      }
+    }
   }
 
   const membersDirectory = Array.from(memberStatsMap.values())

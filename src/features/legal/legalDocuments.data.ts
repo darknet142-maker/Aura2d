@@ -57,7 +57,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocumentSpec> = {
       {
         heading: '3. Qualité audio, certification et Jetons Drop',
         paragraphs: [
-          'Chaque auditeur choisit librement sa qualité de streaming et de téléchargement hors-ligne (sans dégradation automatique imposée par le réseau). Les paliers OPUS 64 kbps (Économie de données) et OPUS 128 kbps (Haute qualité) sont accessibles à tous ; les paliers OPUS 192 kbps et FLAC Lossless sont réservés aux comptes certifiés et Administrateurs.',
+          'Chaque auditeur choisit librement sa qualité de streaming et de téléchargement hors-ligne (sans dégradation automatique imposée par le réseau). Les paliers OPUS 64 kbps (Économie de données) et OPUS 128 kbps (Haute qualité) sont accessibles à tous ; les paliers OPUS 192 kbps et FLAC Lossless sont réservés aux comptes Premium et Administrateurs.',
           'Les téléchargements hors-ligne sont scellés dans un coffre chiffré interne (format propriétaire DRP2) strictement lié au compte utilisateur : aucun fichier brut n’est exporté vers le stockage public de l’appareil. Les écoutes effectuées hors-ligne sont enregistrées localement et transmises pour vérification et comptabilisation juste au retour de la connexion.',
         ],
       },

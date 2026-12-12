@@ -7,6 +7,11 @@ import {
   TASTE_STORAGE_KEY,
 } from '../../social-feed/components/TasteOnboardingVibesModal';
 import { purgeAllOfflineVaultTracks } from '../../downloads/services/offlineAudioVault.service';
+import {
+  loadAudioQualityPrefs,
+  normalizeAudioQualityTier,
+  saveAudioQualityPrefs,
+} from '../../../shared/constants/audioQuality.config';
 
 export type ClientUserRole = 'GUEST' | 'LISTENER' | 'ARTIST' | 'ADMIN';
 export type AcousticEnergyChoice = 'CALM' | 'BALANCED' | 'EXPLOSIVE';
@@ -96,7 +101,7 @@ interface AuthStoreState {
   deactivateAccount: (reason?: string) => Promise<ProfileMutationResult>;
   reactivateAccount: () => Promise<ProfileMutationResult>;
   deleteAccount: (confirmation: string) => Promise<ProfileMutationResult>;
-  logout: (options?: { reasonMessage?: string; deviceFingerprint?: string; preserveOfflineVault?: boolean }) => Promise<void>;
+  logout: (options?: { reasonMessage?: string; deviceFingerprint?: string; preserveOfflineVault?: boolean; localOnly?: boolean }) => Promise<void>;
   refreshProfile: () => Promise<void>;
   clearError: () => void;
 }
@@ -132,6 +137,19 @@ function syncPreferencesToLocalTaste(prefs: UserPreferencesState): void {
         blindDiscoveryBoost: prefs.discoveryMode === 'BLIND_DISCOVERY',
       })
     );
+    if (prefs.preferredAudioQuality) {
+      const currentAudioPrefs = loadAudioQualityPrefs();
+      const nextStreaming = normalizeAudioQualityTier(
+        prefs.preferredAudioQuality,
+        currentAudioPrefs.streamingQuality
+      );
+      if (currentAudioPrefs.streamingQuality !== nextStreaming) {
+        saveAudioQualityPrefs({
+          ...currentAudioPrefs,
+          streamingQuality: nextStreaming,
+        });
+      }
+    }
   } catch {
     // Ignore storage unavailability
   }
@@ -346,7 +364,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
       const token = get().accessToken;
       if (!token) {
-        return { valid: true, available: true, normalized };
+        return {
+          valid: true,
+          available: false,
+          normalized,
+          reason: 'Reconnectez-vous pour vérifier la disponibilité du @pseudo.',
+        };
       }
       try {
         const res = await fetch(
@@ -354,12 +377,22 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
           { headers: { Authorization: `Bearer ${token}` } }
         );
         if (!res.ok) {
-          return { valid: true, available: true, normalized };
+          return {
+            valid: true,
+            available: false,
+            normalized,
+            reason: 'Vérification temporairement indisponible. Réessayez dans un instant.',
+          };
         }
         const data = (await res.json()) as UsernameCheckResult;
         return data;
       } catch {
-        return { valid: true, available: true, normalized };
+        return {
+          valid: true,
+          available: false,
+          normalized,
+          reason: 'Connexion réseau indisponible pour vérifier ce @pseudo.',
+        };
       }
     },
 
@@ -640,6 +673,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
 
     logout: async (options) => {
       const token = get().accessToken;
+      const isLocalOnly = options?.localOnly === true;
       if (token) {
         await fetch('/api/auth/logout', {
           method: 'POST',
@@ -647,15 +681,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(
-            options?.deviceFingerprint
-              ? { deviceFingerprint: options.deviceFingerprint }
-              : {}
-          ),
+          body: JSON.stringify({
+            ...(options?.deviceFingerprint ? { deviceFingerprint: options.deviceFingerprint } : {}),
+            ...(isLocalOnly ? { localOnly: true } : {}),
+          }),
         }).catch(() => {});
       }
       if (supabase) {
-        await supabase.auth.signOut().catch(() => {});
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       }
       if (!options?.preserveOfflineVault) {
         await purgeAllOfflineVaultTracks();

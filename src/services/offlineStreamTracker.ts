@@ -380,8 +380,10 @@ export class OfflineStreamTracker {
     const jitter = Math.floor(Math.random() * 1000);
     this.retryTimerId = window.setTimeout(() => {
       this.retryTimerId = null;
-      if (this.isEffectivelyOnline() && this.getQueue().length > 0) {
-        void this.sync();
+      const browserOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      // Permet de sonder le retour du serveur même quand probeOffline === true (évite le deadlock permanent)
+      if (!this.simulatedOffline && browserOnline && this.getQueue().length > 0) {
+        void this.sync({ allowOfflineProbe: true });
       }
     }, baseMs + jitter);
   }
@@ -391,8 +393,12 @@ export class OfflineStreamTracker {
    * - Vérifie strictement `response.ok`, `content-type: application/json`, et `Array.isArray(result.processedIds)`.
    * - Conserve INTÉGRALEMENT la file en cas d'échec réseau ou d'erreur serveur (zéro perte silencieuse !).
    */
-  public async sync(): Promise<boolean> {
-    if (this.isSyncing || !this.isEffectivelyOnline()) return false;
+  public async sync(options?: { allowOfflineProbe?: boolean }): Promise<boolean> {
+    const browserOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    const canAttemptNetwork =
+      this.isEffectivelyOnline() ||
+      (Boolean(options?.allowOfflineProbe) && !this.simulatedOffline && browserOnline);
+    if (this.isSyncing || !canAttemptNetwork) return false;
 
     this.purgeExpiredEvents();
     const queue = this.getQueue();
