@@ -12,6 +12,8 @@ import {
   createProCollaborationProposal,
   PRO_PROFESSION_LABELS,
 } from './proCollaborationNetwork.service.js';
+import { publishPartnerLiveEvent } from './partnerRealtimeBus.service.js';
+import { appendPortalDossierEvent } from './portalAuditDossier.service.js';
 
 export type CollaborationMatchRoleCode =
   | 'CLIP_DIRECTION'
@@ -426,6 +428,12 @@ async function emitNotificationIfAbsent(params: {
     createdAtIso: new Date().toISOString(),
   };
   await persistNotification(notif);
+  publishPartnerLiveEvent(params.recipientPortalId, {
+    type: 'DROP_MATCH',
+    title: params.headline,
+    preview: params.message.slice(0, 120),
+    refId: params.wishlistId,
+  });
   return notif;
 }
 
@@ -681,6 +689,17 @@ export async function createCollaborationMatchWish(params: {
       notifiedTarget = true;
     }
   }
+
+  void appendPortalDossierEvent({
+    portalId: params.requesterPortal.id,
+    portalName: params.requesterPortal.entityName,
+    actorRole: 'PARTNER',
+    actionCode: isMutualMatch ? 'DROP_MATCH_MUTUAL_CONFIRMED' : 'DROP_MATCH_WISH_CREATED',
+    summary: isMutualMatch
+      ? `Match mutuel confirmé avec ${record.targetName} (${record.desiredRoleLabel}).`
+      : `Souhait Drop Match déclaré vers ${record.targetName} (${record.desiredRoleLabel}, ${record.visibilityMode}).`,
+    metadata: { wishlistId: record.id, targetPortalId: record.targetPortalId, isMutualMatch },
+  });
 
   return {
     ok: true,

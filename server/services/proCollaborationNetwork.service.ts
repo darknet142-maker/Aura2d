@@ -24,6 +24,8 @@ import {
   type PublicPartnerPortal,
 } from './partnerPortal.service.js';
 import { computeAggregatedRealtimeAnalytics } from './realtimeListeningAnalytics.service.js';
+import { appendPortalDossierEvent } from './portalAuditDossier.service.js';
+import { publishPartnerLiveEvent } from './partnerRealtimeBus.service.js';
 
 export type TrackVideoStatus = 'NO_VIDEO' | 'IN_PRODUCTION' | 'RELEASED';
 export type ProCollaborationStatus =
@@ -60,12 +62,22 @@ export interface ProCollaborationRecord {
   updatedAtIso: string;
 }
 
+export type ProNegotiationActionType =
+  | 'MESSAGE'
+  | 'COUNTER_OFFER'
+  | 'REQUEST_MORE'
+  | 'DEPOSIT_TERMS'
+  | 'DEADLINE_PROPOSAL'
+  | 'ACCEPTED'
+  | 'DECLINED';
+
 export interface ProCollaborationMessageRecord {
   id: string;
   collaborationId: string;
   senderPortalId: string;
   senderName: string;
   senderRoleLabel: string;
+  actionType?: ProNegotiationActionType;
   body: string;
   offerAmountFcfa: number | null;
   createdAtIso: string;
@@ -772,6 +784,39 @@ export async function createProCollaborationProposal(params: {
     await recordProAdCampaignMetric(params.sourceCampaignId, 'INQUIRY');
   }
 
+  const initiatorIsPro = isPartnerProActive(params.initiatorPortal);
+  const targetIsPro = isPartnerProActive(target);
+  const lockedForFreeTarget = initiatorIsPro && !targetIsPro;
+
+  publishPartnerLiveEvent(target.id, {
+    type: 'COLLAB_MESSAGE',
+    title: `Nouvelle proposition de ${params.initiatorPortal.entityName}`,
+    preview: lockedForFreeTarget
+      ? 'Message Pro protégé — passez à DROP Pro pour lire et répondre.'
+      : `${collab.serviceType}${collab.trackTitle ? ` · « ${collab.trackTitle} »` : ''}`,
+    refId: collab.id,
+    lockedForFree: lockedForFreeTarget,
+  });
+
+  await Promise.allSettled([
+    appendPortalDossierEvent({
+      portalId: params.initiatorPortal.id,
+      portalName: params.initiatorPortal.entityName,
+      actorRole: 'PARTNER',
+      actionCode: 'COLLABORATION_PROPOSED',
+      summary: `Proposition envoyée à ${target.entityName} (${collab.serviceType}, ${collab.proposedBudgetFcfa.toLocaleString('fr-FR')} FCFA).`,
+      metadata: { collaborationId: collab.id, targetPortalId: target.id },
+    }),
+    appendPortalDossierEvent({
+      portalId: target.id,
+      portalName: target.entityName,
+      actorRole: 'PARTNER',
+      actionCode: 'COLLABORATION_RECEIVED',
+      summary: `Proposition reçue de ${params.initiatorPortal.entityName} (${collab.serviceType}).`,
+      metadata: { collaborationId: collab.id, initiatorPortalId: params.initiatorPortal.id },
+    }),
+  ]);
+
   return { ok: true, collaboration: collab, message: firstMsg };
 }
 
@@ -851,6 +896,9 @@ export async function listPortalCollaborations(portalId: string) {
             senderPortalId: String(row.sender_portal_id),
             senderName: String(row.sender_name || ''),
             senderRoleLabel: String(row.sender_role_label || 'Pro'),
+            actionType: (typeof row.action_type === 'string'
+              ? row.action_type
+              : 'MESSAGE') as ProNegotiationActionType,
             body: String(row.body || ''),
             offerAmountFcfa:
               row.offer_amount_fcfa !== null && row.offer_amount_fcfa !== undefined
@@ -868,13 +916,59 @@ export async function listPortalCollaborations(portalId: string) {
 
   const allPortals = await listAllActivePortalsPublic();
   const portalById = new Map(allPortals.map((p) => [p.id, p]));
+  const viewerPortal = portalById.get(portalId);
+  const viewerIsPro = viewerPortal ? isPartnerProActive(viewerPortal) : false;
 
   return collabList.map((c) => {
     const initiator = portalById.get(c.initiatorPortalId);
     const target = portalById.get(c.targetPortalId);
     const counterpart = c.initiatorPortalId === portalId ? target : initiator;
+    const counterpartIsPro = counterpart ? isPartnerProActive(counterpart) : false;
+
+    const sortedRawMessages = (messagesByCollab.get(c.id) || []).sort(
+      (a, b) => Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso)
+    );
+
+    let hasLockedProMessages = false;
+    const safeMessages = sortedRawMessages.map((m) => {
+      const senderPortal = portalById.get(m.senderPortalId);
+      const senderIsPro = senderPortal ? isPartnerProActive(senderPortal) : false;
+      // SÉCURITÉ STRICTE : si un abonné Pro écrit à un compte Gratuit, le texte réel
+      // n'est JAMAIS envoyé sur le réseau (impossible à déchiffrer dans DevTools).
+      const isLockedForFreeRecipient =
+        m.senderPortalId !== portalId && senderIsPro && !viewerIsPro;
+      if (isLockedForFreeRecipient) {
+        hasLockedProMessages = true;
+        return {
+          id: m.id,
+          collaborationId: m.collaborationId,
+          senderPortalId: m.senderPortalId,
+          senderName: m.senderName,
+          senderRoleLabel: m.senderRoleLabel,
+          senderHasProDBadge: true,
+          actionType: m.actionType || 'MESSAGE',
+          isLockedForFreeRecipient: true,
+          body: null as string | null,
+          offerAmountFcfa: null as number | null,
+          createdAtIso: m.createdAtIso,
+        };
+      }
+      return {
+        ...m,
+        actionType: m.actionType || 'MESSAGE',
+        senderHasProDBadge: senderIsPro,
+        isLockedForFreeRecipient: false,
+      };
+    });
+
+    const lockHeaderBudget = hasLockedProMessages && counterpartIsPro && !viewerIsPro;
+
     return {
       ...c,
+      proposedBudgetFcfa: lockHeaderBudget ? 0 : c.proposedBudgetFcfa,
+      conditionsText: lockHeaderBudget ? '' : c.conditionsText,
+      hasLockedProMessages,
+      counterpartHasProDBadge: counterpartIsPro,
       direction: c.initiatorPortalId === portalId ? ('OUTGOING' as const) : ('INCOMING' as const),
       initiatorName: initiator?.entityName || c.initiatorPortalId,
       initiatorProfessionLabel: initiator
@@ -889,9 +983,7 @@ export async function listPortalCollaborations(portalId: string) {
         ? PRO_PROFESSION_LABELS[counterpart.entityType]?.label || counterpart.entityType
         : 'Pro',
       counterpartCity: counterpart?.city || 'Libreville, Gabon',
-      messages: (messagesByCollab.get(c.id) || []).sort(
-        (a, b) => Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso)
-      ),
+      messages: safeMessages,
     };
   });
 }
@@ -901,6 +993,7 @@ export async function sendProCollaborationMessage(params: {
   senderPortal: PublicPartnerPortal;
   body: string;
   offerAmountFcfa?: number | null;
+  actionType?: ProNegotiationActionType;
 }): Promise<
   { ok: true; message: ProCollaborationMessageRecord } | { ok: false; error: string }
 > {
@@ -909,14 +1002,19 @@ export async function sendProCollaborationMessage(params: {
   if (!existing) {
     return { ok: false, error: 'Conversation de collaboration introuvable ou non autorisée.' };
   }
+  const rawStored = memoryCollaborations.get(existing.id);
+  const previousBudget = rawStored ? rawStored.proposedBudgetFcfa : existing.proposedBudgetFcfa;
+  const previousConditions = rawStored ? rawStored.conditionsText : existing.conditionsText;
 
   const nowIso = new Date().toISOString();
+  const actionType: ProNegotiationActionType = params.actionType || 'MESSAGE';
   const msg: ProCollaborationMessageRecord = {
     id: `cmsg-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
     collaborationId: existing.id,
     senderPortalId: params.senderPortal.id,
     senderName: params.senderPortal.entityName,
     senderRoleLabel: PRO_PROFESSION_LABELS[params.senderPortal.entityType]?.shortLabel || 'Pro',
+    actionType,
     body: params.body.trim(),
     offerAmountFcfa:
       typeof params.offerAmountFcfa === 'number' && params.offerAmountFcfa >= 0
@@ -927,9 +1025,14 @@ export async function sendProCollaborationMessage(params: {
   memoryCollabMessages.push(msg);
 
   const nextStatus: ProCollaborationStatus =
-    existing.status === 'PROPOSED' ? 'NEGOTIATING' : existing.status;
-  const nextBudget =
-    msg.offerAmountFcfa !== null ? msg.offerAmountFcfa : existing.proposedBudgetFcfa;
+    actionType === 'ACCEPTED'
+      ? 'ACCEPTED'
+      : actionType === 'DECLINED'
+        ? 'DECLINED'
+        : existing.status === 'PROPOSED'
+          ? 'NEGOTIATING'
+          : existing.status;
+  const nextBudget = msg.offerAmountFcfa !== null ? msg.offerAmountFcfa : previousBudget;
 
   const updatedCollab: ProCollaborationRecord = {
     id: existing.id,
@@ -940,7 +1043,7 @@ export async function sendProCollaborationMessage(params: {
     serviceType: existing.serviceType,
     proposedBudgetFcfa: nextBudget,
     deadlineLabel: existing.deadlineLabel,
-    conditionsText: existing.conditionsText,
+    conditionsText: previousConditions,
     status: nextStatus,
     createdAtIso: existing.createdAtIso,
     updatedAtIso: nowIso,
@@ -957,6 +1060,7 @@ export async function sendProCollaborationMessage(params: {
           sender_portal_id: msg.senderPortalId,
           sender_name: msg.senderName,
           sender_role_label: msg.senderRoleLabel,
+          action_type: actionType,
           body: msg.body,
           offer_amount_fcfa: msg.offerAmountFcfa,
         },
@@ -973,6 +1077,36 @@ export async function sendProCollaborationMessage(params: {
       // Fallback mémoire
     }
   }
+
+  const recipientPortalId =
+    existing.initiatorPortalId === params.senderPortal.id
+      ? existing.targetPortalId
+      : existing.initiatorPortalId;
+  const recipientRaw = await findPartnerPortalById(recipientPortalId);
+  const senderIsPro = isPartnerProActive(params.senderPortal);
+  const recipientIsPro = recipientRaw ? isPartnerProActive(recipientRaw) : false;
+  const lockedForFreeRecipient = senderIsPro && !recipientIsPro;
+
+  publishPartnerLiveEvent(recipientPortalId, {
+    type: 'COLLAB_MESSAGE',
+    title: `Nouveau message de ${params.senderPortal.entityName}`,
+    preview: lockedForFreeRecipient
+      ? 'Message Pro protégé — passez à DROP Pro pour lire et répondre.'
+      : msg.body.slice(0, 90),
+    refId: existing.id,
+    lockedForFree: lockedForFreeRecipient,
+  });
+
+  await appendPortalDossierEvent({
+    portalId: params.senderPortal.id,
+    portalName: params.senderPortal.entityName,
+    actorRole: 'PARTNER',
+    actionCode: `COLLAB_${actionType}`,
+    summary: `Action « ${actionType} » envoyée dans la collaboration ${existing.id}${
+      msg.offerAmountFcfa !== null ? ` (${msg.offerAmountFcfa.toLocaleString('fr-FR')} FCFA)` : ''
+    }.`,
+    metadata: { collaborationId: existing.id, actionType, offerAmountFcfa: msg.offerAmountFcfa },
+  });
 
   return { ok: true, message: msg };
 }

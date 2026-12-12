@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   FileAudio,
+  FileText,
   Handshake,
   Heart,
   Loader2,
@@ -23,6 +24,7 @@ import {
   ShieldCheck,
   Square,
   UploadCloud,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
@@ -41,15 +43,20 @@ import { PartnerProNetworkHub } from './PartnerProNetworkHub';
 import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
 import { PartnerCollaborationMatchHub } from './PartnerCollaborationMatchHub';
 import { ProDemoCatalogManager } from './ProDemoCatalogManager';
+import { LabelRosterManager } from './LabelRosterManager';
+import { ProContractsVaultPanel } from './ProContractsVaultPanel';
 import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
+import { usePartnerLiveStream } from './hooks/usePartnerLiveStream';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 
 type PortalTab =
   | 'OVERVIEW'
   | 'REALTIME'
   | 'CATALOG'
+  | 'ROSTER'
   | 'DROP_MATCH'
   | 'PRO_NETWORK'
+  | 'CONTRACTS'
   | 'SUBMIT'
   | 'SUBMISSIONS'
   | 'FINANCES'
@@ -381,6 +388,16 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     }
   }, [token, storageKey]);
 
+  const { isConnected: isLiveStreamConnected, liveRefreshNonce } = usePartnerLiveStream(
+    token,
+    (event) => {
+      setPortalNotice(
+        `${event.title}${event.preview ? ` — ${event.preview}` : ''}`
+      );
+      void fetchDashboard();
+    }
+  );
+
   useEffect(() => {
     if (!token) return;
     void fetchDashboard();
@@ -669,6 +686,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   // 2. TABLEAU DE BORD COMPLET PROFESSIONNEL (ARTISTE/LABEL OU MÉTIER CRÉATIF/TECHNIQUE)
   const { portal, kpis } = dashboard;
   const isCreativePro = isCreativeProEntity(portal.entityType);
+  const isMultiArtistLabel =
+    portal.entityType === 'LABEL' || portal.entityType === 'RECORD_HOUSE';
   const isProActive = Boolean(dashboard.subscription?.isProActive);
   const currentProTier: ProPlanTier = dashboard.subscription?.proPlanTier || 'FREE';
   const hasProDBadge = Boolean(dashboard.subscription?.hasProDBadge);
@@ -690,6 +709,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             label: 'Drop Match',
             badge: liveMatchUnreadCount || undefined,
             icon: <Handshake className="w-4 h-4" />,
+          },
+          {
+            id: 'CONTRACTS',
+            label: 'Contrats PDF',
+            icon: <FileText className="w-4 h-4" />,
           },
           {
             id: 'PRO_PLAN',
@@ -718,6 +742,15 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             badge: kpis.publishedTracksCount,
             icon: <FileAudio className="w-4 h-4" />,
           },
+          ...(isMultiArtistLabel
+            ? [
+                {
+                  id: 'ROSTER' as const,
+                  label: 'Mes Artistes (Roster)',
+                  icon: <Users className="w-4 h-4" />,
+                },
+              ]
+            : []),
           {
             id: 'DROP_MATCH',
             label: 'Drop Match',
@@ -728,6 +761,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             id: 'PRO_NETWORK',
             label: 'Réseau Pro & Chat',
             icon: <Briefcase className="w-4 h-4" />,
+          },
+          {
+            id: 'CONTRACTS',
+            label: 'Contrats PDF',
+            icon: <FileText className="w-4 h-4" />,
           },
           { id: 'SUBMIT', label: 'Soumettre une Œuvre', icon: <UploadCloud className="w-4 h-4" /> },
           {
@@ -754,6 +792,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
   const effectiveTab: PortalTab =
     isCreativePro &&
     activeTab !== 'DROP_MATCH' &&
+    activeTab !== 'CONTRACTS' &&
     activeTab !== 'CHAT' &&
     activeTab !== 'SETTINGS' &&
     activeTab !== 'PRO_PLAN'
@@ -797,6 +836,22 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <span
+            title={
+              isLiveStreamConnected
+                ? 'Notifications et messages instantanés actifs sans rechargement'
+                : 'Synchronisation arrière-plan active'
+            }
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[10.5px] font-bold text-[#CBD5E1]"
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isLiveStreamConnected ? 'bg-emerald-400' : 'bg-amber-400'
+              }`}
+              aria-hidden="true"
+            />
+            <span>{isLiveStreamConnected ? 'Live' : 'Sync'}</span>
+          </span>
           {liveMatchUnreadCount > 0 && (
             <button
               type="button"
@@ -893,6 +948,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               isProActive={isProActive}
               currentProTier={currentProTier}
               proExpiresAtIso={dashboard.subscription?.proPlanExpiresAtIso ?? null}
+              liveRefreshNonce={liveRefreshNonce}
+              onOpenProPlan={() => setActiveTab('PRO_PLAN')}
               onRefreshDashboard={fetchDashboard}
               onNotice={(msg) => setPortalNotice(msg)}
             />
@@ -1072,6 +1129,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               token={token}
               portalEntityType={portal.entityType}
               isProActive={isProActive}
+              liveRefreshNonce={liveRefreshNonce}
               publishedTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
               onNotice={(msg) => setPortalNotice(msg)}
               onOpenProPlan={() => setActiveTab('PRO_PLAN')}
@@ -1082,6 +1140,31 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             />
           )}
 
+          {/* 1E. GESTION MULTI-ARTISTES (LABELS & MAISONS DE DISQUE UNIQUEMENT) */}
+          {isMultiArtistLabel && effectiveTab === 'ROSTER' && (
+            <LabelRosterManager
+              token={token}
+              labelName={portal.entityName}
+              publishedTracks={dashboard.tracks.map((t) => ({
+                id: t.id,
+                title: t.title,
+                artist: t.artist,
+                realPlays: t.realPlays,
+                netPartnerRevenueFcfa: t.netPartnerRevenueFcfa,
+              }))}
+              onNotice={(msg) => setPortalNotice(msg)}
+              onQuickSubmitForArtist={() => setActiveTab('SUBMIT')}
+            />
+          )}
+
+          {/* 1F. COFFRE CONTRATS & DOCUMENTS PDF VÉRIFIÉS ANTI-SCRIPTS */}
+          {effectiveTab === 'CONTRACTS' && (
+            <ProContractsVaultPanel
+              token={token}
+              onNotice={(msg) => setPortalNotice(msg)}
+            />
+          )}
+
           {/* 1C. RÉSEAU PRO & CHAT COLLABORATIONS (PRO) */}
           {!isCreativePro && effectiveTab === 'PRO_NETWORK' && (
             isProActive ? (
@@ -1089,6 +1172,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 token={token}
                 currentPortalId={portal.id}
                 currentEntityType={portal.entityType}
+                liveRefreshNonce={liveRefreshNonce}
+                onOpenProPlan={() => setActiveTab('PRO_PLAN')}
                 ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
                 onNotice={(msg) => setPortalNotice(msg)}
               />
@@ -1504,9 +1589,19 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                               {m.senderName}
                             </span>
                             {!isMine && <DropVerifiedBlueBadge className="w-3 h-3" />}
-                            <span className="text-[#8A93A8] font-normal">
-                              • {new Date(m.createdAtIso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                            <time
+                              dateTime={m.createdAtIso}
+                              title={new Date(m.createdAtIso).toLocaleString('fr-FR')}
+                              className="text-[#8A93A8] font-normal tabular-nums"
+                            >
+                              • {new Date(m.createdAtIso).toLocaleString('fr-FR', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </time>
                           </div>
                           <p className="leading-relaxed whitespace-pre-wrap">{m.messageText}</p>
                         </div>

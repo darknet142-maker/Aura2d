@@ -448,7 +448,24 @@ export async function findPartnerPortalBySlug(
         .ilike('slug', cleanSlug)
         .maybeSingle();
       if (data) {
-        const mapped = mapPortalRow(data as Record<string, unknown>);
+        const row = data as Record<string, unknown>;
+        // Continuité absolue : si ce portail a été migré vers un portail recréé, bascule automatiquement dessus
+        if (typeof row.migrated_to_portal_id === 'string' && row.migrated_to_portal_id.trim()) {
+          const target = await findPartnerPortalById(row.migrated_to_portal_id.trim());
+          if (target) return target;
+        }
+        const mapped = mapPortalRow(row);
+        memoryPortals.set(mapped.id, mapped);
+        return mapped;
+      }
+      // Recherche de secours dans les anciens alias de slug (`slug_aliases`) pour ne JAMAIS rendre un lien inaccessible
+      const { data: aliasRows } = await sb
+        .from('partner_portals')
+        .select('*')
+        .contains('slug_aliases', [cleanSlug])
+        .limit(1);
+      if (Array.isArray(aliasRows) && aliasRows.length > 0) {
+        const mapped = mapPortalRow(aliasRows[0] as Record<string, unknown>);
         memoryPortals.set(mapped.id, mapped);
         return mapped;
       }

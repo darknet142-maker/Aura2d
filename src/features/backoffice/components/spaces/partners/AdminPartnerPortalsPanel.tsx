@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   FileAudio,
+  FileSearch,
   Flag,
   KeyRound,
   Landmark,
@@ -29,6 +30,7 @@ import { CoverArtwork } from '../../../../../components/CoverArtwork';
 import { DropProDBadge, DropVerifiedBlueBadge } from '../../../../../shared/ui/PremiumIcons';
 import { transcodeRemoteAudioUrlAndUploadVariants } from '../../../../../services/cloud/catalogueAndEntitiesCloud.service';
 import { AdminBugadaAccessPanel } from './AdminBugadaAccessPanel';
+import { AdminPortalDossierModal } from './AdminPortalDossierModal';
 
 type PartnerEntityType =
   | 'ARTIST'
@@ -221,6 +223,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
   const [abuseReports, setAbuseReports] = useState<AdminProAbuseReportItem[]>([]);
   const [resolvingReportId, setResolvingReportId] = useState<string | null>(null);
   const [confirmSuspendReportId, setConfirmSuspendReportId] = useState<string | null>(null);
+  const [dossierPortal, setDossierPortal] = useState<AdminPartnerPortalItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -1219,6 +1222,14 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         </button>
                         <button
                           type="button"
+                          onClick={() => setDossierPortal(portal)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 text-sky-300 font-semibold cursor-pointer"
+                        >
+                          <FileSearch className="w-3.5 h-3.5" />
+                          <span>Dossier &amp; Reprise</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setResetPwdPortalId(portal.id);
                             setResetPwdValue(generateStrongPartnerPassword());
@@ -1612,12 +1623,19 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                               <span className="px-1.5 py-0.2 rounded bg-white/10 text-[#A3A9BA]">
                                 {m.category}
                               </span>
-                              <span className="text-[#687086]">
-                                {new Date(m.createdAtIso).toLocaleTimeString('fr-FR', {
+                              <time
+                                dateTime={m.createdAtIso}
+                                title={new Date(m.createdAtIso).toLocaleString('fr-FR')}
+                                className="text-[#8A93A8] tabular-nums"
+                              >
+                                {new Date(m.createdAtIso).toLocaleString('fr-FR', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  year: 'numeric',
                                   hour: '2-digit',
                                   minute: '2-digit',
                                 })}
-                              </span>
+                              </time>
                             </div>
                             <p className="text-xs leading-relaxed whitespace-pre-wrap">
                               {m.messageText}
@@ -1802,6 +1820,20 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       )}
 
       {subTab === 'BUGADA' && <AdminBugadaAccessPanel onToast={onToast} />}
+
+      {accessToken && (
+        <AdminPortalDossierModal
+          isOpen={Boolean(dossierPortal)}
+          onClose={() => setDossierPortal(null)}
+          accessToken={accessToken}
+          portal={dossierPortal}
+          allOtherPortals={portals
+            .filter((p) => p.id !== dossierPortal?.id)
+            .map((p) => ({ id: p.id, slug: p.slug, entityName: p.entityName }))}
+          onToast={onToast}
+          onMigrated={loadAll}
+        />
+      )}
     </div>
   );
 };

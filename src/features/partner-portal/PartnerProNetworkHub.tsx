@@ -6,6 +6,7 @@ import {
   Coins,
   Eye,
   Flag,
+  Lock,
   MapPin,
   Megaphone,
   MessageSquare,
@@ -70,13 +71,25 @@ export interface ProCollaborationItem {
   deadlineLabel: string;
   conditionsText: string;
   status: 'PROPOSED' | 'NEGOTIATING' | 'ACCEPTED' | 'DECLINED' | 'COMPLETED';
+  hasLockedProMessages?: boolean;
+  counterpartHasProDBadge?: boolean;
   updatedAtIso: string;
   messages: {
     id: string;
     senderPortalId: string;
     senderName: string;
     senderRoleLabel: string;
-    body: string;
+    senderHasProDBadge?: boolean;
+    actionType?:
+      | 'MESSAGE'
+      | 'COUNTER_OFFER'
+      | 'REQUEST_MORE'
+      | 'DEPOSIT_TERMS'
+      | 'DEADLINE_PROPOSAL'
+      | 'ACCEPTED'
+      | 'DECLINED';
+    isLockedForFreeRecipient?: boolean;
+    body: string | null;
     offerAmountFcfa: number | null;
     createdAtIso: string;
   }[];
@@ -88,6 +101,8 @@ export interface PartnerProNetworkHubProps {
   currentEntityType?: string;
   ownTracks?: { id: string; title: string }[];
   defaultSubView?: 'DIRECTORY' | 'CHAT';
+  liveRefreshNonce?: number;
+  onOpenProPlan?: () => void;
   preselectedTarget?: {
     targetPortalId: string;
     targetName: string;
@@ -128,6 +143,8 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   currentEntityType,
   ownTracks = [],
   defaultSubView = 'DIRECTORY',
+  liveRefreshNonce = 0,
+  onOpenProPlan,
   preselectedTarget = null,
   onClearPreselected,
   onNotice,
@@ -209,7 +226,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
 
   useEffect(() => {
     void loadNetwork();
-  }, [loadNetwork]);
+  }, [loadNetwork, liveRefreshNonce]);
 
   useEffect(() => {
     if (preselectedTarget) {
@@ -366,6 +383,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     if (!activeCollab || !replyBody.trim()) return;
     setSendingReply(true);
     try {
+      const offerNum = replyOffer.trim() ? Math.max(0, Number(replyOffer) || 0) : null;
       const res = await fetch(
         `/api/partner/network/collaborations/${encodeURIComponent(activeCollab.id)}/messages`,
         {
@@ -376,13 +394,52 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           },
           body: JSON.stringify({
             body: replyBody.trim(),
-            offerAmountFcfa: replyOffer.trim() ? Math.max(0, Number(replyOffer) || 0) : null,
+            offerAmountFcfa: offerNum,
+            actionType: offerNum !== null ? 'COUNTER_OFFER' : 'MESSAGE',
           }),
         }
       );
       if (res.ok) {
         setReplyBody('');
         setReplyOffer('');
+        await loadNetwork();
+      }
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const handleQuickNegotiationAction = async (params: {
+    actionType:
+      | 'COUNTER_OFFER'
+      | 'REQUEST_MORE'
+      | 'DEPOSIT_TERMS'
+      | 'DEADLINE_PROPOSAL'
+      | 'ACCEPTED'
+      | 'DECLINED';
+    body: string;
+    offerAmountFcfa?: number | null;
+  }) => {
+    if (!activeCollab || sendingReply) return;
+    setSendingReply(true);
+    try {
+      const res = await fetch(
+        `/api/partner/network/collaborations/${encodeURIComponent(activeCollab.id)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            body: params.body,
+            offerAmountFcfa: params.offerAmountFcfa ?? null,
+            actionType: params.actionType,
+          }),
+        }
+      );
+      if (res.ok) {
+        onNotice?.('Action de négociation envoyée et horodatée.');
         await loadNetwork();
       }
     } finally {
@@ -921,43 +978,184 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 <div className="flex-1 p-4 space-y-2.5 max-h-[340px] overflow-y-auto">
                   {activeCollab.messages.map((m) => {
                     const isMine = m.senderPortalId === currentPortalId;
+                    const exactTimeLabel = new Date(m.createdAtIso).toLocaleString('fr-FR', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+                    const exactTimeWithSeconds = new Date(m.createdAtIso).toLocaleString('fr-FR');
                     return (
                       <div
                         key={m.id}
                         className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                       >
                         <div
-                          className={`max-w-[82%] p-3 rounded-2xl text-xs space-y-1 ${
-                            isMine
-                              ? 'bg-[#DE1B34]/20 border border-[#DE1B34]/40 text-white'
-                              : 'bg-[#07090E] border border-white/10 text-[#E2E8F0]'
+                          className={`max-w-[85%] p-3 rounded-2xl text-xs space-y-1.5 ${
+                            m.isLockedForFreeRecipient
+                              ? 'bg-[#101420] border border-amber-400/35 text-[#E2E8F0]'
+                              : isMine
+                                ? 'bg-[#DE1B34]/20 border border-[#DE1B34]/40 text-white'
+                                : 'bg-[#07090E] border border-white/10 text-[#E2E8F0]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3 text-[10px] text-[#9AA2B5]">
-                            <strong className="text-white">
-                              {m.senderName} ({m.senderRoleLabel})
+                            <strong className="text-white inline-flex items-center gap-1">
+                              <span>
+                                {m.senderName} ({m.senderRoleLabel})
+                              </span>
+                              {m.senderHasProDBadge && <DropProDBadge size={12} />}
                             </strong>
-                            <span className="inline-flex items-center gap-1">
+                            <time
+                              dateTime={m.createdAtIso}
+                              title={`Horodatage certifié : ${exactTimeWithSeconds}`}
+                              className="inline-flex items-center gap-1 tabular-nums shrink-0"
+                            >
                               <Clock className="w-2.5 h-2.5" />
-                              {new Date(m.createdAtIso).toLocaleString('fr-FR', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                day: '2-digit',
-                                month: '2-digit',
-                              })}
-                            </span>
+                              {exactTimeLabel}
+                            </time>
                           </div>
-                          <p className="whitespace-pre-wrap">{m.body}</p>
-                          {m.offerAmountFcfa !== null && (
-                            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
-                              Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
-                            </span>
+
+                          {m.isLockedForFreeRecipient ? (
+                            <div className="space-y-2 pt-1">
+                              {/* Design flouté impossible à déchiffrer (contenu réel jamais transmis par le serveur) */}
+                              <div
+                                aria-hidden="true"
+                                className="space-y-1.5 select-none pointer-events-none blur-[6px] opacity-60"
+                              >
+                                <div className="h-2.5 w-56 rounded bg-white/40" />
+                                <div className="h-2.5 w-44 rounded bg-white/30" />
+                                <div className="h-2.5 w-36 rounded bg-amber-300/40" />
+                              </div>
+                              <div className="p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-amber-200 inline-flex items-center gap-1.5">
+                                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                                  <span>
+                                    Message d’un abonné DROP Pro — passez Pro pour déverrouiller et répondre
+                                  </span>
+                                </span>
+                                {onOpenProPlan && (
+                                  <button
+                                    type="button"
+                                    onClick={onOpenProPlan}
+                                    className="px-3 py-1 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-[11px] font-extrabold cursor-pointer"
+                                  >
+                                    Activer DROP Pro
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              {m.actionType && m.actionType !== 'MESSAGE' && (
+                                <span className="inline-block px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[9.5px] font-extrabold uppercase tracking-wide">
+                                  {m.actionType === 'COUNTER_OFFER'
+                                    ? 'Contre-offre'
+                                    : m.actionType === 'REQUEST_MORE'
+                                      ? 'Demande de revalorisation'
+                                      : m.actionType === 'DEPOSIT_TERMS'
+                                        ? 'Condition d’acompte'
+                                        : m.actionType === 'DEADLINE_PROPOSAL'
+                                          ? 'Proposition de délai'
+                                          : m.actionType === 'ACCEPTED'
+                                            ? 'Offre acceptée'
+                                            : 'Offre déclinée'}
+                                </span>
+                              )}
+                              <p className="whitespace-pre-wrap">{m.body}</p>
+                              {m.offerAmountFcfa !== null && (
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
+                                  Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
                     );
                   })}
                 </div>
+
+                {/* Barre de négociation rapide en quelques clics (zéro blabla) */}
+                {!activeCollab.hasLockedProMessages &&
+                  activeCollab.status !== 'COMPLETED' &&
+                  activeCollab.status !== 'DECLINED' && (
+                    <div className="px-3 pt-2.5 pb-1 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5 bg-[#0A0D14]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A93A8] mr-1">
+                        Négo rapide :
+                      </span>
+                      <button
+                        type="button"
+                        disabled={sendingReply}
+                        onClick={() => {
+                          const base = Math.max(50_000, activeCollab.proposedBudgetFcfa || 200_000);
+                          const bumped = Math.round((base * 1.15) / 5000) * 5000;
+                          void handleQuickNegotiationAction({
+                            actionType: 'REQUEST_MORE',
+                            offerAmountFcfa: bumped,
+                            body: `Je propose une revalorisation du budget à ${bumped.toLocaleString('fr-FR')} FCFA (+15 %) pour couvrir l’ensemble des livrables.`,
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 text-[11px] font-bold cursor-pointer transition"
+                      >
+                        Demander +15 %
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingReply}
+                        onClick={() =>
+                          void handleQuickNegotiationAction({
+                            actionType: 'DEPOSIT_TERMS',
+                            body: 'Conditions proposées : 50 % d’acompte à la validation du projet, 50 % à la livraison finale.',
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-[11px] font-semibold cursor-pointer transition"
+                      >
+                        Acompte 50 / 50
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingReply}
+                        onClick={() =>
+                          void handleQuickNegotiationAction({
+                            actionType: 'DEADLINE_PROPOSAL',
+                            body: 'Proposition de calendrier : livraison complète garantie sous 14 jours ouvrés.',
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-[11px] font-semibold cursor-pointer transition"
+                      >
+                        Délai 14j
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingReply}
+                        onClick={() =>
+                          void handleQuickNegotiationAction({
+                            actionType: 'ACCEPTED',
+                            offerAmountFcfa: activeCollab.proposedBudgetFcfa || null,
+                            body: `Offre acceptée (${activeCollab.proposedBudgetFcfa.toLocaleString('fr-FR')} FCFA). On peut démarrer le projet !`,
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold cursor-pointer transition"
+                      >
+                        Accepter
+                      </button>
+                      <button
+                        type="button"
+                        disabled={sendingReply}
+                        onClick={() =>
+                          void handleQuickNegotiationAction({
+                            actionType: 'DECLINED',
+                            body: 'Merci pour votre proposition, je ne pourrai malheureusement pas donner suite sur ces conditions.',
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-300 text-[11px] font-bold cursor-pointer transition"
+                      >
+                        Refuser
+                      </button>
+                    </div>
+                  )}
 
                 <form
                   onSubmit={handleSendReply}
@@ -967,20 +1165,26 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                     type="text"
                     value={replyBody}
                     onChange={(e) => setReplyBody(e.target.value)}
-                    placeholder="Répondre dans le chat interne..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+                    disabled={Boolean(activeCollab.hasLockedProMessages)}
+                    placeholder={
+                      activeCollab.hasLockedProMessages
+                        ? 'Activez DROP Pro pour lire et répondre à ce message Pro...'
+                        : 'Répondre ou préciser votre contre-offre...'
+                    }
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400 disabled:opacity-50"
                   />
                   <input
                     type="number"
                     min={0}
                     value={replyOffer}
                     onChange={(e) => setReplyOffer(e.target.value)}
+                    disabled={Boolean(activeCollab.hasLockedProMessages)}
                     placeholder="Contre-offre FCFA (opt.)"
-                    className="sm:w-44 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+                    className="sm:w-44 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400 disabled:opacity-50"
                   />
                   <button
                     type="submit"
-                    disabled={sendingReply || !replyBody.trim()}
+                    disabled={sendingReply || !replyBody.trim() || Boolean(activeCollab.hasLockedProMessages)}
                     className="min-h-[38px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />

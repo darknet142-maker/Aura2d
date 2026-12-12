@@ -8,6 +8,7 @@ import {
   EyeOff,
   Handshake,
   Loader2,
+  Lock,
   MessageSquare,
   Music2,
   Plus,
@@ -103,7 +104,8 @@ interface InlineCollabMessage {
   senderPortalId: string;
   senderName: string;
   senderRoleLabel: string;
-  body: string;
+  isLockedForFreeRecipient?: boolean;
+  body: string | null;
   createdAtIso: string;
 }
 
@@ -112,6 +114,7 @@ interface InlineCollabThread {
   serviceType: string;
   trackTitle: string | null;
   status: string;
+  hasLockedProMessages?: boolean;
   messages: InlineCollabMessage[];
 }
 
@@ -119,6 +122,7 @@ export interface PartnerCollaborationMatchHubProps {
   token: string;
   portalEntityType: string;
   isProActive: boolean;
+  liveRefreshNonce?: number;
   publishedTracks: { id: string; title: string }[];
   onNotice: (message: string) => void;
   onOpenProPlan: () => void;
@@ -157,6 +161,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
   token,
   portalEntityType,
   isProActive,
+  liveRefreshNonce = 0,
   publishedTracks,
   onNotice,
   onOpenProPlan,
@@ -214,7 +219,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
   useEffect(() => {
     void loadOverview();
-  }, [loadOverview]);
+  }, [loadOverview, liveRefreshNonce]);
 
   const filteredCandidates = useMemo(() => {
     const all = overview?.candidates || [];
@@ -974,9 +979,37 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                           {m.senderName}{' '}
                           <span className="text-sky-300 font-semibold">({m.senderRoleLabel})</span>
                         </span>
-                        <span className="text-[#64748B]">{formatRelativeDateFr(m.createdAtIso)}</span>
+                        <time
+                          dateTime={m.createdAtIso}
+                          title={new Date(m.createdAtIso).toLocaleString('fr-FR')}
+                          className="text-[#8A93A8] tabular-nums"
+                        >
+                          {formatRelativeDateFr(m.createdAtIso)}
+                        </time>
                       </div>
-                      <p className="text-xs text-[#E2E8F0] whitespace-pre-wrap">{m.body}</p>
+                      {m.isLockedForFreeRecipient ? (
+                        <div className="space-y-1.5 pt-1">
+                          <div aria-hidden="true" className="space-y-1 select-none pointer-events-none blur-[6px] opacity-60">
+                            <div className="h-2.5 w-48 rounded bg-white/40" />
+                            <div className="h-2.5 w-36 rounded bg-amber-300/40" />
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <span className="text-[11px] font-bold text-amber-200 inline-flex items-center gap-1">
+                              <Lock className="w-3 h-3" />
+                              Message Pro flouté — passez Pro pour lire et répondre
+                            </span>
+                            <button
+                              type="button"
+                              onClick={onOpenProPlan}
+                              className="px-2.5 py-1 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-[10.5px] font-extrabold cursor-pointer"
+                            >
+                              Passer Pro
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#E2E8F0] whitespace-pre-wrap">{m.body}</p>
+                      )}
                     </div>
                   ))
                 )}

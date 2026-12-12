@@ -178,6 +178,28 @@ import {
   verifyDemoBinarySignature,
 } from './services/proPortfolioAndSafety.service.js';
 import {
+  addLabelRosterArtist,
+  createPortalRecoverySnapshot,
+  deleteProPdfDocument,
+  listLabelRosterArtists,
+  listPortalSecurityStrikes,
+  listProPdfDocumentsForOwner,
+  listProPdfDocumentsForProfile,
+  migratePortalDataToTargetPortal,
+  readAuthorizedProPdfDocument,
+  removeLabelRosterArtist,
+  uploadAndVerifyProPdfDocument,
+  type ProPdfDocumentKind,
+} from './services/proDocumentsAndRoster.service.js';
+import {
+  appendPortalDossierEvent,
+  readPortalDossierOnDemand,
+} from './services/portalAuditDossier.service.js';
+import {
+  publishPartnerLiveEvent,
+  subscribePartnerLiveEvents,
+} from './services/partnerRealtimeBus.service.js';
+import {
   authenticateBugadaPortal,
   buildBugadaDashboardPayload,
   certifyBugadaStatement,
@@ -602,10 +624,37 @@ const proCollabCreateSchema = z
   })
   .strict();
 
+const labelRosterCreateSchema = z
+  .object({
+    artistName: z.string().trim().min(2).max(120),
+    stageBio: z.string().trim().max(500).optional(),
+    royaltySplitPct: z.number().min(0).max(100).default(50),
+    contractStatus: z.enum(['ACTIVE', 'DEVELOPMENT', 'ARCHIVED']).default('ACTIVE'),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+const adminMigratePortalSchema = z
+  .object({
+    targetPortalId: z.string().trim().min(3).max(120),
+  })
+  .strict();
+
 const proCollabMessageSchema = z
   .object({
     body: z.string().trim().min(1).max(2000),
     offerAmountFcfa: z.number().int().min(0).max(500_000_000).nullable().optional(),
+    actionType: z
+      .enum([
+        'MESSAGE',
+        'COUNTER_OFFER',
+        'REQUEST_MORE',
+        'DEPOSIT_TERMS',
+        'DEADLINE_PROPOSAL',
+        'ACCEPTED',
+        'DECLINED',
+      ])
+      .optional(),
   })
   .strict();
 
@@ -3015,6 +3064,14 @@ export function createDropApiApp(): express.Express {
         ip: req.ip,
         outcome: 'ALLOW',
       });
+      void appendPortalDossierEvent({
+        portalId: result.portal.id,
+        portalName: result.portal.entityName,
+        actorRole: 'PARTNER',
+        actionCode: 'PORTAL_LOGIN',
+        summary: `Connexion authentifiée au portail /studio/${result.portal.slug}.`,
+        metadata: { ip: req.ip || 'unknown' },
+      });
       res.status(200).json({ status: 'ok', token: result.token, portal: result.portal });
     }
   );
@@ -3373,6 +3430,7 @@ export function createDropApiApp(): express.Express {
         senderPortal: toPublicPartnerPortal(portal),
         body: req.body.body,
         offerAmountFcfa: req.body.offerAmountFcfa ?? null,
+        actionType: req.body.actionType,
       });
       if (!result.ok) {
         res.status(400).json({ status: 'error', message: result.error });
@@ -3404,6 +3462,303 @@ export function createDropApiApp(): express.Express {
         return;
       }
       res.status(200).json({ status: 'ok', collaboration: result.collaboration });
+    }
+  );
+
+  // --- Flux Temps Réel SSE (Zero-Reload Push Notifications & Messages) ---
+  app.get('/api/partner/me/events', (req, res) => {
+    const authHeader = String(req.headers.authorization || '');
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+    const claims = verifyPartnerSessionToken(bearer || queryToken);
+    if (!claims) {
+      res.status(401).json({ status: 'error', message: 'Session partenaire invalide.' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const writeEvent = (payload: Record<string, unknown>) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    writeEvent({
+      type: 'CONNECTED',
+      portalId: claims.portalId,
+      title: 'Flux temps réel DROP connecté',
+      timestampIso: new Date().toISOString(),
+    });
+
+    const unsubscribe = subscribePartnerLiveEvents(claims.portalId, (event) => {
+      writeEvent(event as unknown as Record<string, unknown>);
+    });
+
+    const keepAlive = setInterval(() => {
+      res.write(': keepalive\n\n');
+    }, 20_000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      unsubscribe();
+      res.end();
+    });
+  });
+
+  // --- Roster Multi-Artistes pour Labels & Maisons de Disque ---
+  app.get('/api/partner/me/roster', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const artists = await listLabelRosterArtists(claims.portalId);
+    res.status(200).json({ status: 'ok', artists });
+  });
+
+  app.post(
+    '/api/partner/me/roster',
+    requirePartnerAuth,
+    validateBody(labelRosterCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await addLabelRosterArtist({
+        labelPortalId: portal.id,
+        labelName: portal.entityName,
+        entityType: portal.entityType,
+        artistName: req.body.artistName,
+        stageBio: req.body.stageBio,
+        royaltySplitPct: req.body.royaltySplitPct,
+        contractStatus: req.body.contractStatus,
+        notes: req.body.notes,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', artist: result.artist });
+    }
+  );
+
+  app.delete('/api/partner/me/roster/:rosterArtistId', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const result = await removeLabelRosterArtist({
+      labelPortalId: claims.portalId,
+      labelName: claims.entityName,
+      rosterArtistId: String(req.params.rosterArtistId || ''),
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok' });
+  });
+
+  // --- Coffre Contrats & Documents PDF Pro (Vérification Anti-Scripts + 3 Strikes -> Auto-Suspension) ---
+  app.get('/api/partner/me/documents', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const [documents, strikes] = await Promise.all([
+      listProPdfDocumentsForOwner(claims.portalId),
+      listPortalSecurityStrikes(claims.portalId),
+    ]);
+    res.status(200).json({
+      status: 'ok',
+      documents,
+      strikesCount: strikes.length,
+      maxStrikes: 3,
+    });
+  });
+
+  app.post(
+    '/api/partner/me/documents/upload',
+    requirePartnerAuth,
+    uploadMulter.single('file'),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal || !portal.isActive) {
+        res.status(403).json({
+          status: 'error',
+          code: 'PORTAL_SUSPENDED',
+          message: 'Portail désactivé ou momentanément suspendu pour enquête sécurité.',
+        });
+        return;
+      }
+      const file = req.file;
+      if (!file || !file.buffer || file.buffer.length === 0) {
+        res.status(400).json({ status: 'error', message: 'Fichier PDF requis.' });
+        return;
+      }
+      const title = String(req.body?.title || '').trim();
+      if (title.length < 2) {
+        res.status(400).json({ status: 'error', message: 'Titre du document PDF requis (min 2 car.).' });
+        return;
+      }
+      const rawKind = String(req.body?.documentKind || 'CONTRAT_EXPLOITATION').toUpperCase();
+      const validKinds: ProPdfDocumentKind[] = [
+        'CONTRAT_EXPLOITATION',
+        'CONDITIONS_PRESTATION',
+        'DEVIS_TARIFAIRE',
+        'LICENCE_BEAT',
+        'MANDAT_GESTION',
+        'AUTRE_PRO',
+      ];
+      const documentKind: ProPdfDocumentKind = validKinds.includes(rawKind as ProPdfDocumentKind)
+        ? (rawKind as ProPdfDocumentKind)
+        : 'CONTRAT_EXPLOITATION';
+      const visibility =
+        String(req.body?.visibility || '') === 'SHARED_COLLAB_ONLY'
+          ? 'SHARED_COLLAB_ONLY'
+          : 'PRO_NETWORK_ONLY';
+
+      const result = await uploadAndVerifyProPdfDocument({
+        ownerPortalId: portal.id,
+        ownerSlug: portal.slug,
+        ownerName: portal.entityName,
+        title,
+        documentKind,
+        summary: String(req.body?.summary || '').slice(0, 400),
+        visibility,
+        sharedWithPortalId: req.body?.sharedWithPortalId ? String(req.body.sharedWithPortalId) : null,
+        pdfBuffer: file.buffer,
+      });
+
+      if (!result.ok) {
+        const statusCode =
+          result.code === 'PORTAL_SUSPENDED_FOR_INVESTIGATION'
+            ? 403
+            : result.code === 'PDF_MALICIOUS_SCRIPT_DETECTED'
+              ? 422
+              : 400;
+        res.status(statusCode).json({
+          status: 'error',
+          code: result.code,
+          message: result.error,
+          strikesCount: result.strikesCount,
+          maxStrikes: result.maxStrikes,
+          suspendedForInvestigation: result.suspendedForInvestigation,
+          detectedThreats: result.detectedThreats,
+        });
+        return;
+      }
+
+      res.status(201).json({ status: 'ok', document: result.document });
+    }
+  );
+
+  app.delete('/api/partner/me/documents/:documentId', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const result = await deleteProPdfDocument({
+      ownerPortalId: claims.portalId,
+      ownerName: claims.entityName,
+      documentId: String(req.params.documentId || ''),
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok' });
+  });
+
+  app.get('/api/partner/network/profiles/:portalId/documents', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const viewer = await findPartnerPortalById(claims.portalId);
+    const viewerIsPro = viewer ? isPartnerProActive(viewer) : false;
+    const documents = await listProPdfDocumentsForProfile({
+      targetPortalId: String(req.params.portalId || ''),
+      viewerPortalId: claims.portalId,
+      viewerIsPro,
+    });
+    res.status(200).json({ status: 'ok', documents, viewerIsPro });
+  });
+
+  app.get('/api/partner/network/documents/:documentId/download', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const viewer = await findPartnerPortalById(claims.portalId);
+    const viewerIsPro = viewer ? isPartnerProActive(viewer) : false;
+    const result = await readAuthorizedProPdfDocument({
+      documentId: String(req.params.documentId || ''),
+      viewerPortalId: claims.portalId,
+      viewerIsPro,
+    });
+    if (!result.ok) {
+      res.status(result.statusCode).json({
+        status: 'error',
+        code: result.code,
+        message: result.error,
+      });
+      return;
+    }
+    if (result.redirectUrl) {
+      res.redirect(302, result.redirectUrl);
+      return;
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', 'sandbox');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename="${result.document.id}.pdf"`
+    );
+    res.status(200).send(result.buffer);
+  });
+
+  // --- Admin : Dossier Historique Dormant, Strikes Sécurité, Snapshots de Secours & Migration de Portail ---
+  app.get(
+    '/api/admin/partner-portals/:portalId/dossier',
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      const portalId = String(req.params.portalId || '');
+      const limit = Number(req.query.limit || 80);
+      const offset = Number(req.query.offset || 0);
+      const actionFilter = typeof req.query.action === 'string' ? req.query.action : '';
+      const [dossier, strikes] = await Promise.all([
+        readPortalDossierOnDemand({ portalId, limit, offset, actionFilter }),
+        listPortalSecurityStrikes(portalId),
+      ]);
+      res.status(200).json({ status: 'ok', dossier, strikes });
+    }
+  );
+
+  app.post(
+    '/api/admin/partner-portals/:portalId/snapshot',
+    requireAuth,
+    requireAdmin,
+    async (req, res) => {
+      const portalId = String(req.params.portalId || '');
+      const adminName = req.authUser?.displayName || 'Admin DROP';
+      const result = await createPortalRecoverySnapshot({ portalId, createdBy: adminName });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', snapshot: result.snapshot });
+    }
+  );
+
+  app.post(
+    '/api/admin/partner-portals/:portalId/migrate-data',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminMigratePortalSchema),
+    async (req, res) => {
+      const sourcePortalId = String(req.params.portalId || '');
+      const adminName = req.authUser?.displayName || 'Admin DROP';
+      const result = await migratePortalDataToTargetPortal({
+        sourcePortalId,
+        targetPortalId: req.body.targetPortalId,
+        adminName,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
     }
   );
 
@@ -4138,6 +4493,20 @@ export function createDropApiApp(): express.Express {
         senderName: req.authUser!.displayName || 'Équipe Admin DROP',
         category: req.body.category,
         messageText: req.body.messageText,
+      });
+      publishPartnerLiveEvent(portalId, {
+        type: 'ADMIN_MESSAGE',
+        title: `Nouveau message de ${message.senderName}`,
+        preview: message.messageText.slice(0, 120),
+        refId: message.id,
+      });
+      void appendPortalDossierEvent({
+        portalId,
+        portalName: portal.entityName,
+        actorRole: 'ADMIN',
+        actionCode: 'ADMIN_SUPPORT_MESSAGE',
+        summary: `Réponse Admin DROP envoyée (${req.body.category}).`,
+        metadata: { messageId: message.id },
       });
       res.status(201).json({ status: 'ok', message });
     }

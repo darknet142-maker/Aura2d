@@ -4,11 +4,14 @@ import {
   CheckCircle2,
   Clock,
   Coins,
+  ExternalLink,
   Eye,
+  FileText,
   Film,
   Flag,
   Image as ImageIcon,
   Loader2,
+  Lock,
   MapPin,
   MessageSquare,
   Music2,
@@ -101,6 +104,17 @@ function formatFileWeight(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} Ko`;
 }
 
+interface ProfilePdfDocItem {
+  id: string;
+  title: string;
+  documentKind: string;
+  summary: string;
+  fileSizeBytes: number;
+  canConsultPdf: boolean;
+  downloadUrl: string | null;
+  createdAtIso: string;
+}
+
 export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
   isOpen,
   portalId,
@@ -112,6 +126,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState<ConsultableProProfile | null>(null);
   const [demos, setDemos] = useState<ConsultableDemoItem[]>([]);
+  const [pdfDocs, setPdfDocs] = useState<ProfilePdfDocItem[]>([]);
   const [playingAudioId, setPlayingAudioId] = useState<string | null>(null);
   const [audioProgressPct, setAudioProgressPct] = useState(0);
   const [expandedImageDemo, setExpandedImageDemo] = useState<ConsultableDemoItem | null>(null);
@@ -128,12 +143,18 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
     if (!isOpen || !portalId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/partner/network/profiles/${encodeURIComponent(portalId)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const [res, docsRes] = await Promise.all([
+        fetch(`/api/partner/network/profiles/${encodeURIComponent(portalId)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch(`/api/partner/network/profiles/${encodeURIComponent(portalId)}/documents`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
       if (!res.ok) {
         setProfile(null);
         setDemos([]);
+        setPdfDocs([]);
         return;
       }
       const data = (await res.json()) as {
@@ -142,6 +163,10 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
       };
       setProfile(data.profile || null);
       setDemos(data.demos || []);
+      if (docsRes.ok) {
+        const dd = (await docsRes.json()) as { documents?: ProfilePdfDocItem[] };
+        setPdfDocs(dd.documents || []);
+      }
     } finally {
       setLoading(false);
     }
@@ -575,6 +600,61 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Contrats & Conditions PDF vérifiés (consultables uniquement par les Pros habilités) */}
+              {pdfDocs.length > 0 && (
+                <div className="space-y-2.5">
+                  <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                    <span>Contrats &amp; Documents PDF vérifiés ({pdfDocs.length})</span>
+                  </h3>
+                  <div className="space-y-2">
+                    {pdfDocs.map((doc) => (
+                      <div
+                        key={doc.id}
+                        className="p-3.5 rounded-xl bg-[#0D1018] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-extrabold text-white">{doc.title}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-bold">
+                              {doc.documentKind.replace(/_/g, ' ')}
+                            </span>
+                          </div>
+                          {doc.summary && <p className="text-[11px] text-[#94A3B8]">{doc.summary}</p>}
+                        </div>
+                        {doc.canConsultPdf && doc.downloadUrl ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const r = await fetch(doc.downloadUrl!, {
+                                headers: { Authorization: `Bearer ${token}` },
+                              });
+                              if (!r.ok) {
+                                onNotice?.('Impossible d’ouvrir ce document PDF.');
+                                return;
+                              }
+                              const blob = await r.blob();
+                              const url = URL.createObjectURL(blob);
+                              window.open(url, '_blank', 'noopener,noreferrer');
+                              window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                            }}
+                            className="min-h-[36px] px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Consulter PDF</span>
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-200 text-[11px] font-bold">
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Réservé aux Pros habilités</span>
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

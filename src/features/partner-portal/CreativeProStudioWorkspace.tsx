@@ -81,6 +81,8 @@ export interface CreativeProStudioWorkspaceProps {
   isProActive: boolean;
   currentProTier: ProPlanTier;
   proExpiresAtIso?: string | null;
+  liveRefreshNonce?: number;
+  onOpenProPlan?: () => void;
   onRefreshDashboard: () => Promise<void>;
   onNotice: (msg: string) => void;
 }
@@ -92,6 +94,8 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
   isProActive,
   currentProTier,
   proExpiresAtIso,
+  liveRefreshNonce = 0,
+  onOpenProPlan,
   onRefreshDashboard,
   onNotice,
 }) => {
@@ -473,6 +477,8 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           token={token}
           currentPortalId={portal.id}
           currentEntityType={portal.entityType}
+          liveRefreshNonce={liveRefreshNonce}
+          onOpenProPlan={onOpenProPlan}
           defaultSubView={preselectedTarget ? 'DIRECTORY' : 'CHAT'}
           preselectedTarget={preselectedTarget}
           onClearPreselected={() => setPreselectedTarget(null)}
