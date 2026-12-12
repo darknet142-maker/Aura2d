@@ -9,6 +9,7 @@ import {
   EyeOff,
   FileAudio,
   KeyRound,
+  Landmark,
   Loader2,
   Lock,
   MessageSquare,
@@ -26,9 +27,22 @@ import { useAuthStore } from '../../../../../features/auth/stores/useAuthStore';
 import { CoverArtwork } from '../../../../../components/CoverArtwork';
 import { DropVerifiedBlueBadge } from '../../../../../shared/ui/PremiumIcons';
 import { transcodeRemoteAudioUrlAndUploadVariants } from '../../../../../services/cloud/catalogueAndEntitiesCloud.service';
+import { AdminBugadaAccessPanel } from './AdminBugadaAccessPanel';
 
-type PartnerEntityType = 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
-type AdminPartnerSubTab = 'PORTALS' | 'SUBMISSIONS' | 'CHAT';
+type PartnerEntityType =
+  | 'ARTIST'
+  | 'LABEL'
+  | 'RECORD_HOUSE'
+  | 'DIRECTOR'
+  | 'SOUND_ENGINEER'
+  | 'RECORDING_STUDIO'
+  | 'BEATMAKER'
+  | 'COLORIST'
+  | 'CAMERAMAN'
+  | 'PHOTOGRAPHER'
+  | 'PROMOTER'
+  | 'CHOREOGRAPHER';
+type AdminPartnerSubTab = 'PORTALS' | 'SUBMISSIONS' | 'CHAT' | 'BUGADA';
 type SubmissionFilter = 'ALL' | 'PENDING_REVIEW' | 'CHANGES_REQUESTED' | 'APPROVED_PUBLISHED' | 'REJECTED';
 
 interface AdminPartnerPortalItem {
@@ -106,6 +120,15 @@ const ENTITY_LABELS: Record<PartnerEntityType, string> = {
   ARTIST: 'Artiste',
   LABEL: 'Label Officiel',
   RECORD_HOUSE: 'Maison de Disque',
+  DIRECTOR: 'Réalisateur Clip',
+  SOUND_ENGINEER: 'Ingénieur Son',
+  RECORDING_STUDIO: 'Studio d’Enregistrement',
+  BEATMAKER: 'Beatmaker / Producteur',
+  COLORIST: 'Coloriste / Étalonneur',
+  CAMERAMAN: 'Cadreur / DOP',
+  PHOTOGRAPHER: 'Photographe',
+  PROMOTER: 'Promoteur / Booking',
+  CHOREOGRAPHER: 'Chorégraphe',
 };
 
 const SUBMISSION_STATUS_META: Record<string, { label: string; badgeClass: string }> = {
@@ -720,6 +743,11 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               label: 'Messagerie Directe',
               icon: MessageSquare,
             },
+            {
+              id: 'BUGADA' as const,
+              label: 'Portail Exclusif BUGADA (/bugada)',
+              icon: Landmark,
+            },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -795,9 +823,22 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     onChange={(e) => setEntityType(e.target.value as PartnerEntityType)}
                     className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white focus:outline-none focus:border-sky-400"
                   >
-                    <option value="ARTIST">Artiste Indépendant</option>
-                    <option value="LABEL">Label Officiel</option>
-                    <option value="RECORD_HOUSE">Maison de Disque</option>
+                    <optgroup label="Créateurs & Producteurs Phonographiques">
+                      <option value="ARTIST">Artiste Indépendant</option>
+                      <option value="LABEL">Label Officiel</option>
+                      <option value="RECORD_HOUSE">Maison de Disque</option>
+                    </optgroup>
+                    <optgroup label="Métiers Créatifs & Techniques (Réseau Pro)">
+                      <option value="DIRECTOR">Réalisateur Clip</option>
+                      <option value="SOUND_ENGINEER">Ingénieur Son (Mix &amp; Master)</option>
+                      <option value="RECORDING_STUDIO">Studio d’Enregistrement</option>
+                      <option value="BEATMAKER">Beatmaker / Producteur</option>
+                      <option value="COLORIST">Coloriste / Étalonneur</option>
+                      <option value="CAMERAMAN">Cadreur / Chef Opérateur (DOP)</option>
+                      <option value="PHOTOGRAPHER">Photographe &amp; Cover</option>
+                      <option value="PROMOTER">Promoteur / Booking &amp; RP</option>
+                      <option value="CHOREOGRAPHER">Chorégraphe &amp; Scène</option>
+                    </optgroup>
                   </select>
                 </label>
 
@@ -1498,6 +1539,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           </div>
         </div>
       )}
+
+      {subTab === 'BUGADA' && <AdminBugadaAccessPanel onToast={onToast} />}
     </div>
   );
 };

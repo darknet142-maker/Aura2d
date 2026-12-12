@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import {
+  Activity,
   BarChart3,
+  Briefcase,
   CheckCircle2,
   Coins,
   Download,
@@ -29,20 +31,42 @@ import {
   DropVerifiedBlueBadge,
 } from '../../shared/ui/PremiumIcons';
 import { PartnerAssistedUploadWorkspace } from './PartnerAssistedUploadWorkspace';
+import {
+  PartnerRealtimeAnalyticsPanel,
+  type PartnerRealtimeAnalyticsData,
+} from './PartnerRealtimeAnalyticsPanel';
+import { PartnerProNetworkHub } from './PartnerProNetworkHub';
+import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
 
 type PortalTab =
   | 'OVERVIEW'
+  | 'REALTIME'
   | 'CATALOG'
+  | 'PRO_NETWORK'
   | 'SUBMIT'
   | 'SUBMISSIONS'
   | 'FINANCES'
   | 'CHAT'
   | 'SETTINGS';
 
+type PartnerEntityType =
+  | 'ARTIST'
+  | 'LABEL'
+  | 'RECORD_HOUSE'
+  | 'DIRECTOR'
+  | 'SOUND_ENGINEER'
+  | 'RECORDING_STUDIO'
+  | 'BEATMAKER'
+  | 'COLORIST'
+  | 'CAMERAMAN'
+  | 'PHOTOGRAPHER'
+  | 'PROMOTER'
+  | 'CHOREOGRAPHER';
+
 interface PartnerPublicInfo {
   slug: string;
   entityName: string;
-  entityType: 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
+  entityType: PartnerEntityType;
   isActive: boolean;
 }
 
@@ -56,7 +80,14 @@ interface PartnerDashboardResponse {
     taxRegime: string;
     royaltySplitPct: number;
     bio: string | null;
+    professionSpecialty?: string;
+    city?: string;
+    availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
+    minRateFcfa?: number;
+    maxRateFcfa?: number;
+    termsAndConditions?: string;
   };
+  realtimeAnalytics?: PartnerRealtimeAnalyticsData;
   kpis: {
     publishedTracksCount: number;
     pendingSubmissionsCount: number;
@@ -138,11 +169,24 @@ interface PartnerDashboardResponse {
   }[];
 }
 
-const ENTITY_TYPE_LABELS: Record<'ARTIST' | 'LABEL' | 'RECORD_HOUSE', string> = {
+const ENTITY_TYPE_LABELS: Record<PartnerEntityType, string> = {
   ARTIST: 'Artiste Certifié',
   LABEL: 'Label Officiel',
   RECORD_HOUSE: 'Maison de Disque',
+  DIRECTOR: 'Réalisateur Clip',
+  SOUND_ENGINEER: 'Ingénieur Son (Mix & Master)',
+  RECORDING_STUDIO: 'Studio d’Enregistrement',
+  BEATMAKER: 'Beatmaker / Producteur',
+  COLORIST: 'Coloriste / Étalonneur',
+  CAMERAMAN: 'Cadreur / Chef Opérateur',
+  PHOTOGRAPHER: 'Photographe & Cover',
+  PROMOTER: 'Promoteur / Booking & RP',
+  CHOREOGRAPHER: 'Chorégraphe & Scène',
 };
+
+function isCreativeProEntity(type: PartnerEntityType): boolean {
+  return type !== 'ARTIST' && type !== 'LABEL' && type !== 'RECORD_HOUSE';
+}
 
 function formatDurationHm(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -186,7 +230,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       const saved = window.sessionStorage.getItem(tabStorageKey);
       if (
         saved === 'OVERVIEW' ||
+        saved === 'REALTIME' ||
         saved === 'CATALOG' ||
+        saved === 'PRO_NETWORK' ||
         saved === 'SUBMIT' ||
         saved === 'SUBMISSIONS' ||
         saved === 'FINANCES' ||
@@ -210,6 +256,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     }
   }, [slug, tabStorageKey, activeTab]);
   const [catalogSearch, setCatalogSearch] = useState('');
+  const [portalNotice, setPortalNotice] = useState<string | null>(null);
 
   // Audio preview d'une œuvre publiée
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
@@ -595,32 +642,67 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     );
   }
 
-  // 2. TABLEAU DE BORD COMPLET ARTISTE / LABEL / MAISON DE DISQUE
+  // 2. TABLEAU DE BORD COMPLET PROFESSIONNEL (ARTISTE/LABEL OU MÉTIER CRÉATIF/TECHNIQUE)
   const { portal, kpis } = dashboard;
-  const tabs: { id: PortalTab; label: string; badge?: number; icon: React.ReactNode }[] = [
-    { id: 'OVERVIEW', label: 'Vue d’Ensemble', icon: <BarChart3 className="w-4 h-4" /> },
-    {
-      id: 'CATALOG',
-      label: 'Mes Œuvres',
-      badge: kpis.publishedTracksCount,
-      icon: <FileAudio className="w-4 h-4" />,
-    },
-    { id: 'SUBMIT', label: 'Soumettre une Œuvre', icon: <UploadCloud className="w-4 h-4" /> },
-    {
-      id: 'SUBMISSIONS',
-      label: 'Suivi Soumissions',
-      badge: kpis.pendingSubmissionsCount || undefined,
-      icon: <CheckCircle2 className="w-4 h-4" />,
-    },
-    { id: 'FINANCES', label: 'Revenus & Retraits', icon: <Wallet className="w-4 h-4" /> },
-    {
-      id: 'CHAT',
-      label: 'Assistance Admin',
-      badge: dashboard.messages.length || undefined,
-      icon: <MessageSquare className="w-4 h-4" />,
-    },
-    { id: 'SETTINGS', label: 'Paramètres', icon: <Settings className="w-4 h-4" /> },
-  ];
+  const isCreativePro = isCreativeProEntity(portal.entityType);
+  const liveListenersNow = dashboard.realtimeAnalytics?.totalCurrentListeners ?? 0;
+
+  const tabs: { id: PortalTab; label: string; badge?: number; icon: React.ReactNode }[] =
+    isCreativePro
+      ? [
+          {
+            id: 'PRO_NETWORK',
+            label: `Espace ${ENTITY_TYPE_LABELS[portal.entityType]}`,
+            icon: <Briefcase className="w-4 h-4" />,
+          },
+          {
+            id: 'CHAT',
+            label: 'Assistance Admin DROP',
+            badge: dashboard.messages.length || undefined,
+            icon: <MessageSquare className="w-4 h-4" />,
+          },
+          { id: 'SETTINGS', label: 'Sécurité & Compte', icon: <Settings className="w-4 h-4" /> },
+        ]
+      : [
+          { id: 'OVERVIEW', label: 'Vue d’Ensemble', icon: <BarChart3 className="w-4 h-4" /> },
+          {
+            id: 'REALTIME',
+            label: 'Temps Réel & Comportement',
+            badge: liveListenersNow || undefined,
+            icon: <Activity className="w-4 h-4" />,
+          },
+          {
+            id: 'CATALOG',
+            label: 'Mes Œuvres',
+            badge: kpis.publishedTracksCount,
+            icon: <FileAudio className="w-4 h-4" />,
+          },
+          {
+            id: 'PRO_NETWORK',
+            label: 'Réseau Pro & Chat',
+            icon: <Briefcase className="w-4 h-4" />,
+          },
+          { id: 'SUBMIT', label: 'Soumettre une Œuvre', icon: <UploadCloud className="w-4 h-4" /> },
+          {
+            id: 'SUBMISSIONS',
+            label: 'Suivi Soumissions',
+            badge: kpis.pendingSubmissionsCount || undefined,
+            icon: <CheckCircle2 className="w-4 h-4" />,
+          },
+          { id: 'FINANCES', label: 'Revenus & Retraits', icon: <Wallet className="w-4 h-4" /> },
+          {
+            id: 'CHAT',
+            label: 'Assistance Admin',
+            badge: dashboard.messages.length || undefined,
+            icon: <MessageSquare className="w-4 h-4" />,
+          },
+          { id: 'SETTINGS', label: 'Paramètres', icon: <Settings className="w-4 h-4" /> },
+        ];
+
+  const effectiveTab: PortalTab =
+    isCreativePro && activeTab !== 'CHAT' && activeTab !== 'SETTINGS'
+      ? 'PRO_NETWORK'
+      : activeTab;
 
   return (
     <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex flex-col overflow-hidden">
@@ -683,7 +765,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
         className="shrink-0 border-b border-white/[0.07] bg-[#0A0D15] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
       >
         {tabs.map((t) => {
-          const active = activeTab === t.id;
+          const active = effectiveTab === t.id;
           return (
             <button
               key={t.id}
@@ -712,9 +794,57 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       {/* Contenu scrollable */}
       <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="max-w-6xl mx-auto space-y-6 pb-12">
+          {portalNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="px-4 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs text-emerald-200 flex items-center justify-between gap-2"
+            >
+              <span>{portalNotice}</span>
+              <button
+                type="button"
+                onClick={() => setPortalNotice(null)}
+                className="text-emerald-300 hover:text-white font-bold cursor-pointer"
+              >
+                Fermer
+              </button>
+            </div>
+          )}
+
+          {/* 0. INTERFACE DÉDIÉE MÉTIERS CRÉATIFS & TECHNIQUES */}
+          {isCreativePro && effectiveTab === 'PRO_NETWORK' && (
+            <CreativeProStudioWorkspace
+              token={token}
+              portal={portal}
+              professionLabel={ENTITY_TYPE_LABELS[portal.entityType]}
+              onRefreshDashboard={fetchDashboard}
+              onNotice={(msg) => setPortalNotice(msg)}
+            />
+          )}
+
           {/* 1. VUE D'ENSEMBLE */}
-          {activeTab === 'OVERVIEW' && (
+          {!isCreativePro && effectiveTab === 'OVERVIEW' && (
             <div className="space-y-6">
+              <div className="rounded-2xl bg-[#0D1018] border border-emerald-500/25 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                    Audience en temps réel (100 % anonymisée)
+                  </span>
+                  <p className="text-lg font-black text-white tabular-nums">
+                    {liveListenersNow.toLocaleString('fr-FR')}{' '}
+                    {liveListenersNow > 1
+                      ? 'auditeurs écoutent vos chansons actuellement'
+                      : 'auditeur écoute vos chansons actuellement'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('REALTIME')}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold cursor-pointer transition"
+                >
+                  Ouvrir le direct détaillé par titre →
+                </button>
+              </div>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-1">
                   <span className="text-[11px] text-[#8A93A8]">Streams ECG Validés</span>
@@ -819,8 +949,28 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
 
+          {/* 1B. ANALYTIQUE TEMPS RÉEL & COMPORTEMENT DÉTAILLÉ */}
+          {!isCreativePro && effectiveTab === 'REALTIME' && (
+            <PartnerRealtimeAnalyticsPanel
+              token={token}
+              initialAnalytics={dashboard.realtimeAnalytics || null}
+              entityName={portal.entityName}
+              onStatusNotice={(msg) => setPortalNotice(msg)}
+            />
+          )}
+
+          {/* 1C. RÉSEAU PRO & CHAT COLLABORATIONS */}
+          {!isCreativePro && effectiveTab === 'PRO_NETWORK' && (
+            <PartnerProNetworkHub
+              token={token}
+              currentPortalId={portal.id}
+              ownTracks={dashboard.tracks.map((t) => ({ id: t.id, title: t.title }))}
+              onNotice={(msg) => setPortalNotice(msg)}
+            />
+          )}
+
           {/* 2. CATALOGUE & ANALYTIQUE DÉTAILLÉE PAR ŒUVRE */}
-          {activeTab === 'CATALOG' && (
+          {!isCreativePro && effectiveTab === 'CATALOG' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <input
@@ -961,7 +1111,11 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             <PartnerAssistedUploadWorkspace
               partnerToken={token}
               entityName={portal.entityName}
-              entityType={portal.entityType}
+              entityType={
+                portal.entityType === 'LABEL' || portal.entityType === 'RECORD_HOUSE'
+                  ? portal.entityType
+                  : 'ARTIST'
+              }
               existingTracks={dashboard.tracks}
               onSubmitted={() => {
                 void fetchDashboard();

@@ -109,6 +109,7 @@ import {
   processAndPersistOfflineSyncBatch,
 } from './services/offlineStreamPersistence.service.js';
 import {
+  ALL_PARTNER_ENTITY_TYPES,
   authenticatePartnerPortal,
   buildPartnerDashboardPayload,
   createPartnerPayoutRequest,
@@ -121,11 +122,46 @@ import {
   reviewPartnerSubmissionByAdmin,
   sendPartnerSupportMessage,
   submitPartnerTrack,
+  toPublicPartnerPortal,
   updatePartnerOwnSettings,
   updatePartnerPortalByAdmin,
   verifyPartnerSessionToken,
+  type PartnerEntityType,
   type PartnerTokenClaims,
 } from './services/partnerPortal.service.js';
+import {
+  clearRealtimeListeningPulse,
+  recordAnonymizedStreamEvent,
+  recordRealtimeListeningPulse,
+} from './services/realtimeListeningAnalytics.service.js';
+import {
+  buildCatalogOpportunityRadar,
+  createProAdCampaign,
+  createProCollaborationProposal,
+  getTrackProductionStatusMap,
+  listPortalCollaborations,
+  listProAdCampaigns,
+  listProDirectoryAndSpotlight,
+  recordProAdCampaignMetric,
+  sendProCollaborationMessage,
+  updateProAdCampaignStatus,
+  updateProCollaborationStatus,
+  updateTrackProductionStatus,
+} from './services/proCollaborationNetwork.service.js';
+import {
+  authenticateBugadaPortal,
+  buildBugadaDashboardPayload,
+  certifyBugadaStatement,
+  createBugadaAccountByAdmin,
+  createBugadaStatement,
+  listBugadaAccountsForAdmin,
+  listBugadaLiaisonMessages,
+  postBugadaLiaisonMessage,
+  rotateBugadaPasswordByAdmin,
+  upsertBugadaMember,
+  verifyBugadaSessionToken,
+  type BugadaTokenClaims,
+} from './services/bugadaPortal.service.js';
 import {
   getAdminSessionAudit24x7Overview,
   recordSessionConnect,
@@ -226,6 +262,13 @@ const sessionHeartbeatSchema = z
     videosWatchedDelta: z.number().int().min(0).max(50).optional(),
     offlineSyncDelta: z.number().int().min(0).max(100).optional(),
     networkType: z.string().trim().max(40).nullable().optional(),
+    currentTrackId: z.string().trim().max(128).nullable().optional(),
+    currentTrackTitle: z.string().trim().max(180).nullable().optional(),
+    currentArtistName: z.string().trim().max(140).nullable().optional(),
+    isPlaying: z.boolean().optional(),
+    audioQuality: z.string().trim().max(32).nullable().optional(),
+    deviceType: z.enum(['MOBILE', 'TABLET', 'DESKTOP']).optional(),
+    isSponsored: z.boolean().optional(),
   })
   .strict();
 
@@ -281,15 +324,23 @@ const partnerPortalLoginSchema = z
   })
   .strict();
 
+const partnerEntityTypeEnum = z.enum(
+  ALL_PARTNER_ENTITY_TYPES as unknown as [PartnerEntityType, ...PartnerEntityType[]]
+);
+
 const adminCreatePartnerPortalSchema = z
   .object({
     entityName: z.string().trim().min(2).max(120),
-    entityType: z.enum(['ARTIST', 'LABEL', 'RECORD_HOUSE']),
+    entityType: partnerEntityTypeEnum,
     slug: z.string().trim().max(64).optional(),
     password: z.string().min(6, 'Mot de passe de 6 caractères minimum requis').max(128),
     contactEmail: z.string().trim().email().max(160).optional().or(z.literal('')),
     contactPhone: z.string().trim().max(40).optional().or(z.literal('')),
     royaltySplitPct: z.number().min(1).max(100).optional(),
+    professionSpecialty: z.string().trim().max(160).optional(),
+    city: z.string().trim().max(100).optional(),
+    minRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
+    maxRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
   })
   .strict();
 
@@ -366,9 +417,143 @@ const partnerSettingsUpdateSchema = z
     payoutOperator: z.enum(['AIRTEL_MONEY', 'MOOV_MONEY', 'BANK_IBAN']).optional(),
     payoutAccount: z.string().trim().max(80).optional(),
     taxRegime: z.string().trim().max(80).optional(),
-    bio: z.string().trim().max(600).optional(),
+    bio: z.string().trim().max(1000).optional(),
+    professionSpecialty: z.string().trim().max(180).optional(),
+    city: z.string().trim().max(100).optional(),
+    availabilityStatus: z.enum(['AVAILABLE', 'LIMITED', 'BOOKED']).optional(),
+    minRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
+    maxRateFcfa: z.number().int().min(0).max(100_000_000).optional(),
+    pricingPackages: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1).max(60),
+            title: z.string().trim().min(2).max(120),
+            priceFcfa: z.number().int().min(0).max(100_000_000),
+            deliveryDays: z.number().int().min(1).max(365),
+            details: z.string().trim().max(400),
+          })
+          .strict()
+      )
+      .max(12)
+      .optional(),
+    termsAndConditions: z.string().trim().max(2000).optional(),
+    equipmentAndSkills: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
+    portfolioHighlights: z.array(z.string().trim().min(1).max(180)).max(15).optional(),
     currentPassword: z.string().min(4).max(128).optional(),
     newPassword: z.string().min(6).max(128).optional(),
+  })
+  .strict();
+
+const trackProductionStatusSchema = z
+  .object({
+    videoStatus: z.enum(['NO_VIDEO', 'IN_PRODUCTION', 'RELEASED']),
+    openForVideoPitch: z.boolean().optional(),
+    openForMixOrMaster: z.boolean().optional(),
+    productionNotes: z.string().trim().max(600).optional(),
+  })
+  .strict();
+
+const proCollabCreateSchema = z
+  .object({
+    targetPortalId: z.string().trim().min(4).max(120),
+    trackId: z.string().trim().max(120).nullable().optional(),
+    trackTitle: z.string().trim().max(180).nullable().optional(),
+    serviceType: z.string().trim().min(2).max(160),
+    proposedBudgetFcfa: z.number().int().min(0).max(500_000_000),
+    deadlineLabel: z.string().trim().max(120).optional(),
+    conditionsText: z.string().trim().max(1500).optional(),
+    initialMessage: z.string().trim().min(2).max(2000),
+    sourceCampaignId: z.string().trim().max(120).nullable().optional(),
+  })
+  .strict();
+
+const proCollabMessageSchema = z
+  .object({
+    body: z.string().trim().min(1).max(2000),
+    offerAmountFcfa: z.number().int().min(0).max(500_000_000).nullable().optional(),
+  })
+  .strict();
+
+const proCollabStatusSchema = z
+  .object({
+    status: z.enum(['PROPOSED', 'NEGOTIATING', 'ACCEPTED', 'DECLINED', 'COMPLETED']),
+    note: z.string().trim().max(600).optional(),
+  })
+  .strict();
+
+const proAdCampaignCreateSchema = z
+  .object({
+    headline: z.string().trim().min(4).max(160),
+    pitchDescription: z.string().trim().min(10).max(1500),
+    targetEntityTypes: z.array(partnerEntityTypeEnum).max(12).optional(),
+    featuredRateFcfa: z.number().int().min(0).max(500_000_000),
+    availabilityNote: z.string().trim().min(2).max(160),
+    conditionsSummary: z.string().trim().max(1000).default(''),
+    budgetFcfa: z.number().int().min(0).max(500_000_000).default(25_000),
+    endsAtIso: z.string().trim().max(48).nullable().optional(),
+  })
+  .strict();
+
+const proAdCampaignPatchSchema = z
+  .object({
+    status: z.enum(['ACTIVE', 'PAUSED', 'ENDED']),
+  })
+  .strict();
+
+const proAdCampaignEventSchema = z
+  .object({
+    metric: z.enum(['IMPRESSION', 'CLICK', 'INQUIRY']),
+  })
+  .strict();
+
+const bugadaLoginSchema = z
+  .object({
+    accessCode: z.string().trim().min(3).max(64),
+    password: z.string().min(4).max(128),
+  })
+  .strict();
+
+const adminCreateBugadaAccountSchema = z
+  .object({
+    accessCode: z.string().trim().min(3).max(64),
+    officerName: z.string().trim().min(2).max(120),
+    officerRole: z.string().trim().max(140).optional(),
+    password: z.string().min(6).max(128),
+  })
+  .strict();
+
+const bugadaRotatePasswordSchema = z
+  .object({
+    newPassword: z.string().min(6).max(128),
+  })
+  .strict();
+
+const bugadaMemberCreateSchema = z
+  .object({
+    memberName: z.string().trim().min(2).max(140),
+    affiliationNumber: z.string().trim().min(2).max(64),
+    ipiCode: z.string().trim().max(40).optional(),
+    memberRoles: z
+      .array(z.enum(['AUTEUR', 'COMPOSITEUR', 'INTERPRETE', 'PRODUCTEUR', 'EDITEUR']))
+      .min(1)
+      .max(5),
+    verificationStatus: z.enum(['VERIFIED', 'PENDING', 'SUSPENDED']).optional(),
+    city: z.string().trim().max(100).optional(),
+    notes: z.string().trim().max(600).optional(),
+  })
+  .strict();
+
+const bugadaStatementCreateSchema = z
+  .object({
+    periodLabel: z.string().trim().min(3).max(80),
+  })
+  .strict();
+
+const bugadaLiaisonMessageSchema = z
+  .object({
+    subject: z.string().trim().min(2).max(160),
+    body: z.string().trim().min(2).max(2000),
   })
   .strict();
 
@@ -1795,6 +1980,16 @@ export function createDropApiApp(): express.Express {
               if (delta.realPlaysDelta !== 0) {
                 trk.realPlays = Math.max(0, (trk.realPlays || 0) + delta.realPlaysDelta);
                 trk.listenSessions = Math.max(0, (trk.listenSessions || 0) + delta.realPlaysDelta);
+                if (delta.realPlaysDelta > 0) {
+                  void recordAnonymizedStreamEvent({
+                    trackId: trk.id,
+                    artistName: trk.artist,
+                    listenedSeconds: Math.max(30, delta.listenSecondsDelta || trk.duration || 180),
+                    trackDurationSeconds: trk.duration || 180,
+                    isSponsored: Boolean(trk.sponsoredCampaign),
+                    isReplay: delta.loopsDelta > 0,
+                  });
+                }
               }
               if (delta.likesDelta !== 0) {
                 trk.likesCount = Math.max(0, (trk.likesCount || 0) + delta.likesDelta);
@@ -2836,6 +3031,385 @@ export function createDropApiApp(): express.Express {
     }
   );
 
+  // --- Analytique temps réel anonymisée + Statut Clip + Réseau Pro & Chat Pro <-> Pro + Campagnes Pro ---
+  app.get('/api/partner/me/realtime', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    if (!portal) {
+      res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    const [dash, prodMap] = await Promise.all([
+      buildPartnerDashboardPayload(portal, catalogCache),
+      getTrackProductionStatusMap(),
+    ]);
+    const productionStatusByTrack: Record<string, unknown> = {};
+    for (const [tid, st] of prodMap.entries()) {
+      productionStatusByTrack[tid] = st;
+    }
+    res.status(200).json({
+      status: 'ok',
+      realtimeAnalytics: dash.realtimeAnalytics,
+      productionStatusByTrack,
+    });
+  });
+
+  app.patch(
+    '/api/partner/me/tracks/:trackId/production-status',
+    requirePartnerAuth,
+    validateBody(trackProductionStatusSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const trackId = String(req.params.trackId || '').trim();
+      if (!trackId) {
+        res.status(400).json({ status: 'error', message: 'Identifiant piste requis.' });
+        return;
+      }
+      const record = await updateTrackProductionStatus({
+        trackId,
+        videoStatus: req.body.videoStatus,
+        openForVideoPitch: req.body.openForVideoPitch,
+        openForMixOrMaster: req.body.openForMixOrMaster,
+        productionNotes: req.body.productionNotes,
+        portalId: claims.portalId,
+      });
+      res.status(200).json({ status: 'ok', productionStatus: record });
+    }
+  );
+
+  app.get('/api/partner/network/directory', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const portal = await findPartnerPortalById(claims.portalId);
+    if (!portal) {
+      res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+      return;
+    }
+    const directory = await listProDirectoryAndSpotlight(toPublicPartnerPortal(portal));
+    res.status(200).json({ status: 'ok', ...directory });
+  });
+
+  app.get('/api/partner/network/catalog-radar', requirePartnerAuth, async (_req, res) => {
+    const radar = await buildCatalogOpportunityRadar(catalogCache);
+    res.status(200).json({ status: 'ok', radar });
+  });
+
+  app.get('/api/partner/network/collaborations', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const collaborations = await listPortalCollaborations(claims.portalId);
+    res.status(200).json({ status: 'ok', collaborations });
+  });
+
+  app.post(
+    '/api/partner/network/collaborations',
+    requirePartnerAuth,
+    validateBody(proCollabCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await createProCollaborationProposal({
+        initiatorPortal: toPublicPartnerPortal(portal),
+        targetPortalId: req.body.targetPortalId,
+        trackId: req.body.trackId ?? null,
+        trackTitle: req.body.trackTitle ?? null,
+        serviceType: req.body.serviceType,
+        proposedBudgetFcfa: req.body.proposedBudgetFcfa,
+        deadlineLabel: req.body.deadlineLabel,
+        conditionsText: req.body.conditionsText,
+        initialMessage: req.body.initialMessage,
+        sourceCampaignId: req.body.sourceCampaignId ?? null,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/partner/network/collaborations/:collabId/messages',
+    requirePartnerAuth,
+    validateBody(proCollabMessageSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await sendProCollaborationMessage({
+        collaborationId: String(req.params.collabId || ''),
+        senderPortal: toPublicPartnerPortal(portal),
+        body: req.body.body,
+        offerAmountFcfa: req.body.offerAmountFcfa ?? null,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', message: result.message });
+    }
+  );
+
+  app.patch(
+    '/api/partner/network/collaborations/:collabId/status',
+    requirePartnerAuth,
+    validateBody(proCollabStatusSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await updateProCollaborationStatus({
+        collaborationId: String(req.params.collabId || ''),
+        actorPortal: toPublicPartnerPortal(portal),
+        status: req.body.status,
+        note: req.body.note,
+      });
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', collaboration: result.collaboration });
+    }
+  );
+
+  app.get('/api/partner/network/ad-campaigns', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const campaigns = await listProAdCampaigns({ portalId: claims.portalId });
+    res.status(200).json({ status: 'ok', campaigns });
+  });
+
+  app.post(
+    '/api/partner/network/ad-campaigns',
+    requirePartnerAuth,
+    validateBody(proAdCampaignCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const campaign = await createProAdCampaign({
+        portalId: claims.portalId,
+        headline: req.body.headline,
+        pitchDescription: req.body.pitchDescription,
+        targetEntityTypes: req.body.targetEntityTypes,
+        featuredRateFcfa: req.body.featuredRateFcfa,
+        availabilityNote: req.body.availabilityNote,
+        conditionsSummary: req.body.conditionsSummary,
+        budgetFcfa: req.body.budgetFcfa,
+        endsAtIso: req.body.endsAtIso ?? null,
+      });
+      res.status(201).json({ status: 'ok', campaign });
+    }
+  );
+
+  app.patch(
+    '/api/partner/network/ad-campaigns/:campaignId',
+    requirePartnerAuth,
+    validateBody(proAdCampaignPatchSchema),
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const updated = await updateProAdCampaignStatus({
+        campaignId: String(req.params.campaignId || ''),
+        portalId: claims.portalId,
+        status: req.body.status,
+      });
+      if (!updated) {
+        res.status(404).json({ status: 'error', message: 'Campagne introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', campaign: updated });
+    }
+  );
+
+  app.post(
+    '/api/partner/network/ad-campaigns/:campaignId/event',
+    requirePartnerAuth,
+    validateBody(proAdCampaignEventSchema),
+    async (req, res) => {
+      await recordProAdCampaignMetric(String(req.params.campaignId || ''), req.body.metric);
+      res.status(200).json({ status: 'ok' });
+    }
+  );
+
+  // ============================================================================
+  // PORTAIL EXCLUSIF BUGADA (SUIVI DES MEMBRES, ŒUVRES, DROITS & BORDEREAUX)
+  // STRICTEMENT ZÉRO EXPOSITION DES COMPTES / NOMS D'AUDITEURS
+  // ============================================================================
+  const requireBugadaAuth = (req: Request, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization || '';
+    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const claims = verifyBugadaSessionToken(bearer);
+    if (!claims) {
+      res.status(401).json({
+        status: 'error',
+        message: 'Session BUGADA expirée ou invalide. Veuillez vous reconnecter.',
+      });
+      return;
+    }
+    (req as Request & { bugadaClaims?: BugadaTokenClaims }).bugadaClaims = claims;
+    next();
+  };
+
+  app.post(
+    '/api/bugada/login',
+    authRateLimiter,
+    validateBody(bugadaLoginSchema),
+    async (req, res) => {
+      const result = await authenticateBugadaPortal({
+        accessCode: req.body.accessCode,
+        password: req.body.password,
+      });
+      if (!result.ok) {
+        res.status(401).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({
+        status: 'ok',
+        token: result.token,
+        account: result.account,
+      });
+    }
+  );
+
+  app.get('/api/bugada/me/dashboard', requireBugadaAuth, async (req, res) => {
+    const claims = (req as Request & { bugadaClaims?: BugadaTokenClaims }).bugadaClaims!;
+    const dashboard = await buildBugadaDashboardPayload(catalogCache, {
+      officerName: claims.officerName,
+      officerRole: claims.officerRole,
+      accessCode: claims.accessCode,
+    });
+    res.status(200).json({ status: 'ok', dashboard });
+  });
+
+  app.post(
+    '/api/bugada/me/members',
+    requireBugadaAuth,
+    validateBody(bugadaMemberCreateSchema),
+    async (req, res) => {
+      const member = await upsertBugadaMember(req.body);
+      res.status(201).json({ status: 'ok', member });
+    }
+  );
+
+  app.post(
+    '/api/bugada/me/statements',
+    requireBugadaAuth,
+    validateBody(bugadaStatementCreateSchema),
+    async (req, res) => {
+      const claims = (req as Request & { bugadaClaims?: BugadaTokenClaims }).bugadaClaims!;
+      const dash = await buildBugadaDashboardPayload(catalogCache, {
+        officerName: claims.officerName,
+        officerRole: claims.officerRole,
+        accessCode: claims.accessCode,
+      });
+      const statement = await createBugadaStatement({
+        periodLabel: req.body.periodLabel,
+        organicStreamsCount: dash.executiveKpis.organicPlaysAllTime,
+        sponsoredStreamsExcluded: dash.executiveKpis.sponsoredPlaysExcludedAllTime,
+        createdBy: `BUGADA (${claims.officerName})`,
+      });
+      res.status(201).json({ status: 'ok', statement });
+    }
+  );
+
+  app.post(
+    '/api/bugada/me/statements/:statementId/certify',
+    requireBugadaAuth,
+    async (req, res) => {
+      const claims = (req as Request & { bugadaClaims?: BugadaTokenClaims }).bugadaClaims!;
+      const updated = await certifyBugadaStatement({
+        statementId: String(req.params.statementId || ''),
+        officerName: claims.officerName,
+      });
+      if (!updated) {
+        res.status(404).json({ status: 'error', message: 'Bordereau introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', statement: updated });
+    }
+  );
+
+  app.post(
+    '/api/bugada/me/liaison',
+    requireBugadaAuth,
+    validateBody(bugadaLiaisonMessageSchema),
+    async (req, res) => {
+      const claims = (req as Request & { bugadaClaims?: BugadaTokenClaims }).bugadaClaims!;
+      const message = await postBugadaLiaisonMessage({
+        senderRole: 'BUGADA',
+        senderName: `${claims.officerName} (${claims.officerRole})`,
+        subject: req.body.subject,
+        body: req.body.body,
+      });
+      res.status(201).json({ status: 'ok', message });
+    }
+  );
+
+  // --- Routes Admin pour provisionner les accès BUGADA et répondre à la liaison BUGADA ---
+  app.get('/api/admin/bugada/accounts', requireAuth, requireAdmin, async (_req, res) => {
+    const accounts = await listBugadaAccountsForAdmin();
+    res.status(200).json({ status: 'ok', accounts });
+  });
+
+  app.post(
+    '/api/admin/bugada/accounts',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminCreateBugadaAccountSchema),
+    async (req, res) => {
+      const result = await createBugadaAccountByAdmin(req.body);
+      if (!result.ok) {
+        res.status(400).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(201).json({ status: 'ok', account: result.account });
+    }
+  );
+
+  app.post(
+    '/api/admin/bugada/accounts/:accountId/rotate-password',
+    requireAuth,
+    requireAdmin,
+    validateBody(bugadaRotatePasswordSchema),
+    async (req, res) => {
+      const ok = await rotateBugadaPasswordByAdmin(
+        String(req.params.accountId || ''),
+        req.body.newPassword
+      );
+      if (!ok) {
+        res.status(404).json({ status: 'error', message: 'Compte BUGADA introuvable.' });
+        return;
+      }
+      res.status(200).json({ status: 'ok' });
+    }
+  );
+
+  app.get('/api/admin/bugada/liaison', requireAuth, requireAdmin, async (_req, res) => {
+    const messages = await listBugadaLiaisonMessages();
+    res.status(200).json({ status: 'ok', messages });
+  });
+
+  app.post(
+    '/api/admin/bugada/liaison',
+    requireAuth,
+    requireAdmin,
+    validateBody(bugadaLiaisonMessageSchema),
+    async (req, res) => {
+      const message = await postBugadaLiaisonMessage({
+        senderRole: 'DROP_ADMIN',
+        senderName: req.authUser!.displayName || 'Direction DROP',
+        subject: req.body.subject,
+        body: req.body.body,
+      });
+      res.status(201).json({ status: 'ok', message });
+    }
+  );
+
   // --- Routes Admin pour gérer les Portails Artistes/Labels, Valider les œuvres & Répondre au Chat ---
   app.get('/api/admin/partner-portals', requireAuth, requireAdmin, async (_req, res) => {
     const portals = await listAllPartnerPortalsForAdmin();
@@ -2856,6 +3430,10 @@ export function createDropApiApp(): express.Express {
         contactEmail: req.body.contactEmail || undefined,
         contactPhone: req.body.contactPhone || undefined,
         royaltySplitPct: req.body.royaltySplitPct,
+        professionSpecialty: req.body.professionSpecialty,
+        city: req.body.city,
+        minRateFcfa: req.body.minRateFcfa,
+        maxRateFcfa: req.body.maxRateFcfa,
         adminId: req.authUser!.id,
       });
       if (!result.ok) {
@@ -3028,6 +3606,22 @@ export function createDropApiApp(): express.Express {
         offlineSyncDelta: req.body.offlineSyncDelta,
         networkType: req.body.networkType ?? null,
       });
+      if (typeof req.body.isPlaying === 'boolean') {
+        const rawCity = req.headers['x-vercel-ip-city'] as string | undefined;
+        const rawCountry = req.headers['x-vercel-ip-country'] as string | undefined;
+        await recordRealtimeListeningPulse({
+          sessionId: req.body.sessionId,
+          trackId: req.body.currentTrackId ?? null,
+          trackTitle: req.body.currentTrackTitle ?? null,
+          artistName: req.body.currentArtistName ?? null,
+          isPlaying: req.body.isPlaying,
+          audioQuality: req.body.audioQuality ?? null,
+          deviceType: req.body.deviceType ?? session?.deviceType ?? 'MOBILE',
+          cityLabel: rawCity ? decodeURIComponent(rawCity) : 'Libreville',
+          countryCode: rawCountry || 'GA',
+          isSponsored: Boolean(req.body.isSponsored),
+        });
+      }
       res.status(200).json({ status: 'ok', session });
     }
   );
@@ -3037,6 +3631,7 @@ export function createDropApiApp(): express.Express {
     optionalAuth,
     validateBody(sessionDisconnectSchema),
     async (req, res) => {
+      clearRealtimeListeningPulse(req.body.sessionId);
       await recordSessionDisconnect({
         sessionId: req.body.sessionId,
         userId: req.authUser?.id ?? req.body.userId,
@@ -3084,6 +3679,24 @@ export function createDropApiApp(): express.Express {
         commentLength: req.body.commentLength,
         isPremiumSubscriber: isPrem,
       });
+      if (req.body.actionCode === 'TRACK_FULL_LISTEN' && req.body.targetId) {
+        const matchedTrack = catalogCache
+          .flatMap((a) => a.tracks || [])
+          .find((t) => t.id === req.body.targetId);
+        if (matchedTrack) {
+          const rawCity = req.headers['x-vercel-ip-city'] as string | undefined;
+          const rawCountry = req.headers['x-vercel-ip-country'] as string | undefined;
+          void recordAnonymizedStreamEvent({
+            trackId: matchedTrack.id,
+            artistName: matchedTrack.artist,
+            listenedSeconds: Math.max(30, req.body.listenSeconds ?? 35),
+            trackDurationSeconds: matchedTrack.duration || 180,
+            isSponsored: Boolean(matchedTrack.sponsoredCampaign),
+            cityLabel: rawCity ? decodeURIComponent(rawCity) : 'Libreville',
+            countryCode: rawCountry || 'GA',
+          });
+        }
+      }
       res.status(200).json({ status: 'ok', ...result });
     }
   );

@@ -1,0 +1,674 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Briefcase,
+  CheckCircle2,
+  Film,
+  Megaphone,
+  MessageSquare,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react';
+import { CoverArtwork } from '../../components/CoverArtwork';
+import { PresenceIndicatorLed } from '../../shared/ui/PresenceIndicatorLed';
+import { PartnerProNetworkHub } from './PartnerProNetworkHub';
+import { formatCompactCount } from './PartnerRealtimeAnalyticsPanel';
+
+interface RadarTrackItem {
+  trackId: string;
+  title: string;
+  artist: string;
+  labelName: string;
+  category: string;
+  cover: string;
+  hasMusicVideo: boolean;
+  videoStatus: 'NO_VIDEO' | 'IN_PRODUCTION' | 'RELEASED';
+  openForVideoPitch: boolean;
+  currentListeners: number;
+  playsAllTime: number;
+  playsWeek: number;
+  ownerPortalId: string | null;
+  ownerPortalName: string;
+}
+
+interface RadarArtistItem {
+  artistName: string;
+  labelName: string;
+  tracksCount: number;
+  tracksWithoutVideoCount: number;
+  totalPlays: number;
+  currentListeners: number;
+  ownerPortalId: string | null;
+}
+
+interface ProAdCampaignItem {
+  id: string;
+  headline: string;
+  pitchDescription: string;
+  featuredRateFcfa: number;
+  availabilityNote: string;
+  conditionsSummary: string;
+  budgetFcfa: number;
+  status: 'ACTIVE' | 'PAUSED' | 'ENDED';
+  impressionsCount: number;
+  clicksCount: number;
+  inquiriesCount: number;
+  createdAtIso: string;
+}
+
+export interface CreativeProStudioWorkspaceProps {
+  token: string;
+  portal: {
+    id: string;
+    entityName: string;
+    entityType: string;
+    professionSpecialty?: string;
+    city?: string;
+    availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
+    minRateFcfa?: number;
+    maxRateFcfa?: number;
+    termsAndConditions?: string;
+    bio?: string | null;
+  };
+  professionLabel: string;
+  onRefreshDashboard: () => Promise<void>;
+  onNotice: (msg: string) => void;
+}
+
+export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProps> = ({
+  token,
+  portal,
+  professionLabel,
+  onRefreshDashboard,
+  onNotice,
+}) => {
+  const [tab, setTab] = useState<'RADAR' | 'NETWORK_CHAT' | 'CAMPAIGNS' | 'PROFILE'>('RADAR');
+  const [radarTracks, setRadarTracks] = useState<RadarTrackItem[]>([]);
+  const [radarArtists, setRadarArtists] = useState<RadarArtistItem[]>([]);
+  const [adCampaigns, setAdCampaigns] = useState<ProAdCampaignItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [onlyNoVideo, setOnlyNoVideo] = useState(true);
+  const [search, setSearch] = useState('');
+
+  // Cible présélectionnée pour proposer ses services
+  const [preselectedTarget, setPreselectedTarget] = useState<{
+    targetPortalId: string;
+    targetName: string;
+    trackId?: string | null;
+    trackTitle?: string | null;
+    defaultServiceType?: string;
+  } | null>(null);
+
+  // Création d'une campagne publicitaire interne Pro
+  const [adHeadline, setAdHeadline] = useState('');
+  const [adPitch, setAdPitch] = useState('');
+  const [adRate, setAdRate] = useState(String(portal.minRateFcfa || 300000));
+  const [adAvail, setAdAvail] = useState('Disponible dès cette semaine — 2 créneaux ouverts');
+  const [adConds, setAdConds] = useState('Acompte 40 %, livraison 10 jours ouvrés, révisions incluses.');
+  const [adBudget, setAdBudget] = useState('50000');
+  const [creatingAd, setCreatingAd] = useState(false);
+
+  // Profil pro, tarifs & disponibilités
+  const [specialty, setSpecialty] = useState(portal.professionSpecialty || '');
+  const [city, setCity] = useState(portal.city || 'Libreville, Gabon');
+  const [availabilityStatus, setAvailabilityStatus] = useState<'AVAILABLE' | 'LIMITED' | 'BOOKED'>(
+    portal.availabilityStatus || 'AVAILABLE'
+  );
+  const [minRate, setMinRate] = useState(String(portal.minRateFcfa || 0));
+  const [maxRate, setMaxRate] = useState(String(portal.maxRateFcfa || 0));
+  const [terms, setTerms] = useState(portal.termsAndConditions || '');
+  const [bio, setBio] = useState(portal.bio || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [radarRes, adsRes] = await Promise.all([
+        fetch('/api/partner/network/catalog-radar', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/partner/network/ad-campaigns', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+      if (radarRes.ok) {
+        const d = (await radarRes.json()) as {
+          radar?: { tracks?: RadarTrackItem[]; artists?: RadarArtistItem[] };
+        };
+        setRadarTracks(d.radar?.tracks || []);
+        setRadarArtists(d.radar?.artists || []);
+      }
+      if (adsRes.ok) {
+        const a = (await adsRes.json()) as { campaigns?: ProAdCampaignItem[] };
+        setAdCampaigns(a.campaigns || []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const filteredTracks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return radarTracks.filter((t) => {
+      if (onlyNoVideo && t.videoStatus !== 'NO_VIDEO') return false;
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.artist.toLowerCase().includes(q) ||
+        t.labelName.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q)
+      );
+    });
+  }, [radarTracks, onlyNoVideo, search]);
+
+  const handleCreateCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adHeadline.trim() || !adPitch.trim()) return;
+    setCreatingAd(true);
+    try {
+      const res = await fetch('/api/partner/network/ad-campaigns', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          headline: adHeadline.trim(),
+          pitchDescription: adPitch.trim(),
+          targetEntityTypes: ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+          featuredRateFcfa: Math.max(0, Number(adRate) || 0),
+          availabilityNote: adAvail.trim(),
+          conditionsSummary: adConds.trim(),
+          budgetFcfa: Math.max(0, Number(adBudget) || 0),
+        }),
+      });
+      if (res.ok) {
+        setAdHeadline('');
+        setAdPitch('');
+        onNotice('Campagne publicitaire Pro activée : votre profil est maintenant recommandé aux artistes & labels.');
+        await loadData();
+      }
+    } finally {
+      setCreatingAd(false);
+    }
+  };
+
+  const handleToggleCampaign = async (c: ProAdCampaignItem) => {
+    const nextStatus = c.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
+    const res = await fetch(`/api/partner/network/ad-campaigns/${encodeURIComponent(c.id)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    if (res.ok) {
+      onNotice(nextStatus === 'ACTIVE' ? 'Campagne réactivée.' : 'Campagne mise en pause.');
+      await loadData();
+    }
+  };
+
+  const handleSaveProProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await fetch('/api/partner/me/settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          professionSpecialty: specialty.trim(),
+          city: city.trim(),
+          availabilityStatus,
+          minRateFcfa: Math.max(0, Number(minRate) || 0),
+          maxRateFcfa: Math.max(0, Number(maxRate) || 0),
+          termsAndConditions: terms.trim(),
+          bio: bio.trim(),
+        }),
+      });
+      if (res.ok) {
+        onNotice('Profil professionnel, tarifs et disponibilités enregistrés.');
+        await onRefreshDashboard();
+      }
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const noVideoTotal = radarTracks.filter((t) => t.videoStatus === 'NO_VIDEO').length;
+
+  return (
+    <div className="space-y-5">
+      {/* Bandeau Métier Dédié */}
+      <section className="p-5 rounded-3xl bg-[#0D1017] border border-amber-400/25 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10.5px] font-extrabold uppercase">
+              Espace Métier · {professionLabel}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10.5px] text-[#CBD5E1] inline-flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              Catalogue anonymisé · Zéro compte auditeur exposé
+            </span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-black text-white">
+            Opportunités Artistes, Propositions de Prestations &amp; Campagnes Pro
+          </h2>
+          <p className="text-xs text-[#A3A9BA]">
+            Repérez les nouvelles sorties DROP sans clip officiel ({noVideoTotal} opportunités), proposez vos services directement aux artistes/labels et boostez votre visibilité.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void loadData()}
+          disabled={loading}
+          className="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Actualiser le radar</span>
+        </button>
+      </section>
+
+      {/* Navigation Métier */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#0D1017] border border-white/[0.08] w-fit">
+        {(
+          [
+            { id: 'RADAR', label: `Radar Artistes & Clips (${noVideoTotal} sans clip)`, icon: Film },
+            { id: 'NETWORK_CHAT', label: 'Collaborations & Chat Interne', icon: MessageSquare },
+            { id: 'CAMPAIGNS', label: `Mes Campagnes Pub Pro (${adCampaigns.length})`, icon: Megaphone },
+            { id: 'PROFILE', label: 'Tarifs, Dispos & Conditions', icon: Settings },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                tab === item.id ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === 'RADAR' && (
+        <div className="space-y-4">
+          {/* Synthèse Artistes DROP */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {radarArtists.slice(0, 4).map((a) => (
+              <div
+                key={a.artistName}
+                className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-xs text-white truncate">{a.artistName}</strong>
+                  <PresenceIndicatorLed isOnline={a.currentListeners > 0} size="sm" />
+                </div>
+                <span className="text-[10.5px] text-[#9AA2B5] block truncate">{a.labelName}</span>
+                <p className="text-[11px] font-mono text-amber-300">
+                  {a.tracksWithoutVideoCount} titre{a.tracksWithoutVideoCount > 1 ? 's' : ''} sans clip ·{' '}
+                  {formatCompactCount(a.totalPlays)} écoutes
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Barre de recherche + filtre Sans Clip */}
+          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Rechercher un artiste, une chanson publiée sur DROP, un style..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setOnlyNoVideo((v) => !v)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition ${
+                onlyNoVideo
+                  ? 'bg-amber-400/20 border-amber-400/40 text-amber-200'
+                  : 'bg-[#07090E] border-white/10 text-[#A3A9BA]'
+              }`}
+            >
+              {onlyNoVideo ? 'Filtre actif : Sans clip uniquement' : 'Afficher uniquement les titres sans clip'}
+            </button>
+          </div>
+
+          {/* Liste des chansons DROP & Opportunités */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {filteredTracks.map((tr) => (
+              <div
+                key={tr.trackId}
+                className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <CoverArtwork
+                    coverUrl={tr.cover}
+                    title={tr.title}
+                    artist={tr.artist}
+                    className="w-12 h-12 rounded-xl shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <strong className="text-xs font-black text-white truncate">{tr.title}</strong>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${
+                          tr.videoStatus === 'NO_VIDEO'
+                            ? 'bg-amber-400/15 border-amber-400/35 text-amber-200'
+                            : tr.videoStatus === 'IN_PRODUCTION'
+                              ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
+                              : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                        }`}
+                      >
+                        {tr.videoStatus === 'NO_VIDEO'
+                          ? 'Sans clip officiel'
+                          : tr.videoStatus === 'IN_PRODUCTION'
+                            ? 'Clip en cours'
+                            : 'Clip déjà sorti'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#A3A9BA] truncate">
+                      {tr.artist} · {tr.labelName} · {tr.category}
+                    </p>
+                    <p className="text-[10.5px] font-mono text-[#8C93A6] mt-0.5">
+                      {formatCompactCount(tr.currentListeners)} en direct ·{' '}
+                      {formatCompactCount(tr.playsAllTime)} écoutes cumulées
+                    </p>
+                  </div>
+                </div>
+
+                {tr.ownerPortalId ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreselectedTarget({
+                        targetPortalId: tr.ownerPortalId!,
+                        targetName: tr.ownerPortalName,
+                        trackId: tr.trackId,
+                        trackTitle: tr.title,
+                        defaultServiceType:
+                          tr.videoStatus === 'NO_VIDEO'
+                            ? `Réalisation du clip officiel — ${tr.title}`
+                            : `Prestation ${professionLabel} — ${tr.title}`,
+                      });
+                      setTab('NETWORK_CHAT');
+                    }}
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold shrink-0 cursor-pointer transition"
+                  >
+                    Proposer mes services
+                  </button>
+                ) : (
+                  <span className="text-[10px] text-[#7C8498] text-right shrink-0 max-w-[110px]">
+                    Portail artiste non encore activé
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'NETWORK_CHAT' && (
+        <PartnerProNetworkHub
+          token={token}
+          currentPortalId={portal.id}
+          defaultSubView={preselectedTarget ? 'DIRECTORY' : 'CHAT'}
+          preselectedTarget={preselectedTarget}
+          onClearPreselected={() => setPreselectedTarget(null)}
+          onNotice={onNotice}
+        />
+      )}
+
+      {tab === 'CAMPAIGNS' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <form
+            onSubmit={handleCreateCampaign}
+            className="lg:col-span-5 p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3"
+          >
+            <h3 className="text-sm font-black text-white flex items-center gap-2">
+              <Plus className="w-4 h-4 text-amber-400" />
+              Injecter une Campagne Publicitaire Pro
+            </h3>
+            <p className="text-[11px] text-[#9AA2B5]">
+              Votre offre s’affiche dans l’espace « Professionnels Recommandés » des artistes, labels et maisons de disques sur DROP.
+            </p>
+            <input
+              type="text"
+              required
+              value={adHeadline}
+              onChange={(e) => setAdHeadline(e.target.value)}
+              placeholder="Titre d’accroche (ex. Clip Cinéma 4K clé en main — Promo Mai)"
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+            />
+            <textarea
+              rows={3}
+              required
+              value={adPitch}
+              onChange={(e) => setAdPitch(e.target.value)}
+              placeholder="Décrivez votre prestation, style, matériel, livrables..."
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#9AA2B5]">Tarif mis en avant (FCFA)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={adRate}
+                  onChange={(e) => setAdRate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                />
+              </label>
+              <label className="space-y-1 text-[11px]">
+                <span className="text-[#9AA2B5]">Budget campagne (FCFA)</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={adBudget}
+                  onChange={(e) => setAdBudget(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                />
+              </label>
+            </div>
+            <input
+              type="text"
+              required
+              value={adAvail}
+              onChange={(e) => setAdAvail(e.target.value)}
+              placeholder="Disponibilités (ex. 2 tournages dispo cette semaine)"
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            />
+            <input
+              type="text"
+              value={adConds}
+              onChange={(e) => setAdConds(e.target.value)}
+              placeholder="Conditions (acompte, délais, droits...)"
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            />
+            <button
+              type="submit"
+              disabled={creatingAd}
+              className="min-h-[42px] w-full px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold cursor-pointer transition disabled:opacity-50"
+            >
+              {creatingAd ? 'Publication...' : 'Activer ma campagne recommandée'}
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {adCampaigns.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-xs text-[#9AA2B5]">
+                Aucune campagne active. Lancez votre première campagne pour apparaître en tête des recommandations auprès des artistes &amp; labels.
+              </div>
+            ) : (
+              adCampaigns.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <strong className="text-sm text-white block">{c.headline}</strong>
+                      <span className="text-[11px] text-amber-300">
+                        {c.featuredRateFcfa.toLocaleString('fr-FR')} FCFA · {c.availabilityNote}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleCampaign(c)}
+                      className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {c.status === 'ACTIVE' ? (
+                        <>
+                          <Pause className="w-3 h-3" /> Pause
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3 h-3" /> Activer
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs text-[#A3A9BA]">{c.pitchDescription}</p>
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-center font-mono text-[11px]">
+                    <div className="p-2 rounded-lg bg-[#07090E]">
+                      <strong className="text-white block">{c.impressionsCount}</strong>
+                      <span className="text-[#8C93A6]">Vues</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-[#07090E]">
+                      <strong className="text-sky-300 block">{c.clicksCount}</strong>
+                      <span className="text-[#8C93A6]">Clics</span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-[#07090E]">
+                      <strong className="text-emerald-300 block">{c.inquiriesCount}</strong>
+                      <span className="text-[#8C93A6]">Demandes reçues</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {tab === 'PROFILE' && (
+        <form
+          onSubmit={handleSaveProProfile}
+          className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] max-w-2xl space-y-3.5"
+        >
+          <h3 className="text-sm font-black text-white flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-amber-400" />
+            Vitrine Professionnelle, Grille Tarifaire &amp; Conditions
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA]">Spécialité précise</span>
+              <input
+                type="text"
+                value={specialty}
+                onChange={(e) => setSpecialty(e.target.value)}
+                placeholder="ex. Clips Afro / Ntcham 4K, Étalonnage DaVinci"
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              />
+            </label>
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA]">Ville / Zone d’intervention</span>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA]">Disponibilité actuelle</span>
+              <select
+                value={availabilityStatus}
+                onChange={(e) =>
+                  setAvailabilityStatus(e.target.value as 'AVAILABLE' | 'LIMITED' | 'BOOKED')
+                }
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              >
+                <option value="AVAILABLE">Disponible</option>
+                <option value="LIMITED">Créneaux limités</option>
+                <option value="BOOKED">Complet</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA]">Tarif minimum (FCFA)</span>
+              <input
+                type="number"
+                min={0}
+                value={minRate}
+                onChange={(e) => setMinRate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              />
+            </label>
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA]">Tarif maximum (FCFA)</span>
+              <input
+                type="number"
+                min={0}
+                value={maxRate}
+                onChange={(e) => setMaxRate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1 text-[11px]">
+            <span className="text-[#A3A9BA]">Présentation &amp; références</span>
+            <textarea
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            />
+          </label>
+
+          <label className="block space-y-1 text-[11px]">
+            <span className="text-[#A3A9BA]">Conditions de collaboration (acompte, délais, droits)</span>
+            <textarea
+              rows={3}
+              value={terms}
+              onChange={(e) => setTerms(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={savingProfile}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#080A0F] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>{savingProfile ? 'Enregistrement...' : 'Enregistrer ma vitrine Pro'}</span>
+          </button>
+        </form>
+      )}
+    </div>
+  );
+};

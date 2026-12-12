@@ -11,8 +11,54 @@ import crypto from 'node:crypto';
 import { getServerEnv } from '../config/env.js';
 import { getServerSupabase } from '../../src/services/cloud/serverSupabaseBridge.js';
 import type { AlbumNode, Track } from '../../src/shared/types/domain.types.js';
+import {
+  computeAggregatedRealtimeAnalytics,
+  type AggregatedRealtimeAnalytics,
+} from './realtimeListeningAnalytics.service.js';
 
-export type PartnerEntityType = 'ARTIST' | 'LABEL' | 'RECORD_HOUSE';
+export type PartnerEntityType =
+  | 'ARTIST'
+  | 'LABEL'
+  | 'RECORD_HOUSE'
+  | 'DIRECTOR'
+  | 'SOUND_ENGINEER'
+  | 'RECORDING_STUDIO'
+  | 'BEATMAKER'
+  | 'COLORIST'
+  | 'CAMERAMAN'
+  | 'PHOTOGRAPHER'
+  | 'PROMOTER'
+  | 'CHOREOGRAPHER';
+
+export const ALL_PARTNER_ENTITY_TYPES: readonly PartnerEntityType[] = [
+  'ARTIST',
+  'LABEL',
+  'RECORD_HOUSE',
+  'DIRECTOR',
+  'SOUND_ENGINEER',
+  'RECORDING_STUDIO',
+  'BEATMAKER',
+  'COLORIST',
+  'CAMERAMAN',
+  'PHOTOGRAPHER',
+  'PROMOTER',
+  'CHOREOGRAPHER',
+] as const;
+
+export function isCreativeServiceProType(type: PartnerEntityType): boolean {
+  return type !== 'ARTIST' && type !== 'LABEL' && type !== 'RECORD_HOUSE';
+}
+
+export type PartnerAvailabilityStatus = 'AVAILABLE' | 'LIMITED' | 'BOOKED';
+
+export interface PartnerPricingPackage {
+  id: string;
+  title: string;
+  priceFcfa: number;
+  deliveryDays: number;
+  details: string;
+}
+
 export type PartnerSubmissionStatus =
   | 'PENDING_REVIEW'
   | 'IN_REVIEW'
@@ -33,6 +79,16 @@ export interface PartnerPortalRecord {
   taxRegime: string;
   royaltySplitPct: number;
   bio: string | null;
+  professionSpecialty: string;
+  city: string;
+  availabilityStatus: PartnerAvailabilityStatus;
+  minRateFcfa: number;
+  maxRateFcfa: number;
+  pricingPackages: PartnerPricingPackage[];
+  termsAndConditions: string;
+  equipmentAndSkills: string[];
+  portfolioHighlights: string[];
+  isVerifiedPro: boolean;
   isActive: boolean;
   lastLoginAtIso: string | null;
   createdByAdminId: string | null;
@@ -212,15 +268,22 @@ export function toPublicPartnerPortal(record: PartnerPortalRecord): PublicPartne
   return rest;
 }
 
+function parseEntityTypeSafe(raw: unknown): PartnerEntityType {
+  const s = String(raw || 'ARTIST');
+  return (ALL_PARTNER_ENTITY_TYPES as readonly string[]).includes(s)
+    ? (s as PartnerEntityType)
+    : 'ARTIST';
+}
+
 function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
+  const rawAvail = String(row.availability_status || 'AVAILABLE');
+  const availabilityStatus: PartnerAvailabilityStatus =
+    rawAvail === 'LIMITED' || rawAvail === 'BOOKED' ? rawAvail : 'AVAILABLE';
   return {
     id: String(row.id),
     slug: String(row.slug),
     entityName: String(row.entity_name),
-    entityType:
-      row.entity_type === 'LABEL' || row.entity_type === 'RECORD_HOUSE'
-        ? row.entity_type
-        : 'ARTIST',
+    entityType: parseEntityTypeSafe(row.entity_type),
     passwordHash: String(row.password_hash || ''),
     contactEmail: typeof row.contact_email === 'string' ? row.contact_email : null,
     contactPhone: typeof row.contact_phone === 'string' ? row.contact_phone : null,
@@ -231,6 +294,24 @@ function mapPortalRow(row: Record<string, unknown>): PartnerPortalRecord {
       typeof row.tax_regime === 'string' ? row.tax_regime : 'ARTISTE_INDEPENDANT',
     royaltySplitPct: Number(row.royalty_split_pct ?? 70),
     bio: typeof row.bio === 'string' ? row.bio : null,
+    professionSpecialty:
+      typeof row.profession_specialty === 'string' ? row.profession_specialty : '',
+    city: typeof row.city === 'string' && row.city.trim() ? row.city : 'Libreville, Gabon',
+    availabilityStatus,
+    minRateFcfa: Math.max(0, Number(row.min_rate_fcfa ?? 0)),
+    maxRateFcfa: Math.max(0, Number(row.max_rate_fcfa ?? 0)),
+    pricingPackages: Array.isArray(row.pricing_packages)
+      ? (row.pricing_packages as PartnerPricingPackage[])
+      : [],
+    termsAndConditions:
+      typeof row.terms_and_conditions === 'string' ? row.terms_and_conditions : '',
+    equipmentAndSkills: Array.isArray(row.equipment_and_skills)
+      ? row.equipment_and_skills.map((x) => String(x))
+      : [],
+    portfolioHighlights: Array.isArray(row.portfolio_highlights)
+      ? row.portfolio_highlights.map((x) => String(x))
+      : [],
+    isVerifiedPro: row.is_verified_pro !== false,
     isActive: row.is_active !== false,
     lastLoginAtIso: typeof row.last_login_at === 'string' ? row.last_login_at : null,
     createdByAdminId:
@@ -378,6 +459,10 @@ export async function createPartnerPortalByAdmin(params: {
   contactEmail?: string;
   contactPhone?: string;
   royaltySplitPct?: number;
+  professionSpecialty?: string;
+  city?: string;
+  minRateFcfa?: number;
+  maxRateFcfa?: number;
   adminId: string;
 }): Promise<{ ok: true; portal: PublicPartnerPortal } | { ok: false; error: string }> {
   const slug = slugifyPartnerName(params.slug || params.entityName);
@@ -400,6 +485,16 @@ export async function createPartnerPortalByAdmin(params: {
     taxRegime: params.entityType === 'ARTIST' ? 'ARTISTE_INDEPENDANT' : 'SOCIETE_LABEL',
     royaltySplitPct: params.royaltySplitPct ?? 70,
     bio: null,
+    professionSpecialty: params.professionSpecialty?.trim() || '',
+    city: params.city?.trim() || 'Libreville, Gabon',
+    availabilityStatus: 'AVAILABLE',
+    minRateFcfa: Math.max(0, Math.floor(params.minRateFcfa ?? 0)),
+    maxRateFcfa: Math.max(0, Math.floor(params.maxRateFcfa ?? 0)),
+    pricingPackages: [],
+    termsAndConditions: '',
+    equipmentAndSkills: [],
+    portfolioHighlights: [],
+    isVerifiedPro: true,
     isActive: true,
     lastLoginAtIso: null,
     createdByAdminId: params.adminId,
@@ -910,6 +1005,15 @@ export async function updatePartnerOwnSettings(
     payoutAccount?: string;
     taxRegime?: string;
     bio?: string;
+    professionSpecialty?: string;
+    city?: string;
+    availabilityStatus?: PartnerAvailabilityStatus;
+    minRateFcfa?: number;
+    maxRateFcfa?: number;
+    pricingPackages?: PartnerPricingPackage[];
+    termsAndConditions?: string;
+    equipmentAndSkills?: string[];
+    portfolioHighlights?: string[];
     currentPassword?: string;
     newPassword?: string;
   }
@@ -941,27 +1045,102 @@ export async function updatePartnerOwnSettings(
       updates.payoutAccount !== undefined ? updates.payoutAccount || null : existing.payoutAccount,
     taxRegime: updates.taxRegime || existing.taxRegime,
     bio: updates.bio !== undefined ? updates.bio || null : existing.bio,
+    professionSpecialty:
+      updates.professionSpecialty !== undefined
+        ? updates.professionSpecialty.trim()
+        : existing.professionSpecialty,
+    city: updates.city !== undefined ? updates.city.trim() || 'Libreville, Gabon' : existing.city,
+    availabilityStatus: updates.availabilityStatus ?? existing.availabilityStatus,
+    minRateFcfa:
+      updates.minRateFcfa !== undefined
+        ? Math.max(0, Math.floor(updates.minRateFcfa))
+        : existing.minRateFcfa,
+    maxRateFcfa:
+      updates.maxRateFcfa !== undefined
+        ? Math.max(0, Math.floor(updates.maxRateFcfa))
+        : existing.maxRateFcfa,
+    pricingPackages: updates.pricingPackages ?? existing.pricingPackages,
+    termsAndConditions:
+      updates.termsAndConditions !== undefined
+        ? updates.termsAndConditions.trim()
+        : existing.termsAndConditions,
+    equipmentAndSkills: updates.equipmentAndSkills ?? existing.equipmentAndSkills,
+    portfolioHighlights: updates.portfolioHighlights ?? existing.portfolioHighlights,
     updatedAtIso: nowIso,
   };
   memoryPortals.set(updated.id, updated);
 
   const sb = getLiveSupabase();
   if (sb) {
-    await sb
-      .from('partner_portals')
-      .update({
-        password_hash: updated.passwordHash,
-        contact_email: updated.contactEmail,
-        contact_phone: updated.contactPhone,
-        payout_operator: updated.payoutOperator,
-        payout_account: updated.payoutAccount,
-        tax_regime: updated.taxRegime,
-        bio: updated.bio,
-        updated_at: nowIso,
-      })
-      .eq('id', portalId);
+    try {
+      await sb
+        .from('partner_portals')
+        .update({
+          password_hash: updated.passwordHash,
+          contact_email: updated.contactEmail,
+          contact_phone: updated.contactPhone,
+          payout_operator: updated.payoutOperator,
+          payout_account: updated.payoutAccount,
+          tax_regime: updated.taxRegime,
+          bio: updated.bio,
+          profession_specialty: updated.professionSpecialty,
+          city: updated.city,
+          availability_status: updated.availabilityStatus,
+          min_rate_fcfa: updated.minRateFcfa,
+          max_rate_fcfa: updated.maxRateFcfa,
+          pricing_packages: updated.pricingPackages,
+          terms_and_conditions: updated.termsAndConditions,
+          equipment_and_skills: updated.equipmentAndSkills,
+          portfolio_highlights: updated.portfolioHighlights,
+          updated_at: nowIso,
+        })
+        .eq('id', portalId);
+    } catch {
+      // Fallback si colonnes 0014 pas encore appliquées sur l'instance distante
+      await sb
+        .from('partner_portals')
+        .update({
+          password_hash: updated.passwordHash,
+          contact_email: updated.contactEmail,
+          contact_phone: updated.contactPhone,
+          payout_operator: updated.payoutOperator,
+          payout_account: updated.payoutAccount,
+          tax_regime: updated.taxRegime,
+          bio: updated.bio,
+          updated_at: nowIso,
+        })
+        .eq('id', portalId);
+    }
   }
   return { ok: true, portal: toPublicPartnerPortal(updated) };
+}
+
+export async function listAllActivePortalsPublic(): Promise<PublicPartnerPortal[]> {
+  const byId = new Map<string, PartnerPortalRecord>();
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb
+        .from('partner_portals')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+      if (Array.isArray(data)) {
+        for (const row of data) {
+          const mapped = mapPortalRow(row as Record<string, unknown>);
+          byId.set(mapped.id, mapped);
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  for (const p of memoryPortals.values()) {
+    if (p.isActive && !byId.has(p.id)) {
+      byId.set(p.id, p);
+    }
+  }
+  return Array.from(byId.values()).map(toPublicPartnerPortal);
 }
 
 export async function listAllPartnerPortalsForAdmin(): Promise<
@@ -1123,10 +1302,30 @@ export async function buildPartnerDashboardPayload(
     0
   );
 
-  const [submissions, messages, payouts] = await Promise.all([
+  const [submissions, messages, payouts, realtimeAnalytics]: [
+    PartnerTrackSubmissionRecord[],
+    PartnerSupportMessageRecord[],
+    PartnerPayoutRequestRecord[],
+    AggregatedRealtimeAnalytics,
+  ] = await Promise.all([
     listPartnerSubmissions(portal.id),
     listPartnerMessages(portal.id),
     listPartnerPayouts(portal.id),
+    computeAggregatedRealtimeAnalytics(
+      matchingTracks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        duration: t.duration,
+        realPlays: Math.max(0, Number(t.realPlays || 0)),
+        likesCount: Math.max(0, Number(t.likesCount || 0)),
+        loopPlaysCount: Math.max(0, Number(t.loopPlaysCount || 0)),
+        recommendationsCount: Math.max(0, Number(t.recommendationsCount || 0)),
+        totalListenSeconds: Math.max(0, Number(t.totalListenSeconds || 0)),
+        avgRetentionPct: Math.max(0, Number(t.avgRetentionPct || 0)),
+        isSponsored: Boolean(t.sponsoredCampaign),
+      }))
+    ),
   ]);
 
   const withdrawnFcfa = payouts
@@ -1134,7 +1333,7 @@ export async function buildPartnerDashboardPayload(
     .reduce((s, p) => s + p.amountFcfa, 0);
   const availableBalanceFcfa = Math.max(0, estimatedNetRoyaltiesFcfa - withdrawnFcfa);
 
-  // Seuils certification DROP (+241)
+  // Seuils certification DROP
   const nextCertThreshold =
     totalValidatedStreams >= 1_500_000
       ? 1_500_000
@@ -1178,6 +1377,7 @@ export async function buildPartnerDashboardPayload(
         Math.round((totalValidatedStreams / nextCertThreshold) * 1000) / 10
       ),
     },
+    realtimeAnalytics,
     tracks: trackBreakdown,
     submissions,
     messages,

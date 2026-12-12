@@ -1,0 +1,1039 @@
+/**
+ * Service Serveur Réseau Collaboratif Inter-Professionnels DROP :
+ * - Annuaire de tous les métiers (Réalisateurs, Ingés son, Studios d'enregistrement,
+ *   Beatmakers, Coloristes, Cadreurs, Photographes, Promoteurs, Chorégraphes)
+ * - Radar Catalogue & Artistes DROP pour les professionnels créatifs (statut Clip officiel :
+ *   SANS_CLIP / EN_PRODUCTION / CLIP_DISPONIBLE, stats 100 % anonymisées)
+ * - Chat interne direct Pro <-> Pro + Propositions de collaboration & accords structurés
+ * - Campagnes publicitaires internes Pro (disponibilités, tarifs, conditions, impressions/clics/demandes)
+ *
+ * CONFIDENTIALITÉ : zéro nom/email/compte d'auditeur exposé.
+ */
+import crypto from 'node:crypto';
+import {
+  getServerSupabase,
+  getServerSupabaseAdmin,
+} from '../../src/services/cloud/serverSupabaseBridge.js';
+import type { AlbumNode } from '../../src/shared/types/domain.types.js';
+import {
+  findPartnerPortalById,
+  isCreativeServiceProType,
+  listAllActivePortalsPublic,
+  type PartnerEntityType,
+  type PublicPartnerPortal,
+} from './partnerPortal.service.js';
+import { computeAggregatedRealtimeAnalytics } from './realtimeListeningAnalytics.service.js';
+
+export type TrackVideoStatus = 'NO_VIDEO' | 'IN_PRODUCTION' | 'RELEASED';
+export type ProCollaborationStatus =
+  | 'PROPOSED'
+  | 'NEGOTIATING'
+  | 'ACCEPTED'
+  | 'DECLINED'
+  | 'COMPLETED';
+export type ProAdCampaignStatus = 'ACTIVE' | 'PAUSED' | 'ENDED';
+
+export interface TrackProductionStatusRecord {
+  trackId: string;
+  hasMusicVideo: boolean;
+  videoStatus: TrackVideoStatus;
+  openForVideoPitch: boolean;
+  openForMixOrMaster: boolean;
+  productionNotes: string;
+  updatedByPortalId: string | null;
+  updatedAtIso: string;
+}
+
+export interface ProCollaborationRecord {
+  id: string;
+  initiatorPortalId: string;
+  targetPortalId: string;
+  trackId: string | null;
+  trackTitle: string | null;
+  serviceType: string;
+  proposedBudgetFcfa: number;
+  deadlineLabel: string;
+  conditionsText: string;
+  status: ProCollaborationStatus;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface ProCollaborationMessageRecord {
+  id: string;
+  collaborationId: string;
+  senderPortalId: string;
+  senderName: string;
+  senderRoleLabel: string;
+  body: string;
+  offerAmountFcfa: number | null;
+  createdAtIso: string;
+}
+
+export interface ProAdCampaignRecord {
+  id: string;
+  portalId: string;
+  headline: string;
+  pitchDescription: string;
+  targetEntityTypes: PartnerEntityType[];
+  featuredRateFcfa: number;
+  availabilityNote: string;
+  conditionsSummary: string;
+  budgetFcfa: number;
+  status: ProAdCampaignStatus;
+  impressionsCount: number;
+  clicksCount: number;
+  inquiriesCount: number;
+  startsAtIso: string;
+  endsAtIso: string | null;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface ProProfessionDescriptor {
+  type: PartnerEntityType;
+  label: string;
+  shortLabel: string;
+  category: 'CREATOR' | 'VIDEO_VISUAL' | 'AUDIO_PRODUCTION' | 'BUSINESS_STAGE';
+  defaultServiceLabel: string;
+}
+
+export const PRO_PROFESSION_LABELS: Record<PartnerEntityType, ProProfessionDescriptor> = {
+  ARTIST: {
+    type: 'ARTIST',
+    label: 'Artiste Certifié',
+    shortLabel: 'Artiste',
+    category: 'CREATOR',
+    defaultServiceLabel: 'Collaboration artistique / Featuring',
+  },
+  LABEL: {
+    type: 'LABEL',
+    label: 'Label Officiel',
+    shortLabel: 'Label',
+    category: 'CREATOR',
+    defaultServiceLabel: 'Signature / Distribution & Production',
+  },
+  RECORD_HOUSE: {
+    type: 'RECORD_HOUSE',
+    label: 'Maison de Disque',
+    shortLabel: 'Maison de Disque',
+    category: 'CREATOR',
+    defaultServiceLabel: 'Production phonographique',
+  },
+  DIRECTOR: {
+    type: 'DIRECTOR',
+    label: 'Réalisateur Clip',
+    shortLabel: 'Réalisateur',
+    category: 'VIDEO_VISUAL',
+    defaultServiceLabel: 'Réalisation de clip officiel',
+  },
+  SOUND_ENGINEER: {
+    type: 'SOUND_ENGINEER',
+    label: 'Ingénieur Son (Mix & Master)',
+    shortLabel: 'Ingé Son',
+    category: 'AUDIO_PRODUCTION',
+    defaultServiceLabel: 'Mixage & Mastering LUFS -14',
+  },
+  RECORDING_STUDIO: {
+    type: 'RECORDING_STUDIO',
+    label: 'Studio d’Enregistrement',
+    shortLabel: 'Studio Rec',
+    category: 'AUDIO_PRODUCTION',
+    defaultServiceLabel: 'Session d’enregistrement studio',
+  },
+  BEATMAKER: {
+    type: 'BEATMAKER',
+    label: 'Beatmaker / Producteur',
+    shortLabel: 'Beatmaker',
+    category: 'AUDIO_PRODUCTION',
+    defaultServiceLabel: 'Composition instrumentale sur-mesure',
+  },
+  COLORIST: {
+    type: 'COLORIST',
+    label: 'Coloriste / Étalonneur',
+    shortLabel: 'Coloriste',
+    category: 'VIDEO_VISUAL',
+    defaultServiceLabel: 'Étalonnage cinéma & post-production',
+  },
+  CAMERAMAN: {
+    type: 'CAMERAMAN',
+    label: 'Cadreur / Chef Opérateur (DOP)',
+    shortLabel: 'Cadreur / DOP',
+    category: 'VIDEO_VISUAL',
+    defaultServiceLabel: 'Cadrage cinéma 4K & direction photo',
+  },
+  PHOTOGRAPHER: {
+    type: 'PHOTOGRAPHER',
+    label: 'Photographe & Direction Cover',
+    shortLabel: 'Photographe',
+    category: 'VIDEO_VISUAL',
+    defaultServiceLabel: 'Shooting pochette & direction artistique',
+  },
+  PROMOTER: {
+    type: 'PROMOTER',
+    label: 'Promoteur / Booking & RP',
+    shortLabel: 'Promoteur',
+    category: 'BUSINESS_STAGE',
+    defaultServiceLabel: 'Campagne média, booking & concerts',
+  },
+  CHOREOGRAPHER: {
+    type: 'CHOREOGRAPHER',
+    label: 'Chorégraphe & Direction Scène',
+    shortLabel: 'Chorégraphe',
+    category: 'BUSINESS_STAGE',
+    defaultServiceLabel: 'Chorégraphie clip & mise en scène live',
+  },
+};
+
+const memoryTrackProdStatus = new Map<string, TrackProductionStatusRecord>();
+const memoryCollaborations = new Map<string, ProCollaborationRecord>();
+const memoryCollabMessages: ProCollaborationMessageRecord[] = [];
+const memoryProAds = new Map<string, ProAdCampaignRecord>();
+
+export function resetProCollaborationNetworkForTests(): void {
+  memoryTrackProdStatus.clear();
+  memoryCollaborations.clear();
+  memoryCollabMessages.length = 0;
+  memoryProAds.clear();
+}
+
+function getLiveSupabase() {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
+  return getServerSupabaseAdmin() ?? getServerSupabase();
+}
+
+export async function getTrackProductionStatusMap(): Promise<
+  Map<string, TrackProductionStatusRecord>
+> {
+  const result = new Map<string, TrackProductionStatusRecord>(memoryTrackProdStatus);
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb.from('track_production_status').select('*');
+      if (Array.isArray(data)) {
+        for (const r of data) {
+          const row = r as Record<string, unknown>;
+          const tid = String(row.track_id);
+          const rawStatus = String(row.video_status || 'NO_VIDEO');
+          const videoStatus: TrackVideoStatus =
+            rawStatus === 'IN_PRODUCTION' || rawStatus === 'RELEASED' ? rawStatus : 'NO_VIDEO';
+          result.set(tid, {
+            trackId: tid,
+            hasMusicVideo: Boolean(row.has_music_video) || videoStatus === 'RELEASED',
+            videoStatus,
+            openForVideoPitch: row.open_for_video_pitch !== false,
+            openForMixOrMaster: Boolean(row.open_for_mix_or_master),
+            productionNotes: String(row.production_notes || ''),
+            updatedByPortalId:
+              typeof row.updated_by_portal_id === 'string' ? row.updated_by_portal_id : null,
+            updatedAtIso: String(row.updated_at || new Date().toISOString()),
+          });
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return result;
+}
+
+export async function updateTrackProductionStatus(params: {
+  trackId: string;
+  videoStatus: TrackVideoStatus;
+  openForVideoPitch?: boolean;
+  openForMixOrMaster?: boolean;
+  productionNotes?: string;
+  portalId: string;
+}): Promise<TrackProductionStatusRecord> {
+  const nowIso = new Date().toISOString();
+  const hasMusicVideo = params.videoStatus === 'RELEASED';
+  const record: TrackProductionStatusRecord = {
+    trackId: params.trackId.trim(),
+    hasMusicVideo,
+    videoStatus: params.videoStatus,
+    openForVideoPitch:
+      params.openForVideoPitch !== undefined ? params.openForVideoPitch : !hasMusicVideo,
+    openForMixOrMaster: Boolean(params.openForMixOrMaster),
+    productionNotes: (params.productionNotes || '').trim(),
+    updatedByPortalId: params.portalId,
+    updatedAtIso: nowIso,
+  };
+  memoryTrackProdStatus.set(record.trackId, record);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('track_production_status').upsert(
+        [
+          {
+            track_id: record.trackId,
+            has_music_video: record.hasMusicVideo,
+            video_status: record.videoStatus,
+            open_for_video_pitch: record.openForVideoPitch,
+            open_for_mix_or_master: record.openForMixOrMaster,
+            production_notes: record.productionNotes,
+            updated_by_portal_id: record.updatedByPortalId,
+            updated_at: nowIso,
+          },
+        ],
+        { onConflict: 'track_id' }
+      );
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return record;
+}
+
+export async function listProAdCampaigns(filters?: {
+  portalId?: string;
+  activeOnly?: boolean;
+}): Promise<ProAdCampaignRecord[]> {
+  const byId = new Map<string, ProAdCampaignRecord>();
+  for (const ad of memoryProAds.values()) {
+    byId.set(ad.id, ad);
+  }
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      let q = sb.from('pro_ad_campaigns').select('*').order('created_at', { ascending: false });
+      if (filters?.portalId) q = q.eq('portal_id', filters.portalId);
+      if (filters?.activeOnly) q = q.eq('status', 'ACTIVE');
+      const { data } = await q;
+      if (Array.isArray(data)) {
+        for (const r of data) {
+          const row = r as Record<string, unknown>;
+          const id = String(row.id);
+          byId.set(id, {
+            id,
+            portalId: String(row.portal_id),
+            headline: String(row.headline || ''),
+            pitchDescription: String(row.pitch_description || ''),
+            targetEntityTypes: Array.isArray(row.target_entity_types)
+              ? (row.target_entity_types as PartnerEntityType[])
+              : ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+            featuredRateFcfa: Math.max(0, Number(row.featured_rate_fcfa || 0)),
+            availabilityNote: String(row.availability_note || 'Disponible'),
+            conditionsSummary: String(row.conditions_summary || ''),
+            budgetFcfa: Math.max(0, Number(row.budget_fcfa || 0)),
+            status:
+              row.status === 'PAUSED' || row.status === 'ENDED'
+                ? row.status
+                : 'ACTIVE',
+            impressionsCount: Math.max(0, Number(row.impressions_count || 0)),
+            clicksCount: Math.max(0, Number(row.clicks_count || 0)),
+            inquiriesCount: Math.max(0, Number(row.inquiries_count || 0)),
+            startsAtIso: String(row.starts_at || new Date().toISOString()),
+            endsAtIso: typeof row.ends_at === 'string' ? row.ends_at : null,
+            createdAtIso: String(row.created_at || new Date().toISOString()),
+            updatedAtIso: String(row.updated_at || new Date().toISOString()),
+          });
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  return Array.from(byId.values())
+    .filter((ad) => {
+      if (filters?.portalId && ad.portalId !== filters.portalId) return false;
+      if (filters?.activeOnly && ad.status !== 'ACTIVE') return false;
+      return true;
+    })
+    .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
+}
+
+export async function createProAdCampaign(params: {
+  portalId: string;
+  headline: string;
+  pitchDescription: string;
+  targetEntityTypes?: PartnerEntityType[];
+  featuredRateFcfa: number;
+  availabilityNote: string;
+  conditionsSummary: string;
+  budgetFcfa: number;
+  endsAtIso?: string | null;
+}): Promise<ProAdCampaignRecord> {
+  const nowIso = new Date().toISOString();
+  const ad: ProAdCampaignRecord = {
+    id: `pad-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    portalId: params.portalId,
+    headline: params.headline.trim(),
+    pitchDescription: params.pitchDescription.trim(),
+    targetEntityTypes:
+      params.targetEntityTypes && params.targetEntityTypes.length > 0
+        ? params.targetEntityTypes
+        : ['ARTIST', 'LABEL', 'RECORD_HOUSE'],
+    featuredRateFcfa: Math.max(0, Math.floor(params.featuredRateFcfa)),
+    availabilityNote: params.availabilityNote.trim() || 'Disponible immédiatement',
+    conditionsSummary: params.conditionsSummary.trim(),
+    budgetFcfa: Math.max(0, Math.floor(params.budgetFcfa)),
+    status: 'ACTIVE',
+    impressionsCount: 0,
+    clicksCount: 0,
+    inquiriesCount: 0,
+    startsAtIso: nowIso,
+    endsAtIso: params.endsAtIso || null,
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+  memoryProAds.set(ad.id, ad);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('pro_ad_campaigns').insert([
+        {
+          id: ad.id,
+          portal_id: ad.portalId,
+          headline: ad.headline,
+          pitch_description: ad.pitchDescription,
+          target_entity_types: ad.targetEntityTypes,
+          featured_rate_fcfa: ad.featuredRateFcfa,
+          availability_note: ad.availabilityNote,
+          conditions_summary: ad.conditionsSummary,
+          budget_fcfa: ad.budgetFcfa,
+          status: ad.status,
+          starts_at: ad.startsAtIso,
+          ends_at: ad.endsAtIso,
+        },
+      ]);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return ad;
+}
+
+export async function updateProAdCampaignStatus(params: {
+  campaignId: string;
+  portalId: string;
+  status: ProAdCampaignStatus;
+}): Promise<ProAdCampaignRecord | null> {
+  const existing = (await listProAdCampaigns({ portalId: params.portalId })).find(
+    (c) => c.id === params.campaignId
+  );
+  if (!existing) return null;
+  const nowIso = new Date().toISOString();
+  const updated: ProAdCampaignRecord = {
+    ...existing,
+    status: params.status,
+    updatedAtIso: nowIso,
+  };
+  memoryProAds.set(updated.id, updated);
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('pro_ad_campaigns')
+        .update({ status: updated.status, updated_at: nowIso })
+        .eq('id', updated.id)
+        .eq('portal_id', params.portalId);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return updated;
+}
+
+export async function recordProAdCampaignMetric(
+  campaignId: string,
+  metric: 'IMPRESSION' | 'CLICK' | 'INQUIRY'
+): Promise<void> {
+  const all = await listProAdCampaigns();
+  const target = all.find((c) => c.id === campaignId);
+  if (!target) return;
+  const updated: ProAdCampaignRecord = {
+    ...target,
+    impressionsCount: target.impressionsCount + (metric === 'IMPRESSION' ? 1 : 0),
+    clicksCount: target.clicksCount + (metric === 'CLICK' ? 1 : 0),
+    inquiriesCount: target.inquiriesCount + (metric === 'INQUIRY' ? 1 : 0),
+    updatedAtIso: new Date().toISOString(),
+  };
+  memoryProAds.set(updated.id, updated);
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('pro_ad_campaigns')
+        .update({
+          impressions_count: updated.impressionsCount,
+          clicks_count: updated.clicksCount,
+          inquiries_count: updated.inquiriesCount,
+          updated_at: updated.updatedAtIso,
+        })
+        .eq('id', updated.id);
+    } catch {
+      // Non bloquant
+    }
+  }
+}
+
+export async function listProDirectoryAndSpotlight(viewerPortal: PublicPartnerPortal): Promise<{
+  spotlightCampaigns: (ProAdCampaignRecord & {
+    proPortal: PublicPartnerPortal;
+    professionLabel: string;
+  })[];
+  professionals: (PublicPartnerPortal & {
+    professionLabel: string;
+    professionCategory: ProProfessionDescriptor['category'];
+    isCreativePro: boolean;
+    activeCampaign: ProAdCampaignRecord | null;
+  })[];
+}> {
+  const [allPortals, activeAds] = await Promise.all([
+    listAllActivePortalsPublic(),
+    listProAdCampaigns({ activeOnly: true }),
+  ]);
+
+  const portalById = new Map(allPortals.map((p) => [p.id, p]));
+  const adByPortalId = new Map<string, ProAdCampaignRecord>();
+  for (const ad of activeAds) {
+    if (!adByPortalId.has(ad.portalId)) {
+      adByPortalId.set(ad.portalId, ad);
+    }
+  }
+
+  const spotlightCampaigns = activeAds
+    .filter((ad) => {
+      if (ad.portalId === viewerPortal.id) return false;
+      return (
+        ad.targetEntityTypes.length === 0 ||
+        ad.targetEntityTypes.includes(viewerPortal.entityType)
+      );
+    })
+    .map((ad) => {
+      const proPortal = portalById.get(ad.portalId);
+      if (!proPortal) return null;
+      return {
+        ...ad,
+        proPortal,
+        professionLabel: PRO_PROFESSION_LABELS[proPortal.entityType]?.label || proPortal.entityType,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null);
+
+  const professionals = allPortals
+    .filter((p) => p.id !== viewerPortal.id)
+    .map((p) => {
+      const desc = PRO_PROFESSION_LABELS[p.entityType];
+      return {
+        ...p,
+        professionLabel: desc?.label || p.entityType,
+        professionCategory: desc?.category || 'CREATOR',
+        isCreativePro: isCreativeServiceProType(p.entityType),
+        activeCampaign: adByPortalId.get(p.id) || null,
+      };
+    })
+    .sort((a, b) => {
+      // Pros avec campagne sponsorisée active mis en avant en premier, puis disponibles
+      if (Boolean(b.activeCampaign) !== Boolean(a.activeCampaign)) {
+        return b.activeCampaign ? 1 : -1;
+      }
+      if (a.availabilityStatus !== b.availabilityStatus) {
+        if (a.availabilityStatus === 'AVAILABLE') return -1;
+        if (b.availabilityStatus === 'AVAILABLE') return 1;
+      }
+      return a.entityName.localeCompare(b.entityName);
+    });
+
+  return { spotlightCampaigns, professionals };
+}
+
+/**
+ * Radar Catalogue DROP pour les professionnels créatifs & techniques :
+ * - Liste les artistes et leurs titres publiés sur DROP (100 % anonymisé)
+ * - Indique clairement si chaque chanson a déjà un clip officiel ou non
+ * - Relie automatiquement chaque artiste/label à son portail /studio s'il existe
+ */
+export async function buildCatalogOpportunityRadar(catalogAlbums: AlbumNode[]) {
+  const allTracks = catalogAlbums.flatMap((a) => a.tracks || []);
+  const [prodStatusMap, allPortals, realtime] = await Promise.all([
+    getTrackProductionStatusMap(),
+    listAllActivePortalsPublic(),
+    computeAggregatedRealtimeAnalytics(
+      allTracks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        artist: t.artist,
+        duration: t.duration,
+        realPlays: Math.max(0, Number(t.realPlays || 0)),
+        likesCount: Math.max(0, Number(t.likesCount || 0)),
+        loopPlaysCount: Math.max(0, Number(t.loopPlaysCount || 0)),
+        recommendationsCount: Math.max(0, Number(t.recommendationsCount || 0)),
+        totalListenSeconds: Math.max(0, Number(t.totalListenSeconds || 0)),
+        avgRetentionPct: Math.max(0, Number(t.avgRetentionPct || 0)),
+        isSponsored: Boolean(t.sponsoredCampaign),
+      }))
+    ),
+  ]);
+
+  const liveByTrack = new Map(realtime.byTrack.map((r) => [r.trackId, r]));
+  const creatorPortals = allPortals.filter((p) => !isCreativeServiceProType(p.entityType));
+
+  const findOwnerPortal = (artist: string, labelName: string): PublicPartnerPortal | null => {
+    const aLower = (artist || '').trim().toLowerCase();
+    const lLower = (labelName || '').trim().toLowerCase();
+    return (
+      creatorPortals.find((p) => p.entityName.trim().toLowerCase() === aLower) ||
+      creatorPortals.find((p) => p.entityName.trim().toLowerCase() === lLower) ||
+      null
+    );
+  };
+
+  const trackOpportunities = allTracks.map((t) => {
+    const prod = prodStatusMap.get(t.id);
+    const live = liveByTrack.get(t.id);
+    const ownerPortal = findOwnerPortal(t.artist, t.labelName);
+    const videoStatus: TrackVideoStatus = prod?.videoStatus || 'NO_VIDEO';
+    return {
+      trackId: t.id,
+      title: t.title,
+      artist: t.artist,
+      labelName: t.labelName || 'Indépendant',
+      album: t.album,
+      category: t.category,
+      cover: t.cover,
+      duration: t.duration,
+      bpm: t.bpm || 120,
+      hasMusicVideo: videoStatus === 'RELEASED',
+      videoStatus,
+      openForVideoPitch: prod ? prod.openForVideoPitch : true,
+      openForMixOrMaster: prod ? prod.openForMixOrMaster : false,
+      productionNotes: prod?.productionNotes || '',
+      currentListeners: live?.currentListeners ?? 0,
+      playsAllTime: live?.playsAllTime ?? Math.max(0, Number(t.realPlays || 0)),
+      playsWeek: live?.playsWeek ?? 0,
+      likesCount: Math.max(0, Number(t.likesCount || 0)),
+      ownerPortalId: ownerPortal?.id || null,
+      ownerPortalSlug: ownerPortal?.slug || null,
+      ownerPortalName: ownerPortal?.entityName || t.artist,
+    };
+  });
+
+  // Synthèse par artiste
+  const artistMap = new Map<
+    string,
+    {
+      artistName: string;
+      labelName: string;
+      tracksCount: number;
+      tracksWithoutVideoCount: number;
+      totalPlays: number;
+      currentListeners: number;
+      ownerPortalId: string | null;
+      ownerPortalSlug: string | null;
+    }
+  >();
+
+  for (const item of trackOpportunities) {
+    const key = item.artist.trim().toLowerCase();
+    const prev = artistMap.get(key);
+    if (!prev) {
+      artistMap.set(key, {
+        artistName: item.artist,
+        labelName: item.labelName,
+        tracksCount: 1,
+        tracksWithoutVideoCount: item.hasMusicVideo ? 0 : 1,
+        totalPlays: item.playsAllTime,
+        currentListeners: item.currentListeners,
+        ownerPortalId: item.ownerPortalId,
+        ownerPortalSlug: item.ownerPortalSlug,
+      });
+    } else {
+      prev.tracksCount += 1;
+      if (!item.hasMusicVideo) prev.tracksWithoutVideoCount += 1;
+      prev.totalPlays += item.playsAllTime;
+      prev.currentListeners += item.currentListeners;
+      if (!prev.ownerPortalId && item.ownerPortalId) {
+        prev.ownerPortalId = item.ownerPortalId;
+        prev.ownerPortalSlug = item.ownerPortalSlug;
+      }
+    }
+  }
+
+  return {
+    anonymizationGuarantee: 'AGGREGATED_ZERO_PII' as const,
+    totalTracksPublished: trackOpportunities.length,
+    tracksWithoutVideoCount: trackOpportunities.filter((t) => !t.hasMusicVideo).length,
+    artists: Array.from(artistMap.values()).sort((a, b) => b.totalPlays - a.totalPlays),
+    tracks: trackOpportunities.sort((a, b) => {
+      if (b.currentListeners !== a.currentListeners) return b.currentListeners - a.currentListeners;
+      return b.playsAllTime - a.playsAllTime;
+    }),
+  };
+}
+
+export async function createProCollaborationProposal(params: {
+  initiatorPortal: PublicPartnerPortal;
+  targetPortalId: string;
+  trackId?: string | null;
+  trackTitle?: string | null;
+  serviceType: string;
+  proposedBudgetFcfa: number;
+  deadlineLabel?: string;
+  conditionsText?: string;
+  initialMessage: string;
+  sourceCampaignId?: string | null;
+}): Promise<
+  | { ok: true; collaboration: ProCollaborationRecord; message: ProCollaborationMessageRecord }
+  | { ok: false; error: string }
+> {
+  if (params.initiatorPortal.id === params.targetPortalId) {
+    return { ok: false, error: 'Impossible de créer une collaboration avec votre propre portail.' };
+  }
+  const target = await findPartnerPortalById(params.targetPortalId);
+  if (!target || !target.isActive) {
+    return { ok: false, error: 'Professionnel destinataire introuvable ou inactif.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  const collab: ProCollaborationRecord = {
+    id: `col-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    initiatorPortalId: params.initiatorPortal.id,
+    targetPortalId: target.id,
+    trackId: params.trackId?.trim() || null,
+    trackTitle: params.trackTitle?.trim() || null,
+    serviceType: params.serviceType.trim(),
+    proposedBudgetFcfa: Math.max(0, Math.floor(params.proposedBudgetFcfa)),
+    deadlineLabel: (params.deadlineLabel || 'À convenir').trim(),
+    conditionsText: (params.conditionsText || '').trim(),
+    status: 'PROPOSED',
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+  };
+  memoryCollaborations.set(collab.id, collab);
+
+  const firstMsg: ProCollaborationMessageRecord = {
+    id: `cmsg-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    collaborationId: collab.id,
+    senderPortalId: params.initiatorPortal.id,
+    senderName: params.initiatorPortal.entityName,
+    senderRoleLabel: PRO_PROFESSION_LABELS[params.initiatorPortal.entityType]?.shortLabel || 'Pro',
+    body: params.initialMessage.trim(),
+    offerAmountFcfa: collab.proposedBudgetFcfa > 0 ? collab.proposedBudgetFcfa : null,
+    createdAtIso: nowIso,
+  };
+  memoryCollabMessages.push(firstMsg);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('pro_collaborations').insert([
+        {
+          id: collab.id,
+          initiator_portal_id: collab.initiatorPortalId,
+          target_portal_id: collab.targetPortalId,
+          track_id: collab.trackId,
+          track_title: collab.trackTitle,
+          service_type: collab.serviceType,
+          proposed_budget_fcfa: collab.proposedBudgetFcfa,
+          deadline_label: collab.deadlineLabel,
+          conditions_text: collab.conditionsText,
+          status: collab.status,
+        },
+      ]);
+      await sb.from('pro_collaboration_messages').insert([
+        {
+          id: firstMsg.id,
+          collaboration_id: firstMsg.collaborationId,
+          sender_portal_id: firstMsg.senderPortalId,
+          sender_name: firstMsg.senderName,
+          sender_role_label: firstMsg.senderRoleLabel,
+          body: firstMsg.body,
+          offer_amount_fcfa: firstMsg.offerAmountFcfa,
+        },
+      ]);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  if (params.sourceCampaignId) {
+    await recordProAdCampaignMetric(params.sourceCampaignId, 'INQUIRY');
+  }
+
+  return { ok: true, collaboration: collab, message: firstMsg };
+}
+
+export async function listPortalCollaborations(portalId: string) {
+  const byId = new Map<string, ProCollaborationRecord>();
+  for (const c of memoryCollaborations.values()) {
+    if (c.initiatorPortalId === portalId || c.targetPortalId === portalId) {
+      byId.set(c.id, c);
+    }
+  }
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb
+        .from('pro_collaborations')
+        .select('*')
+        .or(`initiator_portal_id.eq.${portalId},target_portal_id.eq.${portalId}`)
+        .order('updated_at', { ascending: false });
+      if (Array.isArray(data)) {
+        for (const r of data) {
+          const row = r as Record<string, unknown>;
+          const id = String(row.id);
+          byId.set(id, {
+            id,
+            initiatorPortalId: String(row.initiator_portal_id),
+            targetPortalId: String(row.target_portal_id),
+            trackId: typeof row.track_id === 'string' ? row.track_id : null,
+            trackTitle: typeof row.track_title === 'string' ? row.track_title : null,
+            serviceType: String(row.service_type || ''),
+            proposedBudgetFcfa: Math.max(0, Number(row.proposed_budget_fcfa || 0)),
+            deadlineLabel: String(row.deadline_label || 'À convenir'),
+            conditionsText: String(row.conditions_text || ''),
+            status: (row.status as ProCollaborationStatus) || 'PROPOSED',
+            createdAtIso: String(row.created_at || new Date().toISOString()),
+            updatedAtIso: String(row.updated_at || new Date().toISOString()),
+          });
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  const collabList = Array.from(byId.values()).sort(
+    (a, b) => Date.parse(b.updatedAtIso) - Date.parse(a.updatedAtIso)
+  );
+  const collabIds = collabList.map((c) => c.id);
+  const messagesByCollab = new Map<string, ProCollaborationMessageRecord[]>();
+
+  for (const m of memoryCollabMessages) {
+    if (collabIds.includes(m.collaborationId)) {
+      const arr = messagesByCollab.get(m.collaborationId) || [];
+      arr.push(m);
+      messagesByCollab.set(m.collaborationId, arr);
+    }
+  }
+
+  if (sb && collabIds.length > 0) {
+    try {
+      const { data } = await sb
+        .from('pro_collaboration_messages')
+        .select('*')
+        .in('collaboration_id', collabIds)
+        .order('created_at', { ascending: true });
+      if (Array.isArray(data)) {
+        const seen = new Set(memoryCollabMessages.map((m) => m.id));
+        for (const r of data) {
+          const row = r as Record<string, unknown>;
+          const id = String(row.id);
+          if (seen.has(id)) continue;
+          const cid = String(row.collaboration_id);
+          const arr = messagesByCollab.get(cid) || [];
+          arr.push({
+            id,
+            collaborationId: cid,
+            senderPortalId: String(row.sender_portal_id),
+            senderName: String(row.sender_name || ''),
+            senderRoleLabel: String(row.sender_role_label || 'Pro'),
+            body: String(row.body || ''),
+            offerAmountFcfa:
+              row.offer_amount_fcfa !== null && row.offer_amount_fcfa !== undefined
+                ? Number(row.offer_amount_fcfa)
+                : null,
+            createdAtIso: String(row.created_at || new Date().toISOString()),
+          });
+          messagesByCollab.set(cid, arr);
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  const allPortals = await listAllActivePortalsPublic();
+  const portalById = new Map(allPortals.map((p) => [p.id, p]));
+
+  return collabList.map((c) => {
+    const initiator = portalById.get(c.initiatorPortalId);
+    const target = portalById.get(c.targetPortalId);
+    const counterpart = c.initiatorPortalId === portalId ? target : initiator;
+    return {
+      ...c,
+      direction: c.initiatorPortalId === portalId ? ('OUTGOING' as const) : ('INCOMING' as const),
+      initiatorName: initiator?.entityName || c.initiatorPortalId,
+      initiatorProfessionLabel: initiator
+        ? PRO_PROFESSION_LABELS[initiator.entityType]?.label || initiator.entityType
+        : 'Pro',
+      targetName: target?.entityName || c.targetPortalId,
+      targetProfessionLabel: target
+        ? PRO_PROFESSION_LABELS[target.entityType]?.label || target.entityType
+        : 'Pro',
+      counterpartName: counterpart?.entityName || 'Professionnel',
+      counterpartProfessionLabel: counterpart
+        ? PRO_PROFESSION_LABELS[counterpart.entityType]?.label || counterpart.entityType
+        : 'Pro',
+      counterpartCity: counterpart?.city || 'Libreville, Gabon',
+      messages: (messagesByCollab.get(c.id) || []).sort(
+        (a, b) => Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso)
+      ),
+    };
+  });
+}
+
+export async function sendProCollaborationMessage(params: {
+  collaborationId: string;
+  senderPortal: PublicPartnerPortal;
+  body: string;
+  offerAmountFcfa?: number | null;
+}): Promise<
+  { ok: true; message: ProCollaborationMessageRecord } | { ok: false; error: string }
+> {
+  const collabs = await listPortalCollaborations(params.senderPortal.id);
+  const existing = collabs.find((c) => c.id === params.collaborationId);
+  if (!existing) {
+    return { ok: false, error: 'Conversation de collaboration introuvable ou non autorisée.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  const msg: ProCollaborationMessageRecord = {
+    id: `cmsg-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    collaborationId: existing.id,
+    senderPortalId: params.senderPortal.id,
+    senderName: params.senderPortal.entityName,
+    senderRoleLabel: PRO_PROFESSION_LABELS[params.senderPortal.entityType]?.shortLabel || 'Pro',
+    body: params.body.trim(),
+    offerAmountFcfa:
+      typeof params.offerAmountFcfa === 'number' && params.offerAmountFcfa >= 0
+        ? Math.floor(params.offerAmountFcfa)
+        : null,
+    createdAtIso: nowIso,
+  };
+  memoryCollabMessages.push(msg);
+
+  const nextStatus: ProCollaborationStatus =
+    existing.status === 'PROPOSED' ? 'NEGOTIATING' : existing.status;
+  const nextBudget =
+    msg.offerAmountFcfa !== null ? msg.offerAmountFcfa : existing.proposedBudgetFcfa;
+
+  const updatedCollab: ProCollaborationRecord = {
+    id: existing.id,
+    initiatorPortalId: existing.initiatorPortalId,
+    targetPortalId: existing.targetPortalId,
+    trackId: existing.trackId,
+    trackTitle: existing.trackTitle,
+    serviceType: existing.serviceType,
+    proposedBudgetFcfa: nextBudget,
+    deadlineLabel: existing.deadlineLabel,
+    conditionsText: existing.conditionsText,
+    status: nextStatus,
+    createdAtIso: existing.createdAtIso,
+    updatedAtIso: nowIso,
+  };
+  memoryCollaborations.set(updatedCollab.id, updatedCollab);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb.from('pro_collaboration_messages').insert([
+        {
+          id: msg.id,
+          collaboration_id: msg.collaborationId,
+          sender_portal_id: msg.senderPortalId,
+          sender_name: msg.senderName,
+          sender_role_label: msg.senderRoleLabel,
+          body: msg.body,
+          offer_amount_fcfa: msg.offerAmountFcfa,
+        },
+      ]);
+      await sb
+        .from('pro_collaborations')
+        .update({
+          status: updatedCollab.status,
+          proposed_budget_fcfa: updatedCollab.proposedBudgetFcfa,
+          updated_at: nowIso,
+        })
+        .eq('id', updatedCollab.id);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  return { ok: true, message: msg };
+}
+
+export async function updateProCollaborationStatus(params: {
+  collaborationId: string;
+  actorPortal: PublicPartnerPortal;
+  status: ProCollaborationStatus;
+  note?: string;
+}): Promise<
+  { ok: true; collaboration: ProCollaborationRecord } | { ok: false; error: string }
+> {
+  const collabs = await listPortalCollaborations(params.actorPortal.id);
+  const existing = collabs.find((c) => c.id === params.collaborationId);
+  if (!existing) {
+    return { ok: false, error: 'Collaboration introuvable ou accès refusé.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  const updated: ProCollaborationRecord = {
+    id: existing.id,
+    initiatorPortalId: existing.initiatorPortalId,
+    targetPortalId: existing.targetPortalId,
+    trackId: existing.trackId,
+    trackTitle: existing.trackTitle,
+    serviceType: existing.serviceType,
+    proposedBudgetFcfa: existing.proposedBudgetFcfa,
+    deadlineLabel: existing.deadlineLabel,
+    conditionsText: existing.conditionsText,
+    status: params.status,
+    createdAtIso: existing.createdAtIso,
+    updatedAtIso: nowIso,
+  };
+  memoryCollaborations.set(updated.id, updated);
+
+  const statusLabels: Record<ProCollaborationStatus, string> = {
+    PROPOSED: 'Proposition soumise',
+    NEGOTIATING: 'En cours de négociation',
+    ACCEPTED: 'Accord confirmé et validé entre les deux parties',
+    DECLINED: 'Proposition déclinée',
+    COMPLETED: 'Prestation finalisée et livrée',
+  };
+
+  const sysMsg: ProCollaborationMessageRecord = {
+    id: `cmsg-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
+    collaborationId: updated.id,
+    senderPortalId: params.actorPortal.id,
+    senderName: params.actorPortal.entityName,
+    senderRoleLabel: PRO_PROFESSION_LABELS[params.actorPortal.entityType]?.shortLabel || 'Pro',
+    body: params.note?.trim()
+      ? `${statusLabels[params.status]} — ${params.note.trim()}`
+      : statusLabels[params.status],
+    offerAmountFcfa: null,
+    createdAtIso: nowIso,
+  };
+  memoryCollabMessages.push(sysMsg);
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('pro_collaborations')
+        .update({ status: updated.status, updated_at: nowIso })
+        .eq('id', updated.id);
+      await sb.from('pro_collaboration_messages').insert([
+        {
+          id: sysMsg.id,
+          collaboration_id: sysMsg.collaborationId,
+          sender_portal_id: sysMsg.senderPortalId,
+          sender_name: sysMsg.senderName,
+          sender_role_label: sysMsg.senderRoleLabel,
+          body: sysMsg.body,
+          offer_amount_fcfa: null,
+        },
+      ]);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  return { ok: true, collaboration: updated };
+}

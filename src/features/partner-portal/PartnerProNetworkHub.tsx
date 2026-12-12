@@ -1,0 +1,861 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  Coins,
+  MapPin,
+  Megaphone,
+  MessageSquare,
+  RefreshCw,
+  Search,
+  Send,
+  XCircle,
+} from 'lucide-react';
+import { DropVerifiedBlueBadge } from '../../shared/ui/PremiumIcons';
+
+export interface DirectoryProItem {
+  id: string;
+  slug: string;
+  entityName: string;
+  entityType: string;
+  professionLabel: string;
+  professionCategory: 'CREATOR' | 'VIDEO_VISUAL' | 'AUDIO_PRODUCTION' | 'BUSINESS_STAGE';
+  isCreativePro: boolean;
+  city: string;
+  bio: string | null;
+  professionSpecialty: string;
+  availabilityStatus: 'AVAILABLE' | 'LIMITED' | 'BOOKED';
+  minRateFcfa: number;
+  maxRateFcfa: number;
+  termsAndConditions: string;
+  equipmentAndSkills: string[];
+  activeCampaign: ProSpotlightCampaignItem | null;
+}
+
+export interface ProSpotlightCampaignItem {
+  id: string;
+  portalId: string;
+  headline: string;
+  pitchDescription: string;
+  featuredRateFcfa: number;
+  availabilityNote: string;
+  conditionsSummary: string;
+  impressionsCount: number;
+  clicksCount: number;
+  inquiriesCount: number;
+  proPortal?: DirectoryProItem;
+  professionLabel?: string;
+}
+
+export interface ProCollaborationItem {
+  id: string;
+  direction: 'OUTGOING' | 'INCOMING';
+  initiatorPortalId: string;
+  targetPortalId: string;
+  counterpartName: string;
+  counterpartProfessionLabel: string;
+  counterpartCity: string;
+  trackId: string | null;
+  trackTitle: string | null;
+  serviceType: string;
+  proposedBudgetFcfa: number;
+  deadlineLabel: string;
+  conditionsText: string;
+  status: 'PROPOSED' | 'NEGOTIATING' | 'ACCEPTED' | 'DECLINED' | 'COMPLETED';
+  updatedAtIso: string;
+  messages: {
+    id: string;
+    senderPortalId: string;
+    senderName: string;
+    senderRoleLabel: string;
+    body: string;
+    offerAmountFcfa: number | null;
+    createdAtIso: string;
+  }[];
+}
+
+export interface PartnerProNetworkHubProps {
+  token: string;
+  currentPortalId: string;
+  ownTracks?: { id: string; title: string }[];
+  defaultSubView?: 'DIRECTORY' | 'CHAT';
+  preselectedTarget?: {
+    targetPortalId: string;
+    targetName: string;
+    trackId?: string | null;
+    trackTitle?: string | null;
+    defaultServiceType?: string;
+  } | null;
+  onClearPreselected?: () => void;
+  onNotice?: (msg: string) => void;
+}
+
+const AVAILABILITY_BADGE: Record<'AVAILABLE' | 'LIMITED' | 'BOOKED', { label: string; cls: string }> = {
+  AVAILABLE: {
+    label: 'Disponible',
+    cls: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300',
+  },
+  LIMITED: {
+    label: 'Créneaux limités',
+    cls: 'bg-amber-400/15 border-amber-400/35 text-amber-200',
+  },
+  BOOKED: {
+    label: 'Complet',
+    cls: 'bg-rose-500/15 border-rose-400/35 text-rose-300',
+  },
+};
+
+const COLLAB_STATUS_META: Record<ProCollaborationItem['status'], { label: string; cls: string }> = {
+  PROPOSED: { label: 'Proposition envoyée', cls: 'bg-sky-500/15 border-sky-400/35 text-sky-300' },
+  NEGOTIATING: { label: 'En négociation', cls: 'bg-amber-400/15 border-amber-400/35 text-amber-200' },
+  ACCEPTED: { label: 'Accord conclu', cls: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300' },
+  DECLINED: { label: 'Déclinée', cls: 'bg-rose-500/15 border-rose-400/35 text-rose-300' },
+  COMPLETED: { label: 'Terminée', cls: 'bg-white/10 border-white/20 text-white' },
+};
+
+export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
+  token,
+  currentPortalId,
+  ownTracks = [],
+  defaultSubView = 'DIRECTORY',
+  preselectedTarget = null,
+  onClearPreselected,
+  onNotice,
+}) => {
+  const [subView, setSubView] = useState<'DIRECTORY' | 'CHAT'>(defaultSubView);
+  const [spotlight, setSpotlight] = useState<ProSpotlightCampaignItem[]>([]);
+  const [pros, setPros] = useState<DirectoryProItem[]>([]);
+  const [collabs, setCollabs] = useState<ProCollaborationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState('');
+  const [professionFilter, setProfessionFilter] = useState<string>('ALL');
+  const [availabilityFilter, setAvailabilityFilter] = useState<string>('ALL');
+
+  // Formulaire de proposition Pro <-> Pro
+  const [draftTarget, setDraftTarget] = useState<{
+    portalId: string;
+    name: string;
+    defaultService: string;
+    sourceCampaignId?: string | null;
+    trackId?: string | null;
+    trackTitle?: string | null;
+  } | null>(null);
+  const [serviceType, setServiceType] = useState('Réalisation de clip officiel');
+  const [selectedTrackId, setSelectedTrackId] = useState<string>('');
+  const [budgetFcfa, setBudgetFcfa] = useState<string>('350000');
+  const [deadlineLabel, setDeadlineLabel] = useState('Sous 3 semaines');
+  const [conditionsText, setConditionsText] = useState('50 % à la signature, 50 % à la livraison du master.');
+  const [initialMsg, setInitialMsg] = useState('');
+  const [submittingProposal, setSubmittingProposal] = useState(false);
+
+  // Chat interne
+  const [selectedCollabId, setSelectedCollabId] = useState<string | null>(null);
+  const [replyBody, setReplyBody] = useState('');
+  const [replyOffer, setReplyOffer] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+
+  const loadNetwork = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [dirRes, colRes] = await Promise.all([
+        fetch('/api/partner/network/directory', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/partner/network/collaborations', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+      if (dirRes.ok) {
+        const d = (await dirRes.json()) as {
+          spotlightCampaigns?: ProSpotlightCampaignItem[];
+          professionals?: DirectoryProItem[];
+        };
+        setSpotlight(d.spotlightCampaigns || []);
+        setPros(d.professionals || []);
+      }
+      if (colRes.ok) {
+        const c = (await colRes.json()) as { collaborations?: ProCollaborationItem[] };
+        const list = c.collaborations || [];
+        setCollabs(list);
+        if (!selectedCollabId && list.length > 0) {
+          setSelectedCollabId(list[0].id);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [token, selectedCollabId]);
+
+  useEffect(() => {
+    void loadNetwork();
+  }, [loadNetwork]);
+
+  useEffect(() => {
+    if (preselectedTarget) {
+      setDraftTarget({
+        portalId: preselectedTarget.targetPortalId,
+        name: preselectedTarget.targetName,
+        defaultService: preselectedTarget.defaultServiceType || 'Proposition de collaboration',
+        trackId: preselectedTarget.trackId ?? null,
+        trackTitle: preselectedTarget.trackTitle ?? null,
+      });
+      setServiceType(preselectedTarget.defaultServiceType || 'Réalisation de clip officiel');
+      setSelectedTrackId(preselectedTarget.trackId || '');
+      setInitialMsg(
+        preselectedTarget.trackTitle
+          ? `Bonjour ${preselectedTarget.targetName}, je vous contacte au sujet du titre « ${preselectedTarget.trackTitle} » publié sur DROP.`
+          : `Bonjour ${preselectedTarget.targetName}, je souhaite discuter d’une collaboration professionnelle sur DROP.`
+      );
+      setSubView('DIRECTORY');
+    }
+  }, [preselectedTarget]);
+
+  const filteredPros = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return pros.filter((p) => {
+      if (professionFilter !== 'ALL' && p.entityType !== professionFilter) return false;
+      if (availabilityFilter !== 'ALL' && p.availabilityStatus !== availabilityFilter) return false;
+      if (!q) return true;
+      return (
+        p.entityName.toLowerCase().includes(q) ||
+        p.professionLabel.toLowerCase().includes(q) ||
+        p.city.toLowerCase().includes(q) ||
+        (p.professionSpecialty || '').toLowerCase().includes(q)
+      );
+    });
+  }, [pros, search, professionFilter, availabilityFilter]);
+
+  const activeCollab = useMemo(
+    () => collabs.find((c) => c.id === selectedCollabId) || collabs[0] || null,
+    [collabs, selectedCollabId]
+  );
+
+  const openContactForm = (
+    targetPortal: DirectoryProItem,
+    sourceCampaignId?: string | null
+  ) => {
+    if (sourceCampaignId) {
+      void fetch(`/api/partner/network/ad-campaigns/${encodeURIComponent(sourceCampaignId)}/event`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ metric: 'CLICK' }),
+      });
+    }
+    setDraftTarget({
+      portalId: targetPortal.id,
+      name: targetPortal.entityName,
+      defaultService: targetPortal.professionLabel,
+      sourceCampaignId: sourceCampaignId ?? null,
+    });
+    setServiceType(`Prestation ${targetPortal.professionLabel}`);
+    setBudgetFcfa(String(targetPortal.minRateFcfa || 250000));
+    setInitialMsg(
+      `Bonjour ${targetPortal.entityName}, j’ai consulté votre profil sur DROP et j’aimerais vous proposer une collaboration.`
+    );
+  };
+
+  const handleSubmitProposal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draftTarget || !initialMsg.trim()) return;
+    setSubmittingProposal(true);
+    try {
+      const chosenTrack = ownTracks.find((t) => t.id === selectedTrackId);
+      const res = await fetch('/api/partner/network/collaborations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          targetPortalId: draftTarget.portalId,
+          trackId: draftTarget.trackId || chosenTrack?.id || null,
+          trackTitle: draftTarget.trackTitle || chosenTrack?.title || null,
+          serviceType: serviceType.trim(),
+          proposedBudgetFcfa: Math.max(0, Number(budgetFcfa) || 0),
+          deadlineLabel: deadlineLabel.trim(),
+          conditionsText: conditionsText.trim(),
+          initialMessage: initialMsg.trim(),
+          sourceCampaignId: draftTarget.sourceCampaignId ?? null,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { collaboration?: { id: string } };
+        setDraftTarget(null);
+        onClearPreselected?.();
+        setInitialMsg('');
+        onNotice?.('Proposition envoyée dans la messagerie interne Pro ↔ Pro.');
+        await loadNetwork();
+        if (data.collaboration?.id) {
+          setSelectedCollabId(data.collaboration.id);
+          setSubView('CHAT');
+        }
+      }
+    } finally {
+      setSubmittingProposal(false);
+    }
+  };
+
+  const handleSendReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeCollab || !replyBody.trim()) return;
+    setSendingReply(true);
+    try {
+      const res = await fetch(
+        `/api/partner/network/collaborations/${encodeURIComponent(activeCollab.id)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            body: replyBody.trim(),
+            offerAmountFcfa: replyOffer.trim() ? Math.max(0, Number(replyOffer) || 0) : null,
+          }),
+        }
+      );
+      if (res.ok) {
+        setReplyBody('');
+        setReplyOffer('');
+        await loadNetwork();
+      }
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const handleDecision = async (status: 'ACCEPTED' | 'DECLINED' | 'COMPLETED') => {
+    if (!activeCollab) return;
+    const res = await fetch(
+      `/api/partner/network/collaborations/${encodeURIComponent(activeCollab.id)}/status`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      }
+    );
+    if (res.ok) {
+      onNotice?.(
+        status === 'ACCEPTED'
+          ? 'Accord de collaboration confirmé entre les deux professionnels.'
+          : status === 'DECLINED'
+            ? 'Proposition déclinée.'
+            : 'Prestation marquée terminée.'
+      );
+      await loadNetwork();
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Sous-navigation Annuaire vs Chat Collaborations */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1017] border border-white/[0.08]">
+          <button
+            type="button"
+            onClick={() => setSubView('DIRECTORY')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+              subView === 'DIRECTORY'
+                ? 'bg-[#DE1B34] text-white'
+                : 'text-[#A3A9BA] hover:text-white'
+            }`}
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Annuaire Pros &amp; Recommandations ({pros.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('CHAT')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+              subView === 'CHAT' ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Chat Interne &amp; Accords ({collabs.length})</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void loadNetwork()}
+          disabled={loading}
+          className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Actualiser</span>
+        </button>
+      </div>
+
+      {/* Formulaire modal intégré de proposition Pro <-> Pro */}
+      {draftTarget && (
+        <form
+          onSubmit={handleSubmitProposal}
+          className="p-5 rounded-2xl bg-[#0D1017] border border-amber-400/35 space-y-3.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-black text-amber-300">
+                Nouvelle proposition de collaboration → {draftTarget.name}
+              </h3>
+              <p className="text-[11px] text-[#A3A9BA]">
+                Ouvre un fil de discussion interne dédié pour négocier tarifs, délais et conditions.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftTarget(null);
+                onClearPreselected?.();
+              }}
+              className="text-xs text-[#A3A9BA] hover:text-white cursor-pointer"
+            >
+              Annuler
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA] font-semibold">Prestation demandée / proposée</span>
+              <input
+                type="text"
+                required
+                value={serviceType}
+                onChange={(e) => setServiceType(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              />
+            </label>
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA] font-semibold">Budget proposé (FCFA)</span>
+              <input
+                type="number"
+                min={0}
+                value={budgetFcfa}
+                onChange={(e) => setBudgetFcfa(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              />
+            </label>
+            <label className="space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA] font-semibold">Délai souhaité</span>
+              <input
+                type="text"
+                value={deadlineLabel}
+                onChange={(e) => setDeadlineLabel(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              />
+            </label>
+          </div>
+
+          {ownTracks.length > 0 && !draftTarget.trackTitle && (
+            <label className="block space-y-1 text-[11px]">
+              <span className="text-[#A3A9BA] font-semibold">Chanson DROP concernée (optionnel)</span>
+              <select
+                value={selectedTrackId}
+                onChange={(e) => setSelectedTrackId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              >
+                <option value="">Aucune piste spécifique / Projet global</option>
+                {ownTracks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="block space-y-1 text-[11px]">
+            <span className="text-[#A3A9BA] font-semibold">Conditions &amp; modalités</span>
+            <input
+              type="text"
+              value={conditionsText}
+              onChange={(e) => setConditionsText(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+            />
+          </label>
+
+          <label className="block space-y-1 text-[11px]">
+            <span className="text-[#A3A9BA] font-semibold">Message initial</span>
+            <textarea
+              rows={3}
+              required
+              value={initialMsg}
+              onChange={(e) => setInitialMsg(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+            />
+          </label>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submittingProposal}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{submittingProposal ? 'Envoi...' : 'Envoyer la proposition & ouvrir le chat'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {subView === 'DIRECTORY' ? (
+        <div className="space-y-5">
+          {/* Espace Recommandations Sponsorisées Pro */}
+          {spotlight.length > 0 && (
+            <section className="p-4 rounded-2xl bg-[#0D1017] border border-amber-400/25 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-2">
+                  <Megaphone className="w-4 h-4 shrink-0" />
+                  <span>Professionnels Recommandés — Disponibilités &amp; Tarifs Vérifiés</span>
+                </h3>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30">
+                  Campagnes Pro Actives
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {spotlight.map((ad) => (
+                  <div
+                    key={ad.id}
+                    className="p-4 rounded-xl bg-[#07090E] border border-amber-400/20 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] font-bold text-amber-300">
+                          {ad.professionLabel || ad.proPortal?.professionLabel}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-emerald-300">
+                          {ad.availabilityNote}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-black text-white">{ad.headline}</h4>
+                      <p className="text-xs text-[#A3A9BA]">{ad.pitchDescription}</p>
+                      {ad.conditionsSummary && (
+                        <p className="text-[11px] text-[#8C93A6]">
+                          Conditions : {ad.conditionsSummary}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                      <div>
+                        <span className="text-[10px] text-[#9AA2B5] block">Tarif indicatif</span>
+                        <strong className="text-sm font-black text-white tabular-nums">
+                          {ad.featuredRateFcfa.toLocaleString('fr-FR')} FCFA
+                        </strong>
+                      </div>
+                      {ad.proPortal && (
+                        <button
+                          type="button"
+                          onClick={() => openContactForm(ad.proPortal!, ad.id)}
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#080A0F] text-xs font-extrabold cursor-pointer transition"
+                        >
+                          Contacter {ad.proPortal.entityName}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Filtres Annuaire */}
+          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Rechercher un réalisateur, ingé son, studio, beatmaker, coloriste, ville..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-[#DE1B34]"
+              />
+            </div>
+            <select
+              value={professionFilter}
+              onChange={(e) => setProfessionFilter(e.target.value)}
+              aria-label="Filtrer par métier professionnel"
+              className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            >
+              <option value="ALL">Tous les métiers</option>
+              <option value="DIRECTOR">Réalisateurs Clip</option>
+              <option value="SOUND_ENGINEER">Ingénieurs Son</option>
+              <option value="RECORDING_STUDIO">Studios d’Enregistrement</option>
+              <option value="BEATMAKER">Beatmakers / Producteurs</option>
+              <option value="COLORIST">Coloristes / Étalonneurs</option>
+              <option value="CAMERAMAN">Cadreurs / DOP</option>
+              <option value="PHOTOGRAPHER">Photographes</option>
+              <option value="PROMOTER">Promoteurs / Booking</option>
+              <option value="CHOREOGRAPHER">Chorégraphes</option>
+              <option value="ARTIST">Artistes</option>
+              <option value="LABEL">Labels</option>
+            </select>
+            <select
+              value={availabilityFilter}
+              onChange={(e) => setAvailabilityFilter(e.target.value)}
+              aria-label="Filtrer par disponibilité"
+              className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+            >
+              <option value="ALL">Toutes disponibilités</option>
+              <option value="AVAILABLE">Disponibles maintenant</option>
+              <option value="LIMITED">Créneaux limités</option>
+              <option value="BOOKED">Complets</option>
+            </select>
+          </div>
+
+          {/* Cartes Professionnels */}
+          {filteredPros.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-center text-xs text-[#9AA2B5]">
+              Aucun professionnel trouvé pour ces filtres. Les nouveaux portails créés sur DROP apparaissent automatiquement ici.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {filteredPros.map((pro) => {
+                const avail = AVAILABILITY_BADGE[pro.availabilityStatus];
+                return (
+                  <div
+                    key={pro.id}
+                    className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <h4 className="text-sm font-black text-white truncate">{pro.entityName}</h4>
+                            <DropVerifiedBlueBadge className="w-3.5 h-3.5" label="Professionnel Vérifié DROP" />
+                          </div>
+                          <span className="text-[11px] font-semibold text-amber-300 block">
+                            {pro.professionLabel}
+                          </span>
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${avail.cls}`}>
+                          {avail.label}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9AA2B5]">
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3" />
+                          {pro.city}
+                        </span>
+                        {(pro.minRateFcfa > 0 || pro.maxRateFcfa > 0) && (
+                          <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                            <Coins className="w-3 h-3" />
+                            {pro.minRateFcfa.toLocaleString('fr-FR')}
+                            {pro.maxRateFcfa > pro.minRateFcfa
+                              ? ` – ${pro.maxRateFcfa.toLocaleString('fr-FR')}`
+                              : ''}{' '}
+                            FCFA
+                          </span>
+                        )}
+                      </div>
+
+                      {(pro.professionSpecialty || pro.bio) && (
+                        <p className="text-xs text-[#CBD5E1] line-clamp-2">
+                          {pro.professionSpecialty || pro.bio}
+                        </p>
+                      )}
+
+                      {pro.termsAndConditions && (
+                        <p className="text-[10.5px] text-[#8C93A6] line-clamp-2">
+                          Conditions : {pro.termsAndConditions}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openContactForm(pro, pro.activeCampaign?.id ?? null)}
+                      className="min-h-[40px] w-full px-3 py-2 rounded-xl bg-white/[0.08] hover:bg-[#DE1B34] border border-white/10 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Contacter &amp; Proposer un projet</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Messagerie Interne Pro <-> Pro & Validation d'Accords */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/[0.08] text-xs font-extrabold text-white">
+              Fils de Collaboration ({collabs.length})
+            </div>
+            {collabs.length === 0 ? (
+              <div className="p-5 text-xs text-[#9AA2B5]">
+                Aucune collaboration en cours. Contactez un professionnel depuis l’annuaire pour démarrer une discussion.
+              </div>
+            ) : (
+              <div className="divide-y divide-white/[0.06] max-h-[500px] overflow-y-auto">
+                {collabs.map((c) => {
+                  const st = COLLAB_STATUS_META[c.status];
+                  const active = activeCollab?.id === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setSelectedCollabId(c.id)}
+                      className={`w-full text-left p-3.5 space-y-1 cursor-pointer transition ${
+                        active ? 'bg-white/[0.08]' : 'hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-xs text-white truncate">{c.counterpartName}</strong>
+                        <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${st.cls}`}>
+                          {st.label}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-amber-300 truncate">{c.serviceType}</p>
+                      <div className="flex items-center justify-between text-[10.5px] text-[#9AA2B5]">
+                        <span>{c.trackTitle ? `Titre : ${c.trackTitle}` : c.counterpartProfessionLabel}</span>
+                        <span className="font-mono text-white">
+                          {c.proposedBudgetFcfa.toLocaleString('fr-FR')} F
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-8 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col min-h-[420px]">
+            {!activeCollab ? (
+              <div className="flex-1 flex items-center justify-center p-6 text-xs text-[#9AA2B5]">
+                Sélectionnez une collaboration pour afficher le chat interne.
+              </div>
+            ) : (
+              <>
+                <div className="p-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-black text-white">
+                      {activeCollab.counterpartName} · {activeCollab.serviceType}
+                    </h4>
+                    <p className="text-[11px] text-[#A3A9BA]">
+                      Budget :{' '}
+                      <strong className="text-emerald-300">
+                        {activeCollab.proposedBudgetFcfa.toLocaleString('fr-FR')} FCFA
+                      </strong>{' '}
+                      · Délai : {activeCollab.deadlineLabel}
+                      {activeCollab.trackTitle ? ` · Titre : « ${activeCollab.trackTitle} »` : ''}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activeCollab.status !== 'ACCEPTED' && activeCollab.status !== 'COMPLETED' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDecision('ACCEPTED')}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Valider l’accord</span>
+                      </button>
+                    )}
+                    {activeCollab.status === 'ACCEPTED' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDecision('COMPLETED')}
+                        className="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer"
+                      >
+                        Marquer livré
+                      </button>
+                    )}
+                    {activeCollab.status !== 'DECLINED' && activeCollab.status !== 'COMPLETED' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDecision('DECLINED')}
+                        className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Décliner</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex-1 p-4 space-y-2.5 max-h-[340px] overflow-y-auto">
+                  {activeCollab.messages.map((m) => {
+                    const isMine = m.senderPortalId === currentPortalId;
+                    return (
+                      <div
+                        key={m.id}
+                        className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                      >
+                        <div
+                          className={`max-w-[82%] p-3 rounded-2xl text-xs space-y-1 ${
+                            isMine
+                              ? 'bg-[#DE1B34]/20 border border-[#DE1B34]/40 text-white'
+                              : 'bg-[#07090E] border border-white/10 text-[#E2E8F0]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3 text-[10px] text-[#9AA2B5]">
+                            <strong className="text-white">
+                              {m.senderName} ({m.senderRoleLabel})
+                            </strong>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              {new Date(m.createdAtIso).toLocaleString('fr-FR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                day: '2-digit',
+                                month: '2-digit',
+                              })}
+                            </span>
+                          </div>
+                          <p className="whitespace-pre-wrap">{m.body}</p>
+                          {m.offerAmountFcfa !== null && (
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
+                              Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <form
+                  onSubmit={handleSendReply}
+                  className="p-3 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    value={replyBody}
+                    onChange={(e) => setReplyBody(e.target.value)}
+                    placeholder="Répondre dans le chat interne..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={replyOffer}
+                    onChange={(e) => setReplyOffer(e.target.value)}
+                    placeholder="Contre-offre FCFA (opt.)"
+                    className="sm:w-44 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingReply || !replyBody.trim()}
+                    className="min-h-[38px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Envoyer</span>
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

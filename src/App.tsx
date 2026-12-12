@@ -72,6 +72,12 @@ const LazyPartnerStudioPortalScreen = lazy(() =>
   }))
 );
 
+const LazyBugadaExclusivePortalScreen = lazy(() =>
+  import('./features/bugada-portal/BugadaExclusivePortalScreen').then((m) => ({
+    default: m.BugadaExclusivePortalScreen,
+  }))
+);
+
 const LazyPublicLegalPage = lazy(() =>
   import('./features/legal/PublicLegalPage').then((m) => ({
     default: m.PublicLegalPage,
@@ -120,8 +126,33 @@ export function App() {
   const isAccessGranted = isAuthenticated && !needsOnboarding && !isDeactivated;
   const partnerStudioMatch = location.pathname.match(/^\/studio\/([^/]+)/);
   const partnerStudioSlug = partnerStudioMatch ? decodeURIComponent(partnerStudioMatch[1]) : null;
+  const isBugadaPortalRoute = /^\/bugada(?:\/|$)/.test(location.pathname);
   const publicLegalDocId = resolveLegalDocFromPathname(location.pathname);
   const lastDeepLinkRef = useRef<string | null>(null);
+  const livePlaybackRef = useRef<{
+    isPlaying: boolean;
+    trackId: string | null;
+    trackTitle: string | null;
+    artistName: string | null;
+    audioQuality: string | null;
+    isSponsored: boolean;
+  }>({
+    isPlaying: false,
+    trackId: null,
+    trackTitle: null,
+    artistName: null,
+    audioQuality: null,
+    isSponsored: false,
+  });
+
+  livePlaybackRef.current = {
+    isPlaying: Boolean(ctrl.isPlaying),
+    trackId: ctrl.currentTrack?.id ?? null,
+    trackTitle: ctrl.currentTrack?.title ?? null,
+    artistName: ctrl.currentTrack?.artist ?? null,
+    audioQuality: ctrl.currentTrack?.audioCodec ?? 'OPUS_128',
+    isSponsored: Boolean(ctrl.currentTrack?.sponsoredCampaign),
+  };
 
   const [returnBriefingActiveForUserId, setReturnBriefingActiveForUserId] = useState<string | null>(
     null
@@ -624,13 +655,33 @@ export function App() {
 
     const hbTimer = window.setInterval(() => {
       if (typeof navigator === 'undefined' || navigator.onLine) {
-        void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
+        const pb = livePlaybackRef.current;
+        void sendSessionAuditHeartbeat({
+          accessToken,
+          sessionId: clientSessionId,
+          currentTrackId: pb.trackId,
+          currentTrackTitle: pb.trackTitle,
+          currentArtistName: pb.artistName,
+          isPlaying: pb.isPlaying,
+          audioQuality: pb.audioQuality,
+          isSponsored: pb.isSponsored,
+        });
       }
     }, 15_000);
 
     const onVisible = () => {
       if (document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine)) {
-        void sendSessionAuditHeartbeat({ accessToken, sessionId: clientSessionId });
+        const pb = livePlaybackRef.current;
+        void sendSessionAuditHeartbeat({
+          accessToken,
+          sessionId: clientSessionId,
+          currentTrackId: pb.trackId,
+          currentTrackTitle: pb.trackTitle,
+          currentArtistName: pb.artistName,
+          isPlaying: pb.isPlaying,
+          audioQuality: pb.audioQuality,
+          isSponsored: pb.isSponsored,
+        });
       }
     };
 
@@ -686,6 +737,32 @@ export function App() {
       stopRealtimePresence();
     };
   }, [isAccessGranted, accessToken, authUser?.id, authUser?.email, authUser?.displayName, clientSessionId]);
+
+  // Impulsion temps réel immédiate (anonymisée côté serveur) dès lecture / changement de titre / pause
+  useEffect(() => {
+    if (!isAccessGranted || !accessToken || !authUser || partnerStudioSlug || isBugadaPortalRoute) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    const pb = livePlaybackRef.current;
+    void sendSessionAuditHeartbeat({
+      accessToken,
+      sessionId: clientSessionId,
+      currentTrackId: pb.trackId,
+      currentTrackTitle: pb.trackTitle,
+      currentArtistName: pb.artistName,
+      isPlaying: pb.isPlaying,
+      audioQuality: pb.audioQuality,
+      isSponsored: pb.isSponsored,
+    });
+  }, [
+    isAccessGranted,
+    accessToken,
+    authUser?.id,
+    partnerStudioSlug,
+    isBugadaPortalRoute,
+    clientSessionId,
+    ctrl.isPlaying,
+    ctrl.currentTrack?.id,
+  ]);
 
   // À la déconnexion, réinitialise le marqueur d'évaluation de session sans effacer l'historique d'activité localStorage
   useEffect(() => {
@@ -777,7 +854,7 @@ export function App() {
     const pathname = location.pathname;
 
     // Portail dédié Artiste / Label (/studio/:slug) ou pages légales publiques (/cgu, /confidentialite, /mentions-legales)
-    if (partnerStudioSlug || publicLegalDocId) {
+    if (partnerStudioSlug || isBugadaPortalRoute || publicLegalDocId) {
       if (ctrl.isPlaying) ctrl.setIsPlaying(false);
       if (ctrl.htmlAudioRef.current) {
         try {
@@ -946,6 +1023,18 @@ export function App() {
         <FeatureErrorBoundary scopeLabel="Documents légaux DROP">
           <Suspense fallback={<ScreenLoadingFallback label="Chargement du document légal..." />}>
             <LazyPublicLegalPage docId={publicLegalDocId} />
+          </Suspense>
+        </FeatureErrorBoundary>
+      </div>
+    );
+  }
+
+  if (isBugadaPortalRoute) {
+    return (
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
+        <FeatureErrorBoundary scopeLabel="Portail Exclusif BUGADA × DROP">
+          <Suspense fallback={<ScreenLoadingFallback label="Ouverture du portail exclusif BUGADA..." />}>
+            <LazyBugadaExclusivePortalScreen />
           </Suspense>
         </FeatureErrorBoundary>
       </div>

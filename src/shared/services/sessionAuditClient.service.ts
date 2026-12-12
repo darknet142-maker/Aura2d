@@ -65,6 +65,12 @@ export async function sendSessionAuditHeartbeat(params: {
   tracksPlayedDelta?: number;
   videosWatchedDelta?: number;
   offlineSyncDelta?: number;
+  currentTrackId?: string | null;
+  currentTrackTitle?: string | null;
+  currentArtistName?: string | null;
+  isPlaying?: boolean;
+  audioQuality?: string | null;
+  isSponsored?: boolean;
 }): Promise<boolean> {
   if (typeof window === 'undefined' || !params.accessToken || !params.sessionId) return false;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
@@ -82,6 +88,12 @@ export async function sendSessionAuditHeartbeat(params: {
         videosWatchedDelta: params.videosWatchedDelta,
         offlineSyncDelta: params.offlineSyncDelta,
         networkType: conn?.effectiveType ?? null,
+        currentTrackId: params.currentTrackId ?? null,
+        currentTrackTitle: params.currentTrackTitle ?? null,
+        currentArtistName: params.currentArtistName ?? null,
+        isPlaying: typeof params.isPlaying === 'boolean' ? params.isPlaying : undefined,
+        audioQuality: params.audioQuality ?? null,
+        isSponsored: typeof params.isSponsored === 'boolean' ? params.isSponsored : undefined,
       }),
     });
     return res.ok;
