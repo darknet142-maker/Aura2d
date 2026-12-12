@@ -303,7 +303,7 @@ describe('Badge bleu certification, Zéro faux compteurs & Portails Artistes/Lab
     await waitFor(() => {
       expect(screen.getByText('Famous Records')).toBeTruthy();
     });
-    expect(screen.getByLabelText(/Mot de passe d’accès privé/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^MOT DE PASSE$/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Déverrouiller mon Studio/i })).toBeTruthy();
   });
 });

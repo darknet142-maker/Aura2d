@@ -1,11 +1,12 @@
 import React from 'react';
 import { describe, expect, it } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import request from 'supertest';
 import { createDropApiApp } from '../server/app';
 import { signServerSessionToken } from '../server/middleware/auth';
 import { PresenceIndicatorLed } from '../src/shared/ui/PresenceIndicatorLed';
 import { NetworkStatusBanner } from '../src/shared/ui/NetworkStatusBanner';
+import { PartnerPrivateStudioLoginCard } from '../src/features/partner-portal/components/PartnerPrivateStudioLoginCard';
 import {
   loadPersistedSocialPosts,
   loadPersistedUserStatuses,
@@ -228,5 +229,52 @@ describe('Vague 5 — Logos 512x512 WebP, Mot de passe oublié, Ciblage Pubs Pro
     const statuses = loadPersistedUserStatuses();
     expect(posts).toEqual([]);
     expect(statuses).toEqual([]);
+  });
+
+  it('7. PartnerPrivateStudioLoginCard reproduit la carte luxe DROP Private Studio et ouvre le flux Mot de passe oublié', () => {
+    let forgotToggled = false;
+    render(
+      <PartnerPrivateStudioLoginCard
+        slug="constellation"
+        infoLoading={false}
+        infoError={null}
+        portalInfo={{
+          slug: 'constellation',
+          entityName: 'Constellation',
+          entityType: 'DIRECTOR',
+          logoUrl: null,
+          isActive: true,
+        }}
+        entityTypeLabel="Réalisateur Clip"
+        passwordInput="secret"
+        onChangePassword={() => {}}
+        showPassword={false}
+        onToggleShowPassword={() => {}}
+        loginLoading={false}
+        loginError={null}
+        onSubmitUnlock={(e) => e.preventDefault()}
+        forgotOpen={false}
+        onToggleForgot={() => {
+          forgotToggled = true;
+        }}
+        forgotContact=""
+        onChangeForgotContact={() => {}}
+        forgotReason=""
+        onChangeForgotReason={() => {}}
+        forgotSubmitting={false}
+        forgotResult={null}
+        onSubmitForgot={(e) => e.preventDefault()}
+      />
+    );
+
+    expect(screen.getByText('PRIVATE STUDIO')).toBeTruthy();
+    expect(screen.getByText('BON RETOUR SUR DROP')).toBeTruthy();
+    expect(screen.getByText('Constellation')).toBeTruthy();
+    expect(screen.getByText('Réalisateur Clip')).toBeTruthy();
+    expect(screen.getByText('Déverrouiller mon Studio')).toBeTruthy();
+    expect(screen.getByText(/Un espace privé, exclusivement réservé aux professionnels DROP/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Mot de passe oublié/i }));
+    expect(forgotToggled).toBe(true);
   });
 });

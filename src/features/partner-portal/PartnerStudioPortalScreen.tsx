@@ -8,20 +8,16 @@ import {
   Coins,
   Download,
   Eye,
-  EyeOff,
   FileAudio,
   FileText,
   Handshake,
   Heart,
-  Loader2,
-  Lock,
   LogOut,
   MessageSquare,
   Play,
   RefreshCw,
   Send,
   Settings,
-  ShieldCheck,
   Square,
   UploadCloud,
   Users,
@@ -52,6 +48,7 @@ import {
   PartnerLogoAvatar,
   PartnerLogoUploader,
 } from './components/PartnerLogoAvatar';
+import { PartnerPrivateStudioLoginCard } from './components/PartnerPrivateStudioLoginCard';
 import { usePartnerLiveStream } from './hooks/usePartnerLiveStream';
 import type { ProPlanTier } from '../../shared/constants/proPlans.config';
 import type {
@@ -690,192 +687,37 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
     await fetchDashboard();
   };
 
-  // 1. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug)
+  // 1. ÉCRAN DE VERROUILLAGE PAR MOT DE PASSE (/studio/:slug) — CARTE LUXE DROP PRIVATE STUDIO
   if (!token || !dashboard) {
     return (
-      <main className="relative min-h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-        <div
-          className="relative z-10 w-full max-w-md rounded-[28px] border border-white/[0.12] bg-[#0D1018] shadow-[0_24px_60px_rgba(3,5,12,0.85)]"
-        >
-          <div className="rounded-[26.5px] p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between gap-2">
-              <DropOfficialLogo className="h-[24px] w-auto max-w-[130px]" />
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-bold text-sky-300">
-                <Lock className="w-3 h-3" aria-hidden="true" />
-                <span>Espace Pro Privé</span>
-              </span>
-            </div>
-
-            {infoLoading ? (
-              <div className="py-8 flex flex-col items-center gap-3 text-center">
-                <Loader2 className="w-7 h-7 animate-spin text-amber-400" aria-hidden="true" />
-                <p className="text-xs text-[#A3A9BA]">Vérification du portail Studio...</p>
-              </div>
-            ) : infoError || !portalInfo ? (
-              <div role="alert" className="p-4 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-sm text-white text-center space-y-2">
-                <p className="font-bold">Portail introuvable</p>
-                <p className="text-xs text-[#CBD5E1]">{infoError}</p>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                <form onSubmit={handleUnlock} className="space-y-5">
-                  <div className="flex items-start gap-3.5">
-                    <PartnerLogoAvatar
-                      logoUrl={portalInfo.logoUrl}
-                      entityName={portalInfo.entityName}
-                      size="lg"
-                    />
-                    <div className="min-w-0 space-y-1">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                        {ENTITY_TYPE_LABELS[portalInfo.entityType]}
-                      </span>
-                      <h1 className="text-2xl font-black text-white flex items-center gap-2 flex-wrap">
-                        <span className="truncate">{portalInfo.entityName}</span>
-                        {portalInfo.entityType === 'ARTIST' && (
-                          <DropVerifiedBlueBadge className="w-5 h-5" label="Artiste Officiel Certifié Drop" />
-                        )}
-                      </h1>
-                    </div>
-                  </div>
-                  <p className="text-xs text-[#A3A9BA] leading-relaxed">
-                    Accès protégé par mot de passe. Consultez vos statistiques réelles, gérez votre catalogue &amp; démos, vos revenus FCFA et discutez directement avec les admins DROP.
-                  </p>
-
-                  {loginError && (
-                    <div role="alert" className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-rose-200 font-medium">
-                      {loginError}
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <label htmlFor="partner-pwd" className="text-xs font-semibold text-[#CBD5E1]">
-                        Mot de passe d’accès privé
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotOpen((v) => !v);
-                          setForgotResult(null);
-                        }}
-                        className="text-[11px] font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
-                      >
-                        {forgotOpen ? 'Fermer l’aide' : 'Mot de passe oublié ?'}
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <input
-                        id="partner-pwd"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        placeholder="Saisissez le mot de passe fourni par DROP"
-                        className="w-full min-h-[48px] pl-4 pr-11 rounded-xl bg-[#080B12] border border-white/15 focus:border-amber-400 text-sm text-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#A3A9BA] hover:text-white flex items-center justify-center cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={loginLoading || !passwordInput}
-                    className="w-full min-h-[52px] rounded-full bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-55 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer transition"
-                  >
-                    {loginLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                        <span>Vérification...</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                        <span>Déverrouiller mon Studio</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-
-                {forgotOpen && (
-                  <form
-                    onSubmit={handleForgotPasswordSubmit}
-                    className="p-4 rounded-2xl bg-[#080B12] border border-amber-400/30 space-y-3"
-                  >
-                    <div className="space-y-0.5">
-                      <h2 className="text-xs font-extrabold text-amber-300">
-                        Demander une réinitialisation de mot de passe
-                      </h2>
-                      <p className="text-[11px] text-[#A3A9BA]">
-                        Votre demande est envoyée directement à l’administration DROP qui vous transmettra un nouveau mot de passe sécurisé.
-                      </p>
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      value={forgotContact}
-                      onChange={(e) => setForgotContact(e.target.value)}
-                      placeholder="Votre numéro WhatsApp ou e-mail officiel"
-                      className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      value={forgotReason}
-                      onChange={(e) => setForgotReason(e.target.value)}
-                      placeholder="Précision utile (optionnel : nom du responsable)"
-                      className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
-                    />
-                    {forgotResult && (
-                      <div
-                        role={forgotResult.kind === 'err' ? 'alert' : 'status'}
-                        className={`p-2.5 rounded-xl text-[11px] font-semibold border ${
-                          forgotResult.kind === 'ok'
-                            ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
-                            : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
-                        }`}
-                      >
-                        <p>{forgotResult.text}</p>
-                        {forgotResult.requestId && (
-                          <p className="mt-1 font-mono text-[10px] text-emerald-300">
-                            Réf. demande : {forgotResult.requestId}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="submit"
-                        disabled={forgotSubmitting || !forgotContact.trim()}
-                        className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-[#07090F] text-xs font-extrabold cursor-pointer transition"
-                      >
-                        {forgotSubmitting ? 'Envoi...' : 'Envoyer la demande'}
-                      </button>
-                      <a
-                        href={`https://wa.me/24174747013?text=${encodeURIComponent(
-                          `Bonjour Support DROP, j'ai oublié le mot de passe de mon portail privé /studio/${portalInfo.slug} (${portalInfo.entityName}).${
-                            forgotResult?.requestId ? ` Réf: ${forgotResult.requestId}` : ''
-                          }`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[42px] px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center justify-center"
-                      >
-                        WhatsApp Support
-                      </a>
-                    </div>
-                  </form>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </main>
+      <PartnerPrivateStudioLoginCard
+        slug={slug}
+        infoLoading={infoLoading}
+        infoError={infoError}
+        portalInfo={portalInfo}
+        entityTypeLabel={
+          portalInfo ? ENTITY_TYPE_LABELS[portalInfo.entityType] || portalInfo.entityType : ''
+        }
+        passwordInput={passwordInput}
+        onChangePassword={setPasswordInput}
+        showPassword={showPassword}
+        onToggleShowPassword={() => setShowPassword((v) => !v)}
+        loginLoading={loginLoading}
+        loginError={loginError}
+        onSubmitUnlock={handleUnlock}
+        forgotOpen={forgotOpen}
+        onToggleForgot={() => {
+          setForgotOpen((v) => !v);
+          setForgotResult(null);
+        }}
+        forgotContact={forgotContact}
+        onChangeForgotContact={setForgotContact}
+        forgotReason={forgotReason}
+        onChangeForgotReason={setForgotReason}
+        forgotSubmitting={forgotSubmitting}
+        forgotResult={forgotResult}
+        onSubmitForgot={handleForgotPasswordSubmit}
+      />
     );
   }
 
