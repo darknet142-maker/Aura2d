@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_DRAWER } from './springMotion';
 import { DropEntitySignature } from './DropEntitySignature';
@@ -18,13 +19,15 @@ const LOADING_STEPS = [
   'Finalisation et ouverture de Drop…',
 ] as const;
 
+const LEFT_EQ_COLUMNS = [4, 7, 10, 6, 12, 9, 5, 8, 4];
+const RIGHT_EQ_COLUMNS = [5, 8, 11, 7, 10, 6, 4];
+
 /**
- * Carte modale de mise à jour OBLIGATOIRE centrée à l'écran :
+ * Carte modale de mise à jour OBLIGATOIRE centrée à l'écran (D.A. luxe obsidienne, or & carmin) :
  * - Rendue dans un portail `document.body` avec `pointer-events-auto` et `z-[9999]`
- *   (jamais bloquée par un Dialog Radix ou un overlay sous-jacent)
- * - Cover promo WebP ultra-légère (8,5 Ko) préchargée pour affichage instantané même en faible connexion
- * - Zéro icône générique/IA, zéro bouton fermer / Plus tard, clic extérieur et Escape neutralisés
- * - Animation de chargement fluide pendant la mise à jour
+ * - Casque studio 3D noir & or sur socle en PNG 100 % transparent (`/drop-update-headphones.png`)
+ * - Logo officiel DROP uniquement, police unique Plus Jakarta Sans
+ * - Zéro bouton fermer / Plus tard, clic extérieur et Escape neutralisés
  */
 export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = ({
   isOpen,
@@ -33,8 +36,8 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
   onConfirmUpdate,
 }) => {
   const [progressPct, setProgressPct] = useState(0);
+  const uid = useId().replace(/:/g, '');
 
-  // Bloque explicitement la touche Escape tant que la modale obligatoire est ouverte
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -47,7 +50,6 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
     return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
   }, [isOpen]);
 
-  // Animation de progression fluide dès que l'utilisateur lance la mise à jour
   useEffect(() => {
     if (!isApplying) {
       setProgressPct(0);
@@ -83,7 +85,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
           e.stopPropagation();
         }
       }}
-      className="fixed inset-0 z-[9999] pointer-events-auto bg-[#06080D]/88 backdrop-blur-md flex items-center justify-center p-4"
+      className="font-sans fixed inset-0 z-[9999] pointer-events-auto bg-black/88 backdrop-blur-md flex items-center justify-center px-3.5 py-5 overflow-y-auto"
     >
       <motion.div
         role="alertdialog"
@@ -91,137 +93,235 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         aria-labelledby="drop-mandatory-update-title"
         aria-describedby="drop-mandatory-update-desc"
         data-testid="drop-mandatory-update-modal"
-        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_DRAWER}
-        className="w-full max-w-[408px] pointer-events-auto rounded-[28px] overflow-hidden bg-[#0D1017] border border-white/[0.12] shadow-[0_28px_80px_rgba(0,0,0,0.92)] text-[#F5F2EB]"
+        className="relative w-full max-w-[398px] pt-[46px] sm:pt-[54px] pointer-events-auto text-[#F5F2EB] my-auto"
       >
-        {/* Cover promo ultra-légère (8,5 Ko WebP + fallback 12 Ko JPG) avec fond dégradé instantané */}
-        <div
-          className="relative aspect-[16/9] w-full overflow-hidden"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 42%, #241914 0%, #0D1017 72%, #080A0F 100%)',
-          }}
-        >
-          <picture>
-            <source srcSet="/drop-update-cover.webp" type="image/webp" />
-            <img
-              src="/drop-update-cover.jpg"
-              alt="Nouvelle mise à jour Drop"
-              loading="eager"
-              decoding="sync"
-              fetchPriority="high"
-              draggable={false}
-              className={`w-full h-full object-cover transition-transform duration-700 ${
-                isApplying ? 'scale-105' : 'scale-100'
-              }`}
-            />
-          </picture>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1017] via-[#0D1017]/20 to-black/15"
-          />
+        {/* CASQUE STUDIO 3D NOIR & OR SUR SOCLE + ANNEAUX OR/CARMIN (PNG 100 % TRANSPARENT EN RELIEF) */}
+        <img
+          src="/drop-update-headphones.png"
+          alt="Nouvelle mise à jour Drop"
+          width={420}
+          height={386}
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          draggable={false}
+          className={`pointer-events-none select-none absolute top-[-6px] left-1/2 -translate-x-1/2 w-[230px] sm:w-[254px] h-auto z-30 transition-transform duration-700 ${
+            isApplying ? 'scale-[1.03]' : 'scale-100'
+          }`}
+        />
 
-          {/* Logo Drop + pastille texte pure (zéro icône inutile) */}
-          <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2">
-            <picture>
-              <source srcSet="/drop-logo.webp" type="image/webp" />
-              <img
-                src="/drop-logo.png"
-                alt="DROP"
-                draggable={false}
-                className="h-[22px] w-auto max-w-[105px] object-contain"
-              />
-            </picture>
-            <span className="px-2.5 py-1 rounded-full bg-[#080A0F]/82 backdrop-blur-md border border-white/[0.14] text-[11px] font-semibold tracking-wide text-[#F5E6C8]">
-              Mise à jour
-            </span>
+        {/* ENSEMBLE MULTI-COQUES SCULPTÉES OBSIDIENNE, OR CHAMPAGNE & CARMIN */}
+        <div className="relative w-full">
+          {/* COUCHE 1 (z-10) : COQUE ARRIÈRE SUPÉRIEURE */}
+          <div className="relative z-10 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-12 shadow-[0_0_24px_rgba(232,180,56,0.16)]">
+            <div className="flex items-center justify-between gap-2">
+              <picture className="inline-flex items-center">
+                <source srcSet="/drop-logo.webp" type="image/webp" />
+                <img
+                  src="/drop-logo.png"
+                  alt="DROP"
+                  draggable={false}
+                  decoding="async"
+                  className="h-[22px] sm:h-[24px] w-auto object-contain select-none"
+                />
+              </picture>
+              <span className="px-3 py-1 rounded-full bg-[#090A0F]/90 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4] shadow-[0_0_12px_rgba(232,180,56,0.18)]">
+                Mise à jour
+              </span>
+            </div>
           </div>
 
-          {/* Ondes audio minimalistes animées uniquement pendant le chargement */}
-          {isApplying && (
+          {/* COUCHE 2 (z-20) : SCÈNE ÉGALISEUR LED ROUGE DERRIÈRE LE SOCLE DU CASQUE */}
+          <div className="relative z-20 -mt-9 rounded-t-[28px] border-t border-x border-[#E5B84B]/60 bg-gradient-to-b from-[#110D12] via-[#0A0A0F] to-[#08090D] pt-16 sm:pt-[76px] pb-10 px-4 overflow-hidden shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
+            {/* Halos latéraux or à gauche et carmin à droite */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex items-end gap-1.5 h-6"
-            >
-              {[0, 1, 2, 3, 4].map((bar) => (
-                <motion.span
-                  key={bar}
-                  className="w-1 rounded-full bg-gradient-to-t from-[#DE1B34] to-[#F4C97A]"
-                  animate={{
-                    height: ['8px', '22px', '10px', '18px', '8px'],
-                  }}
-                  transition={{
-                    duration: 0.9,
-                    repeat: Infinity,
-                    delay: bar * 0.12,
-                    ease: 'easeInOut',
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_35%,rgba(235,178,52,0.16)_0%,transparent_48%),radial-gradient(ellipse_at_88%_42%,rgba(222,27,52,0.28)_0%,transparent_52%)]"
+            />
 
-        {/* Contenu centré et épuré */}
-        <div className="px-6 pt-3 pb-6 text-center space-y-4">
-          <div className="space-y-1.5">
-            <h2
-              id="drop-mandatory-update-title"
-              className="text-lg sm:text-xl font-extrabold tracking-tight text-white"
+            {/* Barres LED rouge carmin gauche & droite (fidèles à la maquette) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none flex items-end justify-between gap-6 h-[52px] relative z-10"
             >
-              {isApplying
-                ? 'Mise à jour en cours'
-                : 'Une nouvelle version est disponible'}
-            </h2>
-            <p
-              id="drop-mandatory-update-desc"
-              className="text-xs sm:text-[13px] text-[#A3A9BA] leading-relaxed"
-            >
-              {isApplying
-                ? LOADING_STEPS[activeStepIndex]
-                : staleChunkDetected
-                  ? 'Installez cette mise à jour maintenant pour continuer sans interruption.'
-                  : 'Profitez des dernières améliorations. Votre lecture et votre position seront restaurées automatiquement.'}
-            </p>
+              <div className="flex items-end gap-[3.5px]">
+                {LEFT_EQ_COLUMNS.map((segs, colIdx) => (
+                  <div key={`l-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
+                    {Array.from({ length: segs }).map((_, segIdx) => (
+                      <span
+                        key={segIdx}
+                        className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
+                          isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
+                        }`}
+                        style={{
+                          opacity: 0.28 + (segIdx / Math.max(1, segs)) * 0.65,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-end gap-[3.5px]">
+                {RIGHT_EQ_COLUMNS.map((segs, colIdx) => (
+                  <div key={`r-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
+                    {Array.from({ length: segs }).map((_, segIdx) => (
+                      <span
+                        key={segIdx}
+                        className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
+                          isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
+                        }`}
+                        style={{
+                          opacity: 0.28 + (segIdx / Math.max(1, segs)) * 0.65,
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          {isApplying ? (
-            <div
-              role="progressbar"
-              aria-label="Progression de la mise à jour Drop"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progressPct}
-              data-testid="drop-update-progress-bar"
-              className="space-y-2 pt-1"
+          {/* COUCHE 3 (z-30) : COQUE PRINCIPALE SCULPTÉE INFÉRIEURE (TITRE + CTA CARMIN/OR + SIGNATURE) */}
+          <div className="relative z-30 -mt-7 rounded-[28px] overflow-hidden">
+            {/* Cadre vectoriel net à dégradé champagne-or gauche & carmin-or droite */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 398 290"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 w-full h-full"
             >
-              <div className="h-2.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F59E0B] to-[#F4C97A]"
-                  initial={{ width: '10%' }}
-                  animate={{ width: `${Math.max(12, progressPct)}%` }}
-                  transition={{ duration: 0.35, ease: 'easeOut' }}
+              <defs>
+                <linearGradient id={`upd-bg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#141318" />
+                  <stop offset="48%" stopColor="#090A0F" />
+                  <stop offset="100%" stopColor="#12090D" />
+                </linearGradient>
+                <linearGradient id={`upd-rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFF5C4" />
+                  <stop offset="28%" stopColor="#EBB946" />
+                  <stop offset="56%" stopColor="#C81E37" />
+                  <stop offset="80%" stopColor="#E6B240" />
+                  <stop offset="100%" stopColor="#FFF0B2" />
+                </linearGradient>
+              </defs>
+              <rect
+                x="1.5"
+                y="1.5"
+                width="395"
+                height="287"
+                rx="27"
+                fill={`url(#upd-bg-${uid})`}
+                stroke={`url(#upd-rim-${uid})`}
+                strokeWidth="2"
+              />
+            </svg>
+
+            <div className="relative z-10 px-5 sm:px-6 pt-5 pb-5 text-center space-y-3.5">
+              {/* Titre bicolore fidèle à la maquette (Blanc pur + Or métallisé) */}
+              <h2
+                id="drop-mandatory-update-title"
+                className="text-[22px] sm:text-[24px] font-extrabold tracking-tight leading-[1.12]"
+              >
+                {isApplying ? (
+                  <span className="block bg-gradient-to-b from-[#FFF3BC] via-[#F5C245] to-[#D4921A] bg-clip-text text-transparent">
+                    Mise à jour en cours
+                  </span>
+                ) : (
+                  <>
+                    <span className="block text-white">Une nouvelle version</span>
+                    <span className="block bg-gradient-to-b from-[#FFF3BC] via-[#F5C245] to-[#D4921A] bg-clip-text text-transparent">
+                      est disponible
+                    </span>
+                  </>
+                )}
+              </h2>
+
+              {/* Filet lumineux horizontal champagne-or */}
+              <div
+                aria-hidden="true"
+                className="mx-auto h-[1px] w-full bg-gradient-to-r from-transparent via-[#F5CA5C]/75 to-transparent"
+              />
+
+              {/* Description courte et nette */}
+              <p
+                id="drop-mandatory-update-desc"
+                className="text-[12px] sm:text-[12.5px] text-[#C5CBD8] leading-relaxed px-1"
+              >
+                {isApplying ? (
+                  LOADING_STEPS[activeStepIndex]
+                ) : staleChunkDetected ? (
+                  <>
+                    Une mise à jour vient d&apos;être déployée. <strong className="text-white">Votre</strong> lecture et votre position seront restaurées automatiquement.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-white">Profitez</strong> des dernières améliorations. <strong className="text-white">Votre</strong> lecture et votre position seront restaurées automatiquement.
+                  </>
+                )}
+              </p>
+
+              {/* Bouton Carmin-Or sculpté OU barre de progression fluide pendant le chargement */}
+              {isApplying ? (
+                <div className="space-y-2 pt-1">
+                  <div
+                    role="progressbar"
+                    aria-valuenow={progressPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Progression de la mise à jour Drop"
+                    className="h-2.5 w-full rounded-full bg-white/[0.08] border border-[#E5B84B]/30 overflow-hidden"
+                  >
+                    <motion.div
+                      className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F26545] to-[#F5CA5C]"
+                      initial={{ width: '8%' }}
+                      animate={{ width: `${progressPct}%` }}
+                      transition={{ duration: 0.35, ease: 'easeOut' }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#C8BEAA] tabular-nums">
+                    <span className="inline-flex items-center gap-1.5">
+                      <RefreshCw className="w-3.5 h-3.5 text-[#F5C245] animate-spin" aria-hidden="true" />
+                      <span>Installation de la mise à jour</span>
+                    </span>
+                    <span className="text-[#F5D276]">{progressPct} %</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="pt-0.5">
+                  <div className="p-[3px] rounded-full bg-gradient-to-b from-[#FFE69A]/45 via-[#DE1B34]/35 to-[#8B5D10]/45 shadow-[0_8px_28px_rgba(222,27,52,0.34)]">
+                    <button
+                      type="button"
+                      onClick={onConfirmUpdate}
+                      className="w-full min-h-[48px] px-4 sm:px-5 rounded-full bg-[linear-gradient(180deg,#FF3B4E_0%,#DE1B34_44%,#A40E21_100%)] hover:brightness-110 active:scale-[0.99] border border-[#F5C856] text-white text-[13.5px] sm:text-[14px] font-extrabold tracking-tight shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.48),inset_0_-2px_5px_rgba(84,4,14,0.55)] flex items-center justify-between cursor-pointer transition"
+                    >
+                      <span className="w-4 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-2.5">
+                        <RefreshCw className="w-4 h-4 stroke-[2.4]" aria-hidden="true" />
+                        <span aria-hidden="true" className="w-[1px] h-4 bg-white/40" />
+                        <span>Mettre à jour maintenant</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 stroke-[2.6] shrink-0" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Pied de carte : filets horizontaux + signature officielle DROP · une entité de Mmedia Universe */}
+              <div className="pt-1.5 flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-white/30 to-[#E5B84B]/65"
+                />
+                <DropEntitySignature className="shrink-0" />
+                <span
+                  aria-hidden="true"
+                  className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-white/30 to-[#E5B84B]/65"
                 />
               </div>
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#CBD5E1] tabular-nums">
-                <span>Installation sécurisée</span>
-                <span className="text-[#F4C97A]">{progressPct}%</span>
-              </div>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onConfirmUpdate()}
-              className="w-full min-h-[50px] px-5 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] active:scale-[0.985] text-white text-sm font-extrabold flex items-center justify-center transition cursor-pointer touch-manipulation"
-            >
-              Mettre à jour maintenant
-            </button>
-          )}
-
-          <div className="pt-0.5 flex justify-center">
-            <DropEntitySignature className="text-[10.5px] text-[#7E869B]" logoClassName="h-[10px] w-auto" />
           </div>
         </div>
       </motion.div>
@@ -231,5 +331,6 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
   if (typeof document !== 'undefined' && document.body) {
     return createPortal(modalContent, document.body);
   }
+
   return modalContent;
 };

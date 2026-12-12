@@ -244,7 +244,7 @@ describe('Polish UX, Appareils Réels, Qualité Premium, Admin=Premium, Reprise 
 
     expect(screen.getByRole('alertdialog')).toBeTruthy();
     const coverImg = screen.getByAltText(/Nouvelle mise à jour Drop/i);
-    expect(coverImg.getAttribute('src')).toBe('/drop-update-cover.jpg');
+    expect(coverImg.getAttribute('src')).toBe('/drop-update-headphones.png');
     expect(screen.getByLabelText(/DROP, une entité de Mmedia Universe/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Plus tard|Fermer/i })).toBeNull();
 
