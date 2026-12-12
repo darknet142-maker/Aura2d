@@ -48,6 +48,7 @@ import {
   AppScreenSkeleton,
   AuthPortalSkeleton,
   DelayedSkeletonFallback,
+  LegalDocumentSkeleton,
   StudioPortalSkeleton,
 } from './shared/ui/DropSkeleton';
 import {
@@ -94,7 +95,16 @@ const LazyPublicLegalPage = lazy(() =>
   }))
 );
 
-type ScreenSkeletonVariant = 'PLAYER' | 'AUTH' | 'STUDIO' | 'ADMIN';
+type ScreenSkeletonVariant = 'PLAYER' | 'AUTH' | 'STUDIO' | 'ADMIN' | 'LEGAL';
+
+function resolveSkeletonVariantForRoute(pathname: string): ScreenSkeletonVariant {
+  const lower = pathname.toLowerCase();
+  if (lower.startsWith('/auth')) return 'AUTH';
+  if (lower.startsWith('/admin')) return 'ADMIN';
+  if (lower.startsWith('/studio') || lower.startsWith('/bugada')) return 'STUDIO';
+  if (resolveLegalDocFromPathname(pathname)) return 'LEGAL';
+  return 'PLAYER';
+}
 
 function ScreenLoadingFallback({
   label,
@@ -104,13 +114,15 @@ function ScreenLoadingFallback({
   variant?: ScreenSkeletonVariant;
 }) {
   return (
-    <DelayedSkeletonFallback delayMs={120}>
+    <DelayedSkeletonFallback delayMs={90}>
       {variant === 'AUTH' ? (
         <AuthPortalSkeleton label={label} />
       ) : variant === 'STUDIO' ? (
         <StudioPortalSkeleton label={label} />
       ) : variant === 'ADMIN' ? (
         <AdminPanelSkeleton label={label} />
+      ) : variant === 'LEGAL' ? (
+        <LegalDocumentSkeleton label={label} />
       ) : (
         <AppScreenSkeleton label={label} />
       )}
@@ -1116,7 +1128,14 @@ export function App() {
     return (
       <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-y-auto">
         <FeatureErrorBoundary scopeLabel="Documents légaux DROP">
-          <Suspense fallback={<ScreenLoadingFallback label="Chargement du document légal..." />}>
+          <Suspense
+            fallback={
+              <ScreenLoadingFallback
+                variant="LEGAL"
+                label="Chargement du document légal..."
+              />
+            }
+          >
             <LazyPublicLegalPage docId={publicLegalDocId} />
           </Suspense>
         </FeatureErrorBoundary>
@@ -1201,7 +1220,10 @@ export function App() {
       {ctrl.appView !== 'ADMIN' && <UserCelestialStarBackground />}
 
       {authStatus === 'loading' ? (
-        <ScreenLoadingFallback label="Vérification sécurisée de votre session DROP..." />
+        <ScreenLoadingFallback
+          variant={resolveSkeletonVariantForRoute(location.pathname)}
+          label="Vérification sécurisée de votre session DROP..."
+        />
       ) : !isAccessGranted ? (
         <FeatureErrorBoundary scopeLabel="Portail d’Authentification">
           <Suspense
@@ -1288,7 +1310,10 @@ export function App() {
           }}
         />
       ) : deviceLockStatus === 'CHECKING' ? (
-        <ScreenLoadingFallback label="Vérification de session unique sur cet appareil..." />
+        <ScreenLoadingFallback
+          variant={resolveSkeletonVariantForRoute(location.pathname)}
+          label="Vérification de session unique sur cet appareil..."
+        />
       ) : showWelcomeBriefing && authUser ? (
         <FeatureErrorBoundary scopeLabel="Briefing de Bienvenue DROP">
           <WelcomeBriefingStage

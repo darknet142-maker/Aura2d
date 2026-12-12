@@ -264,14 +264,16 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
       />
     );
 
-    const heroImg = container.querySelector('img[src="/auth-hero-drop.jpg"]');
+    const heroImg = container.querySelector('img[src="/auth-hero-portrait.png"]');
     expect(heroImg).not.toBeNull();
-    expect(screen.getByText(/Ressentez chaque Drop/i)).toBeTruthy();
+    expect(screen.getByText(/Connectez-vous/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /S'inscrire avec Google/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Tester le lecteur/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /sans compte/i })).toBeNull();
-    expect(screen.getByText(/Accès exclusif Google/i)).toBeTruthy();
+    expect(screen.getByText(/Accès instantané/i)).toBeTruthy();
+    expect(screen.getByText(/Playlists illimitées/i)).toBeTruthy();
+    expect(screen.getByText(/Mode hors-ligne/i)).toBeTruthy();
   });
 
   it('verrouille strictement l’accès à l’application tant que non authentifié et redirige sur /auth après déconnexion', async () => {

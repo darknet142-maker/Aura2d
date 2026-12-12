@@ -14,6 +14,11 @@ import { ProFeatureGateModal } from '../features/listener/components/ProFeatureG
 import { AssistiveFloatingMenu } from '../features/listener/components/AssistiveFloatingMenu';
 import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { validateSafeExternalUrl } from '../shared/utils/securitySanitizers';
+import {
+  DelayedSkeletonFallback,
+  FullscreenLyricsSkeleton,
+  ModalSheetSkeleton,
+} from '../shared/ui/DropSkeleton';
 
 const LazyPlaylistModal = lazy(() =>
   import('./player/modals/PlaylistModal').then((m) => ({ default: m.PlaylistModal }))
@@ -474,7 +479,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
           {/* MODALES DÉCOUPLÉES EN LAZY LOADING */}
           {activeModal === 'RECOMMEND' && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <DelayedSkeletonFallback delayMs={80}>
+                  <ModalSheetSkeleton label="Ouverture des recommandations..." rows={3} />
+                </DelayedSkeletonFallback>
+              }
+            >
               <LazyRecommendModal
                 isOpen={true}
                 currentTrack={currentTrack}
@@ -521,7 +532,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {activeModal === 'PLAYLIST' && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <DelayedSkeletonFallback delayMs={80}>
+                  <ModalSheetSkeleton label="Chargement de vos playlists..." rows={4} />
+                </DelayedSkeletonFallback>
+              }
+            >
               <LazyPlaylistModal
                 isOpen={true}
                 currentTrackId={currentTrack.id}
@@ -534,7 +551,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {activeModal === 'EQ' && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <DelayedSkeletonFallback delayMs={80}>
+                  <ModalSheetSkeleton label="Chargement de l'égaliseur audio..." rows={5} />
+                </DelayedSkeletonFallback>
+              }
+            >
               <LazyEqualizerModal
                 isOpen={true}
                 isPro={isPro}
@@ -576,7 +599,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {activeModal === 'QUEUE' && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <DelayedSkeletonFallback delayMs={80}>
+                  <ModalSheetSkeleton label="Chargement de la file d'attente..." rows={5} />
+                </DelayedSkeletonFallback>
+              }
+            >
               <LazyQueueModal
                 isOpen={true}
                 catalogue={catalogue}
@@ -594,7 +623,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           )}
 
           {activeModal === 'OPTIONS' && (
-            <Suspense fallback={null}>
+            <Suspense
+              fallback={
+                <DelayedSkeletonFallback delayMs={80}>
+                  <ModalSheetSkeleton label="Chargement des options audio..." rows={4} />
+                </DelayedSkeletonFallback>
+              }
+            >
               <LazyOptionsMenuModal
                 isOpen={true}
                 isPro={isPro}
@@ -820,7 +855,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           allTracksFlat.find((m) => m.track.id === trendStudioLaunchConfig.targetSubject?.trackId)?.track ||
           currentTrack;
         return (
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <DelayedSkeletonFallback delayMs={80}>
+                <ModalSheetSkeleton label="Ouverture du Studio Vidéo Réact..." rows={4} />
+              </DelayedSkeletonFallback>
+            }
+          >
             <LazyDropTrendMagazineStudio
               track={{
                 id: targetTrack.id,
@@ -901,7 +942,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
       {/* Modal de nettoyage des 10 quotas de statuts/recommandations par profil */}
       {socialFeedCtrl.isQuotaCleanupOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Chargement de vos publications..." rows={4} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyProfileQuotaCleanupModal
             isOpen={true}
             maxItems={socialFeedCtrl.maxProfileItems}
@@ -920,7 +967,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
       {/* Modal Paroles Plein Écran synchronisées avec audio en continu */}
       {lyricsOpen && isPro && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <FullscreenLyricsSkeleton label="Chargement des paroles plein écran..." />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyFullscreenLyricsModal
             isOpen={true}
             currentTrack={currentTrack}

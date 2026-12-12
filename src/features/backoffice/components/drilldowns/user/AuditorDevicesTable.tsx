@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Trash2, Cpu, Monitor, Globe, ShieldCheck } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
+import { ListRowsSkeleton } from '../../../../../shared/ui/DropSkeleton';
 import { useAuthStore } from '../../../../auth/stores/useAuthStore';
 import {
   DropDeviceLaptopIcon,
@@ -195,9 +196,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
       )}
 
       {loading ? (
-        <div className="p-5 text-center text-xs text-[#A3A9BA]">
-          Chargement des empreintes matérielles réelles...
-        </div>
+        <ListRowsSkeleton rows={3} label="Chargement des empreintes matérielles réelles..." />
       ) : devices.length === 0 ? (
         <div className="p-5 rounded-xl bg-[#07090E] border border-dashed border-white/[0.1] text-center space-y-1">
           <p className="text-xs font-bold text-[#F5F2EB]">

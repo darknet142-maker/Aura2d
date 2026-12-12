@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { ChatThreadSkeleton } from '../../shared/ui/DropSkeleton';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Bell,
@@ -1289,10 +1290,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
               <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
                 {threadLoading && !activeThread ? (
-                  <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#94A3B8]">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Chargement de la conversation...</span>
-                  </div>
+                  <ChatThreadSkeleton label="Chargement de la conversation..." />
                 ) : (
                   (activeThread?.messages || []).map((m) => (
                     <div

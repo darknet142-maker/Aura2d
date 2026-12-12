@@ -3,7 +3,12 @@ import { Immersive3DPlayer } from '../../components/Immersive3DPlayer';
 import { streamTracker } from '../../services/offlineStreamTracker';
 import { getOrCreateUserWallet } from '../tokens/services/token-ledger.service';
 import { useAuthStore } from '../auth/stores/useAuthStore';
-import { AppScreenSkeleton } from '../../shared/ui/DropSkeleton';
+import {
+  AppScreenSkeleton,
+  DelayedSkeletonFallback,
+  ModalSheetSkeleton,
+  SubscriptionCardSkeleton,
+} from '../../shared/ui/DropSkeleton';
 import type { ReturnTypeUseDropPlatformController } from './hooks/useDropPlatformController';
 
 const LazyQrDownloadModal = lazy(() =>
@@ -195,7 +200,13 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
       />
 
       {ctrl.isQrDownloadModalOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Préparation du téléchargement hors-ligne..." rows={3} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyQrDownloadModal
             isOpen={ctrl.isQrDownloadModalOpen}
             onClose={() => ctrl.setIsQrDownloadModalOpen(false)}
@@ -213,7 +224,13 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
       )}
 
       {isMissionsModalOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Chargement des missions sponsorisées..." rows={4} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazySponsoredMissionsModal
             isOpen={isMissionsModalOpen}
             userId={activeUserId}
@@ -234,7 +251,13 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
       )}
 
       {isTokenWalletOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Ouverture du portefeuille jetons..." rows={3} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyUserTokenWalletModal
             isOpen={isTokenWalletOpen}
             userId={activeUserId}
@@ -252,7 +275,13 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
       )}
 
       {isSubscriptionCheckoutOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <SubscriptionCardSkeleton label="Chargement des offres et abonnements DROP..." />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazySubscriptionCheckoutModal
             isOpen={isSubscriptionCheckoutOpen}
             onClose={() => setIsSubscriptionCheckoutOpen(false)}

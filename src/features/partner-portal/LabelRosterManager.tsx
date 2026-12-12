@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { Loader2, Plus, Trash2, UploadCloud, Users } from 'lucide-react';
+import { CardsGridSkeleton } from '../../shared/ui/DropSkeleton';
 
 export interface LabelRosterArtistItem {
   id: string;
@@ -231,10 +232,7 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
 
       {/* Grille des artistes gérés */}
       {loading ? (
-        <div className="py-10 flex items-center justify-center gap-2 text-xs text-[#94A3B8]">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Chargement du roster multi-artistes…</span>
-        </div>
+        <CardsGridSkeleton count={4} label="Chargement du roster multi-artistes..." />
       ) : artists.length === 0 ? (
         <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center text-xs text-[#94A3B8]">
           Aucun artiste enregistré dans votre roster pour le moment. Ajoutez vos artistes ci-dessus pour centraliser leurs catalogues et revenus.

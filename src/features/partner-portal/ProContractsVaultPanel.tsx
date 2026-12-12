@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
+import { ListRowsSkeleton } from '../../shared/ui/DropSkeleton';
 import {
   AlertTriangle,
   ExternalLink,
@@ -307,10 +308,7 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
         </h3>
 
         {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2 text-xs text-[#94A3B8]">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Chargement du coffre PDF…</span>
-          </div>
+          <ListRowsSkeleton rows={3} label="Chargement du coffre PDF..." />
         ) : docs.length === 0 ? (
           <p className="text-xs text-[#94A3B8]">
             Aucun contrat PDF chargé. Vos documents vérifiés apparaissent sur votre profil et ne peuvent être ouverts que par les professionnels habilités DROP Pro.

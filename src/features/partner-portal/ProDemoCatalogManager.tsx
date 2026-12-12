@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { CardsGridSkeleton } from '../../shared/ui/DropSkeleton';
 import {
   CheckCircle2,
   Film,
@@ -524,10 +525,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
 
       {/* Liste des démos publiées */}
       {loading ? (
-        <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#94A3B8]">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Chargement de votre catalogue de démos…</span>
-        </div>
+        <CardsGridSkeleton count={4} label="Chargement de votre catalogue de démos..." />
       ) : demos.length === 0 ? (
         <p className="text-xs text-[#94A3B8]">
           Aucune démo publiée. Ajoutez au moins 1 extrait de 30 secondes pour donner immédiatement confiance aux artistes et professionnels qui consultent votre profil.

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CardsGridSkeleton, ChatThreadSkeleton } from '../../../../../shared/ui/DropSkeleton';
 import {
   Building2,
   Check,
@@ -1204,10 +1205,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           </div>
 
           {loading ? (
-            <div className="p-10 rounded-2xl bg-[#0D1017] border border-white/10 flex items-center justify-center gap-2 text-[#A3A9BA]">
-              <Loader2 className="w-4 h-4 animate-spin text-[#DE1B34]" />
-              <span>Chargement des portails partenaires...</span>
-            </div>
+            <CardsGridSkeleton count={4} label="Chargement des portails partenaires..." />
           ) : filteredPortals.length === 0 ? (
             <div className="p-10 rounded-2xl bg-[#0D1017] border border-dashed border-white/15 text-center space-y-2">
               <Building2 className="w-8 h-8 text-[#687086] mx-auto" />
@@ -1745,10 +1743,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
                 <div className="flex-1 max-h-[320px] overflow-y-auto space-y-2.5 pr-1">
                   {chatLoading ? (
-                    <div className="py-10 flex items-center justify-center gap-2 text-[#A3A9BA]">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Chargement de la conversation...</span>
-                    </div>
+                    <ChatThreadSkeleton label="Chargement de la conversation..." />
                   ) : chatMessages.length === 0 ? (
                     <div className="py-10 text-center text-[#687086]">
                       Aucun message échangé pour le moment. Envoyez un message de bienvenue à ce partenaire.

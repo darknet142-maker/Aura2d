@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { ListRowsSkeleton } from '../../../../../shared/ui/DropSkeleton';
 import {
   AlertTriangle,
   Archive,
@@ -349,10 +350,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
           </div>
 
           {loading ? (
-            <div className="py-10 flex items-center justify-center gap-2 text-[#94A3B8]">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Réveil du dossier froid…</span>
-            </div>
+            <ListRowsSkeleton rows={4} label="Chargement du dossier chronologique..." />
           ) : events.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center text-[#94A3B8]">
               <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-[#64748B]" />

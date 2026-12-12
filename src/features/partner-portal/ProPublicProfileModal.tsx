@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ProProfileModalSkeleton } from '../../shared/ui/DropSkeleton';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -423,10 +424,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
         {/* Corps scrollable */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
           {loading ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[#94A3B8]">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
-              <span>Chargement du profil et du catalogue de démos…</span>
-            </div>
+            <ProProfileModalSkeleton label="Chargement du profil et du catalogue de démos..." />
           ) : !profile ? (
             <div className="py-12 text-center text-xs text-[#94A3B8]">
               Profil professionnel introuvable ou temporairement indisponible.

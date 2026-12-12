@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { RealtimeAnalyticsSkeleton } from '../../shared/ui/DropSkeleton';
 import {
   Activity,
   Award,
@@ -185,11 +186,7 @@ export const PartnerRealtimeAnalyticsPanel: React.FC<PartnerRealtimeAnalyticsPan
   };
 
   if (!analytics) {
-    return (
-      <div className="p-6 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-xs text-[#A3A9BA]">
-        Chargement de la télémétrie temps réel...
-      </div>
-    );
+    return <RealtimeAnalyticsSkeleton label="Chargement de la télémétrie temps réel..." />;
   }
 
   const max14d = Math.max(1, ...analytics.behavior.last14DaysTrend.map((d) => d.plays));

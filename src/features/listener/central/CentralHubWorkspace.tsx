@@ -23,8 +23,14 @@ import {
 } from '../../../components/ReusableAnalyticsSheets';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from '../../../shared/ui/springMotion';
 import {
-  CentralTabSkeleton,
+  CentralArtistsSkeleton,
+  CentralAwardsSkeleton,
+  CentralFilSkeleton,
+  CentralMissionsSkeleton,
+  CentralProfileSkeleton,
+  CentralRankingsSkeleton,
   DelayedSkeletonFallback,
+  ModalSheetSkeleton,
 } from '../../../shared/ui/DropSkeleton';
 import { scheduleIdlePrefetch } from '../../../shared/utils/idlePrefetch';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
@@ -416,8 +422,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
             {hubTab === 'RANGS' && (
               <Suspense
                 fallback={
-                  <DelayedSkeletonFallback delayMs={100}>
-                    <CentralTabSkeleton />
+                  <DelayedSkeletonFallback delayMs={80}>
+                    <CentralRankingsSkeleton />
                   </DelayedSkeletonFallback>
                 }
               >
@@ -428,8 +434,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
             {hubTab === 'AWARDS' && (
               <Suspense
                 fallback={
-                  <DelayedSkeletonFallback delayMs={100}>
-                    <CentralTabSkeleton />
+                  <DelayedSkeletonFallback delayMs={80}>
+                    <CentralAwardsSkeleton />
                   </DelayedSkeletonFallback>
                 }
               >
@@ -440,8 +446,14 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
             {(hubTab === 'RECOS' || hubTab === 'ARTISTES' || hubTab === 'PROFIL') && (
               <Suspense
                 fallback={
-                  <DelayedSkeletonFallback delayMs={100}>
-                    <CentralTabSkeleton />
+                  <DelayedSkeletonFallback delayMs={80}>
+                    {hubTab === 'PROFIL' ? (
+                      <CentralProfileSkeleton />
+                    ) : hubTab === 'ARTISTES' ? (
+                      <CentralArtistsSkeleton />
+                    ) : (
+                      <CentralFilSkeleton />
+                    )}
                   </DelayedSkeletonFallback>
                 }
               >
@@ -452,8 +464,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
             {hubTab === 'MISSIONS' && (
               <Suspense
                 fallback={
-                  <DelayedSkeletonFallback delayMs={100}>
-                    <CentralTabSkeleton />
+                  <DelayedSkeletonFallback delayMs={80}>
+                    <CentralMissionsSkeleton />
                   </DelayedSkeletonFallback>
                 }
               >
@@ -624,7 +636,13 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
       </div>
 
       {isTokenWalletOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Ouverture du portefeuille jetons..." rows={3} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyUserTokenWalletModal
             isOpen={true}
             onClose={() => setIsTokenWalletOpen(false)}
@@ -639,7 +657,13 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
       )}
 
       {isRecurringRewardOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <DelayedSkeletonFallback delayMs={80}>
+              <ModalSheetSkeleton label="Ouverture des récompenses..." rows={3} />
+            </DelayedSkeletonFallback>
+          }
+        >
           <LazyRecurringRewardModal
             isOpen={true}
             onClose={() => setIsRecurringRewardOpen(false)}

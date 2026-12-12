@@ -6,9 +6,26 @@ import {
   AdminPanelSkeleton,
   AppScreenSkeleton,
   AuthPortalSkeleton,
+  CardsGridSkeleton,
+  CentralArtistsSkeleton,
+  CentralAwardsSkeleton,
+  CentralFilSkeleton,
+  CentralMissionsSkeleton,
+  CentralProfileSkeleton,
+  CentralRankingsSkeleton,
   CentralTabSkeleton,
+  ChatThreadSkeleton,
+  FullscreenLyricsSkeleton,
+  LegalDocumentSkeleton,
+  ListRowsSkeleton,
+  ModalSheetSkeleton,
+  ProProfileModalSkeleton,
+  RealtimeAnalyticsSkeleton,
   StudioPortalSkeleton,
+  SubscriptionCardSkeleton,
 } from '../src/shared/ui/DropSkeleton';
+import { AuthPortalView } from '../src/features/listener/AuthPortalView';
+import { useAuthStore } from '../src/features/auth/stores/useAuthStore';
 import { PlayerHeader } from '../src/components/player/PlayerHeader';
 import { PlayerMetadataBar } from '../src/components/player/PlayerMetadataBar';
 import { usePlaybackClockStore } from '../src/features/player/stores/usePlaybackStores';
@@ -41,6 +58,98 @@ describe('Skeletons structurels, accès direct Abonnements & horloge sans re-ren
 
     rerender(<AdminPanelSkeleton label="Chargement Admin DROP" />);
     expect(screen.getByRole('status', { name: /Chargement Admin DROP/i })).toBeTruthy();
+
+    rerender(<CentralRankingsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des classements/i })).toBeTruthy();
+
+    rerender(<CentralAwardsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des Awards/i })).toBeTruthy();
+
+    rerender(<CentralFilSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement du Fil/i })).toBeTruthy();
+
+    rerender(<CentralMissionsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des missions/i })).toBeTruthy();
+
+    rerender(<CentralProfileSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement du profil/i })).toBeTruthy();
+
+    rerender(<CentralArtistsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des artistes/i })).toBeTruthy();
+
+    rerender(<LegalDocumentSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement du document légal/i })).toBeTruthy();
+
+    rerender(<ModalSheetSkeleton label="Chargement modale test" />);
+    expect(screen.getByRole('status', { name: /Chargement modale test/i })).toBeTruthy();
+
+    rerender(<SubscriptionCardSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des offres DROP/i })).toBeTruthy();
+
+    rerender(<FullscreenLyricsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement des paroles/i })).toBeTruthy();
+
+    rerender(<ListRowsSkeleton label="Chargement liste test" />);
+    expect(screen.getByRole('status', { name: /Chargement liste test/i })).toBeTruthy();
+
+    rerender(<CardsGridSkeleton label="Chargement grille test" />);
+    expect(screen.getByRole('status', { name: /Chargement grille test/i })).toBeTruthy();
+
+    rerender(<ChatThreadSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement de la conversation/i })).toBeTruthy();
+
+    rerender(<RealtimeAnalyticsSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement de la télémétrie temps réel/i })).toBeTruthy();
+
+    rerender(<ProProfileModalSkeleton />);
+    expect(screen.getByRole('status', { name: /Chargement du profil professionnel/i })).toBeTruthy();
+  });
+
+  it('rend la nouvelle carte luxe d’authentification fidèle au visuel et son skeleton miroir en chargement', () => {
+    useAuthStore.setState({
+      status: 'guest',
+      user: null,
+      accessToken: null,
+      errorMessage: null,
+      isSubmitting: false,
+    });
+
+    const { container, rerender } = render(
+      <AuthPortalView
+        authMode="LOGIN"
+        setAuthMode={vi.fn()}
+        authName=""
+        setAuthName={vi.fn()}
+        authEmail=""
+        setAuthEmail={vi.fn()}
+        setUserPlan={vi.fn()}
+        onQuickEnter={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/Connectez-vous/i)).toBeTruthy();
+    expect(screen.getByText(/^univers$/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
+    expect(screen.getByText(/Accès instantané/i)).toBeTruthy();
+    expect(screen.getByText(/Playlists illimitées/i)).toBeTruthy();
+    expect(screen.getByText(/Mode hors-ligne/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /S'inscrire avec Google/i })).toBeTruthy();
+    expect(container.querySelector('img[src="/auth-hero-portrait.png"]')).toBeTruthy();
+
+    useAuthStore.setState({ status: 'loading' });
+    rerender(
+      <AuthPortalView
+        authMode="LOGIN"
+        setAuthMode={vi.fn()}
+        authName=""
+        setAuthName={vi.fn()}
+        authEmail=""
+        setAuthEmail={vi.fn()}
+        setUserPlan={vi.fn()}
+        onQuickEnter={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('status', { name: /Vérification de votre session Google/i })).toBeTruthy();
   });
 
   it('expose un accès direct en 1 clic à la carte des abonnements depuis PlayerHeader et ListenerProfileView', () => {
