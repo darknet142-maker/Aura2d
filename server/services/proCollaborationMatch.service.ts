@@ -109,6 +109,15 @@ export const COLLAB_MATCH_ROLE_META: Record<
   },
 };
 
+export type CollaborationMatchTrackingStage =
+  | 'SENT'
+  | 'DELIVERED'
+  | 'VIEWED'
+  | 'MATCHED'
+  | 'CONVERSATION_STARTED'
+  | 'DECLINED'
+  | 'DISCREET_WAITING';
+
 export interface ProCollaborationWishlistRecord {
   id: string;
   requesterPortalId: string;
@@ -130,6 +139,10 @@ export interface ProCollaborationWishlistRecord {
   status: CollaborationWishlistStatus;
   isMutualMatch: boolean;
   linkedCollaborationId: string | null;
+  deliveredAtIso: string | null;
+  viewedAtIso: string | null;
+  respondedAtIso: string | null;
+  trackingStage: CollaborationMatchTrackingStage;
   createdAtIso: string;
   updatedAtIso: string;
 }
@@ -219,9 +232,31 @@ function buildDirectWishCopy(params: {
   };
 }
 
+export function computeWishlistTrackingStage(
+  w: Pick<
+    ProCollaborationWishlistRecord,
+    'status' | 'isMutualMatch' | 'visibilityMode' | 'deliveredAtIso' | 'viewedAtIso'
+  >
+): CollaborationMatchTrackingStage {
+  if (w.status === 'CONVERSATION_STARTED') return 'CONVERSATION_STARTED';
+  if (w.status === 'DECLINED') return 'DECLINED';
+  if (w.status === 'MATCHED' || w.isMutualMatch) return 'MATCHED';
+  if (w.visibilityMode === 'DISCREET_MUTUAL_ONLY') return 'DISCREET_WAITING';
+  if (w.viewedAtIso) return 'VIEWED';
+  if (w.deliveredAtIso) return 'DELIVERED';
+  return 'SENT';
+}
+
 function mapWishlistRow(row: Record<string, unknown>, proPortalIds: Set<string>): ProCollaborationWishlistRecord {
   const requesterPortalId = String(row.requester_portal_id);
   const targetPortalId = row.target_portal_id ? String(row.target_portal_id) : null;
+  const status = String(row.status || 'ACTIVE') as CollaborationWishlistStatus;
+  const isMutualMatch = Boolean(row.is_mutual_match);
+  const visibilityMode = String(row.visibility_mode || 'NOTIFY_DIRECT') as CollaborationVisibilityMode;
+  const deliveredAtIso = row.delivered_at ? String(row.delivered_at) : null;
+  const viewedAtIso = row.viewed_at ? String(row.viewed_at) : null;
+  const respondedAtIso = row.responded_at ? String(row.responded_at) : null;
+
   return {
     id: String(row.id),
     requesterPortalId,
@@ -233,16 +268,26 @@ function mapWishlistRow(row: Record<string, unknown>, proPortalIds: Set<string>)
     targetNameNormalized: String(row.target_name_normalized),
     targetEntityType: row.target_entity_type ? (String(row.target_entity_type) as PartnerEntityType) : null,
     targetIsRegisteredOnDrop: Boolean(targetPortalId),
-    projectScope: (String(row.project_scope || 'FUTURE_PROJECT') as CollaborationProjectScope),
+    projectScope: String(row.project_scope || 'FUTURE_PROJECT') as CollaborationProjectScope,
     trackId: row.track_id ? String(row.track_id) : null,
     trackTitle: row.track_title ? String(row.track_title) : null,
-    desiredRole: (String(row.desired_role || 'CLIP_DIRECTION') as CollaborationMatchRoleCode),
+    desiredRole: String(row.desired_role || 'CLIP_DIRECTION') as CollaborationMatchRoleCode,
     desiredRoleLabel: String(row.desired_role_label || 'Collaboration'),
-    visibilityMode: (String(row.visibility_mode || 'NOTIFY_DIRECT') as CollaborationVisibilityMode),
+    visibilityMode,
     intentNote: row.intent_note ? String(row.intent_note) : null,
-    status: (String(row.status || 'ACTIVE') as CollaborationWishlistStatus),
-    isMutualMatch: Boolean(row.is_mutual_match),
+    status,
+    isMutualMatch,
     linkedCollaborationId: row.linked_collaboration_id ? String(row.linked_collaboration_id) : null,
+    deliveredAtIso,
+    viewedAtIso,
+    respondedAtIso,
+    trackingStage: computeWishlistTrackingStage({
+      status,
+      isMutualMatch,
+      visibilityMode,
+      deliveredAtIso,
+      viewedAtIso,
+    }),
     createdAtIso: String(row.created_at || new Date().toISOString()),
     updatedAtIso: String(row.updated_at || new Date().toISOString()),
   };
@@ -268,6 +313,7 @@ function mapNotifRow(row: Record<string, unknown>): ProMatchNotificationRecord {
 }
 
 async function persistWishlist(record: ProCollaborationWishlistRecord): Promise<void> {
+  record.trackingStage = computeWishlistTrackingStage(record);
   memoryWishlists.set(record.id, record);
   const admin = getServerSupabaseAdmin();
   if (!admin) return;
@@ -292,6 +338,9 @@ async function persistWishlist(record: ProCollaborationWishlistRecord): Promise<
       status: record.status,
       is_mutual_match: record.isMutualMatch,
       linked_collaboration_id: record.linkedCollaborationId,
+      delivered_at: record.deliveredAtIso,
+      viewed_at: record.viewedAtIso,
+      responded_at: record.respondedAtIso,
       created_at: record.createdAtIso,
       updated_at: record.updatedAtIso,
     })
@@ -528,33 +577,31 @@ export async function createCollaborationMatchWish(params: {
     };
   }
 
-  // Résolution intelligente du destinataire (ID direct ou correspondance par nom/slug)
-  let resolvedTarget: PublicPartnerPortal | null = null;
-  if (params.targetPortalId?.trim()) {
-    resolvedTarget = portals.find((p) => p.id === params.targetPortalId?.trim() && p.isActive) || null;
+  // SÉLECTION STRICTEMENT OFFICIELLE : uniquement parmi les professionnels inscrits en base DROP
+  const requestedId = (params.targetPortalId || '').trim();
+  if (!requestedId) {
+    return {
+      ok: false,
+      code: 'OFFICIAL_PORTAL_REQUIRED',
+      error:
+        'Sélectionnez obligatoirement un professionnel officiellement inscrit sur DROP via la barre de recherche.',
+    };
+  }
+  const resolvedTarget =
+    portals.find((p) => p.id === requestedId && p.isActive) || null;
+  if (!resolvedTarget) {
+    return {
+      ok: false,
+      code: 'OFFICIAL_PORTAL_REQUIRED',
+      error:
+        'Professionnel introuvable ou non inscrit officiellement dans la base DROP.',
+    };
   }
 
-  const rawTargetName = (resolvedTarget?.entityName || params.targetName || '').trim();
-  if (rawTargetName.length < 2) {
-    return { ok: false, error: 'Indiquez le nom du professionnel ou de l’artiste souhaité.' };
-  }
+  const rawTargetName = resolvedTarget.entityName.trim();
   const normalizedTarget = normalizeMatchName(rawTargetName);
 
-  if (!resolvedTarget) {
-    resolvedTarget =
-      portals.find(
-        (p) =>
-          p.isActive &&
-          p.id !== params.requesterPortal.id &&
-          (normalizeMatchName(p.entityName) === normalizedTarget ||
-            normalizeMatchName(p.slug) === normalizedTarget)
-      ) || null;
-  }
-
-  if (resolvedTarget && resolvedTarget.id === params.requesterPortal.id) {
-    return { ok: false, error: 'Vous ne pouvez pas vous ajouter vous-même dans vos souhaits.' };
-  }
-  if (normalizeMatchName(params.requesterPortal.entityName) === normalizedTarget) {
+  if (resolvedTarget.id === params.requesterPortal.id) {
     return { ok: false, error: 'Vous ne pouvez pas vous ajouter vous-même dans vos souhaits.' };
   }
 
@@ -600,34 +647,45 @@ export async function createCollaborationMatchWish(params: {
     status: 'ACTIVE',
     isMutualMatch: false,
     linkedCollaborationId: null,
+    deliveredAtIso: null,
+    viewedAtIso: null,
+    respondedAtIso: null,
+    trackingStage:
+      params.visibilityMode === 'DISCREET_MUTUAL_ONLY' ? 'DISCREET_WAITING' : 'SENT',
     createdAtIso: nowIso,
     updatedAtIso: nowIso,
   };
 
   // Vérification de MATCH MUTUEL (réciproque)
   const requesterNorm = normalizeMatchName(params.requesterPortal.entityName);
-  const reciprocal = resolvedTarget
-    ? allWishlists.find(
-        (w) =>
-          w.status !== 'ARCHIVED' &&
-          w.status !== 'DECLINED' &&
-          w.requesterPortalId === resolvedTarget!.id &&
-          (w.targetPortalId === params.requesterPortal.id || w.targetNameNormalized === requesterNorm)
-      )
-    : null;
+  const reciprocal = allWishlists.find(
+    (w) =>
+      w.status !== 'ARCHIVED' &&
+      w.status !== 'DECLINED' &&
+      w.requesterPortalId === resolvedTarget.id &&
+      (w.targetPortalId === params.requesterPortal.id || w.targetNameNormalized === requesterNorm)
+  );
 
   let isMutualMatch = false;
   let notifiedTarget = false;
 
-  if (reciprocal && resolvedTarget) {
+  if (reciprocal) {
     isMutualMatch = true;
     record.status = 'MATCHED';
     record.isMutualMatch = true;
+    record.deliveredAtIso = nowIso;
+    record.viewedAtIso = nowIso;
+    record.respondedAtIso = nowIso;
+    record.trackingStage = 'MATCHED';
     reciprocal.status = 'MATCHED';
     reciprocal.isMutualMatch = true;
     reciprocal.targetPortalId = params.requesterPortal.id;
     reciprocal.targetEntityType = params.requesterPortal.entityType;
     reciprocal.targetIsRegisteredOnDrop = true;
+    reciprocal.deliveredAtIso = reciprocal.deliveredAtIso || nowIso;
+    reciprocal.viewedAtIso = reciprocal.viewedAtIso || nowIso;
+    reciprocal.respondedAtIso = nowIso;
+    reciprocal.trackingStage = 'MATCHED';
     reciprocal.updatedAtIso = nowIso;
     await persistWishlist(reciprocal);
     await persistWishlist(record);
@@ -731,6 +789,22 @@ export async function getCollaborationMatchOverview(currentPortal: PublicPartner
       (w.visibilityMode === 'NOTIFY_DIRECT' || w.isMutualMatch || w.status === 'MATCHED')
   );
 
+  // Marque automatiquement « Reçu » (`deliveredAtIso`) dès que le destinataire consulte son espace Drop Match
+  const deliveryStamp = new Date().toISOString();
+  for (const sig of incomingSignals) {
+    if (!sig.deliveredAtIso) {
+      sig.deliveredAtIso = deliveryStamp;
+      sig.updatedAtIso = deliveryStamp;
+      await persistWishlist(sig);
+      publishPartnerLiveEvent(sig.requesterPortalId, {
+        type: 'DROP_MATCH',
+        title: `Signal reçu par ${currentPortal.entityName}`,
+        preview: `Votre souhait Drop Match (${sig.desiredRoleLabel}) a bien été remis dans l’espace de ${currentPortal.entityName}.`,
+        refId: sig.id,
+      });
+    }
+  }
+
   const mutualMatches = allWishlists.filter(
     (w) =>
       w.isMutualMatch &&
@@ -786,17 +860,75 @@ export async function markMatchNotificationsRead(params: {
   const list = await loadNotificationsForPortal(params.portalId);
   const nowIso = new Date().toISOString();
   let updatedCount = 0;
+  const viewedWishlistIds = new Set<string>();
 
   for (const notif of list) {
-    if (notif.isRead) continue;
     if (params.notificationId && notif.id !== params.notificationId) continue;
+    viewedWishlistIds.add(notif.wishlistId);
+    if (notif.isRead) continue;
     notif.isRead = true;
     notif.readAtIso = nowIso;
     await persistNotification(notif);
     updatedCount += 1;
   }
 
+  // Met à jour l'accusé « Consulté / Lu » (`viewedAtIso`) sur les souhaits correspondants
+  if (viewedWishlistIds.size > 0) {
+    const portals = await listAllActivePortalsPublic();
+    const proPortalIds = new Set(
+      portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
+    );
+    const allWishes = await loadAllWishlists(proPortalIds);
+    for (const w of allWishes) {
+      if (!viewedWishlistIds.has(w.id) || w.targetPortalId !== params.portalId) continue;
+      if (w.visibilityMode === 'DISCREET_MUTUAL_ONLY' && !w.isMutualMatch) continue;
+      if (!w.viewedAtIso) {
+        w.deliveredAtIso = w.deliveredAtIso || nowIso;
+        w.viewedAtIso = nowIso;
+        w.updatedAtIso = nowIso;
+        await persistWishlist(w);
+        publishPartnerLiveEvent(w.requesterPortalId, {
+          type: 'DROP_MATCH',
+          title: `${w.targetName} a consulté votre Drop Match`,
+          preview: `Votre signal (${w.desiredRoleLabel}) a été lu.`,
+          refId: w.id,
+        });
+      }
+    }
+  }
+
   return { updatedCount };
+}
+
+export async function markMatchWishlistViewed(params: {
+  portalId: string;
+  wishlistId: string;
+}): Promise<{ ok: boolean; viewedAtIso: string | null }> {
+  const portals = await listAllActivePortalsPublic();
+  const proPortalIds = new Set(
+    portals.filter((p) => p.proPlanTier === 'PRO_MONTHLY' || p.proPlanTier === 'PRO_ANNUAL').map((p) => p.id)
+  );
+  const all = await loadAllWishlists(proPortalIds);
+  const w = all.find((x) => x.id === params.wishlistId && x.targetPortalId === params.portalId);
+  if (!w) return { ok: false, viewedAtIso: null };
+  if (w.visibilityMode === 'DISCREET_MUTUAL_ONLY' && !w.isMutualMatch) {
+    return { ok: false, viewedAtIso: null };
+  }
+
+  const nowIso = new Date().toISOString();
+  if (!w.viewedAtIso) {
+    w.deliveredAtIso = w.deliveredAtIso || nowIso;
+    w.viewedAtIso = nowIso;
+    w.updatedAtIso = nowIso;
+    await persistWishlist(w);
+    publishPartnerLiveEvent(w.requesterPortalId, {
+      type: 'DROP_MATCH',
+      title: `${w.targetName} a consulté votre Drop Match`,
+      preview: `Votre signal (${w.desiredRoleLabel}) a été lu.`,
+      refId: w.id,
+    });
+  }
+  return { ok: true, viewedAtIso: w.viewedAtIso };
 }
 
 export async function archiveOrDeclineMatchWish(params: {
@@ -816,11 +948,25 @@ export async function archiveOrDeclineMatchWish(params: {
     return { ok: false, error: 'Action non autorisée sur ce souhait.' };
   }
 
+  const nowIso = new Date().toISOString();
   const nextStatus: CollaborationWishlistStatus =
     target.requesterPortalId === params.portalId ? 'ARCHIVED' : 'DECLINED';
   target.status = nextStatus;
-  target.updatedAtIso = new Date().toISOString();
+  if (nextStatus === 'DECLINED') {
+    target.deliveredAtIso = target.deliveredAtIso || nowIso;
+    target.viewedAtIso = target.viewedAtIso || nowIso;
+    target.respondedAtIso = nowIso;
+  }
+  target.updatedAtIso = nowIso;
   await persistWishlist(target);
+  if (nextStatus === 'DECLINED') {
+    publishPartnerLiveEvent(target.requesterPortalId, {
+      type: 'DROP_MATCH',
+      title: `Réponse à votre Drop Match (${target.targetName})`,
+      preview: `${target.targetName} a décliné cette proposition pour le moment.`,
+      refId: target.id,
+    });
+  }
   return { ok: true, status: nextStatus };
 }
 
@@ -902,6 +1048,9 @@ export async function startCollaborationChatFromMatch(params: {
   const nowIso = new Date().toISOString();
   wish.status = 'CONVERSATION_STARTED';
   wish.linkedCollaborationId = created.collaboration.id;
+  wish.deliveredAtIso = wish.deliveredAtIso || nowIso;
+  wish.viewedAtIso = wish.viewedAtIso || nowIso;
+  wish.respondedAtIso = nowIso;
   wish.updatedAtIso = nowIso;
   await persistWishlist(wish);
 

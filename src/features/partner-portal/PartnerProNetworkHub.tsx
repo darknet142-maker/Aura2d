@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
+  Check,
+  CheckCheck,
   CheckCircle2,
   Clock,
   Coins,
@@ -72,6 +74,7 @@ export interface ProCollaborationItem {
   conditionsText: string;
   status: 'PROPOSED' | 'NEGOTIATING' | 'ACCEPTED' | 'DECLINED' | 'COMPLETED';
   hasLockedProMessages?: boolean;
+  unreadIncomingCount?: number;
   counterpartHasProDBadge?: boolean;
   updatedAtIso: string;
   messages: {
@@ -91,6 +94,9 @@ export interface ProCollaborationItem {
     isLockedForFreeRecipient?: boolean;
     body: string | null;
     offerAmountFcfa: number | null;
+    deliveredAtIso?: string | null;
+    readAtIso?: string | null;
+    deliveryStatus?: 'SENT' | 'DELIVERED' | 'READ';
     createdAtIso: string;
   }[];
 }
@@ -191,6 +197,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
   const [replyBody, setReplyBody] = useState('');
   const [replyOffer, setReplyOffer] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
+  const lastReadAckKeyRef = useRef<string>('');
 
   const loadNetwork = useCallback(async () => {
     setLoading(true);
@@ -274,6 +281,59 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     () => collabs.find((c) => c.id === selectedCollabId) || collabs[0] || null,
     [collabs, selectedCollabId]
   );
+
+  const totalUnreadMessages = useMemo(
+    () => collabs.reduce((sum, c) => sum + (c.unreadIncomingCount ?? 0), 0),
+    [collabs]
+  );
+
+  // Accusé de lecture temps réel (Lu ✓✓) dès ouverture d'un fil déverrouillé contenant des messages non lus
+  useEffect(() => {
+    if (subView !== 'CHAT' || !activeCollab) return;
+    if (activeCollab.hasLockedProMessages) return;
+    const unread = activeCollab.unreadIncomingCount ?? 0;
+    if (unread <= 0) return;
+
+    const lastIncoming = [...activeCollab.messages]
+      .reverse()
+      .find((m) => m.senderPortalId !== currentPortalId);
+    const ackKey = `${activeCollab.id}:${lastIncoming?.id || unread}`;
+    if (lastReadAckKeyRef.current === ackKey) return;
+    lastReadAckKeyRef.current = ackKey;
+
+    const collabIdToMark = activeCollab.id;
+    void fetch(`/api/partner/network/collaborations/${encodeURIComponent(collabIdToMark)}/read`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({}),
+    }).then((res) => {
+      if (!res.ok) return;
+      const nowIso = new Date().toISOString();
+      setCollabs((prev) =>
+        prev.map((c) =>
+          c.id !== collabIdToMark
+            ? c
+            : {
+                ...c,
+                unreadIncomingCount: 0,
+                messages: c.messages.map((m) =>
+                  m.senderPortalId !== currentPortalId && !m.isLockedForFreeRecipient && !m.readAtIso
+                    ? {
+                        ...m,
+                        deliveredAtIso: m.deliveredAtIso || nowIso,
+                        readAtIso: nowIso,
+                        deliveryStatus: 'READ',
+                      }
+                    : m
+                ),
+              }
+        )
+      );
+    });
+  }, [subView, activeCollab, currentPortalId, token]);
 
   const openContactForm = (
     targetPortal: Pick<
@@ -498,6 +558,11 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Chat Interne &amp; Accords ({collabs.length})</span>
+            {totalUnreadMessages > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-sky-500 text-[#07090F] text-[10px] font-black tabular-nums">
+                {totalUnreadMessages}
+              </span>
+            )}
           </button>
         </div>
 
@@ -869,8 +934,18 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <strong className="text-xs text-white truncate">{c.counterpartName}</strong>
-                        <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${st.cls}`}>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <strong className="text-xs text-white truncate">{c.counterpartName}</strong>
+                          {(c.unreadIncomingCount ?? 0) > 0 && (
+                            <span
+                              aria-label={`${c.unreadIncomingCount} message(s) non lu(s)`}
+                              className="px-1.5 py-0.5 rounded-full bg-[#DE1B34] text-white text-[9.5px] font-black tabular-nums shrink-0"
+                            >
+                              {c.unreadIncomingCount}
+                            </span>
+                          )}
+                        </div>
+                        <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border shrink-0 ${st.cls}`}>
                           {st.label}
                         </span>
                       </div>
@@ -1068,6 +1143,43 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                 <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
                                   Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
                                 </span>
+                              )}
+                              {isMine && (
+                                <div className="flex items-center justify-end gap-1 pt-0.5">
+                                  {m.deliveryStatus === 'READ' || m.readAtIso ? (
+                                    <span
+                                      title={
+                                        m.readAtIso
+                                          ? `Lu le ${new Date(m.readAtIso).toLocaleString('fr-FR')}`
+                                          : 'Lu par le destinataire'
+                                      }
+                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400"
+                                    >
+                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Lu</span>
+                                    </span>
+                                  ) : m.deliveryStatus === 'DELIVERED' || m.deliveredAtIso ? (
+                                    <span
+                                      title={
+                                        m.deliveredAtIso
+                                          ? `Reçu sur son espace le ${new Date(m.deliveredAtIso).toLocaleString('fr-FR')}`
+                                          : 'Reçu sur son espace DROP'
+                                      }
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#CBD5E1]"
+                                    >
+                                      <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Reçu</span>
+                                    </span>
+                                  ) : (
+                                    <span
+                                      title={`Envoyé le ${exactTimeWithSeconds}`}
+                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-[#8A93A8]"
+                                    >
+                                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Envoyé</span>
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </>
                           )}

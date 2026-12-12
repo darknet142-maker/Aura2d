@@ -3,6 +3,7 @@ import {
   Bell,
   CalendarClock,
   Check,
+  CheckCheck,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,6 +14,7 @@ import {
   Music2,
   Plus,
   RefreshCw,
+  Search,
   Send,
   Trash2,
   UserCheck,
@@ -54,6 +56,17 @@ interface WishlistItem {
   status: 'ACTIVE' | 'MATCHED' | 'CONVERSATION_STARTED' | 'DECLINED' | 'ARCHIVED';
   isMutualMatch: boolean;
   linkedCollaborationId: string | null;
+  deliveredAtIso?: string | null;
+  viewedAtIso?: string | null;
+  respondedAtIso?: string | null;
+  trackingStage?:
+    | 'SENT'
+    | 'DELIVERED'
+    | 'VIEWED'
+    | 'MATCHED'
+    | 'CONVERSATION_STARTED'
+    | 'DECLINED'
+    | 'DISCREET_WAITING';
   createdAtIso: string;
 }
 
@@ -106,6 +119,9 @@ interface InlineCollabMessage {
   senderRoleLabel: string;
   isLockedForFreeRecipient?: boolean;
   body: string | null;
+  deliveredAtIso?: string | null;
+  readAtIso?: string | null;
+  deliveryStatus?: 'SENT' | 'DELIVERED' | 'READ';
   createdAtIso: string;
 }
 
@@ -115,6 +131,7 @@ interface InlineCollabThread {
   trackTitle: string | null;
   status: string;
   hasLockedProMessages?: boolean;
+  unreadIncomingCount?: number;
   messages: InlineCollabMessage[];
 }
 
@@ -156,6 +173,20 @@ function formatRelativeDateFr(iso: string): string {
     return '';
   }
 }
+
+function normalizeSearchText(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+const AVAILABILITY_LABEL_SHORT: Record<CandidateItem['availabilityStatus'], { label: string; cls: string }> = {
+  AVAILABLE: { label: 'Disponible', cls: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30' },
+  LIMITED: { label: 'Limité', cls: 'text-amber-200 bg-amber-400/15 border-amber-400/30' },
+  BOOKED: { label: 'Complet', cls: 'text-rose-300 bg-rose-500/15 border-rose-400/30' },
+};
 
 export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHubProps> = ({
   token,
@@ -223,44 +254,68 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
   const filteredCandidates = useMemo(() => {
     const all = overview?.candidates || [];
-    const q = targetQuery.trim().toLowerCase();
-    // Priorise les métiers complémentaires (Artistes -> Pros créatifs ; Pros créatifs -> Artistes/Labels)
-    const sorted = [...all].sort((a, b) => {
-      const aIsArtist = a.entityType === 'ARTIST' || a.entityType === 'LABEL' || a.entityType === 'RECORD_HOUSE';
-      const bIsArtist = b.entityType === 'ARTIST' || b.entityType === 'LABEL' || b.entityType === 'RECORD_HOUSE';
-      const aPreferred = isArtistSide ? !aIsArtist : aIsArtist;
-      const bPreferred = isArtistSide ? !bIsArtist : bIsArtist;
-      if (aPreferred !== bPreferred) return aPreferred ? -1 : 1;
-      return Number(b.hasProDBadge) - Number(a.hasProDBadge);
-    });
-    if (!q) return sorted.slice(0, 6);
-    return sorted
-      .filter(
-        (c) =>
-          c.entityName.toLowerCase().includes(q) ||
-          c.professionLabel.toLowerCase().includes(q) ||
-          c.city.toLowerCase().includes(q)
-      )
-      .slice(0, 8);
+    const q = normalizeSearchText(targetQuery);
+    const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+    const scored = all
+      .map((cand) => {
+        const nameNorm = normalizeSearchText(cand.entityName);
+        const profNorm = normalizeSearchText(cand.professionLabel);
+        const cityNorm = normalizeSearchText(cand.city);
+        const slugNorm = normalizeSearchText(cand.slug);
+        const fullHaystack = `${nameNorm} ${profNorm} ${cityNorm} ${slugNorm}`;
+
+        let score = 0;
+        if (q) {
+          // Chaque mot tapé doit correspondre au moins à un champ officiel du pro
+          const allTokensMatch = tokens.every((tok) => fullHaystack.includes(tok));
+          if (!allTokensMatch) return null;
+
+          if (nameNorm === q) score += 200;
+          else if (nameNorm.startsWith(q)) score += 130;
+          else if (nameNorm.split(/\s+/).some((w) => w.startsWith(q))) score += 95;
+          else if (nameNorm.includes(q)) score += 70;
+
+          if (profNorm.startsWith(q)) score += 50;
+          else if (profNorm.includes(q)) score += 35;
+
+          if (cityNorm.startsWith(q)) score += 25;
+          else if (cityNorm.includes(q)) score += 15;
+        }
+
+        // Priorise les métiers complémentaires (Artistes -> Pros créatifs ; Pros créatifs -> Artistes/Labels)
+        const candIsArtist =
+          cand.entityType === 'ARTIST' ||
+          cand.entityType === 'LABEL' ||
+          cand.entityType === 'RECORD_HOUSE';
+        const preferred = isArtistSide ? !candIsArtist : candIsArtist;
+        if (preferred) score += 15;
+        if (cand.availabilityStatus === 'AVAILABLE') score += 6;
+        else if (cand.availabilityStatus === 'LIMITED') score += 2;
+        if (cand.hasProDBadge) score += 5;
+
+        return { cand, score };
+      })
+      .filter((entry): entry is { cand: CandidateItem; score: number } => entry !== null)
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.cand.entityName.localeCompare(b.cand.entityName, 'fr');
+      });
+
+    return scored.slice(0, q ? 12 : 8).map((s) => s.cand);
   }, [overview?.candidates, targetQuery, isArtistSide]);
 
-  const matchedCandidateExact = useMemo(() => {
-    if (selectedCandidate && selectedCandidate.entityName.toLowerCase() === targetQuery.trim().toLowerCase()) {
-      return selectedCandidate;
-    }
-    const q = targetQuery.trim().toLowerCase();
-    if (!q) return null;
-    return (overview?.candidates || []).find((c) => c.entityName.toLowerCase() === q) || null;
-  }, [selectedCandidate, targetQuery, overview?.candidates]);
+  const totalRegisteredCandidates = overview?.candidates?.length ?? 0;
 
   const handleSubmitWish = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setQuotaReachedPrompt(false);
 
-    const cleanName = targetQuery.trim();
-    if (cleanName.length < 2) {
-      setErrorMsg('Indiquez le nom du professionnel ou de l’artiste avec qui vous souhaitez travailler.');
+    if (!selectedCandidate) {
+      setErrorMsg(
+        'Sélectionnez obligatoirement un professionnel ou un artiste inscrit officiellement dans la liste DROP.'
+      );
       return;
     }
     if (desiredRole === 'CUSTOM' && customRoleLabel.trim().length < 2) {
@@ -282,8 +337,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          targetPortalId: matchedCandidateExact?.portalId ?? null,
-          targetName: matchedCandidateExact?.entityName ?? cleanName,
+          targetPortalId: selectedCandidate.portalId,
+          targetName: selectedCandidate.entityName,
           projectScope: trackObj ? 'SPECIFIC_TRACK' : 'FUTURE_PROJECT',
           trackId: trackObj?.id ?? null,
           trackTitle: trackObj?.title ?? null,
@@ -309,6 +364,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
         return;
       }
 
+      const targetDisplayName = data.wishlist?.targetName || selectedCandidate.entityName;
       setTargetQuery('');
       setSelectedCandidate(null);
       setIntentNote('');
@@ -316,19 +372,15 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
       if (data.isMutualMatch) {
         onNotice(
-          `Match mutuel confirmé avec ${data.wishlist?.targetName || cleanName} ! Vous pouvez lancer la discussion dès maintenant.`
+          `Match mutuel confirmé avec ${targetDisplayName} ! Vous pouvez lancer la discussion dès maintenant.`
         );
       } else if (data.notifiedTarget) {
         onNotice(
-          `${data.wishlist?.targetName || cleanName} vient d’être notifié sur son espace DROP.`
-        );
-      } else if (visibilityMode === 'DISCREET_MUTUAL_ONLY') {
-        onNotice(
-          `Souhait enregistré en mode confidentiel. Si ${cleanName} vous cite aussi, un Match Mutuel se déclenchera automatiquement.`
+          `Signal envoyé à ${targetDisplayName} sur son espace DROP. Suivez son statut (Reçu / Lu / Répondu) en direct ci-dessous.`
         );
       } else {
         onNotice(
-          `Souhait enregistré pour ${cleanName}. Dès l’activation de son portail sur DROP, votre notification lui sera remise automatiquement.`
+          `Souhait enregistré en mode confidentiel pour ${targetDisplayName}. Si l’envie est réciproque, le Match Mutuel se déclenchera instantanément.`
         );
       }
 
@@ -350,6 +402,24 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
     await loadOverview();
   };
 
+  const handleMarkWishViewed = useCallback(
+    async (wishlistId: string) => {
+      try {
+        await fetch(`/api/partner/network/matches/${encodeURIComponent(wishlistId)}/viewed`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({}),
+        });
+      } catch {
+        // Non bloquant
+      }
+    },
+    [token]
+  );
+
   const loadInlineThread = useCallback(
     async (collabId: string) => {
       setActiveThreadId(collabId);
@@ -362,6 +432,16 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
         const data = (await res.json()) as { collaborations?: InlineCollabThread[] };
         const found = (data.collaborations || []).find((c) => c.id === collabId) || null;
         setActiveThread(found);
+        if (found && !found.hasLockedProMessages && (found.unreadIncomingCount ?? 0) > 0) {
+          void fetch(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/read`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({}),
+          });
+        }
       } finally {
         setThreadLoading(false);
       }
@@ -561,71 +641,137 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
             </div>
           )}
 
-          {/* Nom du professionnel + autocomplétion */}
-          <div className="space-y-1.5 relative">
-            <label htmlFor={targetInputId} className="block text-xs font-bold text-[#CBD5E1]">
-              {isArtistSide
-                ? 'Nom du professionnel (ex : Xreal, Studio Vision, Beatmaker…)'
-                : 'Nom de l’artiste ou du label souhaité'}
-            </label>
-            <input
-              id={targetInputId}
-              type="text"
-              value={targetQuery}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => window.setTimeout(() => setShowSuggestions(false), 160)}
-              onChange={(e) => {
-                setTargetQuery(e.target.value);
-                if (selectedCandidate && e.target.value !== selectedCandidate.entityName) {
-                  setSelectedCandidate(null);
-                }
-                setShowSuggestions(true);
-              }}
-              placeholder={isArtistSide ? 'Ex : Xreal (Réalisateur)' : 'Ex : Nom de l’artiste ou label'}
-              autoComplete="off"
-              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white placeholder:text-[#64748B] focus:outline-none focus:border-sky-400"
-            />
-            {targetQuery.trim().length >= 2 && (
-              <p className="text-[11px] flex items-center gap-1.5">
-                {matchedCandidateExact ? (
-                  <span className="text-emerald-300 font-semibold">
-                    Présent sur DROP ({matchedCandidateExact.professionLabel}) — notification instantanée
-                  </span>
-                ) : (
-                  <span className="text-[#94A3B8]">
-                    Pas encore inscrit sur DROP — le signal lui sera remis dès l’ouverture de son espace
-                  </span>
-                )}
-              </p>
-            )}
+          {/* Mini barre de recherche intelligente — Pros inscrits officiellement sur DROP uniquement */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={targetInputId} className="block text-xs font-bold text-[#CBD5E1]">
+                {isArtistSide
+                  ? 'Sélectionner un professionnel inscrit sur DROP'
+                  : 'Sélectionner un artiste ou label inscrit sur DROP'}
+              </label>
+              <span className="text-[10px] font-semibold text-[#8A93A8] tabular-nums">
+                {totalRegisteredCandidates} inscrit{totalRegisteredCandidates > 1 ? 's' : ''}
+              </span>
+            </div>
 
-            {showSuggestions && filteredCandidates.length > 0 && (
-              <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl bg-[#0B0E17] border border-white/15 shadow-2xl overflow-hidden max-h-56 overflow-y-auto">
-                {filteredCandidates.map((cand) => (
-                  <button
-                    key={cand.portalId}
-                    type="button"
-                    onMouseDown={(ev) => {
-                      ev.preventDefault();
-                      setSelectedCandidate(cand);
-                      setTargetQuery(cand.entityName);
-                      setShowSuggestions(false);
+            {selectedCandidate ? (
+              <div className="p-3 rounded-xl bg-emerald-500/[0.08] border border-emerald-400/40 flex items-center justify-between gap-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-extrabold text-white truncate">
+                      {selectedCandidate.entityName}
+                    </span>
+                    {selectedCandidate.hasBlueBadge && (
+                      <DropVerifiedBlueBadge className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    {selectedCandidate.hasProDBadge && <DropProDBadge size={14} />}
+                  </div>
+                  <p className="text-[11px] text-[#CBD5E1] truncate">
+                    {selectedCandidate.professionLabel} · {selectedCandidate.city}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCandidate(null);
+                    setTargetQuery('');
+                    setShowSuggestions(true);
+                  }}
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[11px] font-bold text-white shrink-0 cursor-pointer transition"
+                >
+                  Changer
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search
+                    className="w-4 h-4 text-[#8A93A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id={targetInputId}
+                    type="search"
+                    value={targetQuery}
+                    onFocus={() => setShowSuggestions(true)}
+                    onChange={(e) => {
+                      setTargetQuery(e.target.value);
+                      setShowSuggestions(true);
                     }}
-                    className="w-full text-left px-3.5 py-2.5 hover:bg-white/[0.06] flex items-center justify-between gap-2 border-b border-white/[0.05] last:border-b-0 cursor-pointer"
+                    placeholder={
+                      isArtistSide
+                        ? 'Tapez une lettre : nom, métier (réalisateur, beatmaker…), ville…'
+                        : 'Tapez une lettre : nom d’artiste, label, ville…'
+                    }
+                    autoComplete="off"
+                    className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-sky-400"
+                  />
+                </div>
+
+                {(showSuggestions || targetQuery.trim().length > 0 || totalRegisteredCandidates > 0) && (
+                  <div
+                    role="listbox"
+                    aria-label="Professionnels officiellement inscrits sur DROP"
+                    className="rounded-xl bg-[#07090F] border border-white/10 overflow-hidden max-h-52 overflow-y-auto divide-y divide-white/[0.05]"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white truncate">{cand.entityName}</span>
-                        {cand.hasBlueBadge && <DropVerifiedBlueBadge className="w-3.5 h-3.5 shrink-0" />}
-                        {cand.hasProDBadge && <DropProDBadge size={14} />}
+                    {filteredCandidates.length === 0 ? (
+                      <div className="px-3.5 py-3 text-[11px] text-[#94A3B8]">
+                        {totalRegisteredCandidates === 0 ? (
+                          <span>Aucun autre professionnel actif n’est encore inscrit dans la base DROP.</span>
+                        ) : (
+                          <span>
+                            Aucun membre officiel DROP ne correspond à «{' '}
+                            <strong className="text-white">{targetQuery.trim()}</strong> ». Seuls les pros
+                            inscrits dans la base peuvent être sélectionnés.
+                          </span>
+                        )}
                       </div>
-                      <p className="text-[10.5px] text-[#94A3B8] truncate">
-                        {cand.professionLabel} • {cand.city}
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-bold text-sky-300 shrink-0">Sélectionner</span>
-                  </button>
-                ))}
+                    ) : (
+                      filteredCandidates.map((cand) => {
+                        const avail = AVAILABILITY_LABEL_SHORT[cand.availabilityStatus];
+                        return (
+                          <button
+                            key={cand.portalId}
+                            type="button"
+                            role="option"
+                            aria-selected={false}
+                            onClick={() => {
+                              setSelectedCandidate(cand);
+                              setTargetQuery(cand.entityName);
+                              setShowSuggestions(false);
+                              setErrorMsg(null);
+                            }}
+                            className="w-full text-left px-3 py-2.5 hover:bg-white/[0.06] flex items-center justify-between gap-2 cursor-pointer transition"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-white truncate">
+                                  {cand.entityName}
+                                </span>
+                                {cand.hasBlueBadge && (
+                                  <DropVerifiedBlueBadge className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                {cand.hasProDBadge && <DropProDBadge size={14} />}
+                              </div>
+                              <p className="text-[10.5px] text-[#94A3B8] truncate">
+                                {cand.professionLabel} · {cand.city}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${avail.cls}`}
+                            >
+                              {avail.label}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+                <p className="text-[10.5px] text-[#8A93A8]">
+                  Base officielle DROP uniquement : sélectionnez un profil dans la liste ci-dessus.
+                </p>
               </div>
             )}
           </div>
@@ -787,8 +933,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full min-h-[46px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+            disabled={submitting || !selectedCandidate}
+            className="w-full min-h-[46px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -796,9 +942,11 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               <Send className="w-4 h-4" aria-hidden="true" />
             )}
             <span>
-              {visibilityMode === 'NOTIFY_DIRECT'
-                ? 'Envoyer le signal Drop Match'
-                : 'Enregistrer en mode discret'}
+              {!selectedCandidate
+                ? 'Sélectionnez d’abord un pro inscrit'
+                : visibilityMode === 'NOTIFY_DIRECT'
+                  ? `Envoyer le signal à ${selectedCandidate.entityName}`
+                  : `Enregistrer en discret (${selectedCandidate.entityName})`}
             </span>
           </button>
         </form>
@@ -895,7 +1043,10 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
-                        onClick={() => setPreviewProfileId(sig.requesterPortalId)}
+                        onClick={() => {
+                          void handleMarkWishViewed(sig.id);
+                          setPreviewProfileId(sig.requesterPortalId);
+                        }}
                         className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
                       >
                         <Eye className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
@@ -1035,82 +1186,225 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
             </div>
           )}
 
-          {/* Bloc 2 : Mes souhaits de collaboration déclarés */}
+          {/* Bloc 2 : Mes souhaits de collaboration déclarés & suivi temps réel */}
           <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3.5">
-            <h3 className="text-sm font-extrabold text-white">
-              Ma liste de souhaits ({outgoingWishes.length})
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-white">
+                Suivi de mes Drop Matchs ({outgoingWishes.length})
+              </h3>
+              <span className="text-[10.5px] text-[#8A93A8]">
+                Accusés en temps réel : Envoyé → Reçu → Lu → Réponse
+              </span>
+            </div>
 
             {outgoingWishes.length === 0 ? (
               <p className="text-xs text-[#94A3B8]">
-                Aucun professionnel déclaré pour l’instant. Utilisez le formulaire à gauche pour briser la glace sur votre prochain projet.
+                Aucun professionnel déclaré pour l’instant. Recherchez un membre officiel DROP à gauche pour briser la glace et suivre sa réaction étape par étape.
               </p>
             ) : (
-              <div className="space-y-2.5">
-                {outgoingWishes.map((w) => (
-                  <div
-                    key={w.id}
-                    className="rounded-xl bg-[#07090F] border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-extrabold text-white">{w.targetName}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px] font-semibold">
-                          {w.desiredRoleLabel}
-                        </span>
-                        {w.status === 'CONVERSATION_STARTED' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
-                            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                            <span>Discussion ouverte</span>
-                          </span>
-                        ) : w.isMutualMatch ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">
-                            Match Mutuel !
-                          </span>
-                        ) : w.visibilityMode === 'DISCREET_MUTUAL_ONLY' ? (
-                          <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
-                            Mode discret
-                          </span>
-                        ) : w.targetIsRegisteredOnDrop ? (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10px] font-bold">
-                            Notifié sur DROP
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#94A3B8] text-[10px] font-semibold">
-                            En attente d’inscription DROP
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-[#94A3B8]">
-                        {w.trackTitle ? `Titre : « ${w.trackTitle} »` : 'Projet à venir'} •{' '}
-                        {formatRelativeDateFr(w.createdAtIso)}
-                      </p>
-                    </div>
+              <div className="space-y-3">
+                {outgoingWishes.map((w) => {
+                  const stage =
+                    w.trackingStage ||
+                    (w.status === 'CONVERSATION_STARTED'
+                      ? 'CONVERSATION_STARTED'
+                      : w.status === 'DECLINED'
+                        ? 'DECLINED'
+                        : w.isMutualMatch || w.status === 'MATCHED'
+                          ? 'MATCHED'
+                          : w.visibilityMode === 'DISCREET_MUTUAL_ONLY'
+                            ? 'DISCREET_WAITING'
+                            : w.viewedAtIso
+                              ? 'VIEWED'
+                              : w.deliveredAtIso
+                                ? 'DELIVERED'
+                                : 'SENT');
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {(w.isMutualMatch || w.linkedCollaborationId) && (
-                        <button
-                          type="button"
-                          disabled={busyWishlistId === w.id}
-                          onClick={() => void handleStartChat(w.id)}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  const isDelivered =
+                    Boolean(w.deliveredAtIso) ||
+                    stage === 'DELIVERED' ||
+                    stage === 'VIEWED' ||
+                    stage === 'MATCHED' ||
+                    stage === 'CONVERSATION_STARTED' ||
+                    stage === 'DECLINED';
+                  const isViewed =
+                    Boolean(w.viewedAtIso) ||
+                    stage === 'VIEWED' ||
+                    stage === 'MATCHED' ||
+                    stage === 'CONVERSATION_STARTED' ||
+                    stage === 'DECLINED';
+                  const isResponded =
+                    stage === 'MATCHED' ||
+                    stage === 'CONVERSATION_STARTED' ||
+                    stage === 'DECLINED';
+
+                  return (
+                    <div
+                      key={w.id}
+                      className="rounded-xl bg-[#07090F] border border-white/[0.08] p-3.5 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-extrabold text-white">{w.targetName}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px] font-semibold">
+                              {w.desiredRoleLabel}
+                            </span>
+                            {stage === 'CONVERSATION_STARTED' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                                <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                                <span>Discussion ouverte</span>
+                              </span>
+                            ) : stage === 'MATCHED' ? (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">
+                                Match Mutuel !
+                              </span>
+                            ) : stage === 'DECLINED' ? (
+                              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[10px] font-bold">
+                                Décliné
+                              </span>
+                            ) : stage === 'DISCREET_WAITING' ? (
+                              <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                                Confidentiel · En attente de réciprocité
+                              </span>
+                            ) : stage === 'VIEWED' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10px] font-bold">
+                                <Eye className="w-3 h-3" aria-hidden="true" />
+                                <span>Consulté par {w.targetName}</span>
+                              </span>
+                            ) : stage === 'DELIVERED' ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10px] font-bold">
+                                <CheckCheck className="w-3 h-3" aria-hidden="true" />
+                                <span>Reçu sur son espace</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px] font-semibold">
+                                <Check className="w-3 h-3" aria-hidden="true" />
+                                <span>Envoyé</span>
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#94A3B8]">
+                            {w.trackTitle ? `Titre : « ${w.trackTitle} »` : 'Projet à venir'} ·{' '}
+                            {formatRelativeDateFr(w.createdAtIso)}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {(w.isMutualMatch || w.linkedCollaborationId) && (
+                            <button
+                              type="button"
+                              disabled={busyWishlistId === w.id}
+                              onClick={() => void handleStartChat(w.id)}
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Chat</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busyWishlistId === w.id}
+                            onClick={() => void handleRemoveWish(w.id)}
+                            aria-label={`Retirer le souhait pour ${w.targetName}`}
+                            className="min-w-[36px] min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Suivi visuel détaillé en 4 étapes */}
+                      {stage === 'DISCREET_WAITING' ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/[0.05] text-[10.5px] text-[#94A3B8]">
+                          <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                            <Check className="w-3 h-3" aria-hidden="true" />
+                            Enregistré ({formatRelativeDateFr(w.createdAtIso)})
+                          </span>
+                          <span aria-hidden="true">→</span>
+                          <span className="inline-flex items-center gap-1 text-sky-300">
+                            <EyeOff className="w-3 h-3" aria-hidden="true" />
+                            Invisible tant que {w.targetName} ne vous cite pas à son tour
+                          </span>
+                        </div>
+                      ) : (
+                        <ol
+                          aria-label={`Suivi du signal vers ${w.targetName}`}
+                          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.05] text-[10px]"
                         >
-                          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Chat</span>
-                        </button>
+                          <li
+                            title={`Envoyé le ${new Date(w.createdAtIso).toLocaleString('fr-FR')}`}
+                            className="px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-[#E2E8F0] flex items-center gap-1 font-semibold"
+                          >
+                            <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Envoyé</span>
+                          </li>
+                          <li
+                            title={
+                              w.deliveredAtIso
+                                ? `Reçu sur son espace le ${new Date(w.deliveredAtIso).toLocaleString('fr-FR')}`
+                                : 'En attente de connexion sur son espace DROP'
+                            }
+                            className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
+                              isDelivered
+                                ? 'bg-amber-400/10 border-amber-400/30 text-amber-200 font-semibold'
+                                : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                            }`}
+                          >
+                            <CheckCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {isDelivered ? 'Reçu' : 'Non reçu'}
+                            </span>
+                          </li>
+                          <li
+                            title={
+                              w.viewedAtIso
+                                ? `Lu / consulté le ${new Date(w.viewedAtIso).toLocaleString('fr-FR')}`
+                                : 'Pas encore ouvert par le destinataire'
+                            }
+                            className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
+                              isViewed
+                                ? 'bg-sky-500/15 border-sky-400/35 text-sky-300 font-semibold'
+                                : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                            }`}
+                          >
+                            <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{isViewed ? 'Lu' : 'Non lu'}</span>
+                          </li>
+                          <li
+                            title={
+                              w.respondedAtIso
+                                ? `Répondu le ${new Date(w.respondedAtIso).toLocaleString('fr-FR')}`
+                                : 'En attente de décision du destinataire'
+                            }
+                            className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
+                              stage === 'DECLINED'
+                                ? 'bg-rose-500/15 border-rose-400/35 text-rose-300 font-semibold'
+                                : isResponded
+                                  ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 font-semibold'
+                                  : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                            }`}
+                          >
+                            {stage === 'DECLINED' ? (
+                              <X className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            ) : (
+                              <Handshake className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            )}
+                            <span className="truncate">
+                              {stage === 'CONVERSATION_STARTED'
+                                ? 'Chat ouvert'
+                                : stage === 'MATCHED'
+                                  ? 'Match !'
+                                  : stage === 'DECLINED'
+                                    ? 'Décliné'
+                                    : 'En attente'}
+                            </span>
+                          </li>
+                        </ol>
                       )}
-                      <button
-                        type="button"
-                        disabled={busyWishlistId === w.id}
-                        onClick={() => void handleRemoveWish(w.id)}
-                        aria-label={`Retirer le souhait pour ${w.targetName}`}
-                        className="min-w-[36px] min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer transition"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1129,7 +1423,15 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           if (matchingSignal) {
             void handleStartChat(matchingSignal.id);
           } else {
-            setTargetQuery(profile.entityName);
+            const officialCand = (overview?.candidates || []).find(
+              (c) => c.portalId === profile.id
+            );
+            if (officialCand) {
+              setSelectedCandidate(officialCand);
+              setTargetQuery(officialCand.entityName);
+            } else {
+              setTargetQuery(profile.entityName);
+            }
           }
         }}
         onNotice={onNotice}

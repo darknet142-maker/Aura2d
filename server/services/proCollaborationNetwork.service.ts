@@ -71,6 +71,8 @@ export type ProNegotiationActionType =
   | 'ACCEPTED'
   | 'DECLINED';
 
+export type MessageDeliveryStatus = 'SENT' | 'DELIVERED' | 'READ';
+
 export interface ProCollaborationMessageRecord {
   id: string;
   collaborationId: string;
@@ -80,6 +82,8 @@ export interface ProCollaborationMessageRecord {
   actionType?: ProNegotiationActionType;
   body: string;
   offerAmountFcfa: number | null;
+  deliveredAtIso?: string | null;
+  readAtIso?: string | null;
   createdAtIso: string;
 }
 
@@ -904,6 +908,8 @@ export async function listPortalCollaborations(portalId: string) {
               row.offer_amount_fcfa !== null && row.offer_amount_fcfa !== undefined
                 ? Number(row.offer_amount_fcfa)
                 : null,
+            deliveredAtIso: typeof row.delivered_at === 'string' ? row.delivered_at : null,
+            readAtIso: typeof row.read_at === 'string' ? row.read_at : null,
             createdAtIso: String(row.created_at || new Date().toISOString()),
           });
           messagesByCollab.set(cid, arr);
@@ -918,6 +924,41 @@ export async function listPortalCollaborations(portalId: string) {
   const portalById = new Map(allPortals.map((p) => [p.id, p]));
   const viewerPortal = portalById.get(portalId);
   const viewerIsPro = viewerPortal ? isPartnerProActive(viewerPortal) : false;
+  const nowDeliveredIso = new Date().toISOString();
+
+  // Marque automatiquement comme « Reçu » (`deliveredAtIso`) tous les messages entrants fraîchement récupérés
+  const newlyDeliveredSenders = new Set<string>();
+  const newlyDeliveredIds: string[] = [];
+  for (const c of collabList) {
+    const msgs = messagesByCollab.get(c.id) || [];
+    for (const m of msgs) {
+      if (m.senderPortalId !== portalId && !m.deliveredAtIso) {
+        m.deliveredAtIso = nowDeliveredIso;
+        newlyDeliveredIds.push(m.id);
+        newlyDeliveredSenders.add(m.senderPortalId);
+      }
+    }
+  }
+  if (newlyDeliveredIds.length > 0) {
+    if (sb) {
+      void sb
+        .from('pro_collaboration_messages')
+        .update({ delivered_at: nowDeliveredIso })
+        .in('id', newlyDeliveredIds)
+        .is('delivered_at', null)
+        .then(
+          () => {},
+          () => {}
+        );
+    }
+    for (const senderId of newlyDeliveredSenders) {
+      publishPartnerLiveEvent(senderId, {
+        type: 'COLLAB_STATUS',
+        title: 'Message reçu',
+        preview: `${viewerPortal?.entityName || 'Votre contact'} a reçu votre message.`,
+      });
+    }
+  }
 
   return collabList.map((c) => {
     const initiator = portalById.get(c.initiatorPortalId);
@@ -930,9 +971,22 @@ export async function listPortalCollaborations(portalId: string) {
     );
 
     let hasLockedProMessages = false;
+    let unreadIncomingCount = 0;
     const safeMessages = sortedRawMessages.map((m) => {
       const senderPortal = portalById.get(m.senderPortalId);
       const senderIsPro = senderPortal ? isPartnerProActive(senderPortal) : false;
+      const deliveredAtIso = m.deliveredAtIso ?? null;
+      const readAtIso = m.readAtIso ?? null;
+      const deliveryStatus: MessageDeliveryStatus = readAtIso
+        ? 'READ'
+        : deliveredAtIso
+          ? 'DELIVERED'
+          : 'SENT';
+
+      if (m.senderPortalId !== portalId && !readAtIso) {
+        unreadIncomingCount += 1;
+      }
+
       // SÉCURITÉ STRICTE : si un abonné Pro écrit à un compte Gratuit, le texte réel
       // n'est JAMAIS envoyé sur le réseau (impossible à déchiffrer dans DevTools).
       const isLockedForFreeRecipient =
@@ -950,6 +1004,9 @@ export async function listPortalCollaborations(portalId: string) {
           isLockedForFreeRecipient: true,
           body: null as string | null,
           offerAmountFcfa: null as number | null,
+          deliveredAtIso,
+          readAtIso: null as string | null,
+          deliveryStatus: deliveredAtIso ? ('DELIVERED' as const) : ('SENT' as const),
           createdAtIso: m.createdAtIso,
         };
       }
@@ -958,6 +1015,9 @@ export async function listPortalCollaborations(portalId: string) {
         actionType: m.actionType || 'MESSAGE',
         senderHasProDBadge: senderIsPro,
         isLockedForFreeRecipient: false,
+        deliveredAtIso,
+        readAtIso,
+        deliveryStatus,
       };
     });
 
@@ -968,6 +1028,7 @@ export async function listPortalCollaborations(portalId: string) {
       proposedBudgetFcfa: lockHeaderBudget ? 0 : c.proposedBudgetFcfa,
       conditionsText: lockHeaderBudget ? '' : c.conditionsText,
       hasLockedProMessages,
+      unreadIncomingCount,
       counterpartHasProDBadge: counterpartIsPro,
       direction: c.initiatorPortalId === portalId ? ('OUTGOING' as const) : ('INCOMING' as const),
       initiatorName: initiator?.entityName || c.initiatorPortalId,
@@ -1109,6 +1170,68 @@ export async function sendProCollaborationMessage(params: {
   });
 
   return { ok: true, message: msg };
+}
+
+export async function markProCollaborationMessagesRead(params: {
+  collaborationId: string;
+  readerPortal: PublicPartnerPortal;
+}): Promise<{ ok: true; markedReadCount: number; readAtIso: string } | { ok: false; error: string }> {
+  const collabs = await listPortalCollaborations(params.readerPortal.id);
+  const existing = collabs.find((c) => c.id === params.collaborationId);
+  if (!existing) {
+    return { ok: false, error: 'Conversation introuvable ou accès refusé.' };
+  }
+
+  // Un compte gratuit ne marque PAS comme « Lu » des messages Pro verrouillés/floutés qu'il ne peut pas lire
+  if (existing.hasLockedProMessages && !isPartnerProActive(params.readerPortal)) {
+    return { ok: true, markedReadCount: 0, readAtIso: new Date().toISOString() };
+  }
+
+  const nowIso = new Date().toISOString();
+  const markedIds: string[] = [];
+  const sendersToNotify = new Set<string>();
+
+  for (const m of memoryCollabMessages) {
+    if (
+      m.collaborationId === existing.id &&
+      m.senderPortalId !== params.readerPortal.id &&
+      !m.readAtIso
+    ) {
+      m.deliveredAtIso = m.deliveredAtIso || nowIso;
+      m.readAtIso = nowIso;
+      markedIds.push(m.id);
+      sendersToNotify.add(m.senderPortalId);
+    }
+  }
+
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      await sb
+        .from('pro_collaboration_messages')
+        .update({ delivered_at: nowIso, read_at: nowIso })
+        .eq('collaboration_id', existing.id)
+        .neq('sender_portal_id', params.readerPortal.id)
+        .is('read_at', null);
+    } catch {
+      // Fallback mémoire
+    }
+  }
+
+  const counterpartId =
+    existing.initiatorPortalId === params.readerPortal.id
+      ? existing.targetPortalId
+      : existing.initiatorPortalId;
+  if (markedIds.length > 0 || sendersToNotify.size > 0) {
+    publishPartnerLiveEvent(counterpartId, {
+      type: 'COLLAB_STATUS',
+      title: `Message lu par ${params.readerPortal.entityName}`,
+      preview: `${params.readerPortal.entityName} a consulté votre discussion.`,
+      refId: existing.id,
+    });
+  }
+
+  return { ok: true, markedReadCount: markedIds.length, readAtIso: nowIso };
 }
 
 export async function updateProCollaborationStatus(params: {

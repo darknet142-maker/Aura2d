@@ -50,7 +50,7 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     expect(occurrences.length).toBeGreaterThanOrEqual(4);
   });
 
-  it('2. Drop Match Pro : un artiste cite "Xreal" avant même son inscription -> Xreal s’inscrit, reçoit la notification exacte et ouvre le chat en 1 clic', async () => {
+  it('2. Drop Match Pro : refuse les noms manuels hors base, exige un pro officiel inscrit, suit le cycle 4 étapes (Envoyé -> Reçu -> Lu -> Chat) et trace les accusés chat (Envoyé / Reçu / Lu)', async () => {
     const app = createDropApiApp();
     const adminToken = signServerSessionToken({
       id: 'admin-match-1',
@@ -69,7 +69,7 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
       displayName: 'AuditeurPriveConfidentiel',
     });
 
-    // 2.2 Création du portail Artiste gratuit
+    // 2.2 Création du portail Artiste gratuit + portail Réalisateur officiel "Xreal"
     const artistPortalRes = await request(app)
       .post('/api/admin/partner-portals')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -80,29 +80,6 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
       });
     expect(artistPortalRes.status).toBe(201);
 
-    const artistLogin = await request(app)
-      .post(`/api/partner/portal/${artistPortalRes.body.portal.slug}/login`)
-      .send({ password: 'ArtistMatch2026!' });
-    const artistToken = artistLogin.body.token as string;
-
-    // 2.3 L'artiste déclare vouloir travailler avec "Xreal" (qui n'a pas encore son portail DROP !)
-    const wishRes = await request(app)
-      .post('/api/partner/network/matches')
-      .set('Authorization', `Bearer ${artistToken}`)
-      .send({
-        targetName: 'Xreal',
-        projectScope: 'SPECIFIC_TRACK',
-        trackId: track.id,
-        trackTitle: track.title,
-        desiredRole: 'CLIP_DIRECTION',
-        visibilityMode: 'NOTIFY_DIRECT',
-        intentNote: 'J’aime beaucoup ton travail, je te vois bien réaliser le clip de ce son.',
-      });
-    expect(wishRes.status).toBe(201);
-    expect(wishRes.body.wishlist.targetIsRegisteredOnDrop).toBe(false);
-    const wishId = wishRes.body.wishlist.id as string;
-
-    // 2.4 Plus tard, "Xreal" ouvre son portail Réalisateur sur DROP
     const xrealPortalRes = await request(app)
       .post('/api/admin/partner-portals')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -113,13 +90,65 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
         password: 'XrealDirector2026!',
       });
     expect(xrealPortalRes.status).toBe(201);
+    const xrealPortalId = xrealPortalRes.body.portal.id as string;
+
+    const artistLogin = await request(app)
+      .post(`/api/partner/portal/${artistPortalRes.body.portal.slug}/login`)
+      .send({ password: 'ArtistMatch2026!' });
+    const artistToken = artistLogin.body.token as string;
 
     const xrealLogin = await request(app)
       .post(`/api/partner/portal/${xrealPortalRes.body.portal.slug}/login`)
       .send({ password: 'XrealDirector2026!' });
     const xrealToken = xrealLogin.body.token as string;
 
-    // 2.5 Dès que Xreal charge son dashboard / espace Match -> raccordement automatique + notification non lue !
+    // 2.3 Règle stricte : saisir un nom libre / non inscrit sans targetPortalId valide est REJETÉ (400)
+    const manualRejected = await request(app)
+      .post('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({
+        targetName: 'NomFantomeNonInscrit',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'CLIP_DIRECTION',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
+    expect(manualRejected.status).toBe(400);
+
+    const fakeIdRejected = await request(app)
+      .post('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({
+        targetPortalId: 'portal-inexistant-999',
+        targetName: 'NomFantomeNonInscrit',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'CLIP_DIRECTION',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
+    expect(fakeIdRejected.status).toBe(400);
+    expect(fakeIdRejected.body.code).toBe('OFFICIAL_PORTAL_REQUIRED');
+
+    // 2.4 L'artiste sélectionne officiellement "Xreal" dans la base DROP -> Étape 1 : SENT (Envoyé)
+    const wishRes = await request(app)
+      .post('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({
+        targetPortalId: xrealPortalId,
+        targetName: 'Xreal',
+        projectScope: 'SPECIFIC_TRACK',
+        trackId: track.id,
+        trackTitle: track.title,
+        desiredRole: 'CLIP_DIRECTION',
+        visibilityMode: 'NOTIFY_DIRECT',
+        intentNote: 'J’aime beaucoup ton travail, je te vois bien réaliser le clip de ce son.',
+      });
+    expect(wishRes.status).toBe(201);
+    expect(wishRes.body.wishlist.targetIsRegisteredOnDrop).toBe(true);
+    expect(wishRes.body.wishlist.trackingStage).toBe('SENT');
+    expect(wishRes.body.wishlist.deliveredAtIso).toBeNull();
+    expect(wishRes.body.wishlist.viewedAtIso).toBeNull();
+    const wishId = wishRes.body.wishlist.id as string;
+
+    // 2.5 Dès que Xreal charge son espace Match -> Étape 2 : DELIVERED (Reçu) + notification non lue
     const xrealDash = await request(app)
       .get('/api/partner/me/dashboard')
       .set('Authorization', `Bearer ${xrealToken}`);
@@ -141,7 +170,28 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     expect(serialized).not.toContain('AuditeurPriveConfidentiel');
     expect(serialized).not.toContain('auditeur.prive.match@drop.ga');
 
-    // 2.6 En 1 clic, Xreal lance la discussion interne avec l'artiste
+    const artistSeesDelivered = await request(app)
+      .get('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${artistToken}`);
+    expect(artistSeesDelivered.body.outgoingWishes[0].trackingStage).toBe('DELIVERED');
+    expect(artistSeesDelivered.body.outgoingWishes[0].deliveredAtIso).toBeTruthy();
+    expect(artistSeesDelivered.body.outgoingWishes[0].viewedAtIso).toBeNull();
+
+    // 2.6 Xreal consulte le signal -> Étape 3 : VIEWED (Lu)
+    const viewRes = await request(app)
+      .post(`/api/partner/network/matches/${encodeURIComponent(wishId)}/viewed`)
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({});
+    expect(viewRes.status).toBe(200);
+    expect(viewRes.body.viewedAtIso).toBeTruthy();
+
+    const artistSeesViewed = await request(app)
+      .get('/api/partner/network/matches')
+      .set('Authorization', `Bearer ${artistToken}`);
+    expect(artistSeesViewed.body.outgoingWishes[0].trackingStage).toBe('VIEWED');
+    expect(artistSeesViewed.body.outgoingWishes[0].viewedAtIso).toBeTruthy();
+
+    // 2.7 En 1 clic, Xreal lance la discussion interne -> Étape 4 : CONVERSATION_STARTED
     const startChatRes = await request(app)
       .post(`/api/partner/network/matches/${encodeURIComponent(wishId)}/start-chat`)
       .set('Authorization', `Bearer ${xrealToken}`)
@@ -149,16 +199,108 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     expect(startChatRes.status).toBe(201);
     expect(startChatRes.body.collaborationId).toBeTruthy();
     expect(startChatRes.body.wishlist.status).toBe('CONVERSATION_STARTED');
+    expect(startChatRes.body.wishlist.trackingStage).toBe('CONVERSATION_STARTED');
+    expect(startChatRes.body.wishlist.respondedAtIso).toBeTruthy();
+    const collabId = startChatRes.body.collaborationId as string;
 
-    // L'artiste reçoit bien la notification d'ouverture du chat et voit la conversation active
+    // L'artiste reçoit la notification d'ouverture du chat et voit le suivi à l'étape finale
     const artistMatchesAfter = await request(app)
       .get('/api/partner/network/matches')
       .set('Authorization', `Bearer ${artistToken}`);
+    expect(artistMatchesAfter.body.outgoingWishes[0].trackingStage).toBe('CONVERSATION_STARTED');
     expect(
       artistMatchesAfter.body.notifications.some(
         (n: { kind: string }) => n.kind === 'CHAT_OPENED_FROM_MATCH'
       )
     ).toBe(true);
+
+    // 2.8 Accusés de réception Chat Pro (Envoyé -> Reçu -> Lu)
+    const msgSendRes = await request(app)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/messages`)
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({ body: 'Salut ! Je suis disponible la semaine prochaine pour le repérage du clip.' });
+    expect(msgSendRes.status).toBe(201);
+    const msgId = msgSendRes.body.message.id as string;
+
+    // Avant ouverture par l'artiste : Xreal voit "SENT"
+    const xrealColsBefore = await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${xrealToken}`);
+    const sentMsgBefore = xrealColsBefore.body.collaborations
+      .find((c: { id: string }) => c.id === collabId)
+      .messages.find((m: { id: string }) => m.id === msgId);
+    expect(sentMsgBefore.deliveryStatus).toBe('SENT');
+    expect(sentMsgBefore.deliveredAtIso).toBeNull();
+    expect(sentMsgBefore.readAtIso).toBeNull();
+
+    // L'artiste charge ses collaborations -> accusé "DELIVERED" (Reçu) + compteur non lus > 0
+    const artistCols = await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${artistToken}`);
+    const artistCol = artistCols.body.collaborations.find(
+      (c: { id: string }) => c.id === collabId
+    );
+    expect(artistCol.unreadIncomingCount).toBeGreaterThanOrEqual(1);
+
+    const xrealColsDelivered = await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${xrealToken}`);
+    const sentMsgDelivered = xrealColsDelivered.body.collaborations
+      .find((c: { id: string }) => c.id === collabId)
+      .messages.find((m: { id: string }) => m.id === msgId);
+    expect(sentMsgDelivered.deliveryStatus).toBe('DELIVERED');
+    expect(sentMsgDelivered.deliveredAtIso).toBeTruthy();
+    expect(sentMsgDelivered.readAtIso).toBeNull();
+
+    // L'artiste ouvre le fil -> POST /read -> accusé "READ" (Lu)
+    const readRes = await request(app)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/read`)
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({});
+    expect(readRes.status).toBe(200);
+    expect(readRes.body.markedReadCount).toBeGreaterThanOrEqual(1);
+
+    const xrealColsRead = await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${xrealToken}`);
+    const sentMsgRead = xrealColsRead.body.collaborations
+      .find((c: { id: string }) => c.id === collabId)
+      .messages.find((m: { id: string }) => m.id === msgId);
+    expect(sentMsgRead.deliveryStatus).toBe('READ');
+    expect(sentMsgRead.readAtIso).toBeTruthy();
+
+    // 2.9 Sécurité : si Xreal passe Pro et écrit à l'artiste resté Gratuit, le message flouté passe à DELIVERED mais JAMAIS à READ tant que l'artiste n'est pas Pro
+    await request(app)
+      .post('/api/partner/me/subscription')
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({ tier: 'PRO_MONTHLY' });
+
+    const proSecretMsgRes = await request(app)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/messages`)
+      .set('Authorization', `Bearer ${xrealToken}`)
+      .send({ body: 'Budget Pro confidentiel : 850 000 FCFA avec drone 4K.' });
+    expect(proSecretMsgRes.status).toBe(201);
+    const proMsgId = proSecretMsgRes.body.message.id as string;
+
+    // L'artiste gratuit charge la conversation et tente de marquer comme lu
+    await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${artistToken}`);
+    const freeReadAttempt = await request(app)
+      .post(`/api/partner/network/collaborations/${encodeURIComponent(collabId)}/read`)
+      .set('Authorization', `Bearer ${artistToken}`)
+      .send({});
+    expect(freeReadAttempt.status).toBe(200);
+    expect(freeReadAttempt.body.markedReadCount).toBe(0);
+
+    const xrealSeesNotReadYet = await request(app)
+      .get('/api/partner/network/collaborations')
+      .set('Authorization', `Bearer ${xrealToken}`);
+    const proMsgState = xrealSeesNotReadYet.body.collaborations
+      .find((c: { id: string }) => c.id === collabId)
+      .messages.find((m: { id: string }) => m.id === proMsgId);
+    expect(proMsgState.deliveryStatus).toBe('DELIVERED');
+    expect(proMsgState.readAtIso).toBeNull();
   });
 
   it('3. Mode Discret (Match Mutuel uniquement) + Quota 3 gratuits vs Illimité Pro', async () => {
@@ -234,22 +376,53 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
       artistNotifs.body.notifications.some((n: { kind: string }) => n.kind === 'MUTUAL_MATCH')
     ).toBe(true);
 
-    // 3.3 Quota gratuit : 2e et 3e souhaits OK, 4e bloqué en 403 PRO_SUBSCRIPTION_REQUIRED, puis débloqué en Pro
+    // 3.3 Quota gratuit : création des 3 pros officiels en base, 2e et 3e souhaits OK, 4e bloqué en 403 PRO_SUBSCRIPTION_REQUIRED, puis débloqué en Pro
+    const pStudio = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ entityName: 'Studio Alpha', entityType: 'RECORDING_STUDIO', password: 'StudioAlpha2026!' });
+    const pColor = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ entityName: 'Coloriste Beta', entityType: 'COLORIST', password: 'ColorBeta2026!' });
+    const pCam = await request(app)
+      .post('/api/admin/partner-portals')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ entityName: 'Cadreur Gamma', entityType: 'CAMERAMAN', password: 'CamGamma2026!' });
+
     const w2 = await request(app)
       .post('/api/partner/network/matches')
       .set('Authorization', `Bearer ${artistToken}`)
-      .send({ targetName: 'Studio Alpha', projectScope: 'FUTURE_PROJECT', desiredRole: 'STUDIO_SESSION', visibilityMode: 'NOTIFY_DIRECT' });
+      .send({
+        targetPortalId: pStudio.body.portal.id,
+        targetName: 'Studio Alpha',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'STUDIO_SESSION',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
     const w3 = await request(app)
       .post('/api/partner/network/matches')
       .set('Authorization', `Bearer ${artistToken}`)
-      .send({ targetName: 'Coloriste Beta', projectScope: 'FUTURE_PROJECT', desiredRole: 'COLOR_GRADING', visibilityMode: 'NOTIFY_DIRECT' });
+      .send({
+        targetPortalId: pColor.body.portal.id,
+        targetName: 'Coloriste Beta',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'COLOR_GRADING',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
     expect(w2.status).toBe(201);
     expect(w3.status).toBe(201);
 
     const w4Blocked = await request(app)
       .post('/api/partner/network/matches')
       .set('Authorization', `Bearer ${artistToken}`)
-      .send({ targetName: 'Cadreur Gamma', projectScope: 'FUTURE_PROJECT', desiredRole: 'CINEMATOGRAPHY', visibilityMode: 'NOTIFY_DIRECT' });
+      .send({
+        targetPortalId: pCam.body.portal.id,
+        targetName: 'Cadreur Gamma',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'CINEMATOGRAPHY',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
     expect(w4Blocked.status).toBe(403);
     expect(w4Blocked.body.code).toBe('PRO_SUBSCRIPTION_REQUIRED');
 
@@ -262,7 +435,13 @@ describe('Mise à jour obligatoire universelle & Drop Match Pro (Souhaits de col
     const w4Allowed = await request(app)
       .post('/api/partner/network/matches')
       .set('Authorization', `Bearer ${artistToken}`)
-      .send({ targetName: 'Cadreur Gamma', projectScope: 'FUTURE_PROJECT', desiredRole: 'CINEMATOGRAPHY', visibilityMode: 'NOTIFY_DIRECT' });
+      .send({
+        targetPortalId: pCam.body.portal.id,
+        targetName: 'Cadreur Gamma',
+        projectScope: 'FUTURE_PROJECT',
+        desiredRole: 'CINEMATOGRAPHY',
+        visibilityMode: 'NOTIFY_DIRECT',
+      });
     expect(w4Allowed.status).toBe(201);
   });
 });

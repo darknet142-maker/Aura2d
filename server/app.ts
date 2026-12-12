@@ -150,6 +150,7 @@ import {
   listPortalCollaborations,
   listProAdCampaigns,
   listProDirectoryAndSpotlight,
+  markProCollaborationMessagesRead,
   recordProAdCampaignMetric,
   sendProCollaborationMessage,
   updateProAdCampaignStatus,
@@ -162,6 +163,7 @@ import {
   getCollaborationMatchOverview,
   getPortalMatchUnreadCount,
   markMatchNotificationsRead,
+  markMatchWishlistViewed,
   startCollaborationChatFromMatch,
 } from './services/proCollaborationMatch.service.js';
 import {
@@ -571,8 +573,8 @@ const adminResolveProReportSchema = z
 
 const proMatchWishCreateSchema = z
   .object({
-    targetPortalId: z.string().trim().max(120).nullable().optional(),
-    targetName: z.string().trim().min(2).max(120),
+    targetPortalId: z.string().trim().min(3).max(120),
+    targetName: z.string().trim().min(2).max(120).optional(),
     projectScope: z.enum(['SPECIFIC_TRACK', 'FUTURE_PROJECT']).default('FUTURE_PROJECT'),
     trackId: z.string().trim().max(120).nullable().optional(),
     trackTitle: z.string().trim().max(180).nullable().optional(),
@@ -3440,6 +3442,28 @@ export function createDropApiApp(): express.Express {
     }
   );
 
+  app.post(
+    '/api/partner/network/collaborations/:collabId/read',
+    requirePartnerAuth,
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const portal = await findPartnerPortalById(claims.portalId);
+      if (!portal) {
+        res.status(404).json({ status: 'error', message: 'Portail introuvable.' });
+        return;
+      }
+      const result = await markProCollaborationMessagesRead({
+        collaborationId: String(req.params.collabId || ''),
+        readerPortal: toPublicPartnerPortal(portal),
+      });
+      if (!result.ok) {
+        res.status(404).json({ status: 'error', message: result.error });
+        return;
+      }
+      res.status(200).json({ status: 'ok', ...result });
+    }
+  );
+
   app.patch(
     '/api/partner/network/collaborations/:collabId/status',
     requirePartnerAuth,
@@ -4040,8 +4064,8 @@ export function createDropApiApp(): express.Express {
       const result = await createCollaborationMatchWish({
         requesterPortal: toPublicPartnerPortal(portal),
         isProActive: isPartnerProActive(portal),
-        targetPortalId: req.body.targetPortalId ?? null,
-        targetName: req.body.targetName,
+        targetPortalId: req.body.targetPortalId,
+        targetName: req.body.targetName || '',
         projectScope: req.body.projectScope,
         trackId: req.body.trackId ?? null,
         trackTitle: req.body.trackTitle ?? null,
@@ -4060,6 +4084,19 @@ export function createDropApiApp(): express.Express {
         return;
       }
       res.status(201).json({ status: 'ok', ...result });
+    }
+  );
+
+  app.post(
+    '/api/partner/network/matches/:wishlistId/viewed',
+    requirePartnerAuth,
+    async (req, res) => {
+      const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+      const result = await markMatchWishlistViewed({
+        portalId: claims.portalId,
+        wishlistId: String(req.params.wishlistId || ''),
+      });
+      res.status(200).json({ status: 'ok', ...result });
     }
   );
 
