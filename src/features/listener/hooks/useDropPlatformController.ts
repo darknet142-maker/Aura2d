@@ -34,6 +34,7 @@ import {
   deleteTrack as deleteSupabaseTrack,
   syncStudioEntities,
   syncUserLibraryStateToCloud,
+  getUserLibraryStateFromCloud,
   loadUserLibraryStateFromStorage,
   saveFullCatalogueSnapshot,
   loadFullCatalogueSnapshot,
@@ -533,6 +534,21 @@ export function useDropPlatformController() {
   >(
     () => loadUserLibraryStateFromStorage()?.subscribed_artists || {}
   );
+
+  // Hydratation multi-appareils des likes, recommandations & abonnements depuis Supabase au login
+  useEffect(() => {
+    if (!isAuthAccessGranted || !authUser?.id) return;
+    let cancelled = false;
+    void getUserLibraryStateFromCloud(authUser.id).then((cloudLib) => {
+      if (cancelled || !cloudLib) return;
+      setLikedTrackIds((prev) => ({ ...prev, ...cloudLib.liked_track_ids }));
+      setRecommendedTrackIds((prev) => ({ ...prev, ...cloudLib.recommended_track_ids }));
+      setSubscribedArtists((prev) => ({ ...prev, ...cloudLib.subscribed_artists }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthAccessGranted, authUser?.id]);
   const [artistSubscribers, setArtistSubscribers] = useState<Record<string, number>>(() => {
     try {
       const saved = window.localStorage.getItem('drop_artist_subscribers_v2');

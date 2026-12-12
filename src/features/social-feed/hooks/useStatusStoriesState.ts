@@ -8,7 +8,14 @@ import {
   purgeExpiredStatusesIrreversibly,
   savePersistedUserStatuses,
 } from '../services/status-video-storage.service';
-import { fetchSharedStatuses, publishSharedStatus, subscribeToRemoteLiveEvents } from '../../../services/remoteServerSync';
+import {
+  deleteSharedStatusRemote,
+  fetchSharedStatuses,
+  publishSharedStatus,
+  reactSharedStatusRemote,
+  subscribeToRemoteLiveEvents,
+} from '../../../services/remoteServerSync';
+import type { LegacyUserStatusStory } from '../services/social-feed-normalize.service';
 
 export interface GroupedUserStatusRing {
   userId: string;
@@ -32,7 +39,12 @@ export function useStatusStoriesState(params: {
 
   useEffect(() => {
     fetchSharedStatuses().then((r) => { if (r.length > 0) setStatuses((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)).map(normalizeStatus); return add.length > 0 ? [...add, ...p] : p; }); });
-    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'STATUS_CREATED' && ev.payload) setStatuses((p) => p.some((x) => x.id === ev.payload.id) ? p : [normalizeStatus(ev.payload), ...p]); });
+    return subscribeToRemoteLiveEvents((ev) => {
+      if (ev.type === 'STATUS_CREATED' && ev.payload && typeof ev.payload === 'object') {
+        const incoming = normalizeStatus(ev.payload as LegacyUserStatusStory);
+        setStatuses((p) => (p.some((x) => x.id === incoming.id) ? p : [incoming, ...p]));
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -77,6 +89,7 @@ export function useStatusStoriesState(params: {
   }, []);
 
   const handleDeleteStatus = useCallback((statusId: string) => {
+    void deleteSharedStatusRemote(statusId);
     setStatuses((prev) => {
       const target = prev.find((st) => st.id === statusId && st.userId === actorId);
       if (!target) return prev;
@@ -87,6 +100,7 @@ export function useStatusStoriesState(params: {
   }, [actorId, onToast]);
 
   const handleMarkStatusSeen = useCallback((statusId: string) => {
+    void reactSharedStatusRemote(statusId, 'SEEN');
     setStatuses((prev) => prev.map((st) => (
       st.id === statusId && !st.seenByUserIds.includes(actorId)
         ? { ...st, seenByUserIds: [...st.seenByUserIds, actorId] }
@@ -95,6 +109,7 @@ export function useStatusStoriesState(params: {
   }, [actorId]);
 
   const handleToggleStatusLike = useCallback((statusId: string) => {
+    void reactSharedStatusRemote(statusId, 'LIKE');
     setStatuses((prev) => prev.map((st) => {
       if (st.id !== statusId) return st;
       const { nextLiked, pointsDelta } = computePostLikePointDelta(st, actorId);
@@ -108,6 +123,7 @@ export function useStatusStoriesState(params: {
   }, [actorId, creditPointsToTarget]);
 
   const handleToggleStatusDislike = useCallback((statusId: string) => {
+    void reactSharedStatusRemote(statusId, 'DISLIKE');
     setStatuses((prev) => prev.map((st) => {
       if (st.id !== statusId) return st;
       if (st.dislikedByUserIds.includes(actorId)) {
@@ -125,6 +141,7 @@ export function useStatusStoriesState(params: {
   }, [actorId, creditPointsToTarget]);
 
   const handleToggleStatusReDrop = useCallback((statusId: string) => {
+    void reactSharedStatusRemote(statusId, 'REDROP');
     setStatuses((prev) => prev.map((st) => {
       if (st.id !== statusId) return st;
       const { nextReDropped, pointsDelta, recommendationsDelta } = computeReDropPointDelta(st, actorId);

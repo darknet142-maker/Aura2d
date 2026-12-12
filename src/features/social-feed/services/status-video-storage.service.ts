@@ -72,7 +72,11 @@ export async function loadSocialVideoBlob(videoKey: string): Promise<Blob | null
     }
   }
   try {
-    const res = await fetch(`/api/media/${videoKey}`);
+    const token =
+      typeof window !== 'undefined' ? window.sessionStorage.getItem('drop_session_token_v1') : null;
+    const res = await fetch(`/api/feed/media/${encodeURIComponent(videoKey)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (res.ok) {
       const b = await res.blob();
       inMemoryBlobCache.set(videoKey, b);

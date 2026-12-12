@@ -78,6 +78,8 @@ import {
   processVerifiedPaymentWebhook,
 } from './services/paymentGateway.service.js';
 import {
+  ensurePlaybackSessionHydrated,
+  flushPlaybackSessionPersistence,
   getServerStreamMetricsSnapshot,
   issuePlaybackSession,
   recordSessionHeartbeat,
@@ -87,7 +89,21 @@ import { computeExactIntegerRoyaltyPeriod } from './services/royaltyLedgerServer
 import {
   confirmSecureDownloadTicket,
   createSecureDownloadTicket,
+  flushDownloadTicketPersistence,
 } from './services/qrDownloadServer.service.js';
+import {
+  createSharedSocialPost,
+  createSharedStatus,
+  deleteSharedSocialPost,
+  deleteSharedStatus,
+  listActiveSharedStatuses,
+  listSharedSocialPosts,
+  listSocialPostReportsForAdmin,
+  reactToSharedSocialPost,
+  reactToSharedStatus,
+  reportSharedSocialPost,
+  resolveSocialPostReportByAdmin,
+} from './services/socialFeedServer.service.js';
 import { isFfmpegAvailable } from './services/audioTranscoder.service.js';
 import {
   acknowledgeWelcomeBriefing,
@@ -999,7 +1015,17 @@ const webhookPaymentSchema = z
 const downloadTicketCreateSchema = z
   .object({
     trackId: z.string().regex(/^[a-zA-Z0-9_-]{3,80}$/),
-    quality: z.enum(['DATA_SAVER_64K', 'STANDARD_128K', 'HIRES_256K']).optional(),
+    quality: z
+      .enum([
+        'FLAC_LOSSLESS',
+        'OPUS_192',
+        'OPUS_128',
+        'OPUS_64',
+        'DATA_SAVER_64K',
+        'STANDARD_128K',
+        'HIRES_256K',
+      ])
+      .optional(),
   })
   .strict();
 
@@ -1140,6 +1166,21 @@ function broadcastLightweightSse(type: string, entityId?: string) {
   for (const client of sseClients) {
     try {
       client.write(payload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+function broadcastFeedSse(type: string, payload: unknown) {
+  const frame = `data: ${JSON.stringify({
+    type,
+    payload,
+    timestamp: new Date().toISOString(),
+  })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(frame);
     } catch {
       sseClients.delete(client);
     }
@@ -1999,25 +2040,251 @@ export function createDropApiApp(): express.Express {
     res.status(200).json({ status: 'ok', count: matches.length, tracks: matches });
   });
 
+  // --------------------------------------------------------------------------
+  // 4B. FIL SOCIAL & STATUTS ÉPHÉMÈRES 4 H (MULTI-UTILISATEURS SUPABASE + MODÉRATION)
+  // --------------------------------------------------------------------------
+  app.get('/api/feed/posts', async (req, res) => {
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 60));
+    const posts = await listSharedSocialPosts(limit);
+    res.status(200).json({ status: 'ok', posts });
+  });
+
+  app.post('/api/feed/posts', requireAuth, async (req, res) => {
+    const rawPost =
+      req.body && typeof req.body.post === 'object' && req.body.post !== null
+        ? (req.body.post as Record<string, unknown>)
+        : (req.body as Record<string, unknown>);
+    const created = await createSharedSocialPost({
+      rawPost,
+      authUser: {
+        id: req.authUser!.id,
+        displayName: req.authUser!.displayName,
+        username: req.authUser!.username,
+      },
+    });
+    broadcastFeedSse('POST_CREATED', created);
+    res.status(201).json({ status: 'ok', post: created });
+  });
+
+  app.post('/api/feed/posts/:postId/react', requireAuth, async (req, res) => {
+    const action = String(req.body?.action || '').toUpperCase();
+    if (!['LIKE', 'DISLIKE', 'REDROP', 'COMMENT', 'COMMENT_LIKE'].includes(action)) {
+      res.status(400).json({ status: 'error', message: 'Action sociale invalide.' });
+      return;
+    }
+    const u = req.authUser!;
+    const handle = u.username ? `@${u.username.replace(/^@+/, '')}` : '@auditeur';
+    const result = await reactToSharedSocialPost({
+      postId: String(req.params.postId || ''),
+      actor: {
+        id: u.id,
+        name: u.displayName || 'Auditeur DROP',
+        handle,
+        avatar: (u.displayName || 'DR').slice(0, 2).toUpperCase(),
+      },
+      action: action as 'LIKE' | 'DISLIKE' | 'REDROP' | 'COMMENT' | 'COMMENT_LIKE',
+      body: typeof req.body?.body === 'string' ? req.body.body : undefined,
+      parentId: typeof req.body?.parentId === 'string' ? req.body.parentId : null,
+      commentId: typeof req.body?.commentId === 'string' ? req.body.commentId : undefined,
+      quote: typeof req.body?.quote === 'string' ? req.body.quote : undefined,
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    broadcastFeedSse('POST_UPDATED', result.post);
+    res.status(200).json({ status: 'ok', post: result.post });
+  });
+
+  app.delete('/api/feed/posts/:postId', requireAuth, async (req, res) => {
+    const result = await deleteSharedSocialPost({
+      postId: String(req.params.postId || ''),
+      actorId: req.authUser!.id,
+      isAdmin: req.authUser!.role === 'ADMIN',
+    });
+    if (!result.ok) {
+      res.status(result.statusCode).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok', deleted: true });
+  });
+
+  app.post('/api/feed/posts/:postId/report', requireAuth, async (req, res) => {
+    const report = await reportSharedSocialPost({
+      postId: String(req.params.postId || ''),
+      reporterUserId: req.authUser!.id,
+      reporterName: req.authUser!.displayName,
+      reasonId: typeof req.body?.reasonId === 'string' ? req.body.reasonId : 'OTHER',
+    });
+    res.status(201).json({ status: 'ok', report });
+  });
+
+  app.get('/api/admin/feed/reports', requireAuth, requireAdmin, async (_req, res) => {
+    const reports = await listSocialPostReportsForAdmin();
+    res.status(200).json({ status: 'ok', reports });
+  });
+
+  app.patch('/api/admin/feed/reports/:reportId', requireAuth, requireAdmin, async (req, res) => {
+    const decision =
+      req.body?.decision === 'POST_REMOVED' ? 'POST_REMOVED' : 'DISMISSED';
+    const result = await resolveSocialPostReportByAdmin({
+      reportId: String(req.params.reportId || ''),
+      decision,
+      adminNote: typeof req.body?.adminNote === 'string' ? req.body.adminNote : undefined,
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok', report: result.report });
+  });
+
   app.get('/api/feed/statuses', async (_req, res) => {
+    const statuses = await listActiveSharedStatuses();
+    res.status(200).json({ status: 'ok', statuses });
+  });
+
+  app.post('/api/feed/statuses', requireAuth, async (req, res) => {
+    const rawStatus =
+      req.body && typeof req.body.status === 'object' && req.body.status !== null
+        ? (req.body.status as Record<string, unknown>)
+        : (req.body as Record<string, unknown>);
+    const created = await createSharedStatus({
+      rawStatus,
+      authUser: {
+        id: req.authUser!.id,
+        displayName: req.authUser!.displayName,
+        username: req.authUser!.username,
+      },
+    });
+    broadcastFeedSse('STATUS_CREATED', created);
+    res.status(201).json({ status: 'ok', statusItem: created });
+  });
+
+  app.post('/api/feed/statuses/:statusId/react', requireAuth, async (req, res) => {
+    const action = String(req.body?.action || '').toUpperCase();
+    if (!['SEEN', 'LIKE', 'DISLIKE', 'REDROP'].includes(action)) {
+      res.status(400).json({ status: 'error', message: 'Action statut invalide.' });
+      return;
+    }
+    const result = await reactToSharedStatus({
+      statusId: String(req.params.statusId || ''),
+      actorId: req.authUser!.id,
+      action: action as 'SEEN' | 'LIKE' | 'DISLIKE' | 'REDROP',
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok', statusItem: result.status });
+  });
+
+  app.delete('/api/feed/statuses/:statusId', requireAuth, async (req, res) => {
+    const result = await deleteSharedStatus({
+      statusId: String(req.params.statusId || ''),
+      actorId: req.authUser!.id,
+      isAdmin: req.authUser!.role === 'ADMIN',
+    });
+    if (!result.ok) {
+      res.status(result.statusCode).json({ status: 'error', message: result.error });
+      return;
+    }
+    res.status(200).json({ status: 'ok', deleted: true });
+  });
+
+  // Signed Upload URL directe vers Supabase Storage status_videos (contourne la limite 4,5 Mo Vercel)
+  app.post('/api/feed/signed-video-upload', requireAuth, async (req, res) => {
+    const key = String(req.body?.key || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    const mimeType = String(req.body?.mimeType || 'video/webm').toLowerCase();
+    if (!key) {
+      res.status(400).json({ status: 'error', message: 'Clé vidéo requise.' });
+      return;
+    }
+    if (mimeType !== 'video/webm' && mimeType !== 'video/mp4') {
+      res.status(400).json({ status: 'error', message: 'Format vidéo autorisé : WebM ou MP4.' });
+      return;
+    }
+    const ext = mimeType === 'video/mp4' ? 'mp4' : 'webm';
+    const storagePath = `${req.authUser!.id}/${key}.${ext}`;
     const sb = getServerSupabase();
-    if (sb) {
-      try {
-        const { data, error } = await sb
-          .from('user_statuses')
-          .select('*')
-          .gt('expires_at', new Date().toISOString())
-          .order('created_at', { ascending: false })
-          .limit(50);
-        if (!error && Array.isArray(data)) {
-          res.status(200).json({ status: 'ok', statuses: data });
-          return;
-        }
-      } catch {
-        // Fallback silencieux si la table est vide ou hors-ligne
+    if (!sb) {
+      res.status(503).json({ status: 'error', message: 'Stockage cloud indisponible.' });
+      return;
+    }
+    const { data, error } = await sb.storage
+      .from('status_videos')
+      .createSignedUploadUrl(storagePath);
+    if (error || !data) {
+      res.status(500).json({ status: 'error', message: 'Impossible de signer l’upload vidéo.' });
+      return;
+    }
+    res.status(200).json({
+      status: 'ok',
+      bucket: 'status_videos',
+      path: storagePath,
+      signedUrl: data.signedUrl,
+      token: data.token,
+    });
+  });
+
+  app.post('/api/feed/media-upload', requireAuth, async (req, res) => {
+    const key = String(req.body?.key || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    const base64 = typeof req.body?.base64 === 'string' ? req.body.base64 : '';
+    const mimeType = String(req.body?.mimeType || 'video/webm').toLowerCase();
+    if (!key || !base64) {
+      res.status(400).json({ status: 'error', message: 'Clé et contenu vidéo requis.' });
+      return;
+    }
+    if (mimeType !== 'video/webm' && mimeType !== 'video/mp4') {
+      res.status(400).json({ status: 'error', message: 'Seuls WebM et MP4 sont autorisés.' });
+      return;
+    }
+    const raw = base64.includes(',') ? base64.slice(base64.indexOf(',') + 1) : base64;
+    const buffer = Buffer.from(raw, 'base64');
+    if (buffer.length === 0 || buffer.length > 4_000_000) {
+      res.status(413).json({ status: 'error', message: 'Vidéo trop volumineuse pour l’envoi direct.' });
+      return;
+    }
+    const ext = mimeType === 'video/mp4' ? 'mp4' : 'webm';
+    const storagePath = `${req.authUser!.id}/${key}.${ext}`;
+    const sb = getServerSupabase();
+    if (sb && process.env.VITEST !== 'true') {
+      const { error } = await sb.storage.from('status_videos').upload(storagePath, buffer, {
+        contentType: mimeType,
+        upsert: true,
+      });
+      if (!error) {
+        res.status(201).json({ status: 'ok', key, storagePath });
+        return;
       }
     }
-    res.status(200).json({ status: 'ok', statuses: [] });
+    res.status(201).json({ status: 'ok', key, storagePath: null });
+  });
+
+  app.get('/api/feed/media/:key', requireAuth, async (req, res) => {
+    const key = String(req.params.key || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    const sb = getServerSupabase();
+    if (!key || !sb) {
+      res.status(404).json({ status: 'error', message: 'Vidéo introuvable.' });
+      return;
+    }
+    // Recherche la vidéo dans status_videos (dossier auteur issu du post/statut ou utilisateur courant)
+    const posts = await listSharedSocialPosts(100);
+    const statuses = await listActiveSharedStatuses();
+    const ownerId =
+      posts.find((p) => p.videoIdbKey === key)?.authorId ||
+      statuses.find((s) => s.videoIdbKey === key)?.userId ||
+      req.authUser!.id;
+    for (const ext of ['webm', 'mp4']) {
+      const { data } = await sb.storage
+        .from('status_videos')
+        .createSignedUrl(`${ownerId}/${key}.${ext}`, 120);
+      if (data?.signedUrl) {
+        res.redirect(302, data.signedUrl);
+        return;
+      }
+    }
+    res.status(404).json({ status: 'error', message: 'Vidéo expirée ou introuvable.' });
   });
 
   app.get('/api/live-events', (req, res) => {
@@ -2223,7 +2490,7 @@ export function createDropApiApp(): express.Express {
     '/api/playback/sessions',
     requireAuth,
     validateBody(playbackSessionCreateSchema),
-    (req, res) => {
+    async (req, res) => {
       const userId = req.authUser!.id;
       const planId = getUserEffectivePlanId(userId, Date.now(), req.authUser!.role);
       const session = issuePlaybackSession({
@@ -2233,6 +2500,7 @@ export function createDropApiApp(): express.Express {
         planId,
         campaignId: req.body.campaignId,
       });
+      await flushPlaybackSessionPersistence(session.sessionId);
       res.status(201).json({
         status: 'ok',
         sessionId: session.sessionId,
@@ -2247,9 +2515,11 @@ export function createDropApiApp(): express.Express {
     '/api/playback/sessions/:sessionId/heartbeat',
     requireAuth,
     validateBody(playbackHeartbeatSchema),
-    (req, res) => {
+    async (req, res) => {
+      const sessionId = String(req.params.sessionId);
+      await ensurePlaybackSessionHydrated(sessionId);
       const result = recordSessionHeartbeat({
-        sessionId: String(req.params.sessionId),
+        sessionId,
         sessionToken: req.body.sessionToken,
         userId: req.authUser!.id,
       });
@@ -2257,6 +2527,7 @@ export function createDropApiApp(): express.Express {
         res.status(403).json({ status: 'error', message: result.error });
         return;
       }
+      await flushPlaybackSessionPersistence(sessionId);
       res.status(200).json({ status: 'ok', heartbeatCount: result.heartbeatCount });
     }
   );
@@ -2265,9 +2536,11 @@ export function createDropApiApp(): express.Express {
     '/api/playback/sessions/:sessionId/validate',
     requireAuth,
     validateBody(playbackValidateSchema),
-    (req, res) => {
+    async (req, res) => {
+      const sessionId = String(req.params.sessionId);
+      await ensurePlaybackSessionHydrated(sessionId);
       const result = validatePlaybackSession({
-        sessionId: String(req.params.sessionId),
+        sessionId,
         sessionToken: req.body.sessionToken,
         userId: req.authUser!.id,
         reportedSeconds: req.body.reportedSeconds,
@@ -2279,7 +2552,7 @@ export function createDropApiApp(): express.Express {
           actorId: req.authUser!.id,
           actorRole: req.authUser!.role,
           action: 'ECG_VALIDATION_REJECTED',
-          targetResource: String(req.params.sessionId),
+          targetResource: sessionId,
           ip: req.ip,
           outcome: 'DENY',
           metadata: { reason: result.rejectionReason },
@@ -2287,6 +2560,7 @@ export function createDropApiApp(): express.Express {
         res.status(400).json({ status: 'error', ...result });
         return;
       }
+      await flushPlaybackSessionPersistence(sessionId);
       res.status(200).json({ status: 'ok', ...result });
     }
   );
@@ -2524,6 +2798,7 @@ export function createDropApiApp(): express.Express {
         res.status(result.statusCode).json({ status: 'error', message: result.error });
         return;
       }
+      await flushDownloadTicketPersistence(result.ticket.ticketId);
       res.status(201).json({ status: 'ok', ticket: result.ticket });
     }
   );
@@ -3228,6 +3503,67 @@ export function createDropApiApp(): express.Express {
       totalAttention: matchUnreadCount + collabUnreadTotal + supportUnreadAdmin,
     };
     res.status(200).json({ status: 'ok', ...dashboard, matchUnreadCount, notificationCounts });
+  });
+
+  // Signed Upload URL directe vers Supabase Storage pour Partenaires & Pros (contourne la limite 4,5 Mo Vercel)
+  app.post('/api/partner/me/signed-upload-url', requirePartnerAuth, async (req, res) => {
+    const claims = (req as Request & { partnerClaims?: PartnerTokenClaims }).partnerClaims!;
+    const kind = String(req.body?.kind || 'AUDIO').toUpperCase();
+    const mimeType = String(req.body?.mimeType || '').toLowerCase();
+    const allowedByKind: Record<string, { bucket: string; mimes: string[]; extFallback: string }> = {
+      AUDIO: {
+        bucket: 'audio_files',
+        mimes: ['audio/mpeg', 'audio/ogg', 'audio/opus', 'audio/webm', 'audio/wav', 'audio/flac', 'audio/mp4', 'audio/aac'],
+        extFallback: 'ogg',
+      },
+      COVER: {
+        bucket: 'cover_files',
+        mimes: ['image/webp', 'image/jpeg', 'image/png'],
+        extFallback: 'webp',
+      },
+      DEMO_AUDIO: {
+        bucket: 'pro_demos',
+        mimes: ['audio/ogg', 'audio/opus', 'audio/webm', 'audio/mpeg', 'audio/mp4', 'audio/wav'],
+        extFallback: 'ogg',
+      },
+      DEMO_VIDEO: {
+        bucket: 'pro_demos',
+        mimes: ['video/webm', 'video/mp4'],
+        extFallback: 'webm',
+      },
+      DEMO_IMAGE: {
+        bucket: 'pro_demos',
+        mimes: ['image/webp', 'image/jpeg', 'image/png'],
+        extFallback: 'webp',
+      },
+    };
+    const spec = allowedByKind[kind];
+    if (!spec || !spec.mimes.includes(mimeType)) {
+      res.status(400).json({ status: 'error', message: 'Type ou format média non autorisé.' });
+      return;
+    }
+    const sb = getServerSupabase();
+    if (!sb) {
+      res.status(503).json({ status: 'error', message: 'Stockage cloud Supabase indisponible.' });
+      return;
+    }
+    const rawExt = mimeType.split('/')[1]?.replace(/[^a-z0-9]/g, '') || spec.extFallback;
+    const ext = rawExt === 'mpeg' ? 'mp3' : rawExt === 'jpeg' ? 'jpg' : rawExt;
+    const storagePath = `partner/${claims.slug}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    const { data, error } = await sb.storage.from(spec.bucket).createSignedUploadUrl(storagePath);
+    if (error || !data) {
+      res.status(500).json({ status: 'error', message: 'Impossible de générer l’URL d’upload signée.' });
+      return;
+    }
+    const { data: pub } = sb.storage.from(spec.bucket).getPublicUrl(storagePath);
+    res.status(200).json({
+      status: 'ok',
+      bucket: spec.bucket,
+      path: storagePath,
+      signedUrl: data.signedUrl,
+      token: data.token,
+      publicUrl: pub.publicUrl,
+    });
   });
 
   app.post(

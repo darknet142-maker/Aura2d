@@ -49,18 +49,23 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
         return;
       }
       const data = (await res.json()) as {
+        uptimeSeconds?: number;
+        memoryRssMb?: number;
+        ffmpegAvailable?: boolean;
+        catalogAlbumsCount?: number;
+        securityAudit?: { totalRecorded?: number };
         process?: { uptimeSeconds?: number; memoryRssMb?: number };
         transcoder?: { ffmpegAvailable?: boolean };
         security?: { recentAuditEvents?: number };
         catalogue?: { albumsCount?: number };
       };
       setTelemetry({
-        uptimeSeconds: Math.round(data.process?.uptimeSeconds ?? 0),
-        memoryRssMb: Math.round(data.process?.memoryRssMb ?? 0),
-        ffmpegAvailable: Boolean(data.transcoder?.ffmpegAvailable),
-        auditEventsCount: data.security?.recentAuditEvents ?? 0,
+        uptimeSeconds: Math.round(data.uptimeSeconds ?? data.process?.uptimeSeconds ?? 0),
+        memoryRssMb: Math.round(data.memoryRssMb ?? data.process?.memoryRssMb ?? 0),
+        ffmpegAvailable: Boolean(data.ffmpegAvailable ?? data.transcoder?.ffmpegAvailable),
+        auditEventsCount: data.securityAudit?.totalRecorded ?? data.security?.recentAuditEvents ?? 0,
         activeTokensIssued: 0,
-        catalogueAlbumsCount: data.catalogue?.albumsCount ?? 0,
+        catalogueAlbumsCount: data.catalogAlbumsCount ?? data.catalogue?.albumsCount ?? 0,
         measuredLatencyMs: latency,
       });
     } catch {

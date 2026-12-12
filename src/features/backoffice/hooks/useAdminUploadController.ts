@@ -838,6 +838,35 @@ export function useAdminUploadController(params: {
     // Mode Soumission Portail Artiste / Label / Maison de Disque (exactement le même moteur assisté)
     if (partnerSubmissionConfig) {
       const uploadPartnerFile = async (file: File, kind: 'audio' | 'cover'): Promise<string | null> => {
+        // 1. Upload direct signé vers Supabase Storage (contourne la limite 4,5 Mo Vercel Serverless)
+        try {
+          const signRes = await fetch('/api/partner/me/signed-upload-url', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${partnerSubmissionConfig.partnerToken}`,
+            },
+            body: JSON.stringify({
+              kind: kind === 'cover' ? 'COVER' : 'AUDIO',
+              mimeType: file.type || (kind === 'cover' ? 'image/jpeg' : 'audio/mpeg'),
+            }),
+          });
+          if (signRes.ok) {
+            const signData = (await signRes.json()) as { signedUrl?: string; publicUrl?: string };
+            if (signData.signedUrl && signData.publicUrl) {
+              const putRes = await fetch(signData.signedUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': file.type || 'application/octet-stream' },
+                body: file,
+              });
+              if (putRes.ok) return signData.publicUrl;
+            }
+          }
+        } catch {
+          // Poursuit vers fallback multipart si <= 4,2 Mo
+        }
+
+        if (file.size > 4_200_000) return null;
         const form = new FormData();
         form.append('file', file);
         form.append('kind', kind);
@@ -863,7 +892,28 @@ export function useAdminUploadController(params: {
       if (uploadSourceType === 'FILE' && selectedRawAudioFile) {
         setUploadProgress(52);
         const uploaded = await uploadPartnerFile(selectedRawAudioFile, 'audio').catch(() => null);
-        if (uploaded) partnerAudioUrl = uploaded;
+        if (!uploaded) {
+          setIsUploadingFile(false);
+          setUploadProgress(0);
+          pushNotification(
+            'Échec de l’envoi du fichier audio',
+            'Impossible de téléverser votre master vers DROP. Vérifiez votre connexion ou le format audio puis réessayez.',
+            'PUBLISH'
+          );
+          return;
+        }
+        partnerAudioUrl = uploaded;
+      }
+
+      if (!partnerAudioUrl) {
+        setIsUploadingFile(false);
+        setUploadProgress(0);
+        pushNotification(
+          'Fichier audio requis',
+          'Sélectionnez un fichier master ou un lien audio valide avant de soumettre.',
+          'PUBLISH'
+        );
+        return;
       }
 
       setUploadProgress(80);
@@ -895,7 +945,7 @@ export function useAdminUploadController(params: {
             newIsExternalLyricist &&
             lyricistClean.toLowerCase() !== artistClean.toLowerCase(),
           isInstrumental: newIsInstrumental,
-          audioUrl: partnerAudioUrl || 'synth://partner-studio-master',
+          audioUrl: partnerAudioUrl,
           coverUrl: partnerCoverUrl,
           audioCodec: newAudioCodec || 'FLAC',
           lufsMasterLevel: newMeasuredLufs,

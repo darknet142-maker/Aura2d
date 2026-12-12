@@ -31,33 +31,23 @@ export interface CommunityMemberCompleteStats {
   ranks: Record<ScoutLeaderboardDimension, number>;
 }
 
-function hashSeed(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  return Math.abs(h);
-}
-
 function synthesizeUserFromSocial(
-  userId: string, name: string, avatar: string, catalogueTracks: AnalyticsTrackItem[]
+  userId: string, name: string, avatar: string, _catalogueTracks: AnalyticsTrackItem[]
 ): AnalyticsUserProfileItem {
-  const h = hashSeed(userId + name);
-  const plays = 28 + (h % 95);
-  const loops = 9 + (h % 38);
-  const likes = 14 + (h % 44);
-  const secs = plays * 195;
-  const trackStats: NonNullable<AnalyticsUserProfileItem['trackStats']> = {};
-  catalogueTracks.slice(0, 4).forEach((t, idx) => {
-    const tp = Math.max(3, Math.round(plays / (idx + 2)));
-    trackStats[t.id] = {
-      trackId: t.id, listenSeconds: tp * 185, playsCount: tp,
-      loopsCount: Math.max(1, Math.round(loops / (idx + 2))), maxConsecutiveLoops: Math.max(1, Math.round(loops / (idx + 2))),
-      liked: idx < 2, pointsContributed: tp * 2, lastListenedAt: 'Récemment',
-    };
-  });
+  void _catalogueTracks;
+  // Politique DROP Zéro Faux Compteur : jamais de stats inventées par hash
   return {
-    id: userId, name, email: `${toUserHandle(name).slice(1)}@drop.ga`, role: 'USER',
-    joinedAt: '2025', avatar: avatar || name.slice(0, 2).toUpperCase(),
-    totalLikes: likes, totalListenSeconds: secs, totalValidatedPlays: plays, totalLoops: loops, trackStats,
+    id: userId,
+    name,
+    email: '',
+    role: 'USER',
+    joinedAt: new Date().getFullYear().toString(),
+    avatar: avatar || name.slice(0, 2).toUpperCase(),
+    totalLikes: 0,
+    totalListenSeconds: 0,
+    totalValidatedPlays: 0,
+    totalLoops: 0,
+    trackStats: {},
   };
 }
 

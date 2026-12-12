@@ -3,7 +3,8 @@ import type express from 'express';
 import { createDropApiApp, hydrateServerCatalogFromSupabase } from '../server/app.js';
 
 let cachedApp: express.Express | null = null;
-let catalogHydrated = false;
+let catalogHydratedAtMs = 0;
+const CATALOG_CACHE_TTL_MS = 20_000;
 
 /**
  * Point d'entrée Vercel Serverless Function pour l'API Zero-Trust DROP (/api/*).
@@ -36,8 +37,9 @@ export default async function handler(req: Request, res: Response): Promise<void
     }
   }
 
-  if (!catalogHydrated) {
-    catalogHydrated = true;
+  const nowMs = Date.now();
+  if (nowMs - catalogHydratedAtMs >= CATALOG_CACHE_TTL_MS) {
+    catalogHydratedAtMs = nowMs;
     await hydrateServerCatalogFromSupabase().catch(() => {
       // Le catalogue par défaut reste actif si Supabase n'est pas joignable
     });

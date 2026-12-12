@@ -1,23 +1,13 @@
 import type { SponsorAccount, SponsorCampaign, CampaignStatus, TokenTransactionResult } from '../types/token-economy.types';
 import { applyTokenTransaction, getOrCreateSponsorWallet } from './token-ledger.service';
 
-const INITIAL_SPONSORS: SponsorAccount[] = [
-  { id: 'sp-sony-bugada', name: 'Sony Music Afrique / BUGADA', legalEntity: 'Sony Music Entertainment Ltd', role: 'LABEL', isVerified: true, contactEmail: 'licensing@sonymusic.africa', createdAtIso: '2026-01-10T08:00:00Z' },
-  { id: 'sp-direct-prod', name: 'Direct Prod Gabon', legalEntity: 'Direct Prod SARL', role: 'PRODUCER', isVerified: true, contactEmail: 'direction@directprod.ga', createdAtIso: '2026-02-14T10:30:00Z' },
-  { id: 'sp-khavap-records', name: 'Khavap Mawa Records', legalEntity: 'Khavap Music Group', role: 'ARTIST', isVerified: true, contactEmail: 'contact@khavapmawa.ga', createdAtIso: '2026-03-01T12:00:00Z' },
-];
-
-// Zéro fausse campagne sponsorisée active par défaut : seules les vraies campagnes créées
-// par un administrateur/sponsor déclenchent une mission 30s sur les contenus sponsorisés.
+// Zéro faux sponsor pré-financé ni fausse campagne active par défaut :
+// seuls les comptes sponsors et campagnes réels créés par l'Admin existent.
+const INITIAL_SPONSORS: SponsorAccount[] = [];
 const INITIAL_CAMPAIGNS: SponsorCampaign[] = [];
 
 const sponsorsRegistry: SponsorAccount[] = [...INITIAL_SPONSORS];
 const campaignsRegistry: SponsorCampaign[] = [...INITIAL_CAMPAIGNS];
-
-// Initialise un solde initial pour les sponsors partenaires afin de supporter les réservations
-applyTokenTransaction({ idempotencyKey: 'seed-sp-sony-init', sourceBucket: 'SYSTEM_PLATFORM', destinationBucket: 'SPONSOR_FUNDING', amountTokens: 250_000, sponsorId: 'sp-sony-bugada', reason: 'FUNDING' });
-applyTokenTransaction({ idempotencyKey: 'seed-sp-khavap-init', sourceBucket: 'SYSTEM_PLATFORM', destinationBucket: 'SPONSOR_FUNDING', amountTokens: 150_000, sponsorId: 'sp-khavap-records', reason: 'FUNDING' });
-applyTokenTransaction({ idempotencyKey: 'seed-sp-direct-init', sourceBucket: 'SYSTEM_PLATFORM', destinationBucket: 'SPONSOR_FUNDING', amountTokens: 100_000, sponsorId: 'sp-direct-prod', reason: 'FUNDING' });
 
 export function getSponsorAccounts(): SponsorAccount[] {
   return [...sponsorsRegistry];

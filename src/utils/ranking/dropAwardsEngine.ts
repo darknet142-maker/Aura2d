@@ -134,22 +134,22 @@ export function computeDropAwardsCategories(
   const awards: DropAwardCategoryResult[] = [];
   const blindCodes = ['Dossier A', 'Dossier B', 'Dossier C', 'Dossier D'];
 
-  // Helper de calcul hybride Grille A (50/25/25) ou Grille B (50/35/15)
+  // Helper de calcul hybride Grille A (50/25/25) ou Grille B (50/35/15) — Zéro score inventé
   const computeHybrid = (
     itemKey: string,
     rawAlgo: number,
     maxAlgoRef: number,
     grid: 'GRILLE_A_ARTISTIQUE' | 'GRILLE_B_TECHNIQUE_BLIND',
-    rankIdx: number
+    _rankIdx: number
   ) => {
-    const algo100 = Math.min(99.5, Math.max(58, (rawAlgo / Math.max(1, maxAlgoRef)) * 96));
-    const defaultJury20 = Math.max(13.5, 18.2 - rankIdx * 1.1);
-    const jury20 = customJuryScores[itemKey] ?? defaultJury20;
+    void _rankIdx;
+    const algo100 =
+      rawAlgo > 0 && maxAlgoRef > 0 ? Math.min(100, (rawAlgo / maxAlgoRef) * 100) : 0;
+    const jury20 = customJuryScores[itemKey] ?? 0;
     const jury100 = Math.min(100, (jury20 / 20) * 100);
 
     const extraVotes = customPublicVotes[itemKey] ?? 0;
-    const basePublic100 = Math.max(62, 93 - rankIdx * 5.5);
-    const public100 = Math.min(100, basePublic100 + Math.min(15, extraVotes * 2.2));
+    const public100 = extraVotes > 0 ? Math.min(100, extraVotes * 10) : 0;
 
     const finalHybrid =
       grid === 'GRILLE_A_ARTISTIQUE'

@@ -71,12 +71,12 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
         <div className="p-3 rounded-xl bg-[#07090E] border border-white/[0.06]">
           <div className="flex items-center gap-1.5 text-[#A3A9BA] text-[10px] uppercase">
             <ShieldCheck className="w-3.5 h-3.5 text-[#DE1B34]" />
-            <span>Score Anti-Fraude</span>
+            <span>Protection ECG</span>
           </div>
           <span className="text-xl font-extrabold text-[#F8FAFC] block mt-1 tabular-nums">
-            99.8 %
+            Actif
           </span>
-          <span className="text-[9.5px] text-emerald-400">Zéro bot détecté</span>
+          <span className="text-[9.5px] text-emerald-400">Contrôle 30s &amp; volume</span>
         </div>
       </div>
 

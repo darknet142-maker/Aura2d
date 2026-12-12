@@ -194,13 +194,13 @@ const DEFAULT_BRIEFING_FALLBACK: WelcomeBriefingData = {
   previousLastActiveAtIso: null,
   daysSinceLastVisit: 0,
   inactivityPenaltyPoints: 0,
-  currentInfluencePoints: 180,
-  previousRank: 412,
-  currentRank: 412,
-  totalRankedMembers: 1248,
+  currentInfluencePoints: 0,
+  previousRank: 1,
+  currentRank: 1,
+  totalRankedMembers: 1,
   tierLabel: 'Membre Émergent',
   nextTierLabel: 'Découvreur Actif',
-  pointsToNextTier: 20,
+  pointsToNextTier: 100,
   isFirstVisit: true,
 };
 

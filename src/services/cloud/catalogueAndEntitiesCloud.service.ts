@@ -1197,6 +1197,40 @@ export function loadUserLibraryStateFromStorage(): UserLibraryStatePayload | nul
   }
 }
 
+export async function getUserLibraryStateFromCloud(
+  userId: string
+): Promise<UserLibraryStatePayload | null> {
+  if (!supabase || !userId) return null;
+  try {
+    const { data, error } = await supabase
+      .from('user_library_state')
+      .select('user_id, liked_track_ids, subscribed_artists, recommended_track_ids')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as {
+      user_id?: string;
+      liked_track_ids?: Record<string, boolean>;
+      subscribed_artists?: Record<string, boolean>;
+      recommended_track_ids?: Record<string, boolean>;
+    };
+    const payload: UserLibraryStatePayload = {
+      user_id: String(row.user_id || userId),
+      liked_track_ids: row.liked_track_ids || {},
+      subscribed_artists: row.subscribed_artists || {},
+      recommended_track_ids: row.recommended_track_ids || {},
+    };
+    try {
+      localStorage.setItem(LOCAL_STORAGE_LIBRARY_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 // ============================================================================
 // 7. GESTION & PERSISTANCE DES BANNIÈRES PUBLICITAIRES SLIDESHOW (HAUT & BAS)
 // ============================================================================

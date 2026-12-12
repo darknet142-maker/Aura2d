@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { getServerEnv } from '../config/env.js';
 import { UNIFIED_PLANS, type UnifiedPlanId } from '../../src/shared/constants/plans.config.js';
 import {
+  loadPlaybackSessionFromSupabase,
   persistPlaybackSessionToSupabase,
   persistValidatedStreamToSupabase,
 } from './betaCloudPersistence.service.js';
@@ -62,6 +63,39 @@ function evictOldestIfNeeded<K, V>(map: Map<K, V>, max: number) {
   if (map.size <= max) return;
   const firstKey = map.keys().next().value;
   if (firstKey !== undefined) map.delete(firstKey);
+}
+
+/**
+ * Recharge une session ECG depuis Supabase lors d'un cache miss inter-lambdas Vercel.
+ */
+export async function ensurePlaybackSessionHydrated(sessionId: string): Promise<void> {
+  if (playbackSessions.has(sessionId)) return;
+  const loaded = await loadPlaybackSessionFromSupabase(sessionId);
+  if (!loaded) return;
+  const planId =
+    loaded.planId === 'PASS_24H' ||
+    loaded.planId === 'PASS_7J' ||
+    loaded.planId === 'PREMIUM_MENSUEL'
+      ? loaded.planId
+      : 'FREE';
+  const sessionToken = signSessionId(
+    loaded.sessionId,
+    loaded.userId,
+    loaded.trackId,
+    loaded.issuedAtMs
+  );
+  playbackSessions.set(loaded.sessionId, {
+    ...loaded,
+    planId,
+    sessionToken,
+  });
+}
+
+export async function flushPlaybackSessionPersistence(sessionId: string): Promise<void> {
+  const session = playbackSessions.get(sessionId);
+  if (session) {
+    await persistPlaybackSessionToSupabase(session);
+  }
 }
 
 /**

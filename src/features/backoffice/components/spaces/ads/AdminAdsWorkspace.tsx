@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, Eye, MousePointerClick, Sparkles } from 'lucide-react';
+import { Layers, Eye, MousePointerClick } from 'lucide-react';
 import { AdminBannersManager } from '../../AdminBannersManager';
 import type { ReturnTypeUseDropPlatformController } from '../../../../listener/hooks/useDropPlatformController';
 
@@ -28,9 +28,9 @@ export const AdminAdsWorkspace: React.FC<AdminAdsWorkspaceProps> = ({ ctrl }) =>
             <Eye className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-mono text-[#A3A9BA] uppercase">Impressions Central</span>
-            <p className="text-sm font-mono font-extrabold text-cyan-300">
-              42 850 vues
+            <span className="text-[10px] font-mono text-[#A3A9BA] uppercase">Bannières Actives</span>
+            <p className="text-sm font-mono font-extrabold text-cyan-300 tabular-nums">
+              {ctrl.adBanners.filter((b) => b.active).length} active(s)
             </p>
           </div>
         </div>
@@ -40,9 +40,9 @@ export const AdminAdsWorkspace: React.FC<AdminAdsWorkspaceProps> = ({ ctrl }) =>
             <MousePointerClick className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <span className="text-[10px] font-mono text-[#A3A9BA] uppercase">Taux de Clic (CTR)</span>
-            <p className="text-sm font-mono font-extrabold text-emerald-400">
-              4.82 %
+            <span className="text-[10px] font-mono text-[#A3A9BA] uppercase">Rotation Carrousel</span>
+            <p className="text-sm font-mono font-extrabold text-emerald-400 tabular-nums">
+              {ctrl.adBannerSettings.slideIntervalSec}s
             </p>
           </div>
         </div>

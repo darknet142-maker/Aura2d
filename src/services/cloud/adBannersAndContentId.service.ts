@@ -44,59 +44,8 @@ function createDefaultVisualBannerSvgDataUrl(
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export const DEFAULT_AD_BANNERS: AdBannerSlide[] = [
-  {
-    id: 'ad-slide-1',
-    imageUrl: createDefaultVisualBannerSvgDataUrl(
-      '#1a050d',
-      '#4c0519',
-      '#090d16',
-      '#e11d38',
-      '#f59e0b'
-    ),
-    fileName: 'banniere-studio-gabon-1.jpg',
-    placement: 'BOTH',
-    redirectType: 'TRACK',
-    targetTrackId: 't-main-1',
-    active: true,
-    orderIndex: 0,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'ad-slide-2',
-    imageUrl: createDefaultVisualBannerSvgDataUrl(
-      '#042f2e',
-      '#064e3b',
-      '#090d16',
-      '#10b981',
-      '#f59e0b'
-    ),
-    fileName: 'banniere-afro-ntcham-2.jpg',
-    placement: 'TOP',
-    redirectType: 'ALBUM',
-    targetAlbumId: 'alb-2',
-    active: true,
-    orderIndex: 1,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'ad-slide-3',
-    imageUrl: createDefaultVisualBannerSvgDataUrl(
-      '#1e1b4b',
-      '#3b0764',
-      '#090d16',
-      '#a855f7',
-      '#38bdf8'
-    ),
-    fileName: 'banniere-festival-lbv-3.jpg',
-    placement: 'BOTTOM',
-    redirectType: 'TRACK',
-    targetTrackId: 't-201',
-    active: true,
-    orderIndex: 2,
-    createdAt: new Date().toISOString(),
-  },
-];
+// Zéro bannière factice ciblant d'anciens IDs morts : seules les bannières réelles créées par l'Admin s'affichent.
+export const DEFAULT_AD_BANNERS: AdBannerSlide[] = [];
 
 export const DEFAULT_AD_BANNER_SETTINGS: AdBannerSettings = {
   enableTopBanner: true,

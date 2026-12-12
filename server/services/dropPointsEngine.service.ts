@@ -325,9 +325,9 @@ function getTierRankIndex(tierId: DropLoyaltyTierId): number {
 }
 
 async function hydrateUserPointsFromSupabase(userId: string): Promise<void> {
-  if (memoryAccounts.has(userId)) return;
   const sb = getLiveSupabase();
   if (!sb) return;
+  // Toujours relire Supabase en production Serverless pour éviter un solde RAM périmé entre Lambdas
   try {
     const [accRes, ledRes] = await Promise.all([
       sb.from('user_points_accounts').select('*').eq('user_id', userId).maybeSingle(),

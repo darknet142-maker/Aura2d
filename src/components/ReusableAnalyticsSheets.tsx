@@ -577,7 +577,7 @@ export const CertificationBadgeSvg: React.FC<{
   artworkType,
   playsCount,
   certifiedSince,
-  isPro = true,
+  isPro = false,
 }) => {
   const [openPopup, setOpenPopup] = useState(false);
   const [openDossier, setOpenDossier] = useState(false);
@@ -591,7 +591,7 @@ export const CertificationBadgeSvg: React.FC<{
       innerFill: '#78350f',
       tierTitle: 'Disque d’Or Officiel',
       defaultThreshold: 100000,
-      defaultDate: '12 Octobre 2024',
+      defaultDate: 'En attente d’horodatage officiel',
     },
     PLATINUM: {
       bg: 'bg-gradient-to-br from-white/30 via-slate-300/20 to-slate-700/35 border-slate-200/80 text-white hover:from-white/40 hover:to-slate-600/40',
@@ -599,7 +599,7 @@ export const CertificationBadgeSvg: React.FC<{
       innerFill: '#334155',
       tierTitle: 'Disque de Platine Officiel',
       defaultThreshold: 250000,
-      defaultDate: '04 Novembre 2024',
+      defaultDate: 'En attente d’horodatage officiel',
     },
     DIAMOND: {
       bg: 'bg-gradient-to-br from-cyan-200/30 via-cyan-400/25 to-sky-900/40 border-cyan-200/85 text-cyan-100 hover:from-cyan-200/40 hover:to-sky-800/45',
@@ -607,7 +607,7 @@ export const CertificationBadgeSvg: React.FC<{
       innerFill: '#0e7490',
       tierTitle: 'Disque de Diamant Officiel',
       defaultThreshold: 500000,
-      defaultDate: '19 Janvier 2025',
+      defaultDate: 'En attente d’horodatage officiel',
     },
   }[cert.level];
 
@@ -1250,9 +1250,7 @@ export const ReusableTrackDetailSheet: React.FC<
     hs.mixingEngineerStatus === 'DISPUTED_ESCROW' ||
     hs.lyricistStatus === 'DISPUTED_ESCROW';
 
-  const recsCount =
-    track.recommendationsCount ??
-    Math.max(12, Math.round(track.realPlays * 0.018));
+  const recsCount = track.recommendationsCount ?? 0;
 
   const renderAdminHandshakeBadge = (
     status: 'VALIDATED' | 'PENDING_HANDSHAKE' | 'DISPUTED_ESCROW' = 'VALIDATED',

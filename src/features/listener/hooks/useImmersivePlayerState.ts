@@ -699,14 +699,14 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
       (users || []).find((u) => u.id === inPlayerUserId) || {
         id: inPlayerUserId,
         name: 'Membre DROP',
-        email: 'membre@drop.ga',
+        email: '',
         role: 'USER' as const,
-        joinedAt: '2025',
+        joinedAt: new Date().getFullYear().toString(),
         avatar: 'MD',
-        totalLikes: 12,
-        totalListenSeconds: 3600,
-        totalValidatedPlays: 24,
-        totalLoops: 8,
+        totalLikes: 0,
+        totalListenSeconds: 0,
+        totalValidatedPlays: 0,
+        totalLoops: 0,
         trackStats: {},
       };
     return {

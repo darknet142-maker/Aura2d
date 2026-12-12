@@ -8,7 +8,16 @@ import { createManualFeedPost, createStudioVideoArtifacts, mutateCommentToggleLi
 import { normalizePost } from '../services/social-feed-normalize.service';
 import { loadUserTasteProfile } from '../components/TasteOnboardingVibesModal';
 import { useStatusStoriesState } from './useStatusStoriesState';
-import { fetchSharedFeedPosts, publishSharedFeedPost, subscribeToRemoteLiveEvents } from '../../../services/remoteServerSync';
+import {
+  deleteSharedFeedPostRemote,
+  fetchSharedFeedPosts,
+  publishSharedFeedPost,
+  reactSharedFeedPost,
+  reportSharedFeedPostRemote,
+  subscribeToRemoteLiveEvents,
+} from '../../../services/remoteServerSync';
+import { earnDropPoints } from '../../../shared/services/dropPointsClient.service';
+import type { LegacySocialFeedPost } from '../services/social-feed-normalize.service';
 
 export interface UseSocialFeedControllerParams {
   actor: ActingSocialUser; legacyRecommendations: CommunityRecommendationItem[]; likedTrackIds: Record<string, boolean>;
@@ -30,8 +39,27 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   useEffect(() => savePersistedSocialPosts(posts), [posts]);
 
   useEffect(() => {
-    fetchSharedFeedPosts().then((r) => { if (r.length > 0) setPosts((p) => { const ids = new Set(p.map((x) => x.id)); const add = r.filter((x) => !ids.has(x.id)).map(normalizePost); return add.length > 0 ? [...add, ...p] : p; }); });
-    return subscribeToRemoteLiveEvents((ev) => { if (ev.type === 'POST_CREATED' && ev.payload) setPosts((p) => p.some((x) => x.id === ev.payload.id) ? p : [normalizePost(ev.payload), ...p]); });
+    fetchSharedFeedPosts().then((r) => {
+      if (r.length > 0) {
+        setPosts((p) => {
+          const byId = new Map<string, SocialFeedPost>(p.map((x) => [x.id, x]));
+          for (const remote of r) byId.set(remote.id, normalizePost(remote));
+          return Array.from(byId.values()).sort(
+            (a, b) => Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso)
+          );
+        });
+      }
+    });
+    return subscribeToRemoteLiveEvents((ev) => {
+      if ((ev.type === 'POST_CREATED' || ev.type === 'POST_UPDATED') && ev.payload && typeof ev.payload === 'object') {
+        const incoming = normalizePost(ev.payload as LegacySocialFeedPost);
+        setPosts((p) =>
+          p.some((x) => x.id === incoming.id)
+            ? p.map((x) => (x.id === incoming.id ? incoming : x))
+            : [incoming, ...p]
+        );
+      }
+    });
   }, []);
   const tracksById = useMemo(() => new Map(catalogueTracks.map((t) => [t.id, t])), [catalogueTracks]);
   const creditPointsToTarget = useCallback((target: SocialTargetSubject, delta: number, recDelta = 0) => {
@@ -55,23 +83,52 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   }, [visiblePosts, activeLens, likedTrackIds, tracksById, randomSeed, actor.id]);
 
   const handleTogglePostLike = useCallback((pId: string) => {
+    void reactSharedFeedPost(pId, { action: 'LIKE' });
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleLike(p, actor); creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
   }, [actor, creditPointsToTarget]);
 
   const handleTogglePostDislike = useCallback((pId: string) => {
+    void reactSharedFeedPost(pId, { action: 'DISLIKE' });
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleDislike(p, actor); creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
   }, [actor, creditPointsToTarget]);
 
   const handleToggleCommentLike = useCallback((pId: string, commentId: string) => {
+    void reactSharedFeedPost(pId, { action: 'COMMENT_LIKE', commentId });
     setPosts((prev) => prev.map((p) => (p.id === pId ? mutateCommentToggleLike(p, commentId, actor) : p)));
   }, [actor]);
 
   const handleTogglePostReDrop = useCallback((pId: string, q?: string) => {
+    void reactSharedFeedPost(pId, { action: 'REDROP', quote: q });
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleReDrop(p, actor, q); creditPointsToTarget(p.target, r.pointsDelta, r.recommendationsDelta); if (r.nextReDropped) onToast('Recommandation republiée', 'bg-emerald-400'); return r.updated; }));
   }, [actor, creditPointsToTarget, onToast]);
 
   const handleAddComment = useCallback((pId: string, body: string, parentId?: string | null) => {
-    setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostAddComment(p, actor, body, parentId); if (!r) return p; creditPointsToTarget(p.target, r.pointsDelta); return r.updated; }));
+    void reactSharedFeedPost(pId, { action: 'COMMENT', body, parentId: parentId ?? null });
+    let commentedTargetTitle: string | null = null;
+    let shouldAwardDropPoints = false;
+    setPosts((prev) => prev.map((p) => {
+      if (p.id !== pId) return p;
+      const r = mutatePostAddComment(p, actor, body, parentId);
+      if (!r) return p;
+      creditPointsToTarget(p.target, r.pointsDelta);
+      if (p.authorId !== actor.id && body.trim().length >= 8) {
+        shouldAwardDropPoints = true;
+        commentedTargetTitle = p.target.title;
+      }
+      return r.updated;
+    }));
+    if (shouldAwardDropPoints) {
+      const token =
+        typeof window !== 'undefined' ? window.sessionStorage.getItem('drop_session_token_v1') : null;
+      if (token) {
+        void earnDropPoints({
+          accessToken: token,
+          actionCode: 'COMMENT_CONSTRUCTIVE',
+          targetId: pId,
+          detailLabel: commentedTargetTitle || 'Fil DROP',
+        });
+      }
+    }
     onToast(parentId ? 'Réponse publiée' : 'Commentaire publié', 'bg-amber-400');
   }, [actor, creditPointsToTarget, onToast]);
 
@@ -80,6 +137,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   }, [actor]);
 
   const handleDeletePost = useCallback((pId: string) => {
+    void deleteSharedFeedPostRemote(pId);
     setPosts((prev) => {
       const target = prev.find((p) => p.id === pId && p.authorId === actor.id);
       if (target?.videoIdbKey) void deleteSocialVideoBlob(target.videoIdbKey);
@@ -89,10 +147,11 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     });
     onToast('Recommandation supprimée', 'bg-amber-400');
   }, [actor.id, onToast]);
-  const handleConfirmReport = useCallback((pId: string) => {
+  const handleConfirmReport = useCallback((pId: string, reasonId = 'OTHER') => {
+    void reportSharedFeedPostRemote(pId, reasonId);
     setReportedIds((prev) => { const n = [...prev, pId]; try { window.localStorage.setItem('drop_reported_posts_v1', JSON.stringify(n)); } catch { /* ignore storage */ } return n; });
     setReportingPost(null);
-    onToast('Publication signalée et masquée', 'bg-amber-400');
+    onToast('Publication signalée à la modération et masquée', 'bg-amber-400');
   }, [onToast]);
 
   const handleCreateFeedPost = useCallback((archetype: PostArchetype, target: SocialTargetSubject, caption: string): boolean => {

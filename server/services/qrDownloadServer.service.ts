@@ -1,9 +1,19 @@
 import crypto from 'node:crypto';
 import { UNIFIED_PLANS } from '../../src/shared/constants/plans.config.js';
 import { getUserEffectivePlanId, withExclusiveLock } from './acidTokenEconomy.service.js';
-import { persistDownloadTicketToSupabase } from './betaCloudPersistence.service.js';
+import {
+  loadDownloadTicketFromSupabase,
+  persistDownloadTicketToSupabase,
+} from './betaCloudPersistence.service.js';
 
-export type DownloadQualityTier = 'DATA_SAVER_64K' | 'STANDARD_128K' | 'HIRES_256K';
+export type DownloadQualityTier =
+  | 'FLAC_LOSSLESS'
+  | 'OPUS_192'
+  | 'OPUS_128'
+  | 'OPUS_64'
+  | 'DATA_SAVER_64K'
+  | 'STANDARD_128K'
+  | 'HIRES_256K';
 
 export interface SecureDownloadTicket {
   ticketId: string;
@@ -80,6 +90,13 @@ export function createSecureDownloadTicket(params: {
   return { success: true, ticket: { ...ticket } };
 }
 
+export async function flushDownloadTicketPersistence(ticketId: string): Promise<void> {
+  const ticket = tickets.get(ticketId);
+  if (ticket) {
+    await persistDownloadTicketToSupabase(ticket);
+  }
+}
+
 /**
  * Confirmation atomique usage unique liée à `authUser.id` (anti-IDOR, anti-replay, anti-TTL expiré).
  */
@@ -91,9 +108,19 @@ export async function confirmSecureDownloadTicket(params: {
   | { success: true; downloadAuthToken: string; ticket: SecureDownloadTicket }
   | { success: false; statusCode: number; error: string }
 > {
-  return withExclusiveLock(`dl-ticket:${params.ticketId}`, () => {
+  return withExclusiveLock(`dl-ticket:${params.ticketId}`, async () => {
     const nowMs = params.nowMs ?? Date.now();
-    const ticket = tickets.get(params.ticketId);
+    let ticket = tickets.get(params.ticketId);
+    if (!ticket) {
+      const loaded = await loadDownloadTicketFromSupabase(params.ticketId);
+      if (loaded) {
+        ticket = {
+          ...loaded,
+          quality: loaded.quality as DownloadQualityTier,
+        };
+        tickets.set(ticket.ticketId, ticket);
+      }
+    }
     if (!ticket) {
       return { success: false, statusCode: 404, error: 'Ticket de téléchargement introuvable.' };
     }
@@ -133,7 +160,7 @@ export async function confirmSecureDownloadTicket(params: {
     downloaded.add(ticket.trackId);
     userDownloadedTracks.set(ticket.userId, downloaded);
 
-    void persistDownloadTicketToSupabase({
+    await persistDownloadTicketToSupabase({
       ...ticket,
       confirmedAtIso,
     });

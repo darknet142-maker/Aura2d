@@ -331,6 +331,8 @@ export async function persistPlaybackSessionToSupabase(session: {
   sessionId: string;
   userId: string;
   trackId: string;
+  trackDurationSec?: number;
+  planId?: string;
   streamCategory: string;
   campaignId?: string;
   issuedAtMs: number;
@@ -346,6 +348,8 @@ export async function persistPlaybackSessionToSupabase(session: {
         id: session.sessionId,
         user_id: isUuidString(session.userId) ? session.userId : null,
         track_id: session.trackId,
+        track_duration_sec: session.trackDurationSec ?? 180,
+        plan_id: session.planId ?? 'FREE',
         stream_category: session.streamCategory,
         campaign_id: isUuidString(session.campaignId) ? session.campaignId : null,
         issued_at: new Date(session.issuedAtMs).toISOString(),
@@ -357,6 +361,51 @@ export async function persistPlaybackSessionToSupabase(session: {
     );
   } catch {
     // Non-blocking best-effort cloud write
+  }
+}
+
+export async function loadPlaybackSessionFromSupabase(sessionId: string): Promise<{
+  sessionId: string;
+  userId: string;
+  trackId: string;
+  trackDurationSec: number;
+  planId: string;
+  streamCategory: 'ORGANIC_STREAM' | 'SPONSORED_STREAM';
+  campaignId?: string;
+  issuedAtMs: number;
+  lastHeartbeatAtMs: number;
+  heartbeatCount: number;
+  validatedAtMs: number | null;
+} | null> {
+  const sb = getLivePersistenceAdminClient();
+  if (!sb || !isUuidString(sessionId)) return null;
+  try {
+    const { data, error } = await sb
+      .from('playback_sessions')
+      .select(
+        'id, user_id, track_id, track_duration_sec, plan_id, stream_category, campaign_id, issued_at, last_heartbeat_at, heartbeat_count, validated_at'
+      )
+      .eq('id', sessionId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const r = data as Record<string, unknown>;
+    return {
+      sessionId: String(r.id),
+      userId: String(r.user_id || ''),
+      trackId: String(r.track_id || ''),
+      trackDurationSec: Math.max(10, Number(r.track_duration_sec) || 180),
+      planId: String(r.plan_id || 'FREE'),
+      streamCategory:
+        r.stream_category === 'SPONSORED_STREAM' ? 'SPONSORED_STREAM' : 'ORGANIC_STREAM',
+      campaignId: typeof r.campaign_id === 'string' ? r.campaign_id : undefined,
+      issuedAtMs: Date.parse(String(r.issued_at)) || Date.now(),
+      lastHeartbeatAtMs: Date.parse(String(r.last_heartbeat_at)) || Date.now(),
+      heartbeatCount: Math.max(0, Number(r.heartbeat_count) || 0),
+      validatedAtMs:
+        typeof r.validated_at === 'string' && r.validated_at ? Date.parse(r.validated_at) : null,
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -453,6 +502,44 @@ export async function persistDownloadTicketToSupabase(ticket: {
     );
   } catch {
     // Non-blocking best-effort cloud write
+  }
+}
+
+export async function loadDownloadTicketFromSupabase(ticketId: string): Promise<{
+  ticketId: string;
+  userId: string;
+  trackId: string;
+  quality: string;
+  status: 'PENDING' | 'CONFIRMED' | 'EXPIRED' | 'REJECTED';
+  createdAtIso: string;
+  expiresAtIso: string;
+} | null> {
+  const sb = getLivePersistenceAdminClient();
+  if (!sb || !isUuidString(ticketId)) return null;
+  try {
+    const { data, error } = await sb
+      .from('download_tickets')
+      .select('id, user_id, track_id, quality, status, expires_at, created_at')
+      .eq('id', ticketId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const r = data as Record<string, unknown>;
+    const rawStatus = String(r.status || 'PENDING');
+    const status =
+      rawStatus === 'CONFIRMED' || rawStatus === 'EXPIRED' || rawStatus === 'REJECTED'
+        ? rawStatus
+        : 'PENDING';
+    return {
+      ticketId: String(r.id),
+      userId: String(r.user_id),
+      trackId: String(r.track_id),
+      quality: String(r.quality || 'OPUS_128'),
+      status,
+      createdAtIso: String(r.created_at || new Date().toISOString()),
+      expiresAtIso: String(r.expires_at || new Date().toISOString()),
+    };
+  } catch {
+    return null;
   }
 }
 

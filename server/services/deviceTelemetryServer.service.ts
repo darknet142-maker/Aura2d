@@ -377,9 +377,9 @@ export async function getWelcomeBriefingSnapshot(
 ): Promise<WelcomeBriefingServerSnapshot> {
   const nowMs = Date.now();
   let lastActiveAtIso: string | null = null;
-  let storedPoints = 180;
+  let storedPoints = 0;
   let storedRank: number | null = null;
-  let totalMembers = 1248;
+  let totalMembers = 1;
 
   const sb = getLiveSupabase();
   if (sb) {
