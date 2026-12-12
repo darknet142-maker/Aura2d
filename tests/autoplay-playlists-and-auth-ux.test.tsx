@@ -264,8 +264,10 @@ describe('Persistance playlists, création/ajout facile, zone sensible & Auth re
       />
     );
 
-    const heroImg = container.querySelector('img[src="/auth-hero-portrait.png"]');
-    expect(heroImg).not.toBeNull();
+    const backdropImg = container.querySelector('img[src="/auth-hero-drop.jpg"]');
+    expect(backdropImg).not.toBeNull();
+    const cardPortraitImg = container.querySelector('img[src="/auth-hero-portrait.png"]');
+    expect(cardPortraitImg).not.toBeNull();
     expect(screen.getByText(/Connectez-vous/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Continuer avec Google/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /S'inscrire avec Google/i })).toBeTruthy();

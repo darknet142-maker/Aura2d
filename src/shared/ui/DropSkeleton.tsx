@@ -154,9 +154,9 @@ export const AuthPortalSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="flex-1 w-full min-h-[100dvh] bg-[#07060B] flex items-center justify-center p-4 sm:p-6"
+    className="flex-1 w-full min-h-[100dvh] bg-[#090412] flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24"
   >
-    <div className="w-full max-w-[404px] rounded-[28px] bg-[#0E0C14] border border-amber-400/20 p-5 sm:p-6 space-y-5">
+    <div className="w-full max-w-[404px] mx-auto lg:mx-0 rounded-[28px] bg-[#0E0C14]/90 border border-amber-400/20 p-5 sm:p-6 space-y-5">
       {/* Haut : portrait buste gauche + marque/titre droite */}
       <div className="grid grid-cols-[120px_1fr] items-center gap-4 pt-2">
         <DropSkeletonBlock className="w-[120px] h-[132px] rounded-2xl" />

@@ -70,28 +70,28 @@ const GoogleBrandIcon: React.FC = () => (
 );
 
 /**
- * Arrière-plan studio luxe obsidienne, reflets violet profond & or chaud.
+ * Arrière-plan rayonnant plein écran (dame au casque DROP, halo ambre & violet).
+ * Préserve intégralement la composition photographique sur Desktop et Mobile.
  */
-const LuxuryAuthStageBackdrop: React.FC = () => (
+const RadiantAuthBackdrop: React.FC = () => (
   <div
     aria-hidden="true"
-    className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#06050A]"
+    className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#090412]"
   >
-    <div
-      className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full opacity-35 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #7E22CE 0%, transparent 68%)' }}
-    />
-    <div
-      className="absolute -bottom-28 -right-24 w-[460px] h-[460px] rounded-full opacity-30 blur-3xl"
-      style={{ background: 'radial-gradient(circle, #D99B2E 0%, transparent 68%)' }}
-    />
-    <div
-      className="absolute inset-0"
-      style={{
-        background:
-          'radial-gradient(ellipse at 50% 42%, rgba(25,18,38,0.45) 0%, rgba(6,5,10,0.92) 74%)',
-      }}
-    />
+    <picture className="w-full h-full block">
+      <source srcSet="/auth-hero-drop.webp" type="image/webp" />
+      <img
+        src="/auth-hero-drop.jpg"
+        alt=""
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
+        draggable={false}
+        className="w-full h-full object-cover object-[34%_18%] md:object-[32%_center] lg:object-center select-none"
+      />
+    </picture>
+    {/* Voile léger uniquement sur le bas mobile et le bord droit desktop pour la lisibilité de la carte */}
+    <div className="absolute inset-0 bg-gradient-to-t from-[#080410]/85 via-[#080410]/20 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:via-[#090412]/10 lg:to-[#0A0515]/55" />
   </div>
 );
 
@@ -254,14 +254,17 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       : null;
 
     return (
-      <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-center justify-center px-4 py-8 overflow-y-auto">
-        <LuxuryAuthStageBackdrop />
+      <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-end lg:items-center justify-center lg:justify-end px-4 py-8 sm:px-8 lg:px-14 xl:px-24 overflow-y-auto">
+        <RadiantAuthBackdrop />
+        <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
+          <DropOfficialLogo className="h-[24px] sm:h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
+        </header>
 
         <motion.div
           variants={SUBTLE_ENTRANCE_VARIANTS}
           initial="hidden"
           animate="visible"
-          className="relative z-10 w-full flex justify-center"
+          className="relative z-10 w-full flex justify-center lg:justify-end"
         >
           <LuxuryAuthCardShell>
             <div className="px-6 py-7 flex flex-col gap-5 text-center">
@@ -363,17 +366,22 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     );
   }
 
-  // 4. Carte d'authentification luxe DROP (reproduction fidèle du visuel validé)
+  // 4. Page d'arrière-plan rayonnante + Nouvelle carte d'authentification luxe excentrée à droite sur desktop
   return (
-    <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-center justify-center px-4 py-8 sm:py-10 overflow-y-auto">
-      <LuxuryAuthStageBackdrop />
+    <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24 overflow-y-auto">
+      <RadiantAuthBackdrop />
+
+      {/* Logo DROP flottant en haut à gauche (composition originale préservée) */}
+      <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
+        <DropOfficialLogo className="h-[24px] sm:h-[30px] w-auto max-w-[155px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.72)]" />
+      </header>
 
       <motion.section
         aria-label="Connexion à DROP"
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="relative z-10 w-full flex justify-center"
+        className="relative z-10 w-full flex justify-center lg:justify-end"
       >
         <LuxuryAuthCardShell>
           {/* Portrait héroïque PNG transparent débordant subtilement en haut à gauche */}
