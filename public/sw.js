@@ -1,7 +1,7 @@
 // ============================================================================
 // DROP — Service Worker PWA Production (App Shell + Hors-Ligne Fiable)
 // ============================================================================
-const CACHE_VERSION = 'drop-pwa-v7';
+const CACHE_VERSION = 'drop-pwa-v8';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 

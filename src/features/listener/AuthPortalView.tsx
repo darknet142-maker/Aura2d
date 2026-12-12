@@ -384,21 +384,21 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
         className="relative z-10 w-full flex justify-center lg:justify-end"
       >
         <LuxuryAuthCardShell>
-          {/* Portrait héroïque PNG transparent débordant subtilement en haut à gauche */}
+          {/* Portrait héroïque PNG transparent de la même égérie DROP (pose campagne publicitaire) */}
           <img
             src="/auth-hero-portrait.png"
             alt=""
             aria-hidden="true"
-            width={444}
-            height={435}
+            width={343}
+            height={473}
             loading="eager"
             decoding="async"
             fetchPriority="high"
             draggable={false}
-            className="pointer-events-none select-none absolute -top-7 -left-3.5 sm:-top-8 sm:-left-4 w-[178px] sm:w-[196px] h-auto object-contain z-20"
+            className="pointer-events-none select-none absolute -top-9 -left-1 sm:-top-10 sm:-left-1.5 w-[150px] sm:w-[166px] h-auto object-contain z-20"
             style={{
-              WebkitMaskImage: 'linear-gradient(to bottom, #000 76%, transparent 100%)',
-              maskImage: 'linear-gradient(to bottom, #000 76%, transparent 100%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, #000 74%, transparent 98%)',
+              maskImage: 'linear-gradient(to bottom, #000 74%, transparent 98%)',
             }}
           />
 
