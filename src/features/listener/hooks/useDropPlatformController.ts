@@ -158,6 +158,13 @@ import {
   loadResumeState,
   patchResumeState,
 } from '../../../shared/services/resumeState.service';
+import {
+  clearRamAudioBuffers,
+  detectSpuriousForwardJump,
+  getCachedRamBlobUrl,
+  getInFlightRamPrefetch,
+  prefetchTrackToRamBuffer,
+} from '../../../shared/services/resilientAudioBuffer.service';
 
 function resolveComparableMediaUrl(rawUrl: string): string {
   try {
@@ -2269,8 +2276,15 @@ export function useDropPlatformController() {
   );
 
   const lastLoadedTrackIdRef = useRef<string | null>(null);
+  /** URL logique distante actuellement chargée sur <audio> (même si promue en Blob RAM local) -> zéro rechargement réseau intempestif. */
+  const loadedLogicalAudioUrlRef = useRef<string | null>(null);
+  /** Dernier horodatage fluide connu (pour détection anti-saut et reprise à la milliseconde près). */
+  const lastGoodPlaybackRef = useRef<{ trackId: string; timeSec: number; wallMs: number } | null>(null);
+  /** Horodatage du dernier seek volontaire / changement de piste / boucle Drop. */
+  const lastIntentionalSeekAtMsRef = useRef<number>(0);
+  const stallRecoveryCountRef = useRef<number>(0);
 
-  // --- Synchronize Active Audio Engine (URL normalisée, zéro reload au changement volume/EQ, zéro synthé 8-bit) ---
+  // --- Synchronize Active Audio Engine (Tampon RAM anti-sauts, zéro double chargement, zéro reload au changement volume/EQ) ---
   useEffect(() => {
     const audio = htmlAudioRef.current;
     if (!audio) return;
@@ -2287,15 +2301,34 @@ export function useDropPlatformController() {
     }
 
     const desiredHref = resolveComparableMediaUrl(targetUrl);
-    if (audio.src !== desiredHref) {
+    const isAlreadyLoadedLogically =
+      loadedLogicalAudioUrlRef.current === desiredHref &&
+      Boolean(audio.src) &&
+      (audio.src === desiredHref || audio.src.startsWith('blob:'));
+
+    if (!isAlreadyLoadedLogically) {
       const sameTrackSwitch = lastLoadedTrackIdRef.current === currentTrack.id;
+      const liveClockSec = usePlaybackClockStore.getState().currentTime;
       const resumeSec =
         sameTrackSwitch && Number.isFinite(audio.currentTime) && audio.currentTime > 0
           ? audio.currentTime
-          : currentTime;
+          : sameTrackSwitch && Number.isFinite(liveClockSec) && liveClockSec > 0
+            ? liveClockSec
+            : currentTime;
       lastLoadedTrackIdRef.current = currentTrack.id;
+      loadedLogicalAudioUrlRef.current = desiredHref;
+      stallRecoveryCountRef.current = 0;
+      lastIntentionalSeekAtMsRef.current = Date.now();
+      lastGoodPlaybackRef.current = {
+        trackId: currentTrack.id,
+        timeSec: resumeSec,
+        wallMs: Date.now(),
+      };
       pendingSeekSecRef.current = resumeSec;
-      audio.src = targetUrl;
+
+      // Si le titre est déjà intégralement tamponné en RAM (préchargé ou déjà écouté), lecture locale immédiate 0 coupure !
+      const cachedRamBlobUrl = getCachedRamBlobUrl(targetUrl);
+      audio.src = cachedRamBlobUrl || targetUrl;
       try {
         if (audio.readyState >= 1) {
           audio.currentTime = resumeSec;
@@ -2306,6 +2339,34 @@ export function useDropPlatformController() {
       }
     } else {
       lastLoadedTrackIdRef.current = currentTrack.id;
+    }
+
+    // Tamponnage complet en arrière-plan vers la RAM + préchargement du titre suivant dès que le courant est sécurisé
+    const isOnlineNow =
+      !(typeof navigator !== 'undefined' && navigator.onLine === false) &&
+      streamTracker.isEffectivelyOnline();
+    if (isPlaying && isOnlineNow && !isPreviewingUploadDropRef.current) {
+      void prefetchTrackToRamBuffer(targetUrl).then((readyBlob) => {
+        if (!readyBlob) return;
+        // Précharger en silence la piste suivante pour des transitions 100 % fluides sans micro-coupure
+        const albumTracks = currentAlbum?.tracks || [];
+        const nextTrackInAlbum =
+          albumTracks.length > 1
+            ? albumTracks[(safeTrackIdx + 1) % albumTracks.length]
+            : catalogue.length > 1
+              ? catalogue[(safeAlbumIdx + 1) % catalogue.length]?.tracks?.[0]
+              : undefined;
+        if (nextTrackInAlbum && nextTrackInAlbum.id !== currentTrack.id) {
+          const nextUrl = resolveTrackAudioUrlForQuality(
+            nextTrackInAlbum,
+            effectiveStreamingQualityTier,
+            isPremiumOrAdmin
+          );
+          if (nextUrl) {
+            void prefetchTrackToRamBuffer(nextUrl, { isNextTrackPrewarm: true });
+          }
+        }
+      });
     }
 
     if (isPlaying && !isPreviewingUploadDropRef.current) {
@@ -2470,7 +2531,8 @@ export function useDropPlatformController() {
         if (htmlAudioRef.current) {
           try {
             htmlAudioRef.current.pause();
-            if (htmlAudioRef.current.src && !htmlAudioRef.current.src.startsWith('blob:')) {
+            loadedLogicalAudioUrlRef.current = null;
+            if (htmlAudioRef.current.src) {
               htmlAudioRef.current.removeAttribute('src');
               htmlAudioRef.current.load();
             }
@@ -2496,6 +2558,8 @@ export function useDropPlatformController() {
     if (!isAuthAccessGranted) {
       autoplayLaunchedRef.current = false;
       autoplayPendingGestureRef.current = false;
+      loadedLogicalAudioUrlRef.current = null;
+      clearRamAudioBuffers();
       setIsPlaying(false);
       if (htmlAudioRef.current) {
         try {
@@ -2687,19 +2751,97 @@ export function useDropPlatformController() {
     playbackPrefs.defaultStartMode,
   ]);
 
-  // --- Écouteurs natifs <audio> toujours actifs (loadedmetadata, durationchange, ended, timeupdate) ---
+  // --- Écouteurs natifs <audio> toujours actifs (loadedmetadata, durationchange, ended, timeupdate, anti-saut & anti-stall) ---
   useEffect(() => {
     const activeAudioEl = htmlAudioRef.current;
     if (!activeAudioEl || !currentTrack.audioUrl) return;
 
+    const isPremiumOrAdmin = authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+    const currentResolvedUrl =
+      resolveTrackAudioUrlForQuality(
+        currentTrack,
+        effectiveStreamingQualityTier,
+        isPremiumOrAdmin
+      ) || currentTrack.audioUrl;
+
+    let bufferingBadgeTimer: number | null = null;
+    let stallRecoveryTimer: number | null = null;
+
+    const clearStallTimers = () => {
+      if (bufferingBadgeTimer !== null) {
+        window.clearTimeout(bufferingBadgeTimer);
+        bufferingBadgeTimer = null;
+      }
+      if (stallRecoveryTimer !== null) {
+        window.clearTimeout(stallRecoveryTimer);
+        stallRecoveryTimer = null;
+      }
+      usePlaybackClockStore.getState().setBuffering(false);
+    };
+
+    const handoverToRamOrRecover = async (recoverAtSec: number) => {
+      const el = htmlAudioRef.current;
+      if (!el || !isPlaying || isPreviewingUploadDropRef.current) return;
+      const isOfflineNow =
+        (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+        !streamTracker.isEffectivelyOnline();
+      if (isOfflineNow && !currentTrack.downloadedOffline) return;
+
+      // 1. Si le Blob RAM est déjà prêt (ou en cours de fin de téléchargement), bascule transparente locale (0 coupure !)
+      let ramBlobUrl = getCachedRamBlobUrl(currentResolvedUrl);
+      if (!ramBlobUrl) {
+        const inFlight = getInFlightRamPrefetch(currentResolvedUrl);
+        if (inFlight) {
+          ramBlobUrl = await inFlight;
+        }
+      }
+      if (ramBlobUrl && el.src !== ramBlobUrl && lastLoadedTrackIdRef.current === currentTrack.id) {
+        lastIntentionalSeekAtMsRef.current = Date.now();
+        pendingSeekSecRef.current = recoverAtSec;
+        loadedLogicalAudioUrlRef.current = resolveComparableMediaUrl(currentResolvedUrl);
+        el.src = ramBlobUrl;
+        try {
+          if (el.readyState >= 1) {
+            el.currentTime = recoverAtSec;
+            pendingSeekSecRef.current = null;
+          }
+        } catch {
+          // Appliqué sur loadedmetadata
+        }
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        clearStallTimers();
+        return;
+      }
+
+      // 2. Sinon reprise propre sur le flux distant à la seconde exacte (max 3 tentatives, jamais de saut en avant)
+      if (stallRecoveryCountRef.current >= 3) return;
+      stallRecoveryCountRef.current += 1;
+      lastIntentionalSeekAtMsRef.current = Date.now();
+      pendingSeekSecRef.current = recoverAtSec;
+      try {
+        el.load();
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {
+        // Ignore recovery error
+      }
+    };
+
     const syncMetadata = () => {
       if (pendingSeekSecRef.current !== null && Number.isFinite(activeAudioEl.duration) && activeAudioEl.duration > 0) {
         const clampedSeek = Math.max(0, Math.min(activeAudioEl.duration - 0.25, pendingSeekSecRef.current));
+        lastIntentionalSeekAtMsRef.current = Date.now();
         try {
           activeAudioEl.currentTime = clampedSeek;
         } catch {
           // Ignore seek error
         }
+        lastGoodPlaybackRef.current = {
+          trackId: currentTrack.id,
+          timeSec: clampedSeek,
+          wallMs: Date.now(),
+        };
         pendingSeekSecRef.current = null;
       }
 
@@ -2786,49 +2928,148 @@ export function useDropPlatformController() {
 
     const handleNativeTimeUpdate = () => {
       if (Number.isFinite(activeAudioEl.currentTime) && Number.isFinite(activeAudioEl.duration)) {
+        const nowMs = Date.now();
+        const curSec = activeAudioEl.currentTime;
+        const durSec = activeAudioEl.duration;
+
+        // Dès que la lecture progresse fluidement, purger tout pendingSeek obsolète pour éviter tout saut sur durationchange
+        if (pendingSeekSecRef.current !== null && curSec > 0.35 && !activeAudioEl.paused) {
+          pendingSeekSecRef.current = null;
+        }
+
         // Verrouillage strict de la boucle Drop : ne jamais dépasser dropEnd (retour instantané à dropStart)
-        if (isDropMode && activeAudioEl.duration > 0) {
-          const dropStart = Math.max(0, Math.min(currentTrack.dropStart || 0, Math.max(0, activeAudioEl.duration - 2)));
-          const dropEnd = Math.min(activeAudioEl.duration, dropStart + Math.max(5, currentTrack.dropDuration || 30));
-          if (activeAudioEl.currentTime >= dropEnd - 0.08 || activeAudioEl.currentTime < dropStart - 0.5) {
+        if (isDropMode && durSec > 0) {
+          const dropStart = Math.max(0, Math.min(currentTrack.dropStart || 0, Math.max(0, durSec - 2)));
+          const dropEnd = Math.min(durSec, dropStart + Math.max(5, currentTrack.dropDuration || 30));
+          if (curSec >= dropEnd - 0.08 || curSec < dropStart - 0.5) {
+            lastIntentionalSeekAtMsRef.current = nowMs;
             try {
               activeAudioEl.currentTime = dropStart;
             } catch {
               // Ignore seek error
             }
+            lastGoodPlaybackRef.current = { trackId: currentTrack.id, timeSec: dropStart, wallMs: nowMs };
             setCurrentTime(dropStart);
-            usePlaybackClockStore.getState().setClock(dropStart, activeAudioEl.duration);
+            usePlaybackClockStore.getState().setClock(dropStart, durSec);
             return;
           }
+        } else if (durSec > 0 && !activeAudioEl.paused) {
+          // Garde anti-saut (ex: coupure Range OGG/OPUS faisant sauter 10s -> 24s)
+          const prevGood = lastGoodPlaybackRef.current;
+          const isRecentIntentionalSeek = nowMs - lastIntentionalSeekAtMsRef.current < 1400;
+          if (prevGood && prevGood.trackId === currentTrack.id) {
+            const jumpCheck = detectSpuriousForwardJump({
+              prevTimeSec: prevGood.timeSec,
+              nextTimeSec: curSec,
+              elapsedWallMs: Math.max(0, nowMs - prevGood.wallMs),
+              isIntentionalSeek: isRecentIntentionalSeek,
+              isDropMode,
+              durationSec: durSec,
+            });
+            if (jumpCheck.jumped) {
+              const ramBlob = getCachedRamBlobUrl(currentResolvedUrl);
+              if (ramBlob && activeAudioEl.src !== ramBlob) {
+                void handoverToRamOrRecover(jumpCheck.recoverToSec);
+                return;
+              }
+              lastIntentionalSeekAtMsRef.current = nowMs;
+              try {
+                activeAudioEl.currentTime = jumpCheck.recoverToSec;
+              } catch {
+                // Ignore seek error
+              }
+              lastGoodPlaybackRef.current = {
+                trackId: currentTrack.id,
+                timeSec: jumpCheck.recoverToSec,
+                wallMs: nowMs,
+              };
+              usePlaybackClockStore.getState().setClock(jumpCheck.recoverToSec, durSec);
+              return;
+            }
+          }
+          lastGoodPlaybackRef.current = { trackId: currentTrack.id, timeSec: curSec, wallMs: nowMs };
         }
 
         let bufferedEnd = 0;
         if (activeAudioEl.buffered.length > 0) {
           bufferedEnd = activeAudioEl.buffered.end(activeAudioEl.buffered.length - 1);
         }
-        usePlaybackClockStore
-          .getState()
-          .setClock(activeAudioEl.currentTime, activeAudioEl.duration, bufferedEnd);
+        usePlaybackClockStore.getState().setClock(curSec, durSec, bufferedEnd);
       }
+    };
+
+    const handleBufferingOrStall = () => {
+      if (!isPlaying || activeAudioEl.paused || activeAudioEl.ended) return;
+      if (bufferingBadgeTimer === null) {
+        bufferingBadgeTimer = window.setTimeout(() => {
+          usePlaybackClockStore.getState().setBuffering(true);
+        }, 550);
+      }
+      if (stallRecoveryTimer === null) {
+        stallRecoveryTimer = window.setTimeout(() => {
+          stallRecoveryTimer = null;
+          const recoverAt =
+            lastGoodPlaybackRef.current?.trackId === currentTrack.id
+              ? lastGoodPlaybackRef.current.timeSec
+              : Number.isFinite(activeAudioEl.currentTime)
+                ? activeAudioEl.currentTime
+                : 0;
+          void handoverToRamOrRecover(recoverAt);
+        }, 2200);
+      }
+    };
+
+    const handlePlayingOrCanPlay = () => {
+      clearStallTimers();
+      stallRecoveryCountRef.current = 0;
+    };
+
+    const handleAudioMediaError = () => {
+      if (!isPlaying) return;
+      const recoverAt =
+        lastGoodPlaybackRef.current?.trackId === currentTrack.id
+          ? lastGoodPlaybackRef.current.timeSec
+          : Number.isFinite(activeAudioEl.currentTime)
+            ? activeAudioEl.currentTime
+            : 0;
+      void handoverToRamOrRecover(recoverAt);
     };
 
     activeAudioEl.addEventListener('loadedmetadata', syncMetadata);
     activeAudioEl.addEventListener('durationchange', syncMetadata);
     activeAudioEl.addEventListener('ended', handleEnded);
     activeAudioEl.addEventListener('timeupdate', handleNativeTimeUpdate);
+    activeAudioEl.addEventListener('waiting', handleBufferingOrStall);
+    activeAudioEl.addEventListener('stalled', handleBufferingOrStall);
+    activeAudioEl.addEventListener('playing', handlePlayingOrCanPlay);
+    activeAudioEl.addEventListener('canplay', handlePlayingOrCanPlay);
+    activeAudioEl.addEventListener('error', handleAudioMediaError);
 
     return () => {
+      clearStallTimers();
       activeAudioEl.removeEventListener('loadedmetadata', syncMetadata);
       activeAudioEl.removeEventListener('durationchange', syncMetadata);
       activeAudioEl.removeEventListener('ended', handleEnded);
       activeAudioEl.removeEventListener('timeupdate', handleNativeTimeUpdate);
+      activeAudioEl.removeEventListener('waiting', handleBufferingOrStall);
+      activeAudioEl.removeEventListener('stalled', handleBufferingOrStall);
+      activeAudioEl.removeEventListener('playing', handlePlayingOrCanPlay);
+      activeAudioEl.removeEventListener('canplay', handlePlayingOrCanPlay);
+      activeAudioEl.removeEventListener('error', handleAudioMediaError);
     };
   }, [
     currentTrack.id,
     currentTrack.audioUrl,
+    currentTrack.masterAudioUrl,
+    currentTrack.audioVariants,
+    currentTrack.downloadedOffline,
     currentTrack.duration,
     currentTrack.dropStart,
     currentTrack.dropDuration,
+    effectiveStreamingQualityTier,
+    authEffectivePlanId,
+    authUser?.role,
+    isPlaying,
     safeAlbumIdx,
     safeTrackIdx,
     currentAlbum?.tracks?.length,
@@ -2863,9 +3104,35 @@ export function useDropPlatformController() {
   const seekAllEngines = useCallback(
     (targetTime: number) => {
       const clamped = Math.max(0, Number.isFinite(targetTime) ? targetTime : 0);
+      const nowMs = Date.now();
+      lastIntentionalSeekAtMsRef.current = nowMs;
+      lastGoodPlaybackRef.current = {
+        trackId: currentTrack.id,
+        timeSec: clamped,
+        wallMs: nowMs,
+      };
       setCurrentTime(clamped);
       usePlaybackClockStore.getState().setClock(clamped, currentTrack.duration || 0);
       if (currentTrack.audioUrl && htmlAudioRef.current) {
+        // Si le Blob RAM est déjà prêt alors qu'on était sur le flux HTTP, bascule instantanée pour un seek sans latence
+        const isPremiumOrAdmin = authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+        const resolvedUrl =
+          resolveTrackAudioUrlForQuality(
+            currentTrack,
+            effectiveStreamingQualityTier,
+            isPremiumOrAdmin
+          ) || currentTrack.audioUrl;
+        const ramBlob = getCachedRamBlobUrl(resolvedUrl);
+        if (ramBlob && htmlAudioRef.current.src !== ramBlob) {
+          loadedLogicalAudioUrlRef.current = resolveComparableMediaUrl(resolvedUrl);
+          pendingSeekSecRef.current = clamped;
+          htmlAudioRef.current.src = ramBlob;
+          if (isPlaying) {
+            const p = htmlAudioRef.current.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+          return;
+        }
         if (htmlAudioRef.current.readyState >= 1) {
           htmlAudioRef.current.currentTime = clamped;
           pendingSeekSecRef.current = null;
@@ -2874,7 +3141,13 @@ export function useDropPlatformController() {
         }
       }
     },
-    [currentTrack.audioUrl, currentTrack.duration]
+    [
+      currentTrack,
+      effectiveStreamingQualityTier,
+      authEffectivePlanId,
+      authUser?.role,
+      isPlaying,
+    ]
   );
 
   const applySmoothCrossfadeRamp = useCallback(
@@ -2957,10 +3230,27 @@ export function useDropPlatformController() {
       }
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
-        const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
-        if (htmlAudioRef.current.src !== desiredHref) {
+        const isPremiumOrAdmin = authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+        const resolvedTargetUrl =
+          resolveTrackAudioUrlForQuality(
+            targetTrack,
+            effectiveStreamingQualityTier,
+            isPremiumOrAdmin
+          ) || targetTrack.audioUrl;
+        const desiredHref = resolveComparableMediaUrl(resolvedTargetUrl);
+        lastIntentionalSeekAtMsRef.current = Date.now();
+        lastGoodPlaybackRef.current = {
+          trackId: targetTrack.id,
+          timeSec: startSec,
+          wallMs: Date.now(),
+        };
+        if (loadedLogicalAudioUrlRef.current !== desiredHref) {
+          lastLoadedTrackIdRef.current = targetTrack.id;
+          loadedLogicalAudioUrlRef.current = desiredHref;
+          stallRecoveryCountRef.current = 0;
           pendingSeekSecRef.current = startSec;
-          htmlAudioRef.current.src = targetTrack.audioUrl;
+          const cachedBlob = getCachedRamBlobUrl(resolvedTargetUrl);
+          htmlAudioRef.current.src = cachedBlob || resolvedTargetUrl;
         } else {
           htmlAudioRef.current.currentTime = startSec;
         }
@@ -3049,10 +3339,27 @@ export function useDropPlatformController() {
       }
 
       if (targetTrack.audioUrl && htmlAudioRef.current) {
-        const desiredHref = resolveComparableMediaUrl(targetTrack.audioUrl);
-        if (htmlAudioRef.current.src !== desiredHref) {
+        const isPremiumOrAdmin = authUser?.role === 'ADMIN' || authEffectivePlanId !== 'FREE';
+        const resolvedTargetUrl =
+          resolveTrackAudioUrlForQuality(
+            targetTrack,
+            effectiveStreamingQualityTier,
+            isPremiumOrAdmin
+          ) || targetTrack.audioUrl;
+        const desiredHref = resolveComparableMediaUrl(resolvedTargetUrl);
+        lastIntentionalSeekAtMsRef.current = Date.now();
+        lastGoodPlaybackRef.current = {
+          trackId: targetTrack.id,
+          timeSec: startSec,
+          wallMs: Date.now(),
+        };
+        if (loadedLogicalAudioUrlRef.current !== desiredHref) {
+          lastLoadedTrackIdRef.current = targetTrack.id;
+          loadedLogicalAudioUrlRef.current = desiredHref;
+          stallRecoveryCountRef.current = 0;
           pendingSeekSecRef.current = startSec;
-          htmlAudioRef.current.src = targetTrack.audioUrl;
+          const cachedBlob = getCachedRamBlobUrl(resolvedTargetUrl);
+          htmlAudioRef.current.src = cachedBlob || resolvedTargetUrl;
         } else {
           htmlAudioRef.current.currentTime = startSec;
         }

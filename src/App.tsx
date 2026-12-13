@@ -1194,12 +1194,13 @@ export function App() {
         Aller au contenu principal
       </a>
 
-      {/* Moteurs Audio Persistants (JAMAIS démontés pendant la navigation ; zéro export fichier) */}
+      {/* Moteurs Audio Persistants (preload="auto" + tampon RAM anti-sauts ; zéro export fichier) */}
       <audio
         ref={ctrl.htmlAudioRef}
         crossOrigin="anonymous"
         className="hidden"
-        preload="metadata"
+        preload="auto"
+        playsInline
         controlsList="nodownload noplaybackrate"
         onContextMenu={(e) => e.preventDefault()}
       >

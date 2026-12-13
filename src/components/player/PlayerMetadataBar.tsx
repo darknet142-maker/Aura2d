@@ -75,12 +75,15 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
   const [isScrubbing, setIsScrubbing] = useState(false);
   const scrubberRef = useRef<HTMLDivElement | null>(null);
   const liveClockTime = usePlaybackClockStore((s) => s.currentTime);
+  const bufferedEnd = usePlaybackClockStore((s) => s.bufferedEnd);
+  const isBuffering = usePlaybackClockStore((s) => s.isBuffering);
   const clockVersion = usePlaybackClockStore((s) => s.clockVersion);
   const effectiveCurrentTime = clockVersion > 0 ? liveClockTime : currentTime;
 
   // Scrubber geometry
   const duration = Math.max(1, currentTrack.duration);
   const progressPct = Math.min(100, Math.max(0, (effectiveCurrentTime / duration) * 100));
+  const bufferedPct = Math.min(100, Math.max(progressPct, (bufferedEnd / duration) * 100));
   const dropStartPct = Math.min(100, Math.max(0, (currentTrack.dropStart / duration) * 100));
   const dropWidthPct = Math.min(
     100 - dropStartPct,
@@ -452,6 +455,14 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
           aria-valuetext={formatDurationAccessibleText(effectiveCurrentTime, duration)}
         >
           <div className="scrubber-track">
+            {/* Zone déjà mise en mémoire tampon (lecture fluide garantie) */}
+            {bufferedPct > progressPct && (
+              <div
+                style={{ width: `${bufferedPct}%` }}
+                className="absolute inset-y-0 left-0 rounded-full bg-white/15 pointer-events-none transition-[width] duration-300"
+              />
+            )}
+
             {/* Segment Drop */}
             <div
               style={{
@@ -474,6 +485,15 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
 
         <div className="flex items-center justify-between text-[11.5px] font-mono text-[#A3A9BA] mt-0.5 tabular-nums">
           <span>{formatTime(effectiveCurrentTime)}</span>
+          {isBuffering && (
+            <span
+              role="status"
+              aria-live="polite"
+              className="text-[10px] font-sans font-semibold text-amber-300 animate-pulse motion-reduce:animate-none"
+            >
+              Mise en mémoire tampon…
+            </span>
+          )}
           <span>{formatTime(currentTrack.duration)}</span>
         </div>
       </div>

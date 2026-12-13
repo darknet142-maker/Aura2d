@@ -60,7 +60,6 @@ describe('Perf Skeletons, Audit 24/7, Verrouillage Premium & Points DROP (100 % 
       'DSP_EQUALIZER_STUDIO',
       'FULLSCREEN_LYRICS_KARAOKE',
       'AD_FREE_EXPERIENCE',
-      'TREND_STUDIO_HD',
     ] as const;
 
     for (const feat of lockedForFree) {

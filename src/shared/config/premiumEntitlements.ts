@@ -17,8 +17,7 @@ export type PremiumFeatureId =
   | 'SMART_PLAYLISTS_AI'
   | 'AD_FREE_EXPERIENCE'
   | 'PRO_ANALYTICS_INSIGHTS'
-  | 'FULL_NONSTOP_DEFAULT'
-  | 'TREND_STUDIO_HD';
+  | 'FULL_NONSTOP_DEFAULT';
 
 export interface PremiumFeatureSpec {
   id: PremiumFeatureId;
@@ -106,14 +105,6 @@ export const PREMIUM_FEATURE_CATALOG: Record<PremiumFeatureId, PremiumFeatureSpe
     shortBadge: 'Non-Stop',
     reason:
       'Démarrez chaque chanson directement à 0:00 sans passer par l’aperçu Drop automatique.',
-    tier: 'PREMIUM',
-  },
-  TREND_STUDIO_HD: {
-    id: 'TREND_STUDIO_HD',
-    title: 'Studio Réaction Vidéo 30s HD',
-    shortBadge: 'Studio HD',
-    reason:
-      'Enregistrez et publiez vos réactions vidéo musicales en haute définition sur le fil communautaire.',
     tier: 'PREMIUM',
   },
 };

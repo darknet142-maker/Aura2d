@@ -181,11 +181,11 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   });
   const [recommendNote, setRecommendNote] = useState<string>('');
 
+  // Les vidéos réactions et avis communautaires sont 100 % GRATUITS pour tous les utilisateurs DROP
   const openTrendStudioWithConfig = (
     captureMode: StudioAudioCaptureMode = 'DROP_MUSIC_30S',
     targetSubject?: SocialTargetSubject
   ) => {
-    if (!requestPremiumFeature('TREND_STUDIO_HD')) return;
     setTrendStudioLaunchConfig({ captureMode, targetSubject });
     setShowTrendStudioModal(true);
   };

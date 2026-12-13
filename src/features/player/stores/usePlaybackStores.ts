@@ -8,9 +8,11 @@ export interface PlaybackClockState {
   currentTime: number;
   duration: number;
   bufferedEnd: number;
+  isBuffering: boolean;
   /** Incrémenté à chaque mise à jour de l'horloge active (permet de distinguer un seek à 0s d'un store vierge). */
   clockVersion: number;
   setClock: (currentTime: number, duration?: number, bufferedEnd?: number) => void;
+  setBuffering: (isBuffering: boolean) => void;
   resetClock: (duration?: number) => void;
 }
 
@@ -18,6 +20,7 @@ export const usePlaybackClockStore = create<PlaybackClockState>((set) => ({
   currentTime: 0,
   duration: 0,
   bufferedEnd: 0,
+  isBuffering: false,
   clockVersion: 0,
   setClock: (currentTime, duration, bufferedEnd) =>
     set((prev) => ({
@@ -26,11 +29,14 @@ export const usePlaybackClockStore = create<PlaybackClockState>((set) => ({
       bufferedEnd: bufferedEnd ?? prev.bufferedEnd,
       clockVersion: prev.clockVersion + 1,
     })),
+  setBuffering: (isBuffering) =>
+    set((prev) => (prev.isBuffering === isBuffering ? prev : { isBuffering })),
   resetClock: (duration = 0) =>
     set((prev) => ({
       currentTime: 0,
       duration,
       bufferedEnd: 0,
+      isBuffering: false,
       clockVersion: prev.clockVersion + 1,
     })),
 }));
