@@ -102,6 +102,36 @@ export async function reportSharedFeedPostRemote(
   }
 }
 
+export async function reportSharedFeedCommentRemote(params: {
+  postId: string;
+  commentId: string;
+  reasonId: string;
+  commentAuthorId?: string;
+  commentAuthorName?: string;
+  commentBody?: string;
+  postTitle?: string;
+}): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `/api/feed/posts/${encodeURIComponent(params.postId)}/comments/${encodeURIComponent(params.commentId)}/report`,
+      {
+        method: 'POST',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify({
+          reasonId: params.reasonId,
+          commentAuthorId: params.commentAuthorId,
+          commentAuthorName: params.commentAuthorName,
+          commentBody: params.commentBody,
+          postTitle: params.postTitle,
+        }),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchSharedStatuses(): Promise<UserStatusStory[]> {
   try {
     const res = await fetch(`/api/feed/statuses?_t=${Date.now()}`, { cache: 'no-store' });

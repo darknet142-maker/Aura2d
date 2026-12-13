@@ -1,0 +1,1297 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Ban,
+  Bot,
+  CheckCircle2,
+  CheckSquare,
+  FileWarning,
+  Flag,
+  History,
+  MessageSquareWarning,
+  Plus,
+  RefreshCw,
+  Scale,
+  ShieldAlert,
+  Sliders,
+  Square,
+  Trash2,
+  Video,
+  X,
+} from 'lucide-react';
+import { useAuthStore } from '../../../../auth/stores/useAuthStore';
+import { ListRowsSkeleton } from '../../../../../shared/ui/DropSkeleton';
+import { FeedVideoPlayer } from '../../../../social-feed/components/FeedVideoPlayer';
+import { triggerAdminInboxRefresh } from '../../../hooks/useAdminInboxCounts';
+import type { ReturnTypeUseDropPlatformController } from '../../../../listener/hooks/useDropPlatformController';
+
+type ModerationTab =
+  | 'FEED_REPORTS'
+  | 'COMMENT_REPORTS'
+  | 'PRO_REPORTS'
+  | 'CREDIT_DISPUTES'
+  | 'AUTOMATIONS'
+  | 'HISTORY';
+
+interface FeedPostReportItem {
+  id: string;
+  postId: string;
+  reporterUserId: string;
+  reporterName: string;
+  reasonId: string;
+  status: 'OPEN' | 'DISMISSED' | 'POST_REMOVED';
+  adminNote: string | null;
+  createdAtIso: string;
+  reviewedAtIso: string | null;
+  distinctReportersCount?: number;
+  authorStrikesCount?: number;
+  postSnapshot?: {
+    authorId: string;
+    authorName: string;
+    authorHandle: string;
+    caption: string;
+    archetype: string;
+    videoIdbKey?: string;
+    videoDurationSec?: number;
+    targetTitle: string;
+    targetArtist: string;
+    hiddenByModeration: boolean;
+  } | null;
+}
+
+interface CommentReportItem {
+  id: string;
+  postId: string;
+  commentId: string;
+  commentAuthorId: string;
+  commentAuthorName: string;
+  commentBody: string;
+  postTitle: string;
+  reporterUserId: string;
+  reporterName: string;
+  reasonId: string;
+  status: 'OPEN' | 'DISMISSED' | 'COMMENT_REMOVED';
+  adminNote: string | null;
+  createdAtIso: string;
+}
+
+interface ProAbuseReportItem {
+  id: string;
+  reportedPortalId: string;
+  reportedPortalName: string;
+  targetType: 'PROFILE' | 'DEMO' | 'CHAT' | 'REVIEW';
+  targetId: string;
+  reporterName: string;
+  reason: string;
+  details: string;
+  status: 'OPEN' | 'UNDER_REVIEW' | 'RESOLVED_ACTION_TAKEN' | 'DISMISSED';
+  createdAtIso: string;
+}
+
+interface ModerationRulesConfig {
+  autoHideReportThreshold: number;
+  autoSuspendStrikesThreshold: number;
+  blockedKeywords: string[];
+  blockExternalLinks: boolean;
+  zeroToleranceMode: boolean;
+  updatedAtIso: string;
+  updatedBy: string;
+}
+
+interface ModerationDecisionItem {
+  id: string;
+  actorName: string;
+  automated: boolean;
+  targetType: string;
+  targetId: string;
+  action: string;
+  summary: string;
+  createdAtIso: string;
+}
+
+const REASON_LABELS: Record<string, string> = {
+  SPAM: 'Spam / Publicité',
+  HARASSMENT: 'Harcèlement / Haine',
+  COPYRIGHT: 'Droits d’auteur / Usurpation',
+  INAPPROPRIATE: 'Contenu inapproprié',
+  ABUSIVE_COMMENT: 'Commentaire abusif',
+  OTHER: 'Autre motif',
+};
+
+function formatTimeFr(iso?: string | null): string {
+  if (!iso) return '—';
+  try {
+    return new Intl.DateTimeFormat('fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+export interface AdminModerationWorkspaceProps {
+  ctrl: ReturnTypeUseDropPlatformController;
+}
+
+export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> = ({ ctrl }) => {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const [activeTab, setActiveTab] = useState<ModerationTab>('FEED_REPORTS');
+  const [statusFilter, setStatusFilter] = useState<'OPEN' | 'ALL'>('OPEN');
+
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [feedReports, setFeedReports] = useState<FeedPostReportItem[]>([]);
+  const [commentReports, setCommentReports] = useState<CommentReportItem[]>([]);
+  const [proReports, setProReports] = useState<ProAbuseReportItem[]>([]);
+  const [decisions, setDecisions] = useState<ModerationDecisionItem[]>([]);
+  const [rules, setRules] = useState<ModerationRulesConfig>({
+    autoHideReportThreshold: 3,
+    autoSuspendStrikesThreshold: 3,
+    blockedKeywords: ['arnaque', 'phishing', 'escroquerie'],
+    blockExternalLinks: false,
+    zeroToleranceMode: false,
+    updatedAtIso: new Date().toISOString(),
+    updatedBy: 'Système DROP',
+  });
+
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [focusedIndex, setFocusedIndex] = useState<number>(0);
+  const [newKeyword, setNewKeyword] = useState('');
+  const [savingRules, setSavingRules] = useState(false);
+
+  const authHeaders = useMemo(
+    () => ({
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    }),
+    [accessToken]
+  );
+
+  const fetchAll = useCallback(async () => {
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [fRes, cRes, pRes, rRes, dRes] = await Promise.all([
+        fetch('/api/admin/feed/reports', { headers: authHeaders, cache: 'no-store' }),
+        fetch('/api/admin/feed/comment-reports', { headers: authHeaders, cache: 'no-store' }),
+        fetch('/api/admin/pro-reports', { headers: authHeaders, cache: 'no-store' }),
+        fetch('/api/admin/moderation/rules', { headers: authHeaders, cache: 'no-store' }),
+        fetch('/api/admin/moderation/decisions?limit=60', { headers: authHeaders, cache: 'no-store' }),
+      ]);
+      if (fRes.ok) {
+        const d = (await fRes.json()) as { reports?: FeedPostReportItem[] };
+        if (Array.isArray(d.reports)) setFeedReports(d.reports);
+      }
+      if (cRes.ok) {
+        const d = (await cRes.json()) as { reports?: CommentReportItem[] };
+        if (Array.isArray(d.reports)) setCommentReports(d.reports);
+      }
+      if (pRes.ok) {
+        const d = (await pRes.json()) as { reports?: ProAbuseReportItem[] };
+        if (Array.isArray(d.reports)) setProReports(d.reports);
+      }
+      if (rRes.ok) {
+        const d = (await rRes.json()) as { rules?: ModerationRulesConfig };
+        if (d.rules) setRules(d.rules);
+      }
+      if (dRes.ok) {
+        const d = (await dRes.json()) as { decisions?: ModerationDecisionItem[] };
+        if (Array.isArray(d.decisions)) setDecisions(d.decisions);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [accessToken, authHeaders]);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  // Contestations de crédits en temps réel sur tout le catalogue
+  const openCreditDisputes = useMemo(() => {
+    const list: {
+      trackId: string;
+      trackTitle: string;
+      artist: string;
+      creditId: string;
+      entityName: string;
+      role: 'BEATMAKER' | 'ENGINEER' | 'LYRICIST';
+      reason: string;
+    }[] = [];
+    for (const t of ctrl.allTracksFlat || []) {
+      const hs = t.creditHandshake;
+      if (hs && hs.status === 'DISPUTED') {
+        const disputedRole: 'BEATMAKER' | 'ENGINEER' | 'LYRICIST' =
+          hs.lyricistStatus === 'DISPUTED_ESCROW'
+            ? 'LYRICIST'
+            : hs.recordingEngineerStatus === 'DISPUTED_ESCROW' ||
+                hs.mixingEngineerStatus === 'DISPUTED_ESCROW' ||
+                hs.masteringEngineerStatus === 'DISPUTED_ESCROW'
+              ? 'ENGINEER'
+              : 'BEATMAKER';
+        const entityName =
+          disputedRole === 'LYRICIST'
+            ? t.lyricistName || t.artist
+            : disputedRole === 'ENGINEER'
+              ? t.soundEngineerName || t.mixingEngineerName || t.artist
+              : t.beatmakerName || t.artist;
+        list.push({
+          trackId: t.id,
+          trackTitle: t.title,
+          artist: t.artist,
+          creditId: `${t.id}-${disputedRole}`,
+          entityName,
+          role: disputedRole,
+          reason: hs.disputeReason || 'Contestation de crédit déposée',
+        });
+      }
+    }
+    return list;
+  }, [ctrl.allTracksFlat]);
+
+  const openFeedCount = feedReports.filter((r) => r.status === 'OPEN').length;
+  const openCommentCount = commentReports.filter((r) => r.status === 'OPEN').length;
+  const openProCount = proReports.filter(
+    (r) => r.status === 'OPEN' || r.status === 'UNDER_REVIEW'
+  ).length;
+
+  const visibleFeedReports = useMemo(
+    () =>
+      statusFilter === 'OPEN'
+        ? feedReports.filter((r) => r.status === 'OPEN')
+        : feedReports,
+    [feedReports, statusFilter]
+  );
+
+  const visibleCommentReports = useMemo(
+    () =>
+      statusFilter === 'OPEN'
+        ? commentReports.filter((r) => r.status === 'OPEN')
+        : commentReports,
+    [commentReports, statusFilter]
+  );
+
+  const visibleProReports = useMemo(
+    () =>
+      statusFilter === 'OPEN'
+        ? proReports.filter((r) => r.status === 'OPEN' || r.status === 'UNDER_REVIEW')
+        : proReports,
+    [proReports, statusFilter]
+  );
+
+  const resolveFeedReport = useCallback(
+    async (
+      reportId: string,
+      decision: 'DISMISSED' | 'POST_REMOVED',
+      suspendAuthor = false
+    ) => {
+      setBusyId(reportId);
+      try {
+        const res = await fetch(`/api/admin/feed/reports/${encodeURIComponent(reportId)}`, {
+          method: 'PATCH',
+          headers: authHeaders,
+          body: JSON.stringify({ decision, suspendAuthor }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { autoSuspended?: boolean };
+          setNotice(
+            decision === 'POST_REMOVED'
+              ? data.autoSuspended
+                ? 'Contenu retiré et compte auteur suspendu.'
+                : 'Publication / vidéo retirée du Fil.'
+              : 'Signalement classé sans suite.'
+          );
+          setSelectedIds((prev) => {
+            const copy = { ...prev };
+            delete copy[reportId];
+            return copy;
+          });
+          await fetchAll();
+          triggerAdminInboxRefresh();
+        }
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [authHeaders, fetchAll]
+  );
+
+  const handleBulkFeedResolve = async (decision: 'DISMISSED' | 'POST_REMOVED') => {
+    const ids = visibleFeedReports.filter((r) => selectedIds[r.id]).map((r) => r.id);
+    if (ids.length === 0) return;
+    setBusyId('bulk');
+    try {
+      const res = await fetch('/api/admin/feed/reports/bulk', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ reportIds: ids, decision }),
+      });
+      if (res.ok) {
+        setSelectedIds({});
+        setNotice(
+          `${ids.length} signalement(s) traités en masse (${
+            decision === 'POST_REMOVED' ? 'contenus retirés' : 'classés sans suite'
+          }).`
+        );
+        await fetchAll();
+        triggerAdminInboxRefresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const resolveCommentReport = async (
+    reportId: string,
+    decision: 'DISMISSED' | 'COMMENT_REMOVED'
+  ) => {
+    setBusyId(reportId);
+    try {
+      const res = await fetch(`/api/admin/feed/comment-reports/${encodeURIComponent(reportId)}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({ decision }),
+      });
+      if (res.ok) {
+        setNotice(
+          decision === 'COMMENT_REMOVED'
+            ? 'Commentaire retiré du Fil.'
+            : 'Signalement de commentaire classé sans suite.'
+        );
+        await fetchAll();
+        triggerAdminInboxRefresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleBulkCommentResolve = async (decision: 'DISMISSED' | 'COMMENT_REMOVED') => {
+    const ids = visibleCommentReports.filter((r) => selectedIds[r.id]).map((r) => r.id);
+    if (ids.length === 0) return;
+    setBusyId('bulk');
+    try {
+      const res = await fetch('/api/admin/feed/comment-reports/bulk', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ reportIds: ids, decision }),
+      });
+      if (res.ok) {
+        setSelectedIds({});
+        setNotice(`${ids.length} signalement(s) de commentaires traités en masse.`);
+        await fetchAll();
+        triggerAdminInboxRefresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const resolveProReport = async (
+    reportId: string,
+    status: 'DISMISSED' | 'RESOLVED_ACTION_TAKEN',
+    suspendReportedPortal = false
+  ) => {
+    setBusyId(reportId);
+    try {
+      const res = await fetch(`/api/admin/pro-reports/${encodeURIComponent(reportId)}`, {
+        method: 'PATCH',
+        headers: authHeaders,
+        body: JSON.stringify({
+          status,
+          suspendReportedPortal,
+          hideReportedDemo: status === 'RESOLVED_ACTION_TAKEN',
+          adminResolutionNote: suspendReportedPortal
+            ? 'Portail suspendu depuis Console Modération'
+            : 'Traité depuis Console Modération',
+        }),
+      });
+      if (res.ok) {
+        setNotice(
+          suspendReportedPortal
+            ? 'Portail Pro suspendu et signalement clôturé.'
+            : 'Signalement Pro traité.'
+        );
+        await fetchAll();
+        triggerAdminInboxRefresh();
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveRules = async (nextRules: ModerationRulesConfig) => {
+    setSavingRules(true);
+    try {
+      const res = await fetch('/api/admin/moderation/rules', {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify(nextRules),
+      });
+      if (res.ok) {
+        const d = (await res.json()) as { rules?: ModerationRulesConfig };
+        if (d.rules) setRules(d.rules);
+        setNotice('Automatismes de modération enregistrés et actifs en temps réel.');
+        await fetchAll();
+      }
+    } finally {
+      setSavingRules(false);
+    }
+  };
+
+  // Raccourcis clavier Speed-Queue sur l'onglet Fil & Vidéos (J/K = naviguer, I = ignorer, R = retirer, S = suspendre)
+  useEffect(() => {
+    if (activeTab !== 'FEED_REPORTS' || visibleFeedReports.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      const target = visibleFeedReports[focusedIndex];
+      if (key === 'j') {
+        e.preventDefault();
+        setFocusedIndex((i) => Math.min(visibleFeedReports.length - 1, i + 1));
+      } else if (key === 'k') {
+        e.preventDefault();
+        setFocusedIndex((i) => Math.max(0, i - 1));
+      } else if (key === 'i' && target && target.status === 'OPEN') {
+        e.preventDefault();
+        void resolveFeedReport(target.id, 'DISMISSED', false);
+      } else if (key === 'r' && target && target.status === 'OPEN') {
+        e.preventDefault();
+        void resolveFeedReport(target.id, 'POST_REMOVED', false);
+      } else if (key === 's' && target && target.status === 'OPEN') {
+        e.preventDefault();
+        void resolveFeedReport(target.id, 'POST_REMOVED', true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeTab, visibleFeedReports, focusedIndex, resolveFeedReport]);
+
+  const selectedCount = useMemo(() => {
+    const activeList =
+      activeTab === 'FEED_REPORTS'
+        ? visibleFeedReports
+        : activeTab === 'COMMENT_REPORTS'
+          ? visibleCommentReports
+          : [];
+    return activeList.filter((item) => selectedIds[item.id]).length;
+  }, [activeTab, visibleFeedReports, visibleCommentReports, selectedIds]);
+
+  const toggleSelectAll = () => {
+    const activeList =
+      activeTab === 'FEED_REPORTS'
+        ? visibleFeedReports
+        : activeTab === 'COMMENT_REPORTS'
+          ? visibleCommentReports
+          : [];
+    if (selectedCount === activeList.length && activeList.length > 0) {
+      setSelectedIds({});
+    } else {
+      const map: Record<string, boolean> = {};
+      activeList.forEach((item) => {
+        map[item.id] = true;
+      });
+      setSelectedIds(map);
+    }
+  };
+
+  const tabs: { id: ModerationTab; label: string; count?: number; icon: React.ReactNode }[] = [
+    {
+      id: 'FEED_REPORTS',
+      label: 'Fil & Vidéos',
+      count: openFeedCount,
+      icon: <Video className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'COMMENT_REPORTS',
+      label: 'Commentaires',
+      count: openCommentCount,
+      icon: <MessageSquareWarning className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'PRO_REPORTS',
+      label: 'Pros & Avis',
+      count: openProCount,
+      icon: <Flag className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'CREDIT_DISPUTES',
+      label: 'Réclamations Crédits',
+      count: openCreditDisputes.length,
+      icon: <Scale className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'AUTOMATIONS',
+      label: 'Automatismes',
+      icon: <Bot className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'HISTORY',
+      label: 'Historique',
+      count: decisions.length,
+      icon: <History className="w-3.5 h-3.5" />,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4 w-full text-xs">
+      {/* En-tête Console Modération + Raccourcis Speed-Queue */}
+      <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <ShieldAlert className="w-4 h-4 text-[#DE1B34] shrink-0" />
+            <h2 className="text-sm font-extrabold text-white">
+              Console de Modération &amp; Réclamations Unifiée
+            </h2>
+            {rules.zeroToleranceMode && (
+              <span className="px-2 py-0.5 rounded-full bg-[#DE1B34] text-white text-[10px] font-extrabold">
+                MODE ZÉRO TOLÉRANCE ACTIF
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-[#A3A9BA]">
+            Triage rapide clavier : <kbd className="px-1 rounded bg-white/10 text-white">J</kbd>/
+            <kbd className="px-1 rounded bg-white/10 text-white">K</kbd> naviguer ·{' '}
+            <kbd className="px-1 rounded bg-white/10 text-white">I</kbd> ignorer ·{' '}
+            <kbd className="px-1 rounded bg-white/10 text-white">R</kbd> retirer ·{' '}
+            <kbd className="px-1 rounded bg-white/10 text-white">S</kbd> retirer + suspendre
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-xl bg-[#07090E] border border-white/10 p-0.5">
+            {(['OPEN', 'ALL'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(f);
+                  setSelectedIds({});
+                }}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                  statusFilter === f ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+                }`}
+              >
+                {f === 'OPEN' ? 'À traiter' : 'Tout voir'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void fetchAll();
+              triggerAdminInboxRefresh();
+            }}
+            aria-label="Actualiser les files de modération"
+            className="min-h-[36px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Actualiser</span>
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 flex items-center justify-between gap-2"
+        >
+          <span>{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-emerald-300 hover:text-white cursor-pointer"
+            aria-label="Fermer la notification"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Onglets avec pastilles exactes */}
+      <div
+        role="tablist"
+        aria-label="Files de modération Admin"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
+      >
+        {tabs.map((t) => {
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setActiveTab(t.id);
+                setSelectedIds({});
+                setFocusedIndex(0);
+              }}
+              className={`min-h-[40px] px-3.5 rounded-xl font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border transition ${
+                active
+                  ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
+                  : 'bg-[#0D1017] border-white/10 text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              {t.icon}
+              <span>{t.label}</span>
+              {typeof t.count === 'number' && t.count > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold tabular-nums ${
+                    active
+                      ? 'bg-white text-[#DE1B34]'
+                      : t.id === 'HISTORY'
+                        ? 'bg-white/10 text-[#CBD5E1]'
+                        : 'bg-[#DE1B34] text-white'
+                  }`}
+                >
+                  {t.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Barre d'actions groupées (Bulk) */}
+      {(activeTab === 'FEED_REPORTS' || activeTab === 'COMMENT_REPORTS') && (
+        <div className="rounded-xl bg-[#0D1017] border border-white/[0.08] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={toggleSelectAll}
+            className="inline-flex items-center gap-2 text-xs font-bold text-[#E2E8F0] hover:text-white cursor-pointer"
+          >
+            {selectedCount > 0 ? (
+              <CheckSquare className="w-4 h-4 text-[#F2C45A]" />
+            ) : (
+              <Square className="w-4 h-4 text-[#64748B]" />
+            )}
+            <span>
+              {selectedCount > 0
+                ? `${selectedCount} sélectionné(s)`
+                : 'Tout sélectionner pour traitement groupé'}
+            </span>
+          </button>
+
+          {selectedCount > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busyId === 'bulk'}
+                onClick={() =>
+                  void (activeTab === 'FEED_REPORTS'
+                    ? handleBulkFeedResolve('DISMISSED')
+                    : handleBulkCommentResolve('DISMISSED'))
+                }
+                className="min-h-[34px] px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+              >
+                Ignorer en masse ({selectedCount})
+              </button>
+              <button
+                type="button"
+                disabled={busyId === 'bulk'}
+                onClick={() =>
+                  void (activeTab === 'FEED_REPORTS'
+                    ? handleBulkFeedResolve('POST_REMOVED')
+                    : handleBulkCommentResolve('COMMENT_REMOVED'))
+                }
+                className="min-h-[34px] px-3 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Retirer en masse ({selectedCount})</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* CONTENU DES ONGLETS */}
+      {loading && activeTab !== 'CREDIT_DISPUTES' && activeTab !== 'AUTOMATIONS' ? (
+        <ListRowsSkeleton rows={4} label="Chargement des signalements..." />
+      ) : activeTab === 'FEED_REPORTS' ? (
+        visibleFeedReports.length === 0 ? (
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+            <p className="text-sm font-bold text-white">Aucun signalement Fil/Vidéo en attente</p>
+            <p className="text-xs text-[#A3A9BA]">
+              Dès qu’un utilisateur signale une publication ou une vidéo réact 1080×1080, elle apparaît ici instantanément.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {visibleFeedReports.map((rep, idx) => {
+              const isSelected = Boolean(selectedIds[rep.id]);
+              const isFocused = idx === focusedIndex;
+              const snap = rep.postSnapshot;
+              return (
+                <article
+                  key={rep.id}
+                  onMouseEnter={() => setFocusedIndex(idx)}
+                  onFocusCapture={() => setFocusedIndex(idx)}
+                  className={`rounded-2xl bg-[#0D1017] border p-4 space-y-3 transition ${
+                    isFocused
+                      ? 'border-[#F2C45A]/70'
+                      : 'border-white/[0.08] hover:border-white/20'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        aria-label={`Sélectionner le signalement ${rep.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedIds((prev) => ({ ...prev, [rep.id]: !prev[rep.id] }));
+                        }}
+                        className="mt-0.5 text-[#F2C45A] cursor-pointer shrink-0"
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-4 h-4" />
+                        ) : (
+                          <Square className="w-4 h-4 text-[#64748B]" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-full bg-[#DE1B34]/20 border border-[#DE1B34]/45 text-rose-200 font-bold text-[10.5px]">
+                            {REASON_LABELS[rep.reasonId] || rep.reasonId}
+                          </span>
+                          {(rep.distinctReportersCount ?? 0) > 1 && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/45 text-amber-200 font-mono font-bold text-[10px]">
+                              {rep.distinctReportersCount} signalements distincts
+                            </span>
+                          )}
+                          {snap?.hiddenByModeration && (
+                            <span className="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/45 text-purple-200 font-bold text-[10px]">
+                              Auto-masqué
+                            </span>
+                          )}
+                          {(rep.authorStrikesCount ?? 0) > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-mono font-bold text-[10px]">
+                              {rep.authorStrikesCount} strike(s) auteur
+                            </span>
+                          )}
+                          <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                            {formatTimeFr(rep.createdAtIso)}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-[#CBD5E1]">
+                          Signalé par <strong className="text-white">{rep.reporterName}</strong> ·
+                          Auteur :{' '}
+                          <strong className="text-white">
+                            {snap?.authorName || 'Compte'} ({snap?.authorHandle || '@inconnu'})
+                          </strong>{' '}
+                          · Titre lié : <strong className="text-[#F2C45A]">{snap?.targetTitle || rep.postId}</strong>
+                        </p>
+
+                        {snap?.caption && (
+                          <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-[#F8FAFC] break-words">
+                            « {snap.caption} »
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {rep.status === 'OPEN' ? (
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busyId === rep.id}
+                          onClick={() => void resolveFeedReport(rep.id, 'DISMISSED', false)}
+                          className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                        >
+                          Ignorer (I)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === rep.id}
+                          onClick={() => void resolveFeedReport(rep.id, 'POST_REMOVED', false)}
+                          className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Retirer (R)</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === rep.id}
+                          onClick={() => void resolveFeedReport(rep.id, 'POST_REMOVED', true)}
+                          className="min-h-[36px] px-3 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/45 text-rose-200 font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>Retirer + Suspendre (S)</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                        {rep.status === 'POST_REMOVED' ? 'Contenu retiré' : 'Classé sans suite'}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Aperçu direct de la vidéo 1080×1080 signalée */}
+                  {snap?.videoIdbKey && (
+                    <div className="max-w-[260px]">
+                      <FeedVideoPlayer
+                        videoIdbKey={snap.videoIdbKey}
+                        durationSec={snap.videoDurationSec || 30}
+                        title={snap.targetTitle}
+                        onBeforePlay={() => {}}
+                      />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )
+      ) : activeTab === 'COMMENT_REPORTS' ? (
+        visibleCommentReports.length === 0 ? (
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+            <p className="text-sm font-bold text-white">Aucun commentaire signalé en attente</p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {visibleCommentReports.map((rep) => {
+              const isSelected = Boolean(selectedIds[rep.id]);
+              return (
+                <div
+                  key={rep.id}
+                  className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-start justify-between gap-3"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <button
+                      type="button"
+                      aria-label={`Sélectionner commentaire ${rep.id}`}
+                      onClick={() =>
+                        setSelectedIds((prev) => ({ ...prev, [rep.id]: !prev[rep.id] }))
+                      }
+                      className="mt-0.5 text-[#F2C45A] cursor-pointer shrink-0"
+                    >
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4" />
+                      ) : (
+                        <Square className="w-4 h-4 text-[#64748B]" />
+                      )}
+                    </button>
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold text-[10px]">
+                          Commentaire sur « {rep.postTitle} »
+                        </span>
+                        <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                          {formatTimeFr(rep.createdAtIso)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#CBD5E1]">
+                        Auteur : <strong className="text-white">{rep.commentAuthorName}</strong> ·
+                        Signalé par <strong className="text-white">{rep.reporterName}</strong>
+                      </p>
+                      <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-white break-words">
+                        « {rep.commentBody} »
+                      </p>
+                    </div>
+                  </div>
+
+                  {rep.status === 'OPEN' ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={busyId === rep.id}
+                        onClick={() => void resolveCommentReport(rep.id, 'DISMISSED')}
+                        className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                      >
+                        Ignorer
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === rep.id}
+                        onClick={() => void resolveCommentReport(rep.id, 'COMMENT_REMOVED')}
+                        className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold cursor-pointer"
+                      >
+                        Supprimer commentaire
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                      {rep.status}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : activeTab === 'PRO_REPORTS' ? (
+        visibleProReports.length === 0 ? (
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+            <p className="text-sm font-bold text-white">Aucun signalement Pro / Avis en attente</p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {visibleProReports.map((rep) => (
+              <div
+                key={rep.id}
+                className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-start justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-[#DE1B34]/20 text-rose-200 font-bold text-[10px]">
+                      {rep.targetType} · {rep.reason}
+                    </span>
+                    <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                      {formatTimeFr(rep.createdAtIso)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#CBD5E1]">
+                    Portail visé : <strong className="text-white">{rep.reportedPortalName}</strong>{' '}
+                    · Signalé par <strong className="text-white">{rep.reporterName}</strong>
+                  </p>
+                  {rep.details && (
+                    <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-white">
+                      {rep.details}
+                    </p>
+                  )}
+                </div>
+                {rep.status === 'OPEN' || rep.status === 'UNDER_REVIEW' ? (
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={busyId === rep.id}
+                      onClick={() => void resolveProReport(rep.id, 'DISMISSED', false)}
+                      className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                    >
+                      Ignorer
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === rep.id}
+                      onClick={() => void resolveProReport(rep.id, 'RESOLVED_ACTION_TAKEN', false)}
+                      className="min-h-[36px] px-3 rounded-xl bg-amber-400 text-[#141008] font-extrabold cursor-pointer"
+                    >
+                      Masquer contenu
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === rep.id}
+                      onClick={() => void resolveProReport(rep.id, 'RESOLVED_ACTION_TAKEN', true)}
+                      className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold cursor-pointer"
+                    >
+                      Suspendre portail
+                    </button>
+                  </div>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                    {rep.status}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      ) : activeTab === 'CREDIT_DISPUTES' ? (
+        openCreditDisputes.length === 0 ? (
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+            <p className="text-sm font-bold text-white">Aucune contestation de crédits ouverte</p>
+            <p className="text-xs text-[#A3A9BA]">
+              Toutes les réclamations Beatmaker / Ingé son / Parolier / Featuring apparaissent ici automatiquement.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {openCreditDisputes.map((d) => (
+              <div
+                key={`${d.trackId}-${d.creditId}`}
+                className="rounded-2xl bg-[#0D1017] border border-amber-400/30 p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <FileWarning className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="font-extrabold text-white">
+                      {d.trackTitle} — {d.artist}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-bold text-[10px]">
+                      {d.role} : {d.entityName}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#CBD5E1]">Motif : {d.reason}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      ctrl.handleResolveCreditDispute(d.trackId, d.artist, d.role);
+                      setNotice(`Contestation sur « ${d.trackTitle} » clôturée (crédit maintenu).`);
+                      triggerAdminInboxRefresh();
+                    }}
+                    className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                  >
+                    Maintenir l&apos;artiste
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      ctrl.handleResolveCreditDispute(d.trackId, d.entityName, d.role);
+                      setNotice(`Crédit validé pour ${d.entityName} sur « ${d.trackTitle} ».`);
+                      triggerAdminInboxRefresh();
+                    }}
+                    className="min-h-[36px] px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#080A0F] font-extrabold cursor-pointer"
+                  >
+                    Valider le crédit
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : activeTab === 'AUTOMATIONS' ? (
+        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-5 space-y-5">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+            <div>
+              <h3 className="text-sm font-extrabold text-white inline-flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-[#F2C45A]" />
+                <span>Moteur d’Automatismes de Modération (Temps réel serveur)</span>
+              </h3>
+              <p className="text-[11px] text-[#A3A9BA] mt-0.5">
+                Dernière mise à jour : {formatTimeFr(rules.updatedAtIso)} par {rules.updatedBy}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={savingRules}
+              onClick={() => void handleSaveRules(rules)}
+              className="min-h-[40px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-extrabold cursor-pointer disabled:opacity-50"
+            >
+              {savingRules ? 'Enregistrement…' : 'Enregistrer les règles'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-2 block">
+              <span className="text-xs font-extrabold text-white block">
+                Seuil d’auto-masquage (signalements distincts)
+              </span>
+              <span className="text-[11px] text-[#A3A9BA] block">
+                Masque automatiquement une publication, vidéo ou commentaire dès ce nombre de signaleurs différents.
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={rules.autoHideReportThreshold}
+                onChange={(e) =>
+                  setRules((prev) => ({
+                    ...prev,
+                    autoHideReportThreshold: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
+                  }))
+                }
+                className="w-28 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-white font-mono font-bold"
+              />
+            </label>
+
+            <label className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-2 block">
+              <span className="text-xs font-extrabold text-white block">
+                Seuil de suspension préventive (strikes)
+              </span>
+              <span className="text-[11px] text-[#A3A9BA] block">
+                Suspend automatiquement un compte après ce nombre de contenus retirés pour infraction confirmée.
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={rules.autoSuspendStrikesThreshold}
+                onChange={(e) =>
+                  setRules((prev) => ({
+                    ...prev,
+                    autoSuspendStrikesThreshold: Math.max(
+                      1,
+                      Math.min(10, Number(e.target.value) || 1)
+                    ),
+                  }))
+                }
+                className="w-28 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-white font-mono font-bold"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() =>
+                setRules((prev) => ({ ...prev, blockExternalLinks: !prev.blockExternalLinks }))
+              }
+              className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-white/20"
+            >
+              <div>
+                <span className="text-xs font-extrabold text-white block">
+                  Blocage automatique des liens externes (anti-phishing)
+                </span>
+                <span className="text-[11px] text-[#A3A9BA]">
+                  Refuse automatiquement les URL http/www dans le Fil et les commentaires.
+                </span>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                  rules.blockExternalLinks
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                    : 'bg-white/10 text-[#94A3B8]'
+                }`}
+              >
+                {rules.blockExternalLinks ? 'ACTIF' : 'INACTIF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setRules((prev) => ({ ...prev, zeroToleranceMode: !prev.zeroToleranceMode }))
+              }
+              className={`rounded-xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer ${
+                rules.zeroToleranceMode
+                  ? 'bg-[#DE1B34]/15 border-[#DE1B34]/50'
+                  : 'bg-[#07090E] border-white/[0.07] hover:border-white/20'
+              }`}
+            >
+              <div>
+                <span className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#DE1B34]" />
+                  <span>Mode Zéro Tolérance (anti-raid spam)</span>
+                </span>
+                <span className="text-[11px] text-[#A3A9BA] block mt-0.5">
+                  Masque préventivement dès le 1er signalement en attendant validation Admin.
+                </span>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
+                  rules.zeroToleranceMode ? 'bg-[#DE1B34] text-white' : 'bg-white/10 text-[#94A3B8]'
+                }`}
+              >
+                {rules.zeroToleranceMode ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          </div>
+
+          {/* Liste noire mots-clés */}
+          <div className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-3">
+            <span className="text-xs font-extrabold text-white block">
+              Mots-clés bloqués automatiquement ({rules.blockedKeywords.length})
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {rules.blockedKeywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-xs text-white"
+                >
+                  <span>{kw}</span>
+                  <button
+                    type="button"
+                    aria-label={`Retirer le mot-clé ${kw}`}
+                    onClick={() =>
+                      setRules((prev) => ({
+                        ...prev,
+                        blockedKeywords: prev.blockedKeywords.filter((k) => k !== kw),
+                      }))
+                    }
+                    className="text-[#94A3B8] hover:text-rose-300 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 max-w-md">
+              <input
+                type="text"
+                value={newKeyword}
+                onChange={(e) => setNewKeyword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const cleaned = newKeyword.trim().toLowerCase();
+                    if (cleaned.length >= 2 && !rules.blockedKeywords.includes(cleaned)) {
+                      setRules((prev) => ({
+                        ...prev,
+                        blockedKeywords: [...prev.blockedKeywords, cleaned],
+                      }));
+                      setNewKeyword('');
+                    }
+                  }
+                }}
+                placeholder="Ajouter un mot interdit (ex: scam)…"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-xs text-white"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const cleaned = newKeyword.trim().toLowerCase();
+                  if (cleaned.length >= 2 && !rules.blockedKeywords.includes(cleaned)) {
+                    setRules((prev) => ({
+                      ...prev,
+                      blockedKeywords: [...prev.blockedKeywords, cleaned],
+                    }));
+                    setNewKeyword('');
+                  }
+                }}
+                className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ajouter</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Historique & Audit des décisions */
+        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-2.5">
+          {decisions.length === 0 ? (
+            <p className="text-center py-6 text-[#A3A9BA]">
+              Aucune décision de modération enregistrée pour l’instant.
+            </p>
+          ) : (
+            decisions.map((d) => (
+              <div
+                key={d.id}
+                className="rounded-xl bg-[#07090E] border border-white/[0.06] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        d.automated
+                          ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
+                          : 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                      }`}
+                    >
+                      {d.automated ? 'AUTO' : 'ADMIN'} · {d.actorName}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-[#F2C45A] font-bold">
+                      {d.action}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#E2E8F0]">{d.summary}</p>
+                </div>
+                <span className="text-[10.5px] font-mono text-[#8E95A8] shrink-0">
+                  {formatTimeFr(d.createdAtIso)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

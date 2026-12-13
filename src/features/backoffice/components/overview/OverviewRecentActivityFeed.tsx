@@ -83,10 +83,11 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
           </div>
         ) : (
           events.slice(0, 4).map((ev) => (
-            <div
+            <button
               key={ev.id}
+              type="button"
               onClick={() => onNavigateToSpace(ev.space)}
-              className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer group transition"
+              className="w-full p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Ouvrir le module : ${ev.space}`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -110,7 +111,7 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
                 <span className="text-[9.5px] font-mono text-[#A3A9BA]">{ev.time}</span>
                 <ArrowRight className="w-3.5 h-3.5 text-[#A3A9BA] group-hover:text-white" />
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>

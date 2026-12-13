@@ -142,3 +142,44 @@ export async function setUserBlueBadgeByAdmin(
 
   return next;
 }
+
+export async function listPendingBlueBadgeRequests(): Promise<
+  { userId: string; requestedAtIso: string | null }[]
+> {
+  const byUser = new Map<string, string | null>();
+  for (const [uid, st] of memoryBadges.entries()) {
+    if (st.blueBadgeStatus === 'PENDING' && !st.blueBadgeVerified) {
+      byUser.set(uid, st.requestedAtIso);
+    }
+  }
+  const sb = getLiveSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb
+        .from('user_profiles')
+        .select('id,blue_badge_requested_at')
+        .eq('blue_badge_status', 'PENDING')
+        .eq('blue_badge_verified', false)
+        .limit(100);
+      if (Array.isArray(data)) {
+        for (const row of data as Record<string, unknown>[]) {
+          const uid = String(row.id || '');
+          if (uid) {
+            byUser.set(
+              uid,
+              typeof row.blue_badge_requested_at === 'string'
+                ? row.blue_badge_requested_at
+                : null
+            );
+          }
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return Array.from(byUser.entries()).map(([userId, requestedAtIso]) => ({
+    userId,
+    requestedAtIso,
+  }));
+}

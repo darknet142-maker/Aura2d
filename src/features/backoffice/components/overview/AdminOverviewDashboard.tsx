@@ -12,16 +12,20 @@ import { PresenceIndicatorLed } from '../../../../shared/ui/PresenceIndicatorLed
 import type { AppUser, Track } from '../../../../shared/types/domain.types';
 import type { SyncStatusSnapshot } from '../../../../services/offlineStreamTracker';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
+import type { AdminInboxCountsState } from '../../hooks/useAdminInboxCounts';
 
 export interface AdminOverviewDashboardProps {
   users: AppUser[];
   tracks: Track[];
   syncSnapshot: SyncStatusSnapshot;
+  inbox?: AdminInboxCountsState;
+  isRealtimeConnected?: boolean;
   onNavigateToSpace: (spaceId: AdminSpaceId) => void;
   onSelectTrack?: (trackId: string) => void;
 }
 
 const QUICK_SPACES: { id: AdminSpaceId; label: string; code: string }[] = [
+  { id: '01_MODERATION', label: 'Modération', code: 'M' },
   { id: '01_CATALOGUE', label: 'Catalogue', code: '01' },
   { id: '02_STUDIO', label: 'Studio & Audio', code: '02' },
   { id: '03_LISTENERS', label: 'Auditeurs', code: '03' },
@@ -36,6 +40,8 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
   users,
   tracks,
   syncSnapshot,
+  inbox,
+  isRealtimeConnected = false,
   onNavigateToSpace,
   onSelectTrack,
 }) => {
@@ -131,21 +137,34 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         </div>
       </div>
 
-      {/* 2. Raccourcis Rapides vers les 8 Espaces de Travail */}
+      {/* 2. Raccourcis Rapides vers les Espaces de Travail avec compteurs réels */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-        {QUICK_SPACES.map((sp) => (
-          <button
-            key={sp.id}
-            type="button"
-            onClick={() => onNavigateToSpace(sp.id)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0D1017] hover:bg-white/10 border border-white/[0.07] hover:border-white/20 text-[11px] text-[#A3A9BA] hover:text-white shrink-0 cursor-pointer transition group"
-          >
-            <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#07090E] text-white/80 font-bold border border-white/10">
-              {sp.code}
-            </span>
-            <span>{sp.label}</span>
-          </button>
-        ))}
+        {QUICK_SPACES.map((sp) => {
+          const badge = inbox?.bySpace[sp.id] || 0;
+          const isUrgent = sp.id === '01_MODERATION' || sp.id === '08_SECURITY';
+          return (
+            <button
+              key={sp.id}
+              type="button"
+              onClick={() => onNavigateToSpace(sp.id)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0D1017] hover:bg-white/10 border border-white/[0.07] hover:border-white/20 text-[11px] text-[#A3A9BA] hover:text-white shrink-0 cursor-pointer transition group"
+            >
+              <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#07090E] text-white/80 font-bold border border-white/10">
+                {sp.code}
+              </span>
+              <span>{sp.label}</span>
+              {badge > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-black tabular-nums ${
+                    isUrgent ? 'bg-rose-500 text-white' : 'bg-amber-500 text-[#080A0F]'
+                  }`}
+                >
+                  {badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* 3. Cartes KPI Supérieures (Raccourcis cliquables) */}
@@ -170,10 +189,14 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
         onSelectTrack={onSelectTrack}
       />
 
-      {/* 6. Barre de Santé des Microservices & Disponibilité (100.00%) */}
+      {/* 6. Barre de Santé des Microservices (mesures réelles, zéro chiffre fictif) */}
       <OverviewMicroservicesHealthBar
         onNavigateToSpace={onNavigateToSpace}
-        latencyMs={12}
+        apiReachable={apiReachable}
+        latencyMs={measuredPingMs}
+        isRealtimeConnected={isRealtimeConnected}
+        pendingSyncCount={pendingSyncOps}
+        securityAlertsCount={inbox ? inbox.bySpace['08_SECURITY'] : 0}
       />
 
       {/* 7. Centre d'Alertes & Activité Récente */}
@@ -184,6 +207,9 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             pendingSyncCount={pendingSyncOps}
             tracksCount={tracks.length}
             usersCount={users.length}
+            inbox={inbox}
+            apiReachable={apiReachable}
+            latencyMs={measuredPingMs}
           />
         </div>
         <div className="lg:col-span-6">

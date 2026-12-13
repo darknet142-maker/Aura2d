@@ -1,11 +1,23 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Coins } from 'lucide-react';
 import { RoyaltyStackedChartCard } from './RoyaltyStackedChartCard';
 import { StoresBreakdownCard } from './StoresBreakdownCard';
 import { EntityFinancialExplorer } from './EntityFinancialExplorer';
 import { AdminSubscriptionsManager } from './AdminSubscriptionsManager';
 import { BugadaRoyaltiesAdminPanel } from '../../../../royalties/BugadaRoyaltiesAdminPanel';
+import { useAuthStore } from '../../../../auth/stores/useAuthStore';
 import type { ReturnTypeUseDropPlatformController } from '../../../../listener/hooks/useDropPlatformController';
 import type { StatsBaseline } from '../../../../royalties/royaltyLedgerStore';
+
+interface ServerTokenLedgerEntry {
+  id: string;
+  timestampIso: string;
+  actorId?: string;
+  reason: string;
+  amountTokens: number;
+  referenceNote?: string;
+  idempotencyKey?: string;
+}
 
 export interface AdminFinanceWorkspaceProps {
   ctrl: ReturnTypeUseDropPlatformController;
@@ -14,8 +26,35 @@ export interface AdminFinanceWorkspaceProps {
 
 export const AdminFinanceWorkspace: React.FC<AdminFinanceWorkspaceProps> = ({ ctrl, onSelectTrack }) => {
   const [activeTab, setActiveTab] = useState<
-    'ANALYTICS' | 'INDIVIDUAL' | 'SUBSCRIPTIONS' | 'BUGADA_PANEL'
+    'ANALYTICS' | 'INDIVIDUAL' | 'SUBSCRIPTIONS' | 'BUGADA_PANEL' | 'LEDGER'
   >('ANALYTICS');
+  const [serverLedger, setServerLedger] = useState<ServerTokenLedgerEntry[]>([]);
+  const [loadingLedger, setLoadingLedger] = useState(false);
+
+  const fetchServerLedger = useCallback(async () => {
+    setLoadingLedger(true);
+    try {
+      const token = useAuthStore.getState().accessToken;
+      const res = await fetch('/api/admin/tokens/ledger?limit=80', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { ledger?: ServerTokenLedgerEntry[] };
+        setServerLedger(Array.isArray(data.ledger) ? data.ledger : []);
+      }
+    } catch {
+      // Silencieux hors-ligne
+    } finally {
+      setLoadingLedger(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'LEDGER') {
+      void fetchServerLedger();
+    }
+  }, [activeTab, fetchServerLedger]);
 
   return (
     <div className="flex flex-col gap-4 w-full">
@@ -56,6 +95,16 @@ export const AdminFinanceWorkspace: React.FC<AdminFinanceWorkspaceProps> = ({ ct
             }`}
           >
             Clôture BUGADA 12% &amp; Fisc DGI
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('LEDGER')}
+            className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1.5 ${
+              activeTab === 'LEDGER' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+            }`}
+          >
+            <Coins className="w-3.5 h-3.5" />
+            <span>Grand Livre Serveur (JTN)</span>
           </button>
         </div>
       </div>
@@ -148,9 +197,9 @@ export const AdminFinanceWorkspace: React.FC<AdminFinanceWorkspaceProps> = ({ ct
           tracks={ctrl.allTracksFlat}
           onCloseAccountingPeriod={(period: string) => {
             const currentStats: StatsBaseline = {};
-            ctrl.users.forEach((u: any) => {
+            ctrl.users.forEach((u) => {
               currentStats[u.id] = {};
-              Object.values(u.trackStats).forEach((st: any) => {
+              Object.values(u.trackStats || {}).forEach((st) => {
                 currentStats[u.id][st.trackId] = { plays: st.playsCount, seconds: st.listenSeconds };
               });
             });
@@ -158,6 +207,69 @@ export const AdminFinanceWorkspace: React.FC<AdminFinanceWorkspaceProps> = ({ ct
             ctrl.pushNotification(`Clôture BUGADA & Paie (${period})`, 'Bordereau BUGADA 12% validé et paiements directs Master 48% ordonnancés.', 'CERTIFICATION');
           }}
         />
+      )}
+
+      {activeTab === 'LEDGER' && (
+        <section className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3 font-mono">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+                Grand Livre Serveur Immuable des Jetons (Escrow &amp; Missions)
+              </h3>
+              <p className="text-[11px] text-[#94A3B8]">
+                Données directes de <code>GET /api/admin/tokens/ledger</code> — séparation comptable stricte.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchServerLedger()}
+              className="px-3 py-1.5 rounded-xl bg-[#07090E] border border-white/10 text-xs font-bold text-[#CBD5E1] hover:text-white flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingLedger ? 'animate-spin' : ''}`} />
+              <span>Actualiser</span>
+            </button>
+          </div>
+
+          {loadingLedger && serverLedger.length === 0 ? (
+            <div className="p-5 text-center text-xs text-[#94A3B8]">Chargement du grand livre serveur...</div>
+          ) : serverLedger.length === 0 ? (
+            <div className="p-5 text-center text-xs text-[#94A3B8]">
+              Aucune écriture de jetons enregistrée sur le serveur pour le moment.
+            </div>
+          ) : (
+            <div className="space-y-1.5 max-h-96 overflow-y-auto pr-0.5">
+              {serverLedger.map((entry, idx) => (
+                <div
+                  key={entry.id || entry.idempotencyKey || idx}
+                  className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] flex flex-wrap items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-white truncate">
+                      {entry.reason} ·{' '}
+                      <span className="text-amber-300 tabular-nums">
+                        {entry.amountTokens >= 0 ? '+' : ''}
+                        {entry.amountTokens.toLocaleString('fr-FR')} JTN
+                      </span>
+                    </div>
+                    {entry.referenceNote && (
+                      <div className="text-[10px] text-[#94A3B8] truncate">{entry.referenceNote}</div>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-[#64748B] shrink-0">
+                    {entry.timestampIso
+                      ? new Date(entry.timestampIso).toLocaleString('fr-FR', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '—'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

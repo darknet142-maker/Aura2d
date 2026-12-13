@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
+import {
+  getAuthorStrikeCount,
+  getModerationRules,
+  recordModerationDecision,
+} from './adminModerationEngine.service.js';
 
 export interface ServerSocialFeedComment {
   id: string;
@@ -47,6 +52,7 @@ export interface ServerSocialFeedPost {
   discovererUserIds: string[];
   discovererInitials: string[];
   totalPointsGenerated: number;
+  hiddenByModeration?: boolean;
 }
 
 export interface ServerUserStatusStory {
@@ -78,7 +84,24 @@ export interface SocialPostReportRecord {
   adminNote: string | null;
   createdAtIso: string;
   reviewedAtIso: string | null;
+  autoHiddenTriggered?: boolean;
+  distinctReportersCount?: number;
+  authorStrikesCount?: number;
+  postSnapshot?: {
+    authorId: string;
+    authorName: string;
+    authorHandle: string;
+    caption: string;
+    archetype: string;
+    videoIdbKey?: string;
+    videoDurationSec?: number;
+    targetTitle: string;
+    targetArtist: string;
+    hiddenByModeration: boolean;
+  } | null;
 }
+
+const hiddenPostIds = new Set<string>();
 
 const memoryPosts = new Map<string, ServerSocialFeedPost>();
 const memoryStatuses = new Map<string, ServerUserStatusStory>();
@@ -172,15 +195,46 @@ export async function listSharedSocialPosts(limit = 60): Promise<ServerSocialFee
       if (!error && Array.isArray(data)) {
         const mapped = (data as Record<string, unknown>[]).map(mapDbPostRow);
         for (const p of mapped) memoryPosts.set(p.id, p);
-        return mapped;
+        return mapped.filter((p) => !hiddenPostIds.has(p.id) && !p.hiddenByModeration);
       }
     } catch {
       // Fallback mémoire
     }
   }
   return Array.from(memoryPosts.values())
+    .filter((p) => !hiddenPostIds.has(p.id) && !p.hiddenByModeration)
     .sort((a, b) => Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso))
     .slice(0, safeLimit);
+}
+
+export function getSocialPostByIdForAdmin(postId: string): ServerSocialFeedPost | null {
+  return memoryPosts.get(postId) ?? null;
+}
+
+export async function removeSocialCommentByAdmin(
+  postId: string,
+  commentId: string
+): Promise<boolean> {
+  const existing = memoryPosts.get(postId);
+  if (!existing) return false;
+  const nextComments = existing.comments.filter(
+    (c) => c.id !== commentId && c.parentId !== commentId
+  );
+  if (nextComments.length === existing.comments.length) return false;
+  const updated: ServerSocialFeedPost = {
+    ...existing,
+    comments: nextComments,
+  };
+  memoryPosts.set(postId, updated);
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      await sb.from('social_posts').update({ comments: nextComments }).eq('id', postId);
+    } catch {
+      // Non bloquant
+    }
+  }
+  return true;
 }
 
 export async function createSharedSocialPost(params: {
@@ -450,6 +504,35 @@ export async function reportSharedSocialPost(params: {
   };
   memoryReports.set(report.id, report);
 
+  // Automatismes DROP : compte les signalements distincts et masque préventivement dès le seuil configuré
+  const distinctReporters = new Set<string>();
+  for (const r of memoryReports.values()) {
+    if (r.postId === params.postId && r.status === 'OPEN') {
+      distinctReporters.add(r.reporterUserId);
+    }
+  }
+  const rules = getModerationRules();
+  const effectiveThreshold = rules.zeroToleranceMode ? 1 : rules.autoHideReportThreshold;
+  let autoHiddenTriggered = false;
+  if (distinctReporters.size >= effectiveThreshold && !hiddenPostIds.has(params.postId)) {
+    hiddenPostIds.add(params.postId);
+    const existingPost = memoryPosts.get(params.postId);
+    if (existingPost) {
+      memoryPosts.set(params.postId, { ...existingPost, hiddenByModeration: true });
+    }
+    autoHiddenTriggered = true;
+    recordModerationDecision({
+      actorName: 'Auto-Modération DROP',
+      automated: true,
+      targetType: 'FEED_POST',
+      targetId: params.postId,
+      action: 'AUTO_HIDDEN',
+      summary: `Masquage préventif automatique (${distinctReporters.size} signalement(s) distinct(s) >= seuil ${effectiveThreshold})`,
+    });
+  }
+  report.autoHiddenTriggered = autoHiddenTriggered;
+  report.distinctReportersCount = distinctReporters.size;
+
   const sb = getLiveSb();
   if (sb) {
     try {
@@ -469,7 +552,41 @@ export async function reportSharedSocialPost(params: {
   return report;
 }
 
+function enrichReportWithPostContext(
+  report: SocialPostReportRecord,
+  allReports: SocialPostReportRecord[]
+): SocialPostReportRecord {
+  const post = memoryPosts.get(report.postId) ?? null;
+  const distinct = new Set<string>();
+  for (const r of allReports) {
+    if (r.postId === report.postId && r.status === 'OPEN') {
+      distinct.add(r.reporterUserId);
+    }
+  }
+  const targetObj = post?.target && typeof post.target === 'object' ? post.target : {};
+  return {
+    ...report,
+    distinctReportersCount: distinct.size,
+    authorStrikesCount: post ? getAuthorStrikeCount(post.authorId) : 0,
+    postSnapshot: post
+      ? {
+          authorId: post.authorId,
+          authorName: post.authorName,
+          authorHandle: post.authorHandle,
+          caption: post.caption,
+          archetype: post.archetype,
+          videoIdbKey: post.videoIdbKey,
+          videoDurationSec: post.videoDurationSec,
+          targetTitle: String(targetObj.title || 'Titre DROP'),
+          targetArtist: String(targetObj.entityName || 'Artiste'),
+          hiddenByModeration: Boolean(hiddenPostIds.has(post.id) || post.hiddenByModeration),
+        }
+      : null,
+  };
+}
+
 export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportRecord[]> {
+  let rawReports: SocialPostReportRecord[] = [];
   const sb = getLiveSb();
   if (sb) {
     try {
@@ -477,9 +594,9 @@ export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportR
         .from('social_post_reports')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(120);
       if (!error && Array.isArray(data)) {
-        return (data as Record<string, unknown>[]).map((r) => ({
+        rawReports = (data as Record<string, unknown>[]).map((r) => ({
           id: String(r.id),
           postId: String(r.post_id),
           reporterUserId: String(r.reporter_user_id),
@@ -496,15 +613,19 @@ export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportR
       // Fallback mémoire
     }
   }
-  return Array.from(memoryReports.values()).sort(
-    (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
-  );
+  if (rawReports.length === 0) {
+    rawReports = Array.from(memoryReports.values()).sort(
+      (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
+    );
+  }
+  return rawReports.map((r) => enrichReportWithPostContext(r, rawReports));
 }
 
 export async function resolveSocialPostReportByAdmin(params: {
   reportId: string;
   decision: 'DISMISSED' | 'POST_REMOVED';
   adminNote?: string;
+  reviewerName?: string;
 }): Promise<{ ok: true; report: SocialPostReportRecord } | { ok: false; error: string }> {
   const all = await listSocialPostReportsForAdmin();
   const target = all.find((r) => r.id === params.reportId);
@@ -520,12 +641,37 @@ export async function resolveSocialPostReportByAdmin(params: {
   memoryReports.set(updated.id, updated);
 
   if (params.decision === 'POST_REMOVED') {
+    hiddenPostIds.delete(updated.postId);
     await deleteSharedSocialPost({
       postId: updated.postId,
       actorId: 'admin',
       isAdmin: true,
     });
+  } else if (params.decision === 'DISMISSED') {
+    // Si aucun autre signalement OPEN ne subsiste sur cette publication, lever un éventuel masquage préventif
+    const otherOpen = all.some(
+      (r) => r.id !== updated.id && r.postId === updated.postId && r.status === 'OPEN'
+    );
+    if (!otherOpen) {
+      hiddenPostIds.delete(updated.postId);
+      const existingPost = memoryPosts.get(updated.postId);
+      if (existingPost && existingPost.hiddenByModeration) {
+        memoryPosts.set(updated.postId, { ...existingPost, hiddenByModeration: false });
+      }
+    }
   }
+
+  recordModerationDecision({
+    actorName: params.reviewerName || 'Admin DROP',
+    automated: false,
+    targetType: 'FEED_POST',
+    targetId: updated.postId,
+    action: params.decision,
+    summary:
+      params.decision === 'POST_REMOVED'
+        ? `Publication/Vidéo retirée (${updated.reasonId})${updated.adminNote ? ` — ${updated.adminNote}` : ''}`
+        : `Signalement classé sans suite (${updated.reasonId})`,
+  });
 
   const sb = getLiveSb();
   if (sb) {
@@ -730,4 +876,5 @@ export function resetSocialFeedServerForTests(): void {
   memoryPosts.clear();
   memoryStatuses.clear();
   memoryReports.clear();
+  hiddenPostIds.clear();
 }

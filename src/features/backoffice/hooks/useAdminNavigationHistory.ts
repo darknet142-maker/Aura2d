@@ -104,6 +104,7 @@ function areTargetsEqual(a: AdminNavTarget, b: AdminNavTarget): boolean {
 
 const SPACE_PRETTY_LABELS: Record<AdminSpaceId, string> = {
   '00_OVERVIEW': "Vue d'ensemble",
+  '01_MODERATION': 'Modération & Litiges',
   '01_CATALOGUE': 'Catalogue musical',
   '02_STUDIO': 'Studio & Audio',
   '03_LISTENERS': 'Auditeurs',

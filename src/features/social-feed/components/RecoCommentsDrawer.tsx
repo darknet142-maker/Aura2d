@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownRight, Send, ThumbsUp, X } from 'lucide-react';
+import { CornerDownRight, Flag, Send, ThumbsUp, X } from 'lucide-react';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import { reportSharedFeedCommentRemote } from '../../../services/remoteServerSync';
 import type { FeedCommentItem, SocialFeedPost } from '../types/social-feed.types';
 import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-format.service';
 import { FeedAvatar } from './FeedAvatar';
@@ -27,6 +28,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
   const [draft, setDraft] = useState('');
   const [replyingTo, setReplyingTo] = useState<{ id: string; authorName: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [reportedCommentIds, setReportedCommentIds] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -127,6 +129,34 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
               >
                 <CornerDownRight className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Répondre</span>
+              </button>
+            )}
+
+            {post && c.authorId !== currentUserId && (
+              <button
+                type="button"
+                disabled={Boolean(reportedCommentIds[c.id])}
+                onClick={() => {
+                  setReportedCommentIds((prev) => ({ ...prev, [c.id]: true }));
+                  void reportSharedFeedCommentRemote({
+                    postId: post.id,
+                    commentId: c.id,
+                    reasonId: 'ABUSIVE_COMMENT',
+                    commentAuthorId: c.authorId,
+                    commentAuthorName: c.authorName,
+                    commentBody: c.body,
+                    postTitle: post.target.title,
+                  });
+                }}
+                aria-label={`Signaler le commentaire de ${c.authorName}`}
+                className={`inline-flex items-center gap-1 text-xs py-1 transition-colors duration-150 ${
+                  reportedCommentIds[c.id]
+                    ? 'text-amber-300 cursor-default'
+                    : 'text-[#6B7285] hover:text-[#F87171] cursor-pointer'
+                }`}
+              >
+                <Flag className="w-3 h-3" strokeWidth={1.6} aria-hidden="true" />
+                <span>{reportedCommentIds[c.id] ? 'Signalé' : 'Signaler'}</span>
               </button>
             )}
           </div>

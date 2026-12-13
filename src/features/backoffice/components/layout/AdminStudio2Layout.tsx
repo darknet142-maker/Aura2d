@@ -2,10 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
 import { AdminSpaceContentRouter } from './AdminSpaceContentRouter';
+import { AdminCommandPaletteModal } from './AdminCommandPaletteModal';
 import { AdminTrackDrilldownView } from '../drilldowns/AdminTrackDrilldownView';
 import { AdminArtistDrilldownView } from '../drilldowns/AdminArtistDrilldownView';
 import { AdminConsumerUserDrilldownView } from '../drilldowns/AdminConsumerUserDrilldownView';
 import { ADMIN_SPACES_REGISTRY, type AdminSpaceId } from '../../types/admin-spaces.types';
+import { useAdminInboxCounts } from '../../hooks/useAdminInboxCounts';
 import type { UseAdminNavigationHistoryReturn } from '../../hooks/useAdminNavigationHistory';
 import type { ReturnTypeUseDropPlatformController } from '../../../listener/hooks/useDropPlatformController';
 import type { ConsumerAnalyticsData } from '../drilldowns/drilldown.types';
@@ -20,10 +22,28 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
   ctrl, nav,
 }) => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  const inbox = useAdminInboxCounts(ctrl);
 
   const currentSpaceId: AdminSpaceId = nav.activeSpaceId;
   const currentSpace =
     ADMIN_SPACES_REGISTRY.find((s) => s.id === currentSpaceId) || ADMIN_SPACES_REGISTRY[0];
+
+  // Raccourci global Ctrl+K / Cmd+K pour la palette de commandes + Escape pour fermer le drawer mobile
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      } else if (e.key === 'Escape' && mobileSidebarOpen) {
+        setMobileSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen]);
 
   // Synchronisation réactive bidirectionnelle : nav.current pilote les identifiants sélectionnés
   useEffect(() => {
@@ -130,20 +150,59 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
     favoriteGenres: [],
   };
 
+  const handleSelectSpace = (s: AdminSpaceId) => {
+    ctrl.setSelectedTrackId(null);
+    ctrl.setSelectedArtistName(null);
+    ctrl.setSelectedConsumerUserId(null);
+    nav.navigate({ type: 'SPACE', spaceId: s });
+    setMobileSidebarOpen(false);
+  };
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[#080A0F] text-[#F8FAFC]">
-      <AdminSidebar
-        currentSpaceId={currentSpaceId}
-        onSelectSpace={(s) => {
-          ctrl.setSelectedTrackId(null);
-          ctrl.setSelectedArtistName(null);
-          ctrl.setSelectedConsumerUserId(null);
-          nav.navigate({ type: 'SPACE', spaceId: s });
-        }}
-        isRealtimeConnected={ctrl.isRealtimeConnected}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
-      />
+      {/* Barre latérale Desktop */}
+      <div className="hidden md:flex h-full shrink-0">
+        <AdminSidebar
+          currentSpaceId={currentSpaceId}
+          onSelectSpace={handleSelectSpace}
+          isRealtimeConnected={ctrl.isRealtimeConnected}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
+          inboxCountsBySpace={inbox.bySpace}
+          inboxTooltipsBySpace={inbox.tooltipsBySpace}
+          totalPending={inbox.totalPending}
+        />
+      </div>
+
+      {/* Tiroir de navigation Mobile */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu Administration"
+        >
+          <button
+            type="button"
+            aria-label="Fermer le menu Administration"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm cursor-default"
+          />
+          <div className="relative z-10 h-full shrink-0">
+            <AdminSidebar
+              currentSpaceId={currentSpaceId}
+              onSelectSpace={handleSelectSpace}
+              isRealtimeConnected={ctrl.isRealtimeConnected}
+              isCollapsed={false}
+              onToggleCollapse={() => setMobileSidebarOpen(false)}
+              onCloseMobileDrawer={() => setMobileSidebarOpen(false)}
+              inboxCountsBySpace={inbox.bySpace}
+              inboxTooltipsBySpace={inbox.tooltipsBySpace}
+              totalPending={inbox.totalPending}
+            />
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
         <AdminHeader
@@ -154,6 +213,9 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
           isSavingAdmin={ctrl.isSavingAdmin}
           onSaveAndSyncAll={ctrl.handleSaveAndSyncAllAdmin}
           onExitToPlayer={() => ctrl.setAppView('PLAYER')}
+          onToggleMobileSidebar={() => setMobileSidebarOpen(true)}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          totalPending={inbox.totalPending}
           canGoBack={nav.canGoBack}
           previousLabel={nav.previousLabel}
           onGoBack={() => {
@@ -214,6 +276,7 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
             <AdminSpaceContentRouter
               currentSpaceId={currentSpaceId}
               ctrl={ctrl}
+              inbox={inbox}
               onNavigateToSpace={(s) => {
                 ctrl.setSelectedTrackId(null);
                 ctrl.setSelectedArtistName(null);
@@ -227,6 +290,17 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
           )}
         </main>
       </div>
+
+      <AdminCommandPaletteModal
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        inbox={inbox}
+        users={ctrl.users}
+        tracks={ctrl.allTracksFlat}
+        onNavigateToSpace={handleSelectSpace}
+        onSelectUser={handleSelectUser}
+        onSelectTrack={handleSelectTrack}
+      />
     </div>
   );
 };

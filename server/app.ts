@@ -96,14 +96,27 @@ import {
   createSharedStatus,
   deleteSharedSocialPost,
   deleteSharedStatus,
+  getSocialPostByIdForAdmin,
   listActiveSharedStatuses,
   listSharedSocialPosts,
   listSocialPostReportsForAdmin,
   reactToSharedSocialPost,
   reactToSharedStatus,
+  removeSocialCommentByAdmin,
   reportSharedSocialPost,
   resolveSocialPostReportByAdmin,
 } from './services/socialFeedServer.service.js';
+import {
+  createSocialCommentReport,
+  evaluateContentAutoModeration,
+  getModerationRules,
+  incrementAuthorStrike,
+  listModerationDecisions,
+  listSocialCommentReportsForAdmin,
+  recordModerationDecision,
+  resolveSocialCommentReportRecord,
+  updateModerationRules,
+} from './services/adminModerationEngine.service.js';
 import { isFfmpegAvailable } from './services/audioTranscoder.service.js';
 import {
   acknowledgeWelcomeBriefing,
@@ -154,6 +167,7 @@ import {
 } from './services/partnerPortal.service.js';
 import {
   getUserBlueBadgeState,
+  listPendingBlueBadgeRequests,
   requestOrActivateUserBlueBadge,
   setUserBlueBadgeByAdmin,
 } from './services/blueBadgeRegistry.service.js';
@@ -2082,6 +2096,19 @@ export function createDropApiApp(): express.Express {
       req.body && typeof req.body.post === 'object' && req.body.post !== null
         ? (req.body.post as Record<string, unknown>)
         : (req.body as Record<string, unknown>);
+    const autoCheck = evaluateContentAutoModeration(String(rawPost.caption || ''));
+    if (!autoCheck.allowed) {
+      recordModerationDecision({
+        actorName: 'Auto-Modération DROP',
+        automated: true,
+        targetType: 'FEED_POST',
+        targetId: req.authUser!.id,
+        action: 'AUTO_BLOCKED',
+        summary: autoCheck.reason || 'Publication bloquée automatiquement',
+      });
+      res.status(400).json({ status: 'error', code: 'AUTO_MODERATED', message: autoCheck.reason });
+      return;
+    }
     const created = await createSharedSocialPost({
       rawPost,
       authUser: {
@@ -2099,6 +2126,21 @@ export function createDropApiApp(): express.Express {
     if (!['LIKE', 'DISLIKE', 'REDROP', 'COMMENT', 'COMMENT_LIKE'].includes(action)) {
       res.status(400).json({ status: 'error', message: 'Action sociale invalide.' });
       return;
+    }
+    if (action === 'COMMENT' && typeof req.body?.body === 'string') {
+      const autoCheck = evaluateContentAutoModeration(req.body.body);
+      if (!autoCheck.allowed) {
+        recordModerationDecision({
+          actorName: 'Auto-Modération DROP',
+          automated: true,
+          targetType: 'FEED_COMMENT',
+          targetId: String(req.params.postId || ''),
+          action: 'AUTO_BLOCKED',
+          summary: autoCheck.reason || 'Commentaire bloqué automatiquement',
+        });
+        res.status(400).json({ status: 'error', code: 'AUTO_MODERATED', message: autoCheck.reason });
+        return;
+      }
     }
     const u = req.authUser!;
     const handle = u.username ? `@${u.username.replace(/^@+/, '')}` : '@auditeur';
@@ -2155,16 +2197,306 @@ export function createDropApiApp(): express.Express {
   app.patch('/api/admin/feed/reports/:reportId', requireAuth, requireAdmin, async (req, res) => {
     const decision =
       req.body?.decision === 'POST_REMOVED' ? 'POST_REMOVED' : 'DISMISSED';
+    const suspendAuthor = Boolean(req.body?.suspendAuthor);
+    const reviewerName = req.authUser?.displayName || 'Admin DROP';
     const result = await resolveSocialPostReportByAdmin({
       reportId: String(req.params.reportId || ''),
       decision,
       adminNote: typeof req.body?.adminNote === 'string' ? req.body.adminNote : undefined,
+      reviewerName,
     });
     if (!result.ok) {
       res.status(404).json({ status: 'error', message: result.error });
       return;
     }
+
+    let autoSuspended = false;
+    let authorStrikes = 0;
+    const authorId = result.report.postSnapshot?.authorId;
+    if (decision === 'POST_REMOVED' && authorId && authorId !== SUPER_ADMIN_GOD_USER_ID) {
+      const strikeRes = incrementAuthorStrike(authorId);
+      authorStrikes = strikeRes.strikes;
+      if (suspendAuthor || strikeRes.shouldAutoSuspend) {
+        adminSuspendUser(authorId);
+        autoSuspended = true;
+        recordModerationDecision({
+          actorName: suspendAuthor ? reviewerName : 'Auto-Modération DROP',
+          automated: !suspendAuthor,
+          targetType: 'USER_ACCOUNT',
+          targetId: authorId,
+          action: 'ACCOUNT_SUSPENDED',
+          summary: `Compte ${result.report.postSnapshot?.authorName || authorId} suspendu (${strikeRes.strikes} strike(s))`,
+        });
+      }
+    }
+
+    res.status(200).json({
+      status: 'ok',
+      report: result.report,
+      authorStrikes,
+      autoSuspended,
+    });
+  });
+
+  app.post('/api/admin/feed/reports/bulk', requireAuth, requireAdmin, async (req, res) => {
+    const reportIds: string[] = Array.isArray(req.body?.reportIds)
+      ? req.body.reportIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    if (reportIds.length === 0) {
+      res.status(400).json({ status: 'error', message: 'Aucun signalement sélectionné.' });
+      return;
+    }
+    const decision =
+      req.body?.decision === 'POST_REMOVED' ? 'POST_REMOVED' : 'DISMISSED';
+    const adminNote = typeof req.body?.adminNote === 'string' ? req.body.adminNote : undefined;
+    const reviewerName = req.authUser?.displayName || 'Admin DROP';
+
+    let processed = 0;
+    for (const rid of reportIds.slice(0, 100)) {
+      const r = await resolveSocialPostReportByAdmin({
+        reportId: rid,
+        decision,
+        adminNote,
+        reviewerName,
+      });
+      if (r.ok) {
+        processed += 1;
+        if (
+          decision === 'POST_REMOVED' &&
+          r.report.postSnapshot?.authorId &&
+          r.report.postSnapshot.authorId !== SUPER_ADMIN_GOD_USER_ID
+        ) {
+          const strikeRes = incrementAuthorStrike(r.report.postSnapshot.authorId);
+          if (strikeRes.shouldAutoSuspend) {
+            adminSuspendUser(r.report.postSnapshot.authorId);
+          }
+        }
+      }
+    }
+    res.status(200).json({ status: 'ok', processed, decision });
+  });
+
+  // --- Signalement & Modération des Commentaires du Fil ---
+  app.post('/api/feed/posts/:postId/comments/:commentId/report', requireAuth, async (req, res) => {
+    const postId = String(req.params.postId || '');
+    const commentId = String(req.params.commentId || '');
+    const post = getSocialPostByIdForAdmin(postId);
+    const comment = post?.comments.find((c) => c.id === commentId);
+    const targetObj = post?.target && typeof post.target === 'object' ? post.target : {};
+    const { report, distinctReporters, shouldAutoRemove } = createSocialCommentReport({
+      postId,
+      commentId,
+      commentAuthorId: comment?.authorId || String(req.body?.commentAuthorId || 'unknown'),
+      commentAuthorName: comment?.authorName || String(req.body?.commentAuthorName || 'Auditeur'),
+      commentBody: comment?.body || String(req.body?.commentBody || ''),
+      postTitle: String(targetObj.title || req.body?.postTitle || 'Fil DROP'),
+      reporterUserId: req.authUser!.id,
+      reporterName: req.authUser!.displayName,
+      reasonId: typeof req.body?.reasonId === 'string' ? req.body.reasonId : 'OTHER',
+    });
+
+    if (shouldAutoRemove) {
+      await removeSocialCommentByAdmin(postId, commentId);
+      recordModerationDecision({
+        actorName: 'Auto-Modération DROP',
+        automated: true,
+        targetType: 'FEED_COMMENT',
+        targetId: commentId,
+        action: 'AUTO_REMOVED',
+        summary: `Commentaire retiré automatiquement (${distinctReporters} signalement(s) distinct(s))`,
+      });
+    }
+
+    res.status(201).json({ status: 'ok', report, autoRemoved: shouldAutoRemove });
+  });
+
+  app.get('/api/admin/feed/comment-reports', requireAuth, requireAdmin, (_req, res) => {
+    res.status(200).json({ status: 'ok', reports: listSocialCommentReportsForAdmin() });
+  });
+
+  app.patch('/api/admin/feed/comment-reports/:reportId', requireAuth, requireAdmin, async (req, res) => {
+    const decision =
+      req.body?.decision === 'COMMENT_REMOVED' ? 'COMMENT_REMOVED' : 'DISMISSED';
+    const reviewerName = req.authUser?.displayName || 'Admin DROP';
+    const result = resolveSocialCommentReportRecord({
+      reportId: String(req.params.reportId || ''),
+      decision,
+      adminNote: typeof req.body?.adminNote === 'string' ? req.body.adminNote : undefined,
+      reviewerName,
+    });
+    if (!result.ok) {
+      res.status(404).json({ status: 'error', message: result.error });
+      return;
+    }
+    if (decision === 'COMMENT_REMOVED') {
+      await removeSocialCommentByAdmin(result.report.postId, result.report.commentId);
+      if (
+        result.report.commentAuthorId &&
+        result.report.commentAuthorId !== 'unknown' &&
+        result.report.commentAuthorId !== SUPER_ADMIN_GOD_USER_ID
+      ) {
+        const strikeRes = incrementAuthorStrike(result.report.commentAuthorId);
+        if (strikeRes.shouldAutoSuspend) {
+          adminSuspendUser(result.report.commentAuthorId);
+        }
+      }
+    }
     res.status(200).json({ status: 'ok', report: result.report });
+  });
+
+  app.post('/api/admin/feed/comment-reports/bulk', requireAuth, requireAdmin, async (req, res) => {
+    const reportIds: string[] = Array.isArray(req.body?.reportIds)
+      ? req.body.reportIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    const decision =
+      req.body?.decision === 'COMMENT_REMOVED' ? 'COMMENT_REMOVED' : 'DISMISSED';
+    const reviewerName = req.authUser?.displayName || 'Admin DROP';
+    let processed = 0;
+    for (const rid of reportIds.slice(0, 100)) {
+      const r = resolveSocialCommentReportRecord({ reportId: rid, decision, reviewerName });
+      if (r.ok) {
+        processed += 1;
+        if (decision === 'COMMENT_REMOVED') {
+          await removeSocialCommentByAdmin(r.report.postId, r.report.commentId);
+        }
+      }
+    }
+    res.status(200).json({ status: 'ok', processed, decision });
+  });
+
+  // --- Moteur d'Automatismes, Journal Décisions & Agrégateur Pastilles Temps Réel Admin ---
+  app.get('/api/admin/moderation/rules', requireAuth, requireAdmin, (_req, res) => {
+    res.status(200).json({ status: 'ok', rules: getModerationRules() });
+  });
+
+  app.put('/api/admin/moderation/rules', requireAuth, requireAdmin, (req, res) => {
+    const updated = updateModerationRules(
+      {
+        autoHideReportThreshold:
+          typeof req.body?.autoHideReportThreshold === 'number'
+            ? req.body.autoHideReportThreshold
+            : undefined,
+        autoSuspendStrikesThreshold:
+          typeof req.body?.autoSuspendStrikesThreshold === 'number'
+            ? req.body.autoSuspendStrikesThreshold
+            : undefined,
+        blockedKeywords: Array.isArray(req.body?.blockedKeywords)
+          ? req.body.blockedKeywords
+          : undefined,
+        blockExternalLinks:
+          typeof req.body?.blockExternalLinks === 'boolean'
+            ? req.body.blockExternalLinks
+            : undefined,
+        zeroToleranceMode:
+          typeof req.body?.zeroToleranceMode === 'boolean'
+            ? req.body.zeroToleranceMode
+            : undefined,
+      },
+      req.authUser?.displayName || 'Admin DROP'
+    );
+    res.status(200).json({ status: 'ok', rules: updated });
+  });
+
+  app.get('/api/admin/moderation/decisions', requireAuth, requireAdmin, (req, res) => {
+    const limit = Number(req.query.limit) || 60;
+    res.status(200).json({ status: 'ok', decisions: listModerationDecisions(limit) });
+  });
+
+  app.get('/api/admin/blue-badge/requests', requireAuth, requireAdmin, async (_req, res) => {
+    const pending = await listPendingBlueBadgeRequests();
+    const allUsers = await listAllPlatformUsersForAdmin();
+    const enriched = pending.map((reqItem) => {
+      const u = allUsers.find((usr) => usr.id === reqItem.userId);
+      return {
+        userId: reqItem.userId,
+        requestedAtIso: reqItem.requestedAtIso,
+        displayName: u?.displayName || 'Auditeur DROP',
+        email: u?.email || '',
+        username: u?.username || null,
+        role: u?.role || 'LISTENER',
+      };
+    });
+    res.status(200).json({ status: 'ok', requests: enriched });
+  });
+
+  app.get('/api/admin/inbox-counts', requireAuth, requireAdmin, async (_req, res) => {
+    const safeList = async <T,>(fn: () => Promise<T[]>): Promise<T[]> => {
+      try {
+        return await fn();
+      } catch {
+        return [];
+      }
+    };
+
+    const [
+      feedReports,
+      proReports,
+      partnerSubmissions,
+      partnerResets,
+      partnerPortals,
+      pendingBlueBadges,
+    ] = await Promise.all([
+      safeList(() => listSocialPostReportsForAdmin()),
+      safeList(() => listProAbuseReportsForAdmin()),
+      safeList(() => listPartnerSubmissions()),
+      safeList(() => listPartnerPasswordResetRequests()),
+      safeList(() => listAllPartnerPortalsForAdmin()),
+      safeList(() => listPendingBlueBadgeRequests()),
+    ]);
+
+    const openFeedReports = feedReports.filter((r) => r.status === 'OPEN').length;
+    const openCommentReports = listSocialCommentReportsForAdmin().filter(
+      (r) => r.status === 'OPEN'
+    ).length;
+    const openProReports = proReports.filter(
+      (r) => r.status === 'OPEN' || r.status === 'UNDER_REVIEW'
+    ).length;
+
+    const pendingSubmissions = partnerSubmissions.filter(
+      (s) => s.status === 'PENDING_REVIEW' || s.status === 'IN_REVIEW'
+    ).length;
+    const pendingPasswordResets = partnerResets.filter((r) => r.status === 'PENDING').length;
+    const suspendedPortals = partnerPortals.filter((p) => !p.isActive).length;
+
+    // Alertes sécurité critiques récentes (< 24h)
+    const since24h = Date.now() - 24 * 3_600_000;
+    const recentCriticalSecurity = getRecentSecurityAuditLogs(100).filter(
+      (ev) => (ev.outcome === 'DENY' || ev.outcome === 'ERROR') && Date.parse(ev.timestampIso) >= since24h
+    ).length;
+
+    const moderationCount = openFeedReports + openCommentReports + openProReports;
+    const partnersCount = pendingSubmissions + pendingPasswordResets;
+    const listenersCount = pendingBlueBadges.length;
+    const securityCount = suspendedPortals + recentCriticalSecurity;
+    const totalPending = moderationCount + partnersCount + listenersCount + securityCount;
+
+    res.status(200).json({
+      status: 'ok',
+      computedAtIso: new Date().toISOString(),
+      totalPending,
+      bySpace: {
+        '00_OVERVIEW': totalPending,
+        '01_MODERATION': moderationCount,
+        '01_CATALOGUE': 0,
+        '02_STUDIO': pendingSubmissions,
+        '03_LISTENERS': listenersCount,
+        '04_PARTNERS': partnersCount,
+        '05_FINANCE': 0,
+        '06_ADS': 0,
+        '07_INFRASTRUCTURE': 0,
+        '08_SECURITY': securityCount,
+      },
+      breakdown: {
+        openFeedReports,
+        openCommentReports,
+        openProReports,
+        pendingSubmissions,
+        pendingPasswordResets,
+        pendingBlueBadges: listenersCount,
+        suspendedPortals,
+        recentCriticalSecurity,
+      },
+    });
   });
 
   app.get('/api/feed/statuses', async (_req, res) => {

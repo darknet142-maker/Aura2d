@@ -1,5 +1,6 @@
 import React from 'react';
 import { AdminOverviewDashboard } from '../overview/AdminOverviewDashboard';
+import { AdminModerationWorkspace } from '../spaces/moderation/AdminModerationWorkspace';
 import { AdminCatalogWorkspace } from '../spaces/catalog/AdminCatalogWorkspace';
 import { AdminStudioWorkspace } from '../spaces/studio/AdminStudioWorkspace';
 import { AdminListenersWorkspace } from '../spaces/listeners/AdminListenersWorkspace';
@@ -9,11 +10,13 @@ import { AdminAdsWorkspace } from '../spaces/ads/AdminAdsWorkspace';
 import { AdminInfrastructureWorkspace } from '../spaces/infrastructure/AdminInfrastructureWorkspace';
 import { AdminSecurityWorkspace } from '../spaces/security/AdminSecurityWorkspace';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
+import type { AdminInboxCountsState } from '../../hooks/useAdminInboxCounts';
 import type { ReturnTypeUseDropPlatformController } from '../../../listener/hooks/useDropPlatformController';
 
 export interface AdminSpaceContentRouterProps {
   currentSpaceId: AdminSpaceId;
   ctrl: ReturnTypeUseDropPlatformController;
+  inbox: AdminInboxCountsState;
   onNavigateToSpace: (spaceId: AdminSpaceId) => void;
   onSelectTrack?: (trackId: string) => void;
   onSelectArtist?: (artistName: string) => void;
@@ -23,6 +26,7 @@ export interface AdminSpaceContentRouterProps {
 export const AdminSpaceContentRouter: React.FC<AdminSpaceContentRouterProps> = ({
   currentSpaceId,
   ctrl,
+  inbox,
   onNavigateToSpace,
   onSelectTrack,
   onSelectArtist,
@@ -35,10 +39,15 @@ export const AdminSpaceContentRouter: React.FC<AdminSpaceContentRouterProps> = (
           users={ctrl.users}
           tracks={ctrl.allTracksFlat}
           syncSnapshot={ctrl.syncSnapshot}
+          inbox={inbox}
+          isRealtimeConnected={ctrl.isRealtimeConnected}
           onNavigateToSpace={onNavigateToSpace}
           onSelectTrack={onSelectTrack}
         />
       );
+
+    case '01_MODERATION':
+      return <AdminModerationWorkspace ctrl={ctrl} />;
 
     case '01_CATALOGUE':
       return (
