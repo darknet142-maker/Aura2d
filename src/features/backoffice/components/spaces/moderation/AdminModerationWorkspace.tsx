@@ -90,6 +90,7 @@ const REASON_LABELS: Record<string, string> = {
   HATE_SPEECH: 'Discours haineux',
   COPYRIGHT: 'Droits d’auteur / Usurpation',
   INAPPROPRIATE: 'Contenu inapproprié',
+  INAPPROPRIATE_AUDIO: 'Note vocale inappropriée',
   ABUSIVE_COMMENT: 'Commentaire abusif',
   OTHER: 'Autre motif',
 };

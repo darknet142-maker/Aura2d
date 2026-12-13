@@ -143,13 +143,13 @@ describe('Exclusivité mono-appareil, comptage hors-ligne à la seconde & suppre
       />
     );
 
-    expect(screen.getByText(/Validation requise sur votre appareil connecté/i)).toBeTruthy();
+    expect(screen.getByText(/Session unique/i)).toBeTruthy();
     expect(screen.getAllByText(/iPhone 13 \/ 12 \/ 14 \(Safari 18\)/i).length).toBeGreaterThan(0);
     // Aucun bouton ne permet d'éjecter de force l'autre appareil
     expect(screen.queryByRole('button', { name: /Déconnecter l’autre appareil/i })).toBeNull();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Annuler et revenir à la connexion/i })
+      screen.getByRole('button', { name: /Déconnecter et se connecter ailleurs/i })
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
     unmount();

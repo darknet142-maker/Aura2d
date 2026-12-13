@@ -18,12 +18,41 @@ export interface ServerSocialFeedComment {
   authorHandle: string;
   authorAvatar: string;
   body: string;
+  voiceNoteUrl?: string;
+  voiceDurationSec?: number;
+  voiceWaveformPeaks?: number[];
   createdAtLabel: string;
   createdAtIso: string;
   parentId: string | null;
   likedByUserIds: string[];
   awardedPoint: boolean;
   censorApprovedByAdmin?: boolean;
+}
+
+const MAX_VOICE_NOTE_DATA_URL_BYTES = 450_000;
+const SAFE_VOICE_DATA_URL_RE =
+  /^data:audio\/(webm|ogg|mp4|mpeg|aac|wav|x-m4a|mp3)(?:;\s*codecs=[a-zA-Z0-9._,-]+)?;base64,[A-Za-z0-9+/=]+$/;
+
+export function sanitizeVoiceNoteAudioUrl(raw?: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > MAX_VOICE_NOTE_DATA_URL_BYTES) return null;
+  if (SAFE_VOICE_DATA_URL_RE.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/api/media/') && !trimmed.includes('..') && !/[\s<>"'`]/.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+}
+
+function sanitizeVoicePeaks(raw?: unknown): number[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const clean = raw
+    .slice(0, 40)
+    .map((v) => Number(v))
+    .filter((n) => Number.isFinite(n))
+    .map((n) => Math.max(0.08, Math.min(1, Number(n.toFixed(2)))));
+  return clean.length >= 4 ? clean : undefined;
 }
 
 export interface ServerReDropRelay {
@@ -474,6 +503,9 @@ export async function reactToSharedSocialPost(params: {
   actor: { id: string; name: string; handle: string; avatar: string };
   action: 'LIKE' | 'DISLIKE' | 'REDROP' | 'COMMENT' | 'COMMENT_LIKE';
   body?: string;
+  voiceNoteUrl?: string;
+  voiceDurationSec?: number;
+  voiceWaveformPeaks?: number[];
   parentId?: string | null;
   commentId?: string;
   quote?: string;
@@ -528,13 +560,35 @@ export async function reactToSharedSocialPost(params: {
     }
   } else if (params.action === 'COMMENT') {
     const rawBody = (params.body || '').trim().slice(0, 400);
-    if (!rawBody) return { ok: false, error: 'Commentaire vide.' };
-    const sanitizedComment = sanitizeAndCensorContent(rawBody);
+    const hasRawVoiceInput = typeof params.voiceNoteUrl === 'string' && params.voiceNoteUrl.trim().length > 0;
+    const safeVoiceNoteUrl = hasRawVoiceInput ? sanitizeVoiceNoteAudioUrl(params.voiceNoteUrl) : null;
+    if (hasRawVoiceInput && !safeVoiceNoteUrl) {
+      return {
+        ok: false,
+        error: 'Format de note vocale non autorisé ou trop volumineux (audio 30s max).',
+      };
+    }
+    if (!rawBody && !safeVoiceNoteUrl) return { ok: false, error: 'Commentaire vide.' };
+    const sanitizedComment = rawBody
+      ? sanitizeAndCensorContent(rawBody)
+      : {
+          publicSafeText: '',
+          rawPreservedForAdmin: '',
+          hasViolation: false,
+          hasLinks: false,
+          hasScripts: false,
+          detectedItems: [],
+        };
     let resolvedParentId: string | null = null;
     if (params.parentId) {
       const target = next.comments.find((c) => c.id === params.parentId);
       if (target) resolvedParentId = target.parentId ?? target.id;
     }
+    const safeVoiceDurationSec =
+      safeVoiceNoteUrl
+        ? Math.max(1, Math.min(30, Math.round(Number(params.voiceDurationSec) || 5)))
+        : undefined;
+    const safeVoicePeaks = safeVoiceNoteUrl ? sanitizeVoicePeaks(params.voiceWaveformPeaks) : undefined;
     const commentId = `c-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
     next.comments.push({
       id: commentId,
@@ -543,6 +597,13 @@ export async function reactToSharedSocialPost(params: {
       authorHandle: params.actor.handle,
       authorAvatar: params.actor.avatar,
       body: sanitizedComment.publicSafeText,
+      ...(safeVoiceNoteUrl
+        ? {
+            voiceNoteUrl: safeVoiceNoteUrl,
+            voiceDurationSec: safeVoiceDurationSec,
+            ...(safeVoicePeaks ? { voiceWaveformPeaks: safeVoicePeaks } : {}),
+          }
+        : {}),
       createdAtLabel: 'À l’instant',
       createdAtIso: nowIso,
       parentId: resolvedParentId,

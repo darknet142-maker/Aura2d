@@ -288,7 +288,14 @@ export async function listRealUserDevices(params: {
       const ingestRows = (rows: unknown) => {
         if (!Array.isArray(rows)) return;
         for (const row of rows) {
-          const mapped = mapSupabaseDeviceRow(row as Record<string, unknown>);
+          const rec = row as Record<string, unknown>;
+          if (
+            typeof rec.device_fingerprint === 'string' &&
+            rec.device_fingerprint.startsWith('__drop_handover_v1__:')
+          ) {
+            continue;
+          }
+          const mapped = mapSupabaseDeviceRow(rec);
           byId.set(mapped.id, mapped);
         }
       };

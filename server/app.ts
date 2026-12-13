@@ -105,6 +105,7 @@ import {
   removeSocialCommentByAdmin,
   reportSharedSocialPost,
   resolveSocialPostReportByAdmin,
+  sanitizeVoiceNoteAudioUrl,
   updateSocialCommentCensorByAdmin,
   type SocialPostReportStatus,
 } from './services/socialFeedServer.service.js';
@@ -1114,6 +1115,7 @@ const claimSingleDeviceSchema = z
     deviceLabel: z.string().trim().min(2).max(140),
     sessionId: z.string().trim().min(6).max(120),
     forceTakeover: z.boolean().optional(),
+    forceResend: z.boolean().optional(),
   })
   .strict();
 
@@ -1823,6 +1825,7 @@ export function createDropApiApp(): express.Express {
         deviceFingerprint: req.body.deviceFingerprint,
         deviceLabel: req.body.deviceLabel,
         sessionId: req.body.sessionId,
+        forceResend: Boolean(req.body.forceResend),
       });
 
       if (!result.ok) {
@@ -2156,6 +2159,12 @@ export function createDropApiApp(): express.Express {
       },
       action: action as 'LIKE' | 'DISLIKE' | 'REDROP' | 'COMMENT' | 'COMMENT_LIKE',
       body: typeof req.body?.body === 'string' ? req.body.body : undefined,
+      voiceNoteUrl: typeof req.body?.voiceNoteUrl === 'string' ? req.body.voiceNoteUrl : undefined,
+      voiceDurationSec:
+        typeof req.body?.voiceDurationSec === 'number' ? req.body.voiceDurationSec : undefined,
+      voiceWaveformPeaks: Array.isArray(req.body?.voiceWaveformPeaks)
+        ? (req.body.voiceWaveformPeaks as number[])
+        : undefined,
       parentId: typeof req.body?.parentId === 'string' ? req.body.parentId : null,
       commentId: typeof req.body?.commentId === 'string' ? req.body.commentId : undefined,
       quote: typeof req.body?.quote === 'string' ? req.body.quote : undefined,
@@ -2300,7 +2309,17 @@ export function createDropApiApp(): express.Express {
       commentId,
       commentAuthorId: comment?.authorId || String(req.body?.commentAuthorId || 'unknown'),
       commentAuthorName: comment?.authorName || String(req.body?.commentAuthorName || 'Auditeur'),
-      commentBody: comment?.body || String(req.body?.commentBody || ''),
+      commentBody:
+        comment?.body ||
+        String(req.body?.commentBody || '') ||
+        (comment?.voiceNoteUrl || req.body?.voiceNoteUrl ? '[Note vocale]' : ''),
+      voiceNoteUrl:
+        comment?.voiceNoteUrl ||
+        sanitizeVoiceNoteAudioUrl(req.body?.voiceNoteUrl) ||
+        null,
+      voiceDurationSec:
+        comment?.voiceDurationSec ??
+        (typeof req.body?.voiceDurationSec === 'number' ? req.body.voiceDurationSec : null),
       postTitle: String(targetObj.title || req.body?.postTitle || 'Fil DROP'),
       reporterUserId: req.authUser!.id,
       reporterName: req.authUser!.displayName,

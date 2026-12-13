@@ -548,6 +548,30 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
         onToggleDislike={feedCtrl.handleToggleStatusDislike}
         onToggleReDrop={feedCtrl.handleToggleStatusReDrop}
         onDeleteStatus={feedCtrl.handleDeleteStatus}
+        onReportStatus={(statusId, authorName) => {
+          feedCtrl.setReportingPost({
+            id: statusId,
+            archetype: 'VIDEO_OPINION',
+            authorId: 'status-author',
+            authorName,
+            authorHandle: '@membre',
+            authorAvatar: authorName.slice(0, 2).toUpperCase(),
+            caption: 'Statut éphémère signalé',
+            createdAtIso: new Date().toISOString(),
+            createdAtLabel: 'Récemment',
+            lastBoostedAtIso: new Date().toISOString(),
+            target: defaultTarget,
+            likedByUserIds: [],
+            dislikedByUserIds: [],
+            reDroppedByUserIds: [],
+            reDropRelays: [],
+            comments: [],
+            discoveriesCount: 0,
+            discovererUserIds: [],
+            discovererInitials: [],
+            totalPointsGenerated: 0,
+          });
+        }}
         onOpenUserProfile={onOpenUserProfile}
         onOpenTarget={navigateToTarget}
         onReplyWithVideo={onOpenCameraStudio}

@@ -29,6 +29,9 @@ export interface SocialCommentReportRecord {
   commentAuthorId: string;
   commentAuthorName: string;
   commentBody: string;
+  /** Note vocale associée si le commentaire signalé est vocal (écoutable par l'Admin). */
+  voiceNoteUrl?: string | null;
+  voiceDurationSec?: number | null;
   /** Version brute non censurée (visible UNIQUEMENT en modération Admin, jamais exécutable). */
   rawUncensoredBody?: string | null;
   detectedViolations?: Array<{ kind: 'LINK' | 'SCRIPT'; original: string; cipher: string }>;
@@ -225,6 +228,8 @@ export function createSocialCommentReport(params: {
   commentAuthorId: string;
   commentAuthorName: string;
   commentBody: string;
+  voiceNoteUrl?: string | null;
+  voiceDurationSec?: number | null;
   rawUncensoredBody?: string | null;
   detectedViolations?: Array<{ kind: 'LINK' | 'SCRIPT'; original: string; cipher: string }>;
   postTitle: string;
@@ -239,6 +244,11 @@ export function createSocialCommentReport(params: {
     commentAuthorId: params.commentAuthorId,
     commentAuthorName: params.commentAuthorName || 'Auditeur',
     commentBody: params.commentBody.slice(0, 500),
+    voiceNoteUrl: params.voiceNoteUrl || null,
+    voiceDurationSec:
+      typeof params.voiceDurationSec === 'number' && Number.isFinite(params.voiceDurationSec)
+        ? Math.max(1, Math.min(30, Math.round(params.voiceDurationSec)))
+        : null,
     rawUncensoredBody: params.rawUncensoredBody ? params.rawUncensoredBody.slice(0, 600) : null,
     detectedViolations: params.detectedViolations?.length ? params.detectedViolations : undefined,
     postTitle: params.postTitle.slice(0, 120) || 'Fil DROP',

@@ -5,6 +5,7 @@ export type AudioConsumerId =
   | 'STUDIO_RECORDING_DROP'
   | 'SOCIAL_INLINE_PREVIEW'
   | 'STORY_STATUS_VIEWER'
+  | 'VOICE_NOTE_PLAYER'
   | 'ADMIN_UPLOAD_PREVIEW';
 
 interface RegisteredConsumer {

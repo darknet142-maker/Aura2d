@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { AccessibleModal } from '../../../../../shared/ui/AccessibleModal';
 import { CensoredSafeText } from '../../../../../shared/ui/CensoredSafeText';
+import { VoiceNotePlayer } from '../../../../../shared/ui/VoiceNotePlayer';
 import { formatPlainTextForAdminInspection } from '../../../../../shared/security/contentSanitizerAndCensor';
 import { FeedVideoPlayer } from '../../../../social-feed/components/FeedVideoPlayer';
 
@@ -79,6 +80,8 @@ export interface InspectableCommentReport {
   commentAuthorId: string;
   commentAuthorName: string;
   commentBody: string;
+  voiceNoteUrl?: string | null;
+  voiceDurationSec?: number | null;
   rawUncensoredBody?: string | null;
   detectedViolations?: ModerationDetectedViolation[];
   postTitle: string;
@@ -284,12 +287,19 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               </span>
             )}
           </div>
-          <div className="p-3 rounded-xl bg-[#111522] border border-white/[0.06] text-sm text-white leading-relaxed whitespace-pre-wrap break-words">
+          <div className="p-3 rounded-xl bg-[#111522] border border-white/[0.06] text-sm text-white leading-relaxed whitespace-pre-wrap break-words space-y-2.5">
+            {!isFeed && target.report.voiceNoteUrl && (
+              <VoiceNotePlayer
+                src={target.report.voiceNoteUrl}
+                durationSec={target.report.voiceDurationSec ?? undefined}
+                label="Note vocale signalée"
+              />
+            )}
             <CensoredSafeText
               text={
                 isFeed
                   ? target.report.postSnapshot?.caption || '(Aucun texte)'
-                  : target.report.commentBody
+                  : target.report.commentBody || '(Note vocale sans texte)'
               }
             />
           </div>

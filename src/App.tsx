@@ -234,10 +234,15 @@ export function App() {
   const [isDecidingHandover, setIsDecidingHandover] = useState<boolean>(false);
   const [currentDeviceLabel, setCurrentDeviceLabel] = useState<string>('Cet appareil');
   const [isRetryingHandover, setIsRetryingHandover] = useState<boolean>(false);
+  const [handoverSentAtMs, setHandoverSentAtMs] = useState<number>(() => Date.now());
   const [takeoverError, setTakeoverError] = useState<string | null>(null);
   const claimedForUserIdRef = useRef<string | null>(null);
+  const incomingHandoverReceivedAtRef = useRef<number>(0);
 
-  const requestDeviceSessionClaim = async (signalCancelled?: () => boolean) => {
+  const requestDeviceSessionClaim = async (
+    signalCancelled?: () => boolean,
+    options?: { forceResend?: boolean }
+  ) => {
     if (!authUser || !accessToken) return;
     const profile = await collectCurrentDeviceProfile();
     if (signalCancelled?.()) return;
@@ -261,6 +266,7 @@ export function App() {
           deviceLabel: profile.deviceLabel,
           sessionId: clientSessionId,
           forceTakeover: false,
+          forceResend: Boolean(options?.forceResend),
         }),
       });
 
@@ -287,6 +293,7 @@ export function App() {
         const reqId = data.requestId || `hnd-${Date.now().toString(36)}`;
         setPendingRequestId(reqId);
         setHandoverWaitStatus('PENDING');
+        setHandoverSentAtMs(Date.now());
         setConflictDevice(
           data.activeDevice || {
             deviceFingerprint: 'other',
@@ -462,7 +469,7 @@ export function App() {
     setIsRetryingHandover(true);
     setTakeoverError(null);
     try {
-      await requestDeviceSessionClaim();
+      await requestDeviceSessionClaim(undefined, { forceResend: true });
     } finally {
       setIsRetryingHandover(false);
     }
@@ -566,6 +573,7 @@ export function App() {
           payload.userId === authUser.id &&
           payload.requestingDeviceFingerprint !== myFp
         ) {
+          incomingHandoverReceivedAtRef.current = Date.now();
           setIncomingHandoverRequest({
             requestId: payload.requestId,
             requestingDeviceLabel: payload.requestingDeviceLabel,
@@ -605,9 +613,17 @@ export function App() {
             } | null;
           };
           if (data.pendingHandover) {
+            incomingHandoverReceivedAtRef.current = Date.now();
             setIncomingHandoverRequest(data.pendingHandover);
           } else {
-            setIncomingHandoverRequest(null);
+            // Ne jamais effacer immédiatement une demande tout juste reçue par Realtime (tolérance de réplication 12s)
+            setIncomingHandoverRequest((prev) => {
+              if (!prev) return null;
+              if (Date.now() - incomingHandoverReceivedAtRef.current < 12_000) {
+                return prev;
+              }
+              return null;
+            });
           }
         } else if (res.status === 409) {
           const data = (await res.json().catch(() => ({}))) as {
@@ -643,18 +659,25 @@ export function App() {
 
     const verifyTimer = window.setInterval(() => {
       void verifyLockWithServer();
-    }, 5_000);
+    }, 3_000);
     const onFocusOrOnline = () => {
       void verifyLockWithServer();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void verifyLockWithServer();
+      }
+    };
     window.addEventListener('focus', onFocusOrOnline);
     window.addEventListener('online', onFocusOrOnline);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       unsubscribeRealtime();
       window.clearInterval(verifyTimer);
       window.removeEventListener('focus', onFocusOrOnline);
       window.removeEventListener('online', onFocusOrOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [isAccessGranted, authUser?.id, accessToken, deviceLockStatus, clientSessionId]);
 
@@ -1274,6 +1297,7 @@ export function App() {
           activeDeviceLastSeenIso={conflictDevice.lastActiveAtIso}
           currentDeviceLabel={currentDeviceLabel}
           handoverStatus={handoverWaitStatus}
+          lastSentAtMs={handoverSentAtMs}
           isRetrying={isRetryingHandover}
           errorMessage={takeoverError}
           onRetryRequest={() => void handleRetryHandoverRequest()}

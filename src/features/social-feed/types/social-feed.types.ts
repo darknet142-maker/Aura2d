@@ -37,6 +37,10 @@ export interface FeedCommentItem {
   authorHandle: string;
   authorAvatar: string;
   body: string;
+  /** Note vocale optionnelle (data:audio/... base64 compact ou URL média sécurisée, 30s max). */
+  voiceNoteUrl?: string;
+  voiceDurationSec?: number;
+  voiceWaveformPeaks?: number[];
   createdAtLabel: string;
   createdAtIso: string;
   /** null = commentaire racine ; sinon identifiant du commentaire racine auquel il répond (1 seul niveau) */

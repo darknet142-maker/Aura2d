@@ -129,7 +129,10 @@ const SUPABASE_CHANNEL_NAME = 'drop-live-sync-v1';
 // Canal local inter-onglets du navigateur
 const LOCAL_CHANNEL_NAME = 'drop_cross_tab_live_sync';
 
-let activeSupabaseChannel: any = null;
+type DropRealtimeChannel = ReturnType<NonNullable<typeof supabase>['channel']>;
+
+let activeSupabaseChannel: DropRealtimeChannel | null = null;
+let channelReadyWaiter: Promise<void> | null = null;
 let activeLocalChannel: BroadcastChannel | null = null;
 const subscribers = new Set<LiveSyncCallbacks>();
 
@@ -237,7 +240,11 @@ export function initRealtimeSync(): void {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'tracks' },
-        (change: any) => {
+        (change: {
+          eventType?: string;
+          new?: Record<string, unknown>;
+          old?: Record<string, unknown>;
+        }) => {
           const action =
             change.eventType === 'INSERT'
               ? 'CREATE'
@@ -249,10 +256,10 @@ export function initRealtimeSync(): void {
             type: 'TRACKS_UPDATED',
             payload: {
               action,
-              trackId: trackRow.app_track_id || trackRow.id,
-              trackTitle: trackRow.title,
-              artist: trackRow.artist,
-              message: `Mise à jour en direct de « ${trackRow.title || 'Piste'} »`,
+              trackId: String(trackRow.app_track_id || trackRow.id || ''),
+              trackTitle: typeof trackRow.title === 'string' ? trackRow.title : undefined,
+              artist: typeof trackRow.artist === 'string' ? trackRow.artist : undefined,
+              message: `Mise à jour en direct de « ${String(trackRow.title || 'Piste')} »`,
               timestamp: new Date().toISOString(),
             },
           });
@@ -267,7 +274,7 @@ export function initRealtimeSync(): void {
             type: 'BANNERS_UPDATED',
             payload: {
               banners: [],
-              settings: {} as any,
+              settings: {} as AdBannerSettings,
               message: 'Bannières publicitaires synchronisées depuis Supabase',
               timestamp: new Date().toISOString(),
             },
@@ -282,7 +289,7 @@ export function initRealtimeSync(): void {
             type: 'BANNERS_UPDATED',
             payload: {
               banners: [],
-              settings: {} as any,
+              settings: {} as AdBannerSettings,
               message: 'Paramètres publicitaires synchronisés',
               timestamp: new Date().toISOString(),
             },
@@ -306,14 +313,28 @@ export function initRealtimeSync(): void {
     console.warn('[DropRealtime] CDC Postgres non activé, bascule sur Realtime Broadcast WebSocket:', err);
   }
 
-  activeSupabaseChannel.subscribe((status: string, err: any) => {
+  let channelSubscribed = false;
+  let resolveReady: (() => void) | null = null;
+  const readyPromise = new Promise<void>((resolve) => {
+    resolveReady = resolve;
+  });
+  channelReadyWaiter = readyPromise;
+
+  activeSupabaseChannel.subscribe((status: string, err?: Error) => {
     if (status === 'SUBSCRIBED') {
+      channelSubscribed = true;
+      resolveReady?.();
+      resolveReady = null;
       notifyConnectionStatus('CONNECTED');
     } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
+      channelSubscribed = false;
+      resolveReady?.();
+      resolveReady = null;
       notifyConnectionStatus('DISCONNECTED');
       if (err) console.warn('[DropRealtime] Erreur WebSocket:', err);
     }
   });
+  void channelSubscribed;
 }
 
 function notifyConnectionStatus(status: 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED') {
@@ -341,6 +362,14 @@ export async function broadcastLiveSync(event: LiveSyncPayload): Promise<void> {
   try {
     if (!activeSupabaseChannel) {
       initRealtimeSync();
+    }
+
+    // Attendre que le canal Realtime soit réellement SUBSCRIBED (max 2,2s) pour ne jamais perdre un broadcast de transfert
+    if (channelReadyWaiter) {
+      await Promise.race([
+        channelReadyWaiter,
+        new Promise<void>((resolve) => window.setTimeout(resolve, 2200)),
+      ]);
     }
 
     if (activeSupabaseChannel) {

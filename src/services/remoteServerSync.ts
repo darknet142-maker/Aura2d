@@ -57,6 +57,9 @@ export async function reactSharedFeedPost(
   payload: {
     action: 'LIKE' | 'DISLIKE' | 'REDROP' | 'COMMENT' | 'COMMENT_LIKE';
     body?: string;
+    voiceNoteUrl?: string;
+    voiceDurationSec?: number;
+    voiceWaveformPeaks?: number[];
     parentId?: string | null;
     commentId?: string;
     quote?: string;
@@ -109,6 +112,8 @@ export async function reportSharedFeedCommentRemote(params: {
   commentAuthorId?: string;
   commentAuthorName?: string;
   commentBody?: string;
+  voiceNoteUrl?: string;
+  voiceDurationSec?: number;
   postTitle?: string;
 }): Promise<boolean> {
   try {
@@ -122,6 +127,8 @@ export async function reportSharedFeedCommentRemote(params: {
           commentAuthorId: params.commentAuthorId,
           commentAuthorName: params.commentAuthorName,
           commentBody: params.commentBody,
+          voiceNoteUrl: params.voiceNoteUrl,
+          voiceDurationSec: params.voiceDurationSec,
           postTitle: params.postTitle,
         }),
       }

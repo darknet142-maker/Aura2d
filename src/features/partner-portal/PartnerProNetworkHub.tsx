@@ -204,6 +204,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     portalId: string;
     name: string;
     collabId: string;
+    targetLabel?: string;
   } | null>(null);
 
   // Chat interne
@@ -1223,6 +1224,26 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                 </span>
                               )}
                               <p className="whitespace-pre-wrap">{m.body}</p>
+                              {!isMine && activeCollab && (
+                                <div className="flex items-center justify-end pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setChatReportTarget({
+                                        portalId: m.senderPortalId,
+                                        name: m.senderName,
+                                        collabId: m.id,
+                                        targetLabel: `Message de ${m.senderName} : « ${(m.body || '').slice(0, 70)} »`,
+                                      })
+                                    }
+                                    aria-label={`Signaler ce message de ${m.senderName}`}
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#8A93A8] hover:text-rose-300 transition cursor-pointer"
+                                  >
+                                    <Flag className="w-3 h-3" aria-hidden="true" />
+                                    <span>Signaler ce message</span>
+                                  </button>
+                                </div>
+                              )}
                               {m.offerAmountFcfa !== null && (
                                 <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
                                   Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
@@ -1436,7 +1457,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           reportedName={chatReportTarget.name}
           targetKind="COLLABORATION_CHAT"
           targetRefId={chatReportTarget.collabId}
-          targetLabel={`Discussion avec ${chatReportTarget.name}`}
+          targetLabel={chatReportTarget.targetLabel || `Discussion avec ${chatReportTarget.name}`}
           onSubmitted={(msg) => onNotice?.(msg)}
         />
       )}

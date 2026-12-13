@@ -5,6 +5,7 @@ import {
   Flag,
   Heart,
   MessageCircle,
+  Mic,
   MoreVertical,
   Repeat2,
   Send,
@@ -602,10 +603,23 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             <div className="min-w-0 flex-1">
               <p className="text-xs text-[#E6E8EE] line-clamp-2 break-words">
                 <span className="font-bold text-white mr-1.5">{topComment.authorName}</span>
-                <CensoredSafeText
-                  text={topComment.body}
-                  approvedByAdmin={Boolean(topComment.censorApprovedByAdmin)}
-                />
+                {topComment.voiceNoteUrl && (
+                  <span className="inline-flex items-center gap-1 mr-1.5 px-1.5 py-0.5 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/35 text-[10.5px] font-bold text-[#F2C45A] align-middle">
+                    <Mic className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Note vocale
+                      {topComment.voiceDurationSec
+                        ? ` · 0:${String(topComment.voiceDurationSec).padStart(2, '0')}`
+                        : ''}
+                    </span>
+                  </span>
+                )}
+                {topComment.body ? (
+                  <CensoredSafeText
+                    text={topComment.body}
+                    approvedByAdmin={Boolean(topComment.censorApprovedByAdmin)}
+                  />
+                ) : null}
               </p>
               {post.comments.length > 1 && (
                 <span className="inline-block mt-1 text-[11px] font-semibold text-[#F2C45A]">

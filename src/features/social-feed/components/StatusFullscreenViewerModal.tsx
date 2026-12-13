@@ -5,6 +5,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  Flag,
   Mic,
   Music2,
   Repeat2,
@@ -35,6 +36,7 @@ export interface StatusFullscreenViewerModalProps {
   onToggleDislike?: (statusId: string) => void;
   onToggleReDrop: (statusId: string) => void;
   onDeleteStatus?: (statusId: string) => void;
+  onReportStatus?: (statusId: string, authorName: string) => void;
   onOpenUserProfile: (userId: string) => void;
   onOpenTarget: (target: SocialTargetSubject) => void;
   onReplyWithVideo: (mode: StudioAudioCaptureMode, target: SocialTargetSubject) => void;
@@ -51,6 +53,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
   onToggleDislike,
   onToggleReDrop,
   onDeleteStatus,
+  onReportStatus,
   onOpenUserProfile,
   onOpenTarget,
   onReplyWithVideo,
@@ -247,6 +250,20 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                   className="w-9 h-9 rounded-full bg-[#DE1B34]/20 hover:bg-[#DE1B34] border border-[#DE1B34]/45 text-white flex items-center justify-center transition-colors duration-150 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              )}
+              {activeStory.userId !== currentUserId && onReportStatus && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReportStatus(activeStory.id, activeStory.userName);
+                    onClose();
+                  }}
+                  aria-label={`Signaler le statut de ${activeStory.userName}`}
+                  title="Signaler ce statut"
+                  className="w-9 h-9 rounded-full bg-black/55 border border-white/[0.12] text-[#C9CED9] hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                >
+                  <Flag className="w-4 h-4" strokeWidth={1.6} />
                 </button>
               )}
               <button

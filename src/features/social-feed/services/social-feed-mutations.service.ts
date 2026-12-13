@@ -85,18 +85,32 @@ export function mutatePostToggleReDrop(
 
 export const MAX_COMMENT_CHARS = 400;
 
+export interface VoiceNoteCommentPayload {
+  url: string;
+  durationSec: number;
+  waveformPeaks?: number[];
+}
+
 export function mutatePostAddComment(
   post: SocialFeedPost,
   actor: ActingSocialUser,
   body: string,
-  parentId?: string | null
+  parentId?: string | null,
+  voiceNote?: VoiceNoteCommentPayload | null
 ): { updated: SocialFeedPost; pointsDelta: number } | null {
   const clean = body.trim().slice(0, MAX_COMMENT_CHARS);
-  if (!clean) return null;
+  const hasVoice = Boolean(voiceNote?.url);
+  if (!clean && !hasVoice) return null;
   // Un seul niveau de réponses : répondre à une réponse rattache au commentaire racine
   const parent = parentId ? post.comments.find((c) => c.id === parentId) : undefined;
   const rootParentId = parent ? parent.parentId ?? parent.id : null;
-  const pointsDelta = computeCommentPointDelta(post.authorId, post.comments, actor.id, clean);
+  const effectiveTextForPoints = clean || (hasVoice ? 'note vocale communautaire' : '');
+  const pointsDelta = computeCommentPointDelta(
+    post.authorId,
+    post.comments,
+    actor.id,
+    effectiveTextForPoints
+  );
   const nowIso = new Date().toISOString();
   const nextComment: FeedCommentItem = {
     id: `cmt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -105,6 +119,15 @@ export function mutatePostAddComment(
     authorHandle: toUserHandle(actor.name),
     authorAvatar: actor.avatar,
     body: clean,
+    ...(hasVoice && voiceNote
+      ? {
+          voiceNoteUrl: voiceNote.url,
+          voiceDurationSec: Math.max(1, Math.min(30, Math.round(voiceNote.durationSec || 3))),
+          ...(voiceNote.waveformPeaks?.length
+            ? { voiceWaveformPeaks: voiceNote.waveformPeaks }
+            : {}),
+        }
+      : {}),
     createdAtLabel: 'à l’instant',
     createdAtIso: nowIso,
     parentId: rootParentId,

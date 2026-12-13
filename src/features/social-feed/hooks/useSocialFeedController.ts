@@ -4,7 +4,17 @@ import type { FeedLensId, PostArchetype, SocialFeedPost, SocialTargetSubject, St
 import { resolveFlagshipTrackIdForTarget, type MinimalCatalogueTrackRef } from '../services/social-points-ledger.service';
 import { rankSocialFeedPosts, type RankableTrackContext } from '../services/viral-feed-ranking.service';
 import { countUserActiveProfileItems, deleteSocialVideoBlob, loadPersistedSocialPosts, MAX_ACTIVE_ITEMS_PER_PROFILE, savePersistedSocialPosts, saveSocialVideoBlob } from '../services/status-video-storage.service';
-import { createManualFeedPost, createStudioVideoArtifacts, mutateCommentToggleLike, mutatePostAddComment, mutatePostToggleDislike, mutatePostToggleLike, mutatePostToggleReDrop, type ActingSocialUser } from '../services/social-feed-mutations.service';
+import {
+  createManualFeedPost,
+  createStudioVideoArtifacts,
+  mutateCommentToggleLike,
+  mutatePostAddComment,
+  mutatePostToggleDislike,
+  mutatePostToggleLike,
+  mutatePostToggleReDrop,
+  type ActingSocialUser,
+  type VoiceNoteCommentPayload,
+} from '../services/social-feed-mutations.service';
 import { normalizePost } from '../services/social-feed-normalize.service';
 import { loadUserTasteProfile } from '../components/TasteOnboardingVibesModal';
 import { useStatusStoriesState } from './useStatusStoriesState';
@@ -102,35 +112,67 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     setPosts((prev) => prev.map((p) => { if (p.id !== pId) return p; const r = mutatePostToggleReDrop(p, actor, q); creditPointsToTarget(p.target, r.pointsDelta, r.recommendationsDelta); if (r.nextReDropped) onToast('Recommandation republiée', 'bg-emerald-400'); return r.updated; }));
   }, [actor, creditPointsToTarget, onToast]);
 
-  const handleAddComment = useCallback((pId: string, body: string, parentId?: string | null) => {
-    void reactSharedFeedPost(pId, { action: 'COMMENT', body, parentId: parentId ?? null });
-    let commentedTargetTitle: string | null = null;
-    let shouldAwardDropPoints = false;
-    setPosts((prev) => prev.map((p) => {
-      if (p.id !== pId) return p;
-      const r = mutatePostAddComment(p, actor, body, parentId);
-      if (!r) return p;
-      creditPointsToTarget(p.target, r.pointsDelta);
-      if (p.authorId !== actor.id && body.trim().length >= 8) {
-        shouldAwardDropPoints = true;
-        commentedTargetTitle = p.target.title;
+  const handleAddComment = useCallback(
+    (
+      pId: string,
+      body: string,
+      parentId?: string | null,
+      voiceNote?: VoiceNoteCommentPayload | null
+    ) => {
+      void reactSharedFeedPost(pId, {
+        action: 'COMMENT',
+        body,
+        parentId: parentId ?? null,
+        ...(voiceNote
+          ? {
+              voiceNoteUrl: voiceNote.url,
+              voiceDurationSec: voiceNote.durationSec,
+              voiceWaveformPeaks: voiceNote.waveformPeaks,
+            }
+          : {}),
+      });
+      let commentedTargetTitle: string | null = null;
+      let shouldAwardDropPoints = false;
+      setPosts((prev) =>
+        prev.map((p) => {
+          if (p.id !== pId) return p;
+          const r = mutatePostAddComment(p, actor, body, parentId, voiceNote);
+          if (!r) return p;
+          creditPointsToTarget(p.target, r.pointsDelta);
+          if (p.authorId !== actor.id && (body.trim().length >= 8 || Boolean(voiceNote?.url))) {
+            shouldAwardDropPoints = true;
+            commentedTargetTitle = p.target.title;
+          }
+          return r.updated;
+        })
+      );
+      if (shouldAwardDropPoints) {
+        const token =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('drop_session_token_v1')
+            : null;
+        if (token) {
+          void earnDropPoints({
+            accessToken: token,
+            actionCode: 'COMMENT_CONSTRUCTIVE',
+            targetId: pId,
+            detailLabel: commentedTargetTitle || 'Fil DROP',
+          });
+        }
       }
-      return r.updated;
-    }));
-    if (shouldAwardDropPoints) {
-      const token =
-        typeof window !== 'undefined' ? window.sessionStorage.getItem('drop_session_token_v1') : null;
-      if (token) {
-        void earnDropPoints({
-          accessToken: token,
-          actionCode: 'COMMENT_CONSTRUCTIVE',
-          targetId: pId,
-          detailLabel: commentedTargetTitle || 'Fil DROP',
-        });
-      }
-    }
-    onToast(parentId ? 'Réponse publiée' : 'Commentaire publié', 'bg-amber-400');
-  }, [actor, creditPointsToTarget, onToast]);
+      onToast(
+        voiceNote
+          ? parentId
+            ? 'Réponse vocale publiée'
+            : 'Note vocale publiée'
+          : parentId
+            ? 'Réponse publiée'
+            : 'Commentaire publié',
+        'bg-amber-400'
+      );
+    },
+    [actor, creditPointsToTarget, onToast]
+  );
 
   const handleRecordDiscovery = useCallback((pId: string) => {
     setPosts((prev) => prev.map((p) => (p.id !== pId || p.authorId === actor.id || p.discovererUserIds.includes(actor.id) ? p : { ...p, discoveriesCount: p.discoveriesCount + 1, discovererUserIds: [...p.discovererUserIds, actor.id], discovererInitials: [actor.avatar, ...p.discovererInitials.slice(0, 2)] })));
