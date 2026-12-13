@@ -34,7 +34,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
               }`}
             >
               <Music2 className="w-3 h-3 shrink-0" />
-              <span>Avec musique</span>
+              <span>Studio Live (Voix + Son)</span>
             </button>
             <button
               type="button"
@@ -44,7 +44,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
               }`}
             >
               <Mic className="w-3 h-3 shrink-0" />
-              <span>Avis micro (sans musique)</span>
+              <span>Micro seul</span>
             </button>
           </div>
 

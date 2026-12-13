@@ -6,6 +6,8 @@ export * from './services/feed-format.service';
 export * from './services/viral-feed-ranking.service';
 export * from './services/status-video-storage.service';
 export * from './services/studio-voice-mic.service';
+export * from './services/studioBroadcastAudioMixer.service';
+export * from './components/StudioBroadcastDeckBar';
 export * from './services/social-feed-mutations.service';
 export * from './services/social-target-options.service';
 export * from './services/community-scouts-leaderboard.service';

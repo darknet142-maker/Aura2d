@@ -18,17 +18,21 @@ import {
 import QRCode from 'qrcode';
 import { ArtworkType, DropOfficialLogo } from './CoverArtwork';
 import { FeaturingSplitMode } from '../utils/rankingEngine';
-import { getPersistentAudioBlobUrl } from '../services/musicService';
 import { globalAudioCoordinator } from '../services/globalAudioCoordinator';
 import {
+  StudioBroadcastDeckBar,
   TrendStudioCaptureModeSelector,
   TrendStudioInAppPublishPanel,
   TrendStudioVideoTrimmer,
   buildDynamicTargetQrUrl,
+  createStudioBroadcastAudioMixer,
   startVoiceOpinionMicrophone,
   useTargetDropAudioPreview,
+  type BroadcastMixerTelemetry,
+  type DuckPresetId,
   type SocialTargetSubject,
   type StudioAudioCaptureMode,
+  type StudioBroadcastAudioMixer,
   type VoiceMicSession,
 } from '../features/social-feed';
 
@@ -365,6 +369,23 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   const [statusQuickPublished, setStatusQuickPublished] = useState<boolean>(false);
   const micSessionRef = useRef<VoiceMicSession | null>(null);
 
+  // Console Broadcast Radio Live (Voix + Musique + Auto-Duck dynamique)
+  const [startWithMusicPlaying, setStartWithMusicPlaying] = useState<boolean>(false);
+  const [duckPreset, setDuckPreset] = useState<DuckPresetId>('RADIO');
+  const [mixerTelemetry, setMixerTelemetry] = useState<BroadcastMixerTelemetry>({
+    voiceLevel01: 0,
+    musicLevel01: 0,
+    isVoiceDucking: false,
+    musicReductionDb: 0,
+    isMusicPlaying: false,
+    isMicMuted: false,
+    micAvailable: true,
+    musicAvailable: true,
+    musicPositionSec: 0,
+    duckPreset: 'RADIO',
+  });
+  const broadcastMixerRef = useRef<StudioBroadcastAudioMixer | null>(null);
+
   useEffect(() => {
     if (isOpen) {
       onPauseMainPlayer?.();
@@ -527,14 +548,27 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     setCameraReady(false);
   }, []);
 
-  // Nettoyage immédiat de l'audio du Drop et du microphone vocal
+  // Nettoyage immédiat de l'audio du Drop, du mixeur broadcast et du microphone vocal
   const stopDropAudioPlayback = useCallback(() => {
     dropPreviewEngine.stopPreview();
+    if (broadcastMixerRef.current) {
+      broadcastMixerRef.current.stop();
+      broadcastMixerRef.current = null;
+    }
     if (micSessionRef.current) {
       micSessionRef.current.stop();
       micSessionRef.current = null;
     }
     setMicLevel01(0);
+    setMixerTelemetry((prev) => ({
+      ...prev,
+      voiceLevel01: 0,
+      musicLevel01: 0,
+      isVoiceDucking: false,
+      musicReductionDb: 0,
+      isMusicPlaying: false,
+      isMicMuted: false,
+    }));
     if (htmlAudioRef.current) {
       try {
         htmlAudioRef.current.pause();
@@ -752,108 +786,82 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   }, [isOpen, track.id, startLiveCamera, stopDropAudioPlayback, stopCameraStream]);
 
   // ==========================================================================
-  // MOTEUR AUDIO VERROUILLÉ SUR LES 30 SECONDES DU DROP (UNIQUEMENT PENDANT L'ENREGISTREMENT)
+  // MOTEUR AUDIO BROADCAST RADIO (VOIX + MUSIQUE LIVE + AUTO-DUCK DYNAMIQUE)
   // ==========================================================================
   const startDropAudioStrict = useCallback(async (): Promise<MediaStreamTrack | null> => {
     stopDropAudioPlayback();
 
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext;
-    const ctx = new AudioCtx();
-    audioCtxRef.current = ctx;
-    if (ctx.state === 'suspended') {
-      await ctx.resume().catch(() => {});
-    }
-
-    const streamDest = ctx.createMediaStreamDestination();
-    const masterGain = ctx.createGain();
-    masterGain.gain.value = 0.92;
-    masterGain.connect(streamDest);
-
-    const speakerGain = ctx.createGain();
-    speakerGain.gain.value = 0.88;
-    masterGain.connect(speakerGain);
-    speakerGain.connect(ctx.destination);
-
-    let resolvedUrl = resolvedSelectedAudio.audioUrl || '';
-    try {
-      const persistedBlobUrl = await getPersistentAudioBlobUrl(resolvedSelectedAudio.id);
-      if (persistedBlobUrl) {
-        resolvedUrl = persistedBlobUrl;
-      }
-    } catch {
-      // Ignore
-    }
-
-    if (resolvedUrl) {
-      try {
-        const audioEl = new Audio();
-        if (/^https?:\/\//i.test(resolvedUrl)) {
-          audioEl.crossOrigin = 'anonymous';
-        }
-        audioEl.preload = 'auto';
-        audioEl.src = resolvedUrl;
-
-        await new Promise<void>((resolve) => {
-          if (audioEl.readyState >= 1) {
-            resolve();
-            return;
-          }
-          const timer = window.setTimeout(() => resolve(), 1200);
-          audioEl.addEventListener(
-            'loadedmetadata',
-            () => {
-              window.clearTimeout(timer);
-              resolve();
-            },
-            { once: true }
-          );
-          audioEl.addEventListener(
-            'error',
-            () => {
-              window.clearTimeout(timer);
-              resolve();
-            },
-            { once: true }
-          );
-        });
-
-        try {
-          audioEl.currentTime = dropStartSec;
-        } catch {
-          // Seek fallback if stream does not support pre-play seek
-        }
-
-        const mediaSource = ctx.createMediaElementSource(audioEl);
-        mediaSource.connect(masterGain);
-
-        audioEl.ontimeupdate = () => {
-          if (
-            audioEl.currentTime >= dropEndSec ||
-            audioEl.currentTime < dropStartSec - 0.5
-          ) {
-            audioEl.currentTime = dropStartSec;
-          }
-        };
-
-        await audioEl.play();
-        htmlAudioRef.current = audioEl;
-      } catch {
-        // Zéro son artificiel ajouté : si aucun fichier audio n'est disponible, aucun bruit BPM synthétique n'est injecté.
-      }
-    }
-
-    const audioTracks = streamDest.stream.getAudioTracks();
-    return audioTracks.length > 0 ? audioTracks[0] : null;
+    const mixer = await createStudioBroadcastAudioMixer({
+      trackId: resolvedSelectedAudio.id,
+      audioUrl: resolvedSelectedAudio.audioUrl,
+      dropStartSec,
+      dropEndSec,
+      startWithMusicPlaying,
+      duckPreset,
+      onTelemetry: (t) => {
+        setMixerTelemetry(t);
+        setMicLevel01(t.voiceLevel01);
+      },
+    });
+    broadcastMixerRef.current = mixer;
+    setMixerTelemetry(mixer.getTelemetry());
+    return mixer.audioTrack;
   }, [
     resolvedSelectedAudio.id,
     resolvedSelectedAudio.audioUrl,
     dropStartSec,
     dropEndSec,
+    startWithMusicPlaying,
+    duckPreset,
     stopDropAudioPlayback,
   ]);
+
+  const handleToggleLiveMusic = useCallback(() => {
+    const mixer = broadcastMixerRef.current;
+    if (!mixer) return;
+    void mixer.toggleMusic().then(() => {
+      setMixerTelemetry(mixer.getTelemetry());
+    });
+  }, []);
+
+  const handleCueLiveDrop = useCallback(() => {
+    const mixer = broadcastMixerRef.current;
+    if (!mixer) return;
+    void mixer.cueToDrop().then(() => {
+      setMixerTelemetry(mixer.getTelemetry());
+    });
+  }, []);
+
+  const handleToggleLiveMicMute = useCallback(() => {
+    const mixer = broadcastMixerRef.current;
+    if (!mixer) return;
+    const nextMuted = !mixer.getTelemetry().isMicMuted;
+    mixer.setMicMuted(nextMuted);
+    setMixerTelemetry(mixer.getTelemetry());
+  }, []);
+
+  const handleChangeDuckPreset = useCallback((nextPreset: DuckPresetId) => {
+    setDuckPreset(nextPreset);
+    if (broadcastMixerRef.current) {
+      broadcastMixerRef.current.setDuckPreset(nextPreset);
+      setMixerTelemetry(broadcastMixerRef.current.getTelemetry());
+    }
+  }, []);
+
+  // Raccourci clavier [Espace] pendant l'enregistrement : Lancer / Couper la musique en direct
+  useEffect(() => {
+    if (!isOpen || !isRecording || captureMode !== 'DROP_MUSIC_30S') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        handleToggleLiveMusic();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, isRecording, captureMode, handleToggleLiveMusic]);
 
   // ==========================================================================
   // DESSIN DU NOUVEAU FILIGRANE DROP (1080×1920)
@@ -1258,13 +1266,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     }
   };
 
-  // Arrêt automatique à 30 secondes max (ou fin du Drop en mode musical)
+  // Arrêt automatique à 30 secondes max (contrôle total en Studio Live)
   useEffect(() => {
     if (!isRecording) return;
-    const hardCapSec =
-      captureMode === 'VOICE_OPINION_NO_MUSIC'
-        ? maxDurationChoice
-        : Math.min(maxDurationChoice, maxAllowedDropDuration);
+    const hardCapSec = maxDurationChoice;
     const interval = window.setInterval(() => {
       if (captureMode === 'VOICE_OPINION_NO_MUSIC' && micSessionRef.current) {
         setMicLevel01(micSessionRef.current.readLevel());
@@ -1357,21 +1362,6 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       setIsPreviewPlaying(false);
     }
   }, []);
-
-  const handleSeekPreviewVideo = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const nextTime = parseFloat(e.target.value);
-      if (!Number.isFinite(nextTime)) return;
-      setPreviewCurrentTime(nextTime);
-      if (previewVideoRef.current) {
-        previewVideoRef.current.currentTime = nextTime;
-      }
-      if (blurredPreviewVideoRef.current) {
-        blurredPreviewVideoRef.current.currentTime = nextTime;
-      }
-    },
-    []
-  );
 
   const formatPreviewTime = (sec: number): string => {
     if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -1494,10 +1484,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
   if (!isOpen) return null;
 
-  const hardLimitSec =
-    captureMode === 'VOICE_OPINION_NO_MUSIC'
-      ? 30
-      : Math.min(30, maxAllowedDropDuration);
+  const hardLimitSec = maxDurationChoice;
   const progressPct = Math.min(100, (recordedSeconds / hardLimitSec) * 100);
 
   return (
@@ -1872,6 +1859,21 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               </div>
             </div>
           </div>
+
+          {/* Console Broadcast Live sous le cadre 1080×1080 : Contrôle total Voix + Musique + Auto-Duck Radio */}
+          <StudioBroadcastDeckBar
+            captureMode={captureMode}
+            isRecording={isRecording}
+            trackTitle={activeTarget.title}
+            startWithMusicPlaying={startWithMusicPlaying}
+            onChangeStartWithMusicPlaying={setStartWithMusicPlaying}
+            duckPreset={duckPreset}
+            onChangeDuckPreset={handleChangeDuckPreset}
+            telemetry={mixerTelemetry}
+            onToggleLiveMusic={handleToggleLiveMusic}
+            onCueDrop={handleCueLiveDrop}
+            onToggleMicMute={handleToggleLiveMicMute}
+          />
         </div>
       )}
 
@@ -1939,10 +1941,13 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               </button>
 
               {/* Conteneur carré 1:1 (1080×1080) strictement identique au rendu sur le Fil */}
-              <div
-                onClick={handleTogglePreviewPlayPause}
-                className="relative w-full max-w-[min(88vw,460px)] aspect-square rounded-[24px] overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-[#E5B857]/45 flex items-center justify-center cursor-pointer group"
-              >
+              <div className="relative w-full max-w-[min(88vw,460px)] aspect-square rounded-[24px] overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-[#E5B857]/45 flex items-center justify-center group">
+                <button
+                  type="button"
+                  onClick={handleTogglePreviewPlayPause}
+                  aria-label={isPreviewPlaying ? 'Mettre l’aperçu en pause' : 'Lire l’aperçu vidéo'}
+                  className="absolute inset-0 z-[15] bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+                />
                 {/* Sous-couche vidéo floue interne pour éviter toute bande noire si le ratio caméra diffère */}
                 {activeVideoSrc && (
                   <video
@@ -2003,7 +2008,9 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                       blurredPreviewVideoRef.current?.pause();
                     }}
                     className="relative z-[1] w-full h-full object-cover"
-                  />
+                  >
+                    <track kind="captions" label="Aperçu vidéo Réact" />
+                  </video>
                 )}
 
                 {/* FILIGRANE OBLIGATOIRE DROP (LOGO OFFICIEL 31% OPACITÉ + QR CODE) POSÉ SUR LA VIDÉO */}
@@ -2032,10 +2039,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 )}
 
                 {/* BARRE DE LECTURE INTERACTIVE (PLAY/PAUSE + CURSEUR POUR REVENIR EN ARRIÈRE / AVANCER) */}
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute bottom-2 inset-x-2 sm:bottom-2.5 sm:inset-x-2.5 z-20 flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-[#07090E]/45 backdrop-blur-xl border border-white/25 shadow-lg overflow-hidden max-w-full"
-                >
+                <div className="absolute bottom-2 inset-x-2 sm:bottom-2.5 sm:inset-x-2.5 z-20 flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-[#07090E]/45 backdrop-blur-xl border border-white/25 shadow-lg overflow-hidden max-w-full">
                   <button
                     type="button"
                     onClick={handleTogglePreviewPlayPause}
