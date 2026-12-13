@@ -29,10 +29,13 @@ import {
   startVoiceOpinionMicrophone,
   useTargetDropAudioPreview,
   type BroadcastMixerTelemetry,
+  type CreatorSeriesSummary,
   type DuckPresetId,
+  type ReactSeriesMetadata,
   type SocialTargetSubject,
   type StudioAudioCaptureMode,
   type StudioBroadcastAudioMixer,
+  type StudioSeriesLaunchContext,
   type VoiceMicSession,
 } from '../features/social-feed';
 
@@ -81,6 +84,9 @@ export interface DropTrendMagazineStudioProps {
   onPauseMainPlayer: () => void;
   initialCaptureMode?: StudioAudioCaptureMode;
   initialTargetSubject?: SocialTargetSubject;
+  initialSeriesContext?: StudioSeriesLaunchContext | null;
+  existingCreatorSeries?: CreatorSeriesSummary[];
+  currentUserId?: string;
   availableTargets?: SocialTargetSubject[];
   catalogueAudioLookup?: {
     id: string;
@@ -102,6 +108,8 @@ export interface DropTrendMagazineStudioProps {
     caption: string;
     publishToStatus: boolean;
     publishToFeed: boolean;
+    series?: ReactSeriesMetadata;
+    continueNextEpisode?: boolean;
   }) => Promise<boolean | void> | boolean | void;
 }
 
@@ -322,6 +330,9 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   onPauseMainPlayer,
   initialCaptureMode = 'DROP_MUSIC_30S',
   initialTargetSubject,
+  initialSeriesContext = null,
+  existingCreatorSeries = [],
+  currentUserId,
   availableTargets = [],
   catalogueAudioLookup = [],
   onPublishVideoToDrop,
@@ -345,6 +356,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   const [activeTarget, setActiveTarget] = useState<SocialTargetSubject>(
     initialTargetSubject || defaultTrackTarget
   );
+  const [activeSeriesContext, setActiveSeriesContext] =
+    useState<StudioSeriesLaunchContext | null>(initialSeriesContext);
 
   // Moteur de pré-écoute acoustique du Drop dans la liste déroulante des morceaux
   const dropPreviewEngine = useTargetDropAudioPreview(onPauseMainPlayer);
@@ -392,9 +405,17 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       globalAudioCoordinator.forceStopAll();
       setCaptureMode(initialCaptureMode);
       setActiveTarget(initialTargetSubject || defaultTrackTarget);
+      setActiveSeriesContext(initialSeriesContext ?? null);
       setStatusQuickPublished(false);
     }
-  }, [isOpen, initialCaptureMode, initialTargetSubject, defaultTrackTarget, onPauseMainPlayer]);
+  }, [
+    isOpen,
+    initialCaptureMode,
+    initialTargetSubject,
+    initialSeriesContext,
+    defaultTrackTarget,
+    onPauseMainPlayer,
+  ]);
 
   const [step, setStep] = useState<FullscreenStep>('CAMERA_CAPTURE');
   const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
@@ -1795,6 +1816,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               isRecording={isRecording}
               micLevel01={micLevel01}
               catalogueLookup={catalogueAudioLookup}
+              activeSeriesContext={activeSeriesContext}
             />
 
             {/* Zone basse du châssis carré 1080×1080 : Réglages vidéo + Bouton REC + Bascule caméra */}
@@ -2104,7 +2126,16 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     activeTarget={activeTarget}
                     captureMode={captureMode}
                     durationSec={effectiveTrimmedDuration}
-                    onPublishToDrop={async ({ caption, publishToStatus, publishToFeed }) => {
+                    currentUserId={currentUserId}
+                    activeSeriesContext={activeSeriesContext}
+                    existingCreatorSeries={existingCreatorSeries}
+                    onPublishToDrop={async ({
+                      caption,
+                      publishToStatus,
+                      publishToFeed,
+                      series,
+                      continueNextEpisode,
+                    }) => {
                       const ok = await onPublishVideoToDrop({
                         blob: watermarkedVideoBlob,
                         durationSec: effectiveTrimmedDuration,
@@ -2113,8 +2144,22 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                         caption,
                         publishToStatus,
                         publishToFeed,
+                        series,
+                        continueNextEpisode,
                       });
-                      if (ok !== false) setStatusQuickPublished(true);
+                      if (ok !== false) {
+                        if (continueNextEpisode && series) {
+                          setActiveSeriesContext({
+                            seriesId: series.seriesId,
+                            seriesTitle: series.seriesTitle,
+                            nextEpisodeNumber: series.episodeNumber + 1,
+                            plannedTotalEpisodes: series.plannedTotalEpisodes ?? null,
+                          });
+                          handleRestartTrend();
+                        } else {
+                          setStatusQuickPublished(true);
+                        }
+                      }
                       return ok;
                     }}
                   />

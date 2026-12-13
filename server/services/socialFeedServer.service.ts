@@ -63,6 +63,14 @@ export interface ServerReDropRelay {
   relayedAtIso: string;
 }
 
+export interface ServerReactSeriesMeta {
+  seriesId: string;
+  seriesTitle: string;
+  episodeNumber: number;
+  plannedTotalEpisodes?: number | null;
+  episodeTitle?: string;
+}
+
 export interface ServerSocialFeedPost {
   id: string;
   archetype: string;
@@ -78,6 +86,7 @@ export interface ServerSocialFeedPost {
   captureMode?: string;
   videoIdbKey?: string;
   videoDurationSec?: number;
+  series?: ServerReactSeriesMeta;
   likedByUserIds: string[];
   dislikedByUserIds: string[];
   reDroppedByUserIds: string[];
@@ -89,6 +98,31 @@ export interface ServerSocialFeedPost {
   totalPointsGenerated: number;
   hiddenByModeration?: boolean;
   censorApprovedByAdmin?: boolean;
+}
+
+function sanitizeServerSeriesMeta(raw: unknown): ServerReactSeriesMeta | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const seriesId = typeof obj.seriesId === 'string' ? obj.seriesId.trim().slice(0, 64) : '';
+  const rawTitle = typeof obj.seriesTitle === 'string' ? obj.seriesTitle.trim().slice(0, 80) : '';
+  if (!seriesId || !rawTitle) return undefined;
+  const seriesTitle = sanitizeAndCensorContent(rawTitle).publicSafeText;
+  const episodeNumber = Math.max(1, Math.min(99, Math.round(Number(obj.episodeNumber) || 1)));
+  const plannedTotalEpisodes =
+    typeof obj.plannedTotalEpisodes === 'number' && Number.isFinite(obj.plannedTotalEpisodes)
+      ? Math.max(episodeNumber, Math.min(99, Math.round(obj.plannedTotalEpisodes)))
+      : null;
+  const rawEpTitle =
+    typeof obj.episodeTitle === 'string' && obj.episodeTitle.trim()
+      ? sanitizeAndCensorContent(obj.episodeTitle.trim().slice(0, 72)).publicSafeText
+      : undefined;
+  return {
+    seriesId,
+    seriesTitle,
+    episodeNumber,
+    plannedTotalEpisodes,
+    ...(rawEpTitle ? { episodeTitle: rawEpTitle } : {}),
+  };
 }
 
 export interface ServerUserStatusStory {
@@ -191,6 +225,14 @@ function asStringArray(raw: unknown): string[] {
 
 function mapDbPostRow(row: Record<string, unknown>): ServerSocialFeedPost {
   const createdAtIso = String(row.created_at || new Date().toISOString());
+  const rawTarget: Record<string, unknown> =
+    row.target && typeof row.target === 'object'
+      ? { ...(row.target as Record<string, unknown>) }
+      : { kind: 'TRACK', trackId: row.track_id || '', entityName: 'Artiste', title: 'Titre', subtitle: '', genre: '', cover: '' };
+  const unpackedSeries = sanitizeServerSeriesMeta(row.series ?? rawTarget.__series);
+  if ('__series' in rawTarget) {
+    delete rawTarget.__series;
+  }
   return {
     id: String(row.id),
     archetype: String(row.archetype || row.post_type || 'TRACK_VINYL'),
@@ -202,14 +244,12 @@ function mapDbPostRow(row: Record<string, unknown>): ServerSocialFeedPost {
     createdAtIso,
     createdAtLabel: 'Récemment',
     lastBoostedAtIso: String(row.last_boosted_at || createdAtIso),
-    target:
-      row.target && typeof row.target === 'object'
-        ? (row.target as Record<string, unknown>)
-        : { kind: 'TRACK', trackId: row.track_id || '', entityName: 'Artiste', title: 'Titre', subtitle: '', genre: '', cover: '' },
+    target: rawTarget,
     captureMode: typeof row.capture_mode === 'string' ? row.capture_mode : undefined,
     videoIdbKey: typeof row.video_idb_key === 'string' ? row.video_idb_key : undefined,
     videoDurationSec:
       typeof row.video_duration_sec === 'number' ? row.video_duration_sec : undefined,
+    ...(unpackedSeries ? { series: unpackedSeries } : {}),
     likedByUserIds: asStringArray(row.liked_by_user_ids),
     dislikedByUserIds: asStringArray(row.disliked_by_user_ids),
     reDroppedByUserIds: asStringArray(row.re_dropped_by_user_ids),
@@ -376,6 +416,8 @@ export async function createSharedSocialPost(params: {
   const rawCaption = String(params.rawPost.caption || '').trim().slice(0, 600);
   const sanitized = sanitizeAndCensorContent(rawCaption);
 
+  const safeSeries = sanitizeServerSeriesMeta(params.rawPost.series);
+
   const post: ServerSocialFeedPost = {
     id,
     archetype: String(params.rawPost.archetype || 'TRACK_VINYL').slice(0, 32),
@@ -399,6 +441,7 @@ export async function createSharedSocialPost(params: {
       typeof params.rawPost.videoDurationSec === 'number'
         ? Math.max(1, Math.min(30, Math.round(params.rawPost.videoDurationSec)))
         : undefined,
+    ...(safeSeries ? { series: safeSeries } : {}),
     likedByUserIds: [],
     dislikedByUserIds: [],
     reDroppedByUserIds: [],
@@ -454,7 +497,7 @@ export async function createSharedSocialPost(params: {
           track_id: typeof post.target.trackId === 'string' ? post.target.trackId : null,
           content: post.caption,
           media_url: post.videoIdbKey ?? null,
-          target: post.target,
+          target: post.series ? { ...post.target, __series: post.series } : post.target,
           capture_mode: post.captureMode ?? null,
           video_idb_key: post.videoIdbKey ?? null,
           video_duration_sec: post.videoDurationSec ?? null,

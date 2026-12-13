@@ -1,4 +1,12 @@
-import type { FeedCommentItem, PostArchetype, SocialFeedPost, SocialTargetSubject, StudioAudioCaptureMode, UserStatusStory } from '../types/social-feed.types';
+import type {
+  FeedCommentItem,
+  PostArchetype,
+  ReactSeriesMetadata,
+  SocialFeedPost,
+  SocialTargetSubject,
+  StudioAudioCaptureMode,
+  UserStatusStory,
+} from '../types/social-feed.types';
 import { computeCommentPointDelta, computePostLikePointDelta, computeReDropPointDelta, computeVideoPublishPointDelta, LIKE_RECO_QUARTER_POINT, roundPoints2 } from './social-points-ledger.service';
 import { toUserHandle, STATUS_MAX_LIFESPAN_MS } from './social-feed-seeds.service';
 
@@ -197,24 +205,65 @@ export function createManualFeedPost(params: {
 }
 
 export function createStudioVideoArtifacts(params: {
-  actor: ActingSocialUser; videoIdbKey: string; durationSec: number; captureMode: StudioAudioCaptureMode;
-  target: SocialTargetSubject; caption: string; publishToStatus: boolean; publishToFeed: boolean;
+  actor: ActingSocialUser;
+  videoIdbKey: string;
+  durationSec: number;
+  captureMode: StudioAudioCaptureMode;
+  target: SocialTargetSubject;
+  caption: string;
+  publishToStatus: boolean;
+  publishToFeed: boolean;
+  series?: ReactSeriesMetadata;
 }): { status?: UserStatusStory; feedPost?: SocialFeedPost; pointsDelta: number } {
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
   const pointsDelta = computeVideoPublishPointDelta(params.durationSec);
   const dur = Math.min(30, Math.max(1, Math.round(params.durationSec)));
-  const cleanCaption = params.caption.trim() || (params.captureMode === 'VOICE_OPINION_NO_MUSIC'
-    ? `Mon avis vocal 30s sur ${params.target.title}` : `Statut Drop 30s sur « ${params.target.title} »`);
-  const status: UserStatusStory | undefined = params.publishToStatus ? {
-    id: `st-${now}`, userId: params.actor.id, userName: params.actor.name, userHandle: toUserHandle(params.actor.name),
-    userAvatar: params.actor.avatar, captureMode: params.captureMode, videoIdbKey: params.videoIdbKey,
-    caption: cleanCaption, durationSec: dur, target: params.target, createdAtIso: nowIso,
-    expiresAtIso: new Date(now + STATUS_MAX_LIFESPAN_MS).toISOString(), seenByUserIds: [params.actor.id], likedByUserIds: [], dislikedByUserIds: [], reDroppedByUserIds: [],
-  } : undefined;
-  const feedPost: SocialFeedPost | undefined = params.publishToFeed ? {
-    ...createManualFeedPost({ archetype: 'VIDEO_OPINION', actor: params.actor, caption: cleanCaption, target: params.target, initialPoints: pointsDelta }),
-    captureMode: params.captureMode, videoIdbKey: params.videoIdbKey, videoDurationSec: dur,
-  } : undefined;
+  const seriesPrefix = params.series
+    ? `${params.series.seriesTitle} — Ép. ${params.series.episodeNumber}${
+        params.series.episodeTitle ? ` : ${params.series.episodeTitle}` : ''
+      }`
+    : '';
+  const cleanCaption =
+    params.caption.trim() ||
+    seriesPrefix ||
+    (params.captureMode === 'VOICE_OPINION_NO_MUSIC'
+      ? `Mon avis vocal 30s sur ${params.target.title}`
+      : `Statut Drop 30s sur « ${params.target.title} »`);
+  const status: UserStatusStory | undefined = params.publishToStatus
+    ? {
+        id: `st-${now}`,
+        userId: params.actor.id,
+        userName: params.actor.name,
+        userHandle: toUserHandle(params.actor.name),
+        userAvatar: params.actor.avatar,
+        captureMode: params.captureMode,
+        videoIdbKey: params.videoIdbKey,
+        caption: cleanCaption,
+        durationSec: dur,
+        target: params.target,
+        createdAtIso: nowIso,
+        expiresAtIso: new Date(now + STATUS_MAX_LIFESPAN_MS).toISOString(),
+        seenByUserIds: [params.actor.id],
+        likedByUserIds: [],
+        dislikedByUserIds: [],
+        reDroppedByUserIds: [],
+      }
+    : undefined;
+  const feedPost: SocialFeedPost | undefined = params.publishToFeed
+    ? {
+        ...createManualFeedPost({
+          archetype: 'VIDEO_OPINION',
+          actor: params.actor,
+          caption: cleanCaption,
+          target: params.target,
+          initialPoints: pointsDelta,
+        }),
+        captureMode: params.captureMode,
+        videoIdbKey: params.videoIdbKey,
+        videoDurationSec: dur,
+        ...(params.series ? { series: params.series } : {}),
+      }
+    : undefined;
   return { status, feedPost, pointsDelta };
 }

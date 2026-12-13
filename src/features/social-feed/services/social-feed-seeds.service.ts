@@ -6,7 +6,7 @@ import {
 } from './social-feed-normalize.service';
 
 export const STATUS_MAX_LIFESPAN_MS = 4 * 3_600_000;
-export const MAX_ACTIVE_ITEMS_PER_PROFILE = 10;
+export const MAX_ACTIVE_ITEMS_PER_PROFILE = 30;
 
 export function toUserHandle(name: string): string {
   const clean = name.replace(/\s*\(\+241\)/gi, '').replace(/\+241/g, '').trim();

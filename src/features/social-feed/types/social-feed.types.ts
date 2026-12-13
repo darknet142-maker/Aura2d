@@ -3,7 +3,27 @@ import type { ArtworkType } from '../../../components/CoverArtwork';
 export type PostArchetype = 'TRACK_VINYL' | 'SPOTLIGHT_VISUAL' | 'VIDEO_OPINION' | 'LYRIC_EXCERPT';
 export type StudioAudioCaptureMode = 'DROP_MUSIC_30S' | 'VOICE_OPINION_NO_MUSIC';
 export type SocialTargetKind = 'TRACK' | 'ALBUM' | 'ARTIST';
-export type FeedLensId = 'FOR_YOU_VIRAL' | 'TRENDING_REDROPS' | 'VIDEO_OPINIONS' | 'RANDOM_DISCOVERY';
+export type FeedLensId = 'FOR_YOU_VIRAL' | 'TRENDING_REDROPS' | 'VIDEO_OPINIONS' | 'REACT_SERIES' | 'RANDOM_DISCOVERY';
+
+export interface ReactSeriesMetadata {
+  /** Identifiant unique partagé par tous les épisodes de la même série Réact. */
+  seriesId: string;
+  /** Titre de la série (ex. « Décryptage AKALEZE »). */
+  seriesTitle: string;
+  /** Numéro de l'épisode (1, 2, 3…). */
+  episodeNumber: number;
+  /** Nombre total d'épisodes prévus (optionnel, ex. 3 pour « Ép. 1 / 3 »). */
+  plannedTotalEpisodes?: number | null;
+  /** Titre court spécifique à cet épisode (ex. « L’intro qui choque »). */
+  episodeTitle?: string;
+}
+
+export interface StudioSeriesLaunchContext {
+  seriesId: string;
+  seriesTitle: string;
+  nextEpisodeNumber: number;
+  plannedTotalEpisodes?: number | null;
+}
 export type ViralCohortTier = 1 | 2 | 3;
 
 export interface SocialTargetSubject {
@@ -84,6 +104,8 @@ export interface SocialFeedPost {
   totalPointsGenerated: number;
   isRandomDiscoverySlot?: boolean;
   censorApprovedByAdmin?: boolean;
+  /** Présent lorsque la publication fait partie d'une Série Réact multi-épisodes (30s par épisode). */
+  series?: ReactSeriesMetadata;
 }
 
 export interface UserStatusStory {
@@ -108,4 +130,5 @@ export interface UserStatusStory {
 export interface StudioLaunchConfig {
   captureMode: StudioAudioCaptureMode;
   targetSubject?: SocialTargetSubject;
+  seriesContext?: StudioSeriesLaunchContext;
 }

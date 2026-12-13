@@ -21,7 +21,9 @@ import type {
   SocialFeedPost,
   SocialTargetSubject,
   StudioAudioCaptureMode,
+  StudioSeriesLaunchContext,
 } from '../types/social-feed.types';
+import type { ReactSeriesBundle } from '../services/react-series.service';
 import type { useSocialFeedController } from '../hooks/useSocialFeedController';
 import { useInlineDropPreviewAudio } from '../hooks/useInlineDropPreviewAudio';
 import { buildComposerOptionsFromCatalogue } from '../services/social-target-options.service';
@@ -30,6 +32,7 @@ import { WhatsAppStyleStatusRail } from './WhatsAppStyleStatusRail';
 import { FeedInlineComposer } from './FeedInlineComposer';
 import { FeedPostCard } from './FeedPostCard';
 import { FilDiscoverySidebar } from './FilDiscoverySidebar';
+import { ReactSeriesBingeViewerModal } from './ReactSeriesBingeViewerModal';
 import { RecoCommentsDrawer } from './RecoCommentsDrawer';
 import { StatusFullscreenViewerModal } from './StatusFullscreenViewerModal';
 import { PublishRecoAndStatusModal } from './PublishRecoAndStatusModal';
@@ -63,13 +66,18 @@ export interface SocialRecommendationsFeedViewProps {
   onOpenEntitySheet: (name: string, role?: StudioEntityRole) => void;
   onOpenUserProfile: (userId: string) => void;
   onOpenScoutsRankings?: () => void;
-  onOpenCameraStudio: (mode: StudioAudioCaptureMode, target: SocialTargetSubject) => void;
+  onOpenCameraStudio: (
+    mode: StudioAudioCaptureMode,
+    target: SocialTargetSubject,
+    seriesContext?: StudioSeriesLaunchContext
+  ) => void;
 }
 
 type FeedSortMode = 'RELEVANCE' | 'CHRONO' | 'DEBATES';
 
 const LENS_TABS: { id: FeedLensId; label: string }[] = [
   { id: 'FOR_YOU_VIRAL', label: 'Pour vous' },
+  { id: 'REACT_SERIES', label: 'Séries' },
   { id: 'TRENDING_REDROPS', label: 'Tendances' },
   { id: 'VIDEO_OPINIONS', label: 'Vidéos 1:1' },
   { id: 'RANDOM_DISCOVERY', label: 'Découverte' },
@@ -108,6 +116,21 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
   const [activeHashtag, setActiveHashtag] = useState<string | null>(null);
   const [activeTrackFilterId, setActiveTrackFilterId] = useState<string | null>(null);
   const [filQuery, setFilQuery] = useState<string>('');
+  const [activeSeriesViewer, setActiveSeriesViewer] = useState<{
+    seriesId: string;
+    initialEpisodeIndex: number;
+  } | null>(null);
+
+  const seriesById = useMemo(
+    () => new Map<string, ReactSeriesBundle>(feedCtrl.seriesCatalog.map((s) => [s.seriesId, s])),
+    [feedCtrl.seriesCatalog]
+  );
+
+  const openSeriesViewer = (series: ReactSeriesBundle, episodeIndex = 0) => {
+    inlineAudio.stopInlinePreview();
+    onPauseMainPlayer();
+    setActiveSeriesViewer({ seriesId: series.seriesId, initialEpisodeIndex: episodeIndex });
+  };
 
   const defaultTarget: SocialTargetSubject = useMemo(
     () => ({
@@ -439,6 +462,14 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   key={post.id}
                   post={post}
                   currentUserId={currentUser.id}
+                  seriesBundle={post.series ? seriesById.get(post.series.seriesId) ?? null : null}
+                  watchedEpisodeIds={feedCtrl.watchedSeriesEpisodeIds}
+                  onOpenSeriesViewer={openSeriesViewer}
+                  onToggleFollowSeries={feedCtrl.handleToggleFollowSeries}
+                  onRecordNextSeriesEpisode={(mode, seriesContext) => {
+                    inlineAudio.stopInlinePreview();
+                    onOpenCameraStudio(mode, post.target, seriesContext);
+                  }}
                   trackPlays={realPlays}
                   trackRank={matchedTrack ? trackRankMap[matchedTrack.id]?.rank : undefined}
                   waveformPeaks={matchedTrack?.waveformPeaks}
@@ -511,6 +542,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
         <FilDiscoverySidebar
           currentTrackTarget={defaultTarget}
           posts={feedCtrl.posts}
+          seriesCatalog={feedCtrl.seriesCatalog}
           allTracksFlat={allTracksFlat}
           activeHashtag={activeHashtag}
           activeTrackFilterId={activeTrackFilterId}
@@ -519,10 +551,11 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
           onPlaySpecificTrack={onPlaySpecificTrack}
           onOpenTrackSheet={onOpenTrackSheet}
           onOpenUserProfile={onOpenUserProfile}
-          onOpenCameraStudio={(mode, target) => {
+          onOpenCameraStudio={(mode, target, seriesContext) => {
             inlineAudio.stopInlinePreview();
-            onOpenCameraStudio(mode, target);
+            onOpenCameraStudio(mode, target, seriesContext);
           }}
+          onOpenSeriesViewer={openSeriesViewer}
           onOpenScoutsRankings={onOpenScoutsRankings}
           onOpenTasteModal={() => setIsTasteModalOpen(true)}
         />
@@ -595,6 +628,29 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
         authorName={feedCtrl.reportingPost?.authorName || ''}
         onConfirmReport={feedCtrl.handleConfirmReport}
         onClose={() => feedCtrl.setReportingPost(null)}
+      />
+      <ReactSeriesBingeViewerModal
+        series={activeSeriesViewer ? seriesById.get(activeSeriesViewer.seriesId) ?? null : null}
+        initialEpisodeIndex={activeSeriesViewer?.initialEpisodeIndex ?? 0}
+        currentUserId={currentUser.id}
+        watchedEpisodeIds={feedCtrl.watchedSeriesEpisodeIds}
+        onClose={() => setActiveSeriesViewer(null)}
+        onMarkEpisodeWatched={feedCtrl.handleMarkSeriesEpisodeWatched}
+        onToggleFollowSeries={feedCtrl.handleToggleFollowSeries}
+        onToggleLikeEpisode={feedCtrl.handleTogglePostLike}
+        onOpenComments={(postId) => {
+          setActiveSeriesViewer(null);
+          feedCtrl.setActiveCommentsPostId(postId);
+        }}
+        onReportEpisode={(epPost) => {
+          setActiveSeriesViewer(null);
+          feedCtrl.setReportingPost(epPost);
+        }}
+        onOpenAuthorProfile={onOpenUserProfile}
+        onRecordNextEpisode={(mode, target, seriesContext) => {
+          inlineAudio.stopInlinePreview();
+          onOpenCameraStudio(mode, target, seriesContext);
+        }}
       />
       <TasteOnboardingVibesModal
         isOpen={isTasteModalOpen}

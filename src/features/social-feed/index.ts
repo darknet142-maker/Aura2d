@@ -9,6 +9,8 @@ export * from './services/studio-voice-mic.service';
 export * from './services/studioBroadcastAudioMixer.service';
 export * from './components/StudioBroadcastDeckBar';
 export * from './services/social-feed-mutations.service';
+export * from './services/react-series.service';
+export * from './components/ReactSeriesBingeViewerModal';
 export * from './services/social-target-options.service';
 export * from './services/community-scouts-leaderboard.service';
 export * from './services/targetMatchResolver.service';

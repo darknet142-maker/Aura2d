@@ -78,6 +78,23 @@ export function computeSinglePostViralScore(post: SocialFeedPost, options: RankF
 
 export function rankSocialFeedPosts(posts: SocialFeedPost[], options: RankFeedOptions): SocialFeedPost[] {
   if (posts.length === 0) return [];
+  if (options.lens === 'REACT_SERIES') {
+    // 1 carte représentative par série (le plus récent ou l'épisode 1), trié par fraîcheur/score
+    const latestBySeries = new Map<string, SocialFeedPost>();
+    for (const p of posts) {
+      if (!p.series?.seriesId) continue;
+      const existing = latestBySeries.get(p.series.seriesId);
+      if (
+        !existing ||
+        Date.parse(p.createdAtIso) > Date.parse(existing.createdAtIso)
+      ) {
+        latestBySeries.set(p.series.seriesId, p);
+      }
+    }
+    return Array.from(latestBySeries.values())
+      .map((p) => ({ ...p, isRandomDiscoverySlot: false }))
+      .sort((a, b) => computeSinglePostViralScore(b, options) - computeSinglePostViralScore(a, options));
+  }
   if (options.lens === 'VIDEO_OPINIONS') {
     return posts
       .filter((p) => p.archetype === 'VIDEO_OPINION')

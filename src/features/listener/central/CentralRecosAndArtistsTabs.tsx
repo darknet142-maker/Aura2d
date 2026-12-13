@@ -57,7 +57,9 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
           onOpenTrackSheet={openUserTrackSheet}
           onOpenEntitySheet={openUserEntitySheet}
           onOpenUserProfile={openUserListenerSheet}
-          onOpenCameraStudio={(mode, target) => openTrendStudioWithConfig(mode, target)}
+          onOpenCameraStudio={(mode, target, seriesContext) =>
+            openTrendStudioWithConfig(mode, target, seriesContext)
+          }
           onOpenScoutsRankings={() => {
             state.setHubRankDimension('ECLAIREURS');
             state.setHubTab('RANGS');

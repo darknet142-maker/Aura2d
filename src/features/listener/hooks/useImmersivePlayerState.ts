@@ -63,6 +63,7 @@ import {
   type SocialTargetSubject,
   type StudioAudioCaptureMode,
   type StudioLaunchConfig,
+  type StudioSeriesLaunchContext,
 } from '../../social-feed';
 
 export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
@@ -184,9 +185,10 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   // Les vidéos réactions et avis communautaires sont 100 % GRATUITS pour tous les utilisateurs DROP
   const openTrendStudioWithConfig = (
     captureMode: StudioAudioCaptureMode = 'DROP_MUSIC_30S',
-    targetSubject?: SocialTargetSubject
+    targetSubject?: SocialTargetSubject,
+    seriesContext?: StudioSeriesLaunchContext
   ) => {
-    setTrendStudioLaunchConfig({ captureMode, targetSubject });
+    setTrendStudioLaunchConfig({ captureMode, targetSubject, seriesContext });
     setShowTrendStudioModal(true);
   };
 

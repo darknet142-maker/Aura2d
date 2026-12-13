@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   Flame,
   Hash,
+  Layers,
   Mic,
   Play,
   ShieldCheck,
@@ -12,15 +13,18 @@ import {
 import { CoverArtwork } from '../../../components/CoverArtwork';
 import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
 import type { AnalyticsTrackItem } from '../../../components/ReusableAnalyticsSheets';
+import type { ReactSeriesBundle } from '../services/react-series.service';
 import type {
   SocialFeedPost,
   SocialTargetSubject,
   StudioAudioCaptureMode,
+  StudioSeriesLaunchContext,
 } from '../types/social-feed.types';
 
 export interface FilDiscoverySidebarProps {
   currentTrackTarget: SocialTargetSubject;
   posts: SocialFeedPost[];
+  seriesCatalog?: ReactSeriesBundle[];
   allTracksFlat: {
     track: AnalyticsTrackItem;
     albumIndex: number;
@@ -33,7 +37,12 @@ export interface FilDiscoverySidebarProps {
   onPlaySpecificTrack: (albumIdx: number, trackIdx: number) => void;
   onOpenTrackSheet: (trackId: string) => void;
   onOpenUserProfile: (userId: string) => void;
-  onOpenCameraStudio: (mode: StudioAudioCaptureMode, target: SocialTargetSubject) => void;
+  onOpenCameraStudio: (
+    mode: StudioAudioCaptureMode,
+    target: SocialTargetSubject,
+    seriesContext?: StudioSeriesLaunchContext
+  ) => void;
+  onOpenSeriesViewer?: (series: ReactSeriesBundle, episodeIndex?: number) => void;
   onOpenScoutsRankings?: () => void;
   onOpenTasteModal: () => void;
 }
@@ -51,6 +60,7 @@ function toSafeHashtag(rawTitle: string): string {
 export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
   currentTrackTarget,
   posts,
+  seriesCatalog = [],
   allTracksFlat,
   activeHashtag,
   activeTrackFilterId,
@@ -60,6 +70,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
   onOpenTrackSheet,
   onOpenUserProfile,
   onOpenCameraStudio,
+  onOpenSeriesViewer,
   onOpenScoutsRankings,
   onOpenTasteModal,
 }) => {
@@ -210,6 +221,67 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           </div>
         </div>
       </section>
+
+      {/* 1b. Séries Réact Multi-Épisodes en cours */}
+      {seriesCatalog.length > 0 && (
+        <section
+          data-testid="sidebar-react-series-section"
+          className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#F2C45A]" aria-hidden="true" />
+              <span>Séries Réact ({seriesCatalog.length})</span>
+            </h3>
+            <span className="text-[10px] font-bold text-[#F2C45A]">30s / ép.</span>
+          </div>
+
+          <div className="space-y-2">
+            {seriesCatalog.slice(0, 4).map((series) => {
+              const resumeEpNum =
+                series.episodes[series.resumeEpisodeIndex]?.series?.episodeNumber ?? 1;
+              const pct = Math.min(
+                100,
+                Math.round((series.watchedCount / Math.max(1, series.totalPublished)) * 100)
+              );
+              return (
+                <button
+                  key={series.seriesId}
+                  type="button"
+                  onClick={() => onOpenSeriesViewer?.(series, series.resumeEpisodeIndex)}
+                  className="w-full text-left p-2.5 rounded-xl bg-[#11131D] hover:bg-[#171A28] border border-white/[0.07] hover:border-[#E5B857]/45 transition space-y-1.5 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-white truncate">
+                      {series.seriesTitle}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#E5B857]/20 text-[#F5DA8D] text-[9.5px] font-black shrink-0 tabular-nums">
+                      {series.totalPublished} ép.
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] text-[#8E95A8] truncate">
+                    {series.authorName} · {series.target.title}
+                  </p>
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
+                    <span className="text-[#F2C45A]">
+                      {series.watchedCount > 0 ? `Reprendre Ép. ${resumeEpNum}` : 'Regarder Ép. 1'}
+                    </span>
+                    <span className="text-[#94A3B8] tabular-nums">
+                      {series.watchedCount}/{series.totalPublished}
+                    </span>
+                  </div>
+                  <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-[#E5B857] rounded-full transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* 2. Tendances & Hashtags en direct (cliquables pour filtrer le Fil) */}
       <section className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-2.5">

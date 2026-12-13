@@ -903,6 +903,9 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               isOpen={true}
               initialCaptureMode={trendStudioLaunchConfig.captureMode}
               initialTargetSubject={trendStudioLaunchConfig.targetSubject}
+              initialSeriesContext={trendStudioLaunchConfig.seriesContext ?? null}
+              existingCreatorSeries={socialFeedCtrl.creatorOwnSeries}
+              currentUserId={currentUser?.id || 'u-guest'}
               availableTargets={studioSelectableTargets}
               catalogueAudioLookup={allTracksFlat.map((m) => ({
                 id: m.track.id,
@@ -918,12 +921,15 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               }))}
               onPublishVideoToDrop={async (payload) => {
                 const success = await socialFeedCtrl.handlePublishStudioVideo(payload);
-                if (success) {
+                if (success && !payload.continueNextEpisode) {
                   if (!desktopSplitMode) setActiveModal('MINI');
-                  if (payload.publishToFeed) socialFeedCtrl.setActiveLens('FOR_YOU_VIRAL');
+                  if (payload.publishToFeed) {
+                    socialFeedCtrl.setActiveLens(payload.series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+                  }
                   setHubTab('RECOS');
                   setShowTrendStudioModal(false);
                 }
+                return success;
               }}
               onClose={() => setShowTrendStudioModal(false)}
               onPauseMainPlayer={() => {

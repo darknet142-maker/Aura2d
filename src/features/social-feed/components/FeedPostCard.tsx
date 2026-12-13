@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
+  BellRing,
   Check,
   Disc3,
   Flag,
   Heart,
+  Layers,
   MessageCircle,
   Mic,
   MoreVertical,
+  Play,
+  PlusCircle,
   Repeat2,
   Send,
   ThumbsDown,
@@ -14,7 +19,15 @@ import {
   User,
   Video,
 } from 'lucide-react';
-import type { SocialFeedPost, StudioAudioCaptureMode } from '../types/social-feed.types';
+import type {
+  SocialFeedPost,
+  StudioAudioCaptureMode,
+  StudioSeriesLaunchContext,
+} from '../types/social-feed.types';
+import {
+  formatEpisodeBadge,
+  type ReactSeriesBundle,
+} from '../services/react-series.service';
 import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-format.service';
 import { FeedAvatar } from './FeedAvatar';
 import { FeedTargetCard } from './FeedTargetCard';
@@ -51,6 +64,15 @@ export interface FeedPostCardProps {
   onClickHashtag?: (hashtag: string) => void;
   onDeletePost?: () => void;
   onReportPost?: () => void;
+  /** Données complètes de la Série Réact si ce post appartient à une série multi-épisodes. */
+  seriesBundle?: ReactSeriesBundle | null;
+  watchedEpisodeIds?: string[];
+  onOpenSeriesViewer?: (series: ReactSeriesBundle, episodeIndex?: number) => void;
+  onToggleFollowSeries?: (seriesId: string, seriesTitle: string) => void;
+  onRecordNextSeriesEpisode?: (
+    mode: StudioAudioCaptureMode,
+    seriesContext: StudioSeriesLaunchContext
+  ) => void;
 }
 
 /**
@@ -128,6 +150,11 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
   onClickHashtag,
   onDeletePost,
   onReportPost,
+  seriesBundle,
+  watchedEpisodeIds = [],
+  onOpenSeriesViewer,
+  onToggleFollowSeries,
+  onRecordNextSeriesEpisode,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -226,6 +253,141 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
       className="relative rounded-[24px] p-[1px] bg-gradient-to-b from-[#E5B857]/45 via-[#E5B857]/18 to-[#E5B857]/32"
     >
       <div className="rounded-[23px] bg-[#0B0C12] p-4 space-y-3.5">
+        {/* Bandeau Série Réact Multi-Épisodes (si ce post fait partie d'une série 30s) */}
+        {post.series && (
+          <div
+            data-testid="feed-card-series-banner"
+            className="rounded-2xl bg-[linear-gradient(135deg,rgba(24,19,10,0.96)_0%,rgba(14,15,22,0.96)_100%)] border border-[#E5B857]/40 p-3 space-y-2.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E5B857] text-[#090A0E] text-[10px] font-black tracking-wide shrink-0">
+                    <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>
+                      SÉRIE ·{' '}
+                      {formatEpisodeBadge(post.series, seriesBundle?.totalPublished)}
+                    </span>
+                  </span>
+                  {seriesBundle && seriesBundle.totalPublished > 1 && (
+                    <span className="text-[10.5px] font-semibold text-[#C8AE74] tabular-nums">
+                      {seriesBundle.watchedCount}/{seriesBundle.totalPublished} vu
+                      {seriesBundle.watchedCount > 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs sm:text-[13px] font-extrabold text-white truncate">
+                  {post.series.seriesTitle}
+                  {post.series.episodeTitle ? (
+                    <span className="font-semibold text-[#F5DA8D]">
+                      {' '}
+                      — {post.series.episodeTitle}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {seriesBundle && onToggleFollowSeries && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleFollowSeries(seriesBundle.seriesId, seriesBundle.seriesTitle)
+                    }
+                    className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
+                      seriesBundle.isFollowed
+                        ? 'bg-[#E5B857]/20 border-[#E5B857] text-[#F5DA8D]'
+                        : 'bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-white'
+                    }`}
+                  >
+                    {seriesBundle.isFollowed ? (
+                      <>
+                        <BellRing className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>Suivie</span>
+                      </>
+                    ) : (
+                      <>
+                        <Bell className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span>Suivre</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {seriesBundle && onOpenSeriesViewer && (
+                  <button
+                    type="button"
+                    data-testid="feed-card-watch-series-btn"
+                    onClick={() => {
+                      const currentIdx = Math.max(
+                        0,
+                        seriesBundle.episodes.findIndex((e) => e.id === post.id)
+                      );
+                      onOpenSeriesViewer(seriesBundle, currentIdx);
+                    }}
+                    className="px-2.5 py-1 rounded-full bg-[#E5B857] hover:brightness-105 text-[#090A0E] text-[10.5px] font-black inline-flex items-center gap-1 transition cursor-pointer"
+                  >
+                    <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+                    <span>
+                      {seriesBundle.totalPublished > 1
+                        ? `Série (${seriesBundle.totalPublished})`
+                        : 'Mode Série'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Chapitres cliquables Ép. 1, Ép. 2, Ép. 3… + Bouton "+ Ép. suivant" pour l'auteur */}
+            {seriesBundle && (
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+                {seriesBundle.episodes.map((ep, idx) => {
+                  const epNum = ep.series?.episodeNumber ?? idx + 1;
+                  const isThisCard = ep.id === post.id;
+                  const isWatched = watchedEpisodeIds.includes(ep.id);
+                  return (
+                    <button
+                      key={ep.id}
+                      type="button"
+                      onClick={() => onOpenSeriesViewer?.(seriesBundle, idx)}
+                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold border inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer ${
+                        isThisCard
+                          ? 'bg-[#E5B857]/25 border-[#E5B857] text-[#FFF1C7]'
+                          : isWatched
+                            ? 'bg-emerald-500/12 border-emerald-400/35 text-emerald-300'
+                            : 'bg-white/[0.05] hover:bg-white/[0.1] border-white/10 text-[#CBD5E1]'
+                      }`}
+                    >
+                      {isWatched && !isThisCard && (
+                        <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>Ép. {epNum}</span>
+                    </button>
+                  );
+                })}
+
+                {post.authorId === currentUserId && onRecordNextSeriesEpisode && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRecordNextSeriesEpisode('DROP_MUSIC_30S', {
+                        seriesId: seriesBundle.seriesId,
+                        seriesTitle: seriesBundle.seriesTitle,
+                        nextEpisodeNumber: seriesBundle.nextEpisodeNumber,
+                        plannedTotalEpisodes: seriesBundle.plannedTotal,
+                      })
+                    }
+                    className="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-[#DE1B34]/20 hover:bg-[#DE1B34]/35 border border-[#DE1B34]/50 text-rose-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+                  >
+                    <PlusCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>+ Ép. {seriesBundle.nextEpisodeNumber}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {latestRelay && (
           <div className="flex items-start gap-2 text-xs text-[#9CA3B8] pb-2 border-b border-white/[0.06]">
             <Repeat2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#F2C45A]" strokeWidth={1.8} />

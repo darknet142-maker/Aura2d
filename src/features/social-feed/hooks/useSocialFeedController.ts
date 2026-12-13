@@ -1,6 +1,22 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import type { CommunityRecommendationItem } from '../../../utils/rankingEngine';
-import type { FeedLensId, PostArchetype, SocialFeedPost, SocialTargetSubject, StudioAudioCaptureMode } from '../types/social-feed.types';
+import type {
+  FeedLensId,
+  PostArchetype,
+  ReactSeriesMetadata,
+  SocialFeedPost,
+  SocialTargetSubject,
+  StudioAudioCaptureMode,
+} from '../types/social-feed.types';
+import {
+  buildReactSeriesCatalog,
+  listCreatorOwnSeries,
+  loadFollowedSeriesIds,
+  loadWatchedSeriesEpisodeIds,
+  persistWatchedSeriesEpisodeId,
+  sanitizeReactSeriesMeta,
+  toggleFollowedSeriesId,
+} from '../services/react-series.service';
 import { resolveFlagshipTrackIdForTarget, type MinimalCatalogueTrackRef } from '../services/social-points-ledger.service';
 import { rankSocialFeedPosts, type RankableTrackContext } from '../services/viral-feed-ranking.service';
 import { countUserActiveProfileItems, deleteSocialVideoBlob, loadPersistedSocialPosts, MAX_ACTIVE_ITEMS_PER_PROFILE, savePersistedSocialPosts, saveSocialVideoBlob } from '../services/status-video-storage.service';
@@ -45,6 +61,8 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   const [isQuotaCleanupOpen, setIsQuotaCleanupOpen] = useState(false);
   const [reportingPost, setReportingPost] = useState<SocialFeedPost | null>(null);
   const [reportedIds, setReportedIds] = useState<string[]>(() => { try { const s = window.localStorage.getItem('drop_reported_posts_v1'); return s ? JSON.parse(s) : []; } catch { return []; } });
+  const [watchedSeriesEpisodeIds, setWatchedSeriesEpisodeIds] = useState<string[]>(() => loadWatchedSeriesEpisodeIds());
+  const [followedSeriesIds, setFollowedSeriesIds] = useState<string[]>(() => loadFollowedSeriesIds());
 
   useEffect(() => savePersistedSocialPosts(posts), [posts]);
 
@@ -81,8 +99,17 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   const statusCtrl = useStatusStoriesState({ actorId: actor.id, creditPointsToTarget, onToast });
   const ownActiveItemsCount = useMemo(() => countUserActiveProfileItems(actor.id, posts, statusCtrl.activeStatuses), [actor.id, posts, statusCtrl.activeStatuses]);
   const visiblePosts = useMemo(() => posts.filter((p) => !reportedIds.includes(p.id)), [posts, reportedIds]);
+  const seriesCatalog = useMemo(
+    () => buildReactSeriesCatalog(visiblePosts, watchedSeriesEpisodeIds, followedSeriesIds),
+    [visiblePosts, watchedSeriesEpisodeIds, followedSeriesIds]
+  );
+  const creatorOwnSeries = useMemo(
+    () => listCreatorOwnSeries(visiblePosts, actor.id),
+    [visiblePosts, actor.id]
+  );
   const rankedPosts = useMemo(() => {
     const raw = rankSocialFeedPosts(visiblePosts, { lens: activeLens, likedTrackIds, tracksById, randomSeed, tasteProfile: loadUserTasteProfile() });
+    if (activeLens === 'REACT_SERIES') return raw;
     const now = Date.now();
     const fresh = visiblePosts.filter((p) => {
       const match = p.authorId === actor.id || (now - Date.parse(p.createdAtIso)) < 24 * 3600_000;
@@ -91,6 +118,28 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     const freshIds = new Set(fresh.map((p) => p.id));
     return [...fresh, ...raw.filter((p) => !freshIds.has(p.id))];
   }, [visiblePosts, activeLens, likedTrackIds, tracksById, randomSeed, actor.id]);
+
+  const handleMarkSeriesEpisodeWatched = useCallback((postId: string) => {
+    setWatchedSeriesEpisodeIds((prev) => persistWatchedSeriesEpisodeId(postId, prev));
+  }, []);
+
+  const handleToggleFollowSeries = useCallback(
+    (seriesId: string, seriesTitle?: string) => {
+      let nowFollowed = false;
+      setFollowedSeriesIds((prev) => {
+        const res = toggleFollowedSeriesId(seriesId, prev);
+        nowFollowed = res.isNowFollowed;
+        return res.next;
+      });
+      onToast(
+        nowFollowed
+          ? `Série « ${seriesTitle || 'Réact'} » suivie`
+          : `Série retirée de vos suivis`,
+        nowFollowed ? 'bg-amber-400' : 'bg-slate-400'
+      );
+    },
+    [onToast]
+  );
 
   const handleTogglePostLike = useCallback((pId: string) => {
     void reactSharedFeedPost(pId, { action: 'LIKE' });
@@ -206,27 +255,64 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     setActiveLens('FOR_YOU_VIRAL'); creditPointsToTarget(target, 0.35, 1); onToast('Recommandation publiée', 'bg-amber-400'); return true;
   }, [actor, posts, statusCtrl.activeStatuses, creditPointsToTarget, onToast]);
 
-  const handlePublishStudioVideo = useCallback(async (payload: { blob: Blob; durationSec: number; captureMode: StudioAudioCaptureMode; target: SocialTargetSubject; caption: string; publishToStatus: boolean; publishToFeed: boolean }): Promise<boolean> => {
-    const needed = (payload.publishToStatus ? 1 : 0) + (payload.publishToFeed ? 1 : 0);
-    if (countUserActiveProfileItems(actor.id, posts, statusCtrl.activeStatuses) + needed > MAX_ACTIVE_ITEMS_PER_PROFILE) {
-      setIsQuotaCleanupOpen(true); onToast('Quota 10 items atteint : supprimez un statut pour faire de la place.', 'bg-rose-500'); return false;
-    }
-    const videoIdbKey = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    await saveSocialVideoBlob(videoIdbKey, payload.blob);
-    const { status, feedPost, pointsDelta } = createStudioVideoArtifacts({ actor, videoIdbKey, ...payload });
-    if (status) statusCtrl.prependStatus(status);
-    if (feedPost) {
-      void publishSharedFeedPost(feedPost);
-      setPosts((prev) => { const next = [feedPost, ...prev]; savePersistedSocialPosts(next); return next; });
-      setActiveLens('FOR_YOU_VIRAL');
-    }
-    creditPointsToTarget(payload.target, pointsDelta, payload.publishToFeed ? 1 : 0);
-    onToast('Vidéo publiée avec succès', 'bg-emerald-400');
-    return true;
-  }, [actor, posts, statusCtrl, creditPointsToTarget, onToast]);
+  const handlePublishStudioVideo = useCallback(
+    async (payload: {
+      blob: Blob;
+      durationSec: number;
+      captureMode: StudioAudioCaptureMode;
+      target: SocialTargetSubject;
+      caption: string;
+      publishToStatus: boolean;
+      publishToFeed: boolean;
+      series?: ReactSeriesMetadata;
+    }): Promise<boolean> => {
+      const needed = (payload.publishToStatus ? 1 : 0) + (payload.publishToFeed ? 1 : 0);
+      if (
+        countUserActiveProfileItems(actor.id, posts, statusCtrl.activeStatuses) + needed >
+        MAX_ACTIVE_ITEMS_PER_PROFILE
+      ) {
+        setIsQuotaCleanupOpen(true);
+        onToast(
+          `Quota ${MAX_ACTIVE_ITEMS_PER_PROFILE} items atteint : supprimez un statut pour faire de la place.`,
+          'bg-rose-500'
+        );
+        return false;
+      }
+      const videoIdbKey = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      await saveSocialVideoBlob(videoIdbKey, payload.blob);
+      const cleanSeries = sanitizeReactSeriesMeta(payload.series);
+      const { status, feedPost, pointsDelta } = createStudioVideoArtifacts({
+        actor,
+        videoIdbKey,
+        ...payload,
+        series: cleanSeries,
+      });
+      if (status) statusCtrl.prependStatus(status);
+      if (feedPost) {
+        void publishSharedFeedPost(feedPost);
+        setPosts((prev) => {
+          const next = [feedPost, ...prev];
+          savePersistedSocialPosts(next);
+          return next;
+        });
+        setActiveLens(cleanSeries ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+      }
+      creditPointsToTarget(payload.target, pointsDelta, payload.publishToFeed ? 1 : 0);
+      onToast(
+        cleanSeries
+          ? `${cleanSeries.seriesTitle} — Ép. ${cleanSeries.episodeNumber} publié !`
+          : 'Vidéo publiée avec succès',
+        'bg-emerald-400'
+      );
+      return true;
+    },
+    [actor, posts, statusCtrl, creditPointsToTarget, onToast]
+  );
 
   return {
-    posts, rankedPosts, activeLens, setActiveLens, ownActiveItemsCount, maxProfileItems: MAX_ACTIVE_ITEMS_PER_PROFILE,
+    posts, rankedPosts, seriesCatalog, creatorOwnSeries, watchedSeriesEpisodeIds, followedSeriesIds,
+    handleMarkSeriesEpisodeWatched, handleToggleFollowSeries,
+    activeLens, setActiveLens, ownActiveItemsCount, maxProfileItems: MAX_ACTIVE_ITEMS_PER_PROFILE,
     isQuotaCleanupOpen, setIsQuotaCleanupOpen, shuffleDiscoveryFeed: () => setRandomSeed((s) => s + 1),
     activeCommentsPostId, setActiveCommentsPostId, isComposerOpen, setIsComposerOpen, reportingPost, setReportingPost,
     handleConfirmReport, handleTogglePostLike, handleTogglePostDislike, handleToggleCommentLike, handleTogglePostReDrop, handleAddComment, handleRecordDiscovery,
