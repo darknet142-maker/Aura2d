@@ -189,10 +189,11 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
       isOpen={isOpen}
       onClose={handleCloseAll}
       title="Offres et Pass Drop"
-      overlayClassName="fixed inset-0 z-[170] flex items-center justify-center p-2.5 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
-      contentClassName="font-sans relative w-full max-w-[424px] pt-[52px] sm:pt-[62px] focus:outline-none my-auto"
+      overlayClassName="fixed inset-0 flex items-center justify-center p-2.5 sm:p-4 bg-black/88 backdrop-blur-md overflow-y-auto"
+      zIndex={210}
+      contentClassName="font-sans relative w-full max-w-[424px] pt-[74px] sm:pt-[84px] focus:outline-none my-auto"
     >
-      {/* ORNEMENT 3D LUXE EN RELIEF AU SOMMET (COURONNE + CASQUE STUDIO OR + VINYLE PNG TRANSPARENT) */}
+      {/* ORNEMENT 3D LUXE DERRIÈRE LE BORD SUPÉRIEUR (NE MASQUE JAMAIS LE LOGO NI LES TEXTES) */}
       <img
         src="/sub-header-ornament.png"
         alt=""
@@ -201,11 +202,11 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
         height={224}
         loading="eager"
         decoding="async"
-        className="pointer-events-none select-none absolute top-[-2px] left-1/2 -translate-x-1/2 w-[268px] sm:w-[300px] h-auto z-20"
+        className="pointer-events-none select-none absolute top-0 left-1/2 -translate-x-1/2 w-[250px] sm:w-[278px] h-auto z-0"
       />
 
-      {/* COQUE PRINCIPALE OBSIDIENNE & FILETS OR CHAMPAGNE */}
-      <div className="relative z-10 rounded-[26px] bg-[#08090D] border border-[#E5B84B]/55 shadow-[0_24px_70px_rgba(0,0,0,0.94),0_0_28px_rgba(232,180,56,0.16)] flex flex-col max-h-[86dvh] text-[#F5F2EB] overflow-hidden">
+      {/* COQUE PRINCIPALE AU PREMIER PLAN : LOGO & TEXTES 100 % VISIBLES */}
+      <div className="relative z-20 rounded-[26px] bg-[#08090D] border border-[#E5B84B]/55 shadow-[0_24px_70px_rgba(0,0,0,0.94),0_0_28px_rgba(232,180,56,0.16)] flex flex-col max-h-[84dvh] text-[#F5F2EB] overflow-hidden">
         {/* EN-TÊTE SCULPTÉ : LOGO OFFICIEL DROP + SOLDE + BOUTON FERMER OR */}
         <div className="relative z-30 flex items-center justify-between gap-2 px-4 pt-4 pb-2.5 bg-gradient-to-b from-[#13141B]/95 via-[#0B0C11]/95 to-transparent border-b border-white/[0.06]">
           <div className="flex items-center gap-2.5 min-w-0">

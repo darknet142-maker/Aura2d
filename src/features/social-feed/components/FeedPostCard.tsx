@@ -18,6 +18,8 @@ import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-fo
 import { FeedAvatar } from './FeedAvatar';
 import { FeedTargetCard } from './FeedTargetCard';
 import { FeedVideoPlayer } from './FeedVideoPlayer';
+import { CensoredSafeText } from '../../../shared/ui/CensoredSafeText';
+import { parseCensoredTextSegments } from '../../../shared/security/contentSanitizerAndCensor';
 
 export interface FeedPostCardProps {
   post: SocialFeedPost;
@@ -55,29 +57,46 @@ export interface FeedPostCardProps {
  */
 function renderHighlightedCaption(
   caption: string,
-  onClickHashtag?: (tag: string) => void
+  onClickHashtag?: (tag: string) => void,
+  approvedByAdmin = false
 ): React.ReactNode {
-  const parts = caption.split(/(#[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)/g);
-  return parts.map((part, idx) =>
-    part.startsWith('#') && part.length > 1 ? (
-      onClickHashtag ? (
-        <button
-          key={idx}
-          type="button"
-          onClick={() => onClickHashtag(part)}
-          className="font-extrabold text-[#F2C45A] hover:underline cursor-pointer"
-        >
-          {part}
-        </button>
-      ) : (
-        <span key={idx} className="font-extrabold text-[#F2C45A]">
-          {part}
-        </span>
-      )
-    ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    )
-  );
+  const segments = parseCensoredTextSegments(caption, !approvedByAdmin);
+  return segments.map((seg, segIdx) => {
+    if (seg.type === 'CENSORED') {
+      return (
+        <CensoredSafeText
+          key={`c-${segIdx}`}
+          text={`⟦DROP_CENSORED:${seg.kind}:${seg.cipher}⟧`}
+          approvedByAdmin={false}
+        />
+      );
+    }
+    const parts = seg.value.split(/(#[A-Za-zÀ-ÖØ-öø-ÿ0-9_-]+)/g);
+    return (
+      <React.Fragment key={`t-${segIdx}`}>
+        {parts.map((part, idx) =>
+          part.startsWith('#') && part.length > 1 ? (
+            onClickHashtag ? (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => onClickHashtag(part)}
+                className="font-extrabold text-[#F2C45A] hover:underline cursor-pointer"
+              >
+                {part}
+              </button>
+            ) : (
+              <span key={idx} className="font-extrabold text-[#F2C45A]">
+                {part}
+              </span>
+            )
+          ) : (
+            <React.Fragment key={idx}>{part}</React.Fragment>
+          )
+        )}
+      </React.Fragment>
+    );
+  });
 }
 
 export const FeedPostCard: React.FC<FeedPostCardProps> = ({
@@ -219,7 +238,9 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               </button>
               <span> a republié</span>
               {latestRelay.quote && (
-                <p className="text-[#D4D8E3] mt-0.5 break-words">« {latestRelay.quote} »</p>
+                <p className="text-[#D4D8E3] mt-0.5 break-words">
+                  « <CensoredSafeText text={latestRelay.quote} /> »
+                </p>
               )}
             </div>
           </div>
@@ -364,7 +385,11 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                 post.archetype === 'LYRIC_EXCERPT' ? 'italic' : ''
               } ${!expandedCaption && isLongCaption ? 'line-clamp-4' : ''}`}
             >
-              {renderHighlightedCaption(post.caption, onClickHashtag)}
+              {renderHighlightedCaption(
+                post.caption,
+                onClickHashtag,
+                Boolean(post.censorApprovedByAdmin)
+              )}
             </p>
             {isLongCaption && (
               <button
@@ -577,7 +602,10 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             <div className="min-w-0 flex-1">
               <p className="text-xs text-[#E6E8EE] line-clamp-2 break-words">
                 <span className="font-bold text-white mr-1.5">{topComment.authorName}</span>
-                {topComment.body}
+                <CensoredSafeText
+                  text={topComment.body}
+                  approvedByAdmin={Boolean(topComment.censorApprovedByAdmin)}
+                />
               </p>
               {post.comments.length > 1 && (
                 <span className="inline-block mt-1 text-[11px] font-semibold text-[#F2C45A]">

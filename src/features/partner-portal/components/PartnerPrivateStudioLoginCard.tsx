@@ -198,8 +198,8 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
             />
           </svg>
 
-          {/* EN-TÊTE HAUT-GAUCHE : LOGO OFFICIEL DROP + FILETS OR « BUSINESS » */}
-          <header className="relative z-10 px-6 pt-5 pb-3.5 pr-[136px] sm:pr-[152px]">
+          {/* EN-TÊTE HAUT-GAUCHE AU PREMIER PLAN (z-40) : LOGO OFFICIEL DROP + « BUSINESS » TOUJOURS 100 % VISIBLES */}
+          <header className="relative z-40 px-6 pt-5 pb-5 pr-[136px] sm:pr-[152px]">
             <div className="inline-flex flex-col items-center">
               <DropOfficialLogo className="h-[25px] sm:h-[28px] w-auto" />
               <div className="mt-2 flex items-center gap-2 w-full min-w-[148px]">

@@ -105,6 +105,8 @@ import {
   removeSocialCommentByAdmin,
   reportSharedSocialPost,
   resolveSocialPostReportByAdmin,
+  updateSocialCommentCensorByAdmin,
+  type SocialPostReportStatus,
 } from './services/socialFeedServer.service.js';
 import {
   createSocialCommentReport,
@@ -2195,8 +2197,13 @@ export function createDropApiApp(): express.Express {
   });
 
   app.patch('/api/admin/feed/reports/:reportId', requireAuth, requireAdmin, async (req, res) => {
-    const decision =
-      req.body?.decision === 'POST_REMOVED' ? 'POST_REMOVED' : 'DISMISSED';
+    const rawDec = String(req.body?.decision || '');
+    const decision: Exclude<SocialPostReportStatus, 'OPEN'> =
+      rawDec === 'POST_REMOVED' ||
+      rawDec === 'APPROVED_RESTORED' ||
+      rawDec === 'KEEP_CENSORED'
+        ? rawDec
+        : 'DISMISSED';
     const suspendAuthor = Boolean(req.body?.suspendAuthor);
     const reviewerName = req.authUser?.displayName || 'Admin DROP';
     const result = await resolveSocialPostReportByAdmin({
@@ -2246,8 +2253,13 @@ export function createDropApiApp(): express.Express {
       res.status(400).json({ status: 'error', message: 'Aucun signalement sélectionné.' });
       return;
     }
-    const decision =
-      req.body?.decision === 'POST_REMOVED' ? 'POST_REMOVED' : 'DISMISSED';
+    const rawDec = String(req.body?.decision || '');
+    const decision: Exclude<SocialPostReportStatus, 'OPEN'> =
+      rawDec === 'POST_REMOVED' ||
+      rawDec === 'APPROVED_RESTORED' ||
+      rawDec === 'KEEP_CENSORED'
+        ? rawDec
+        : 'DISMISSED';
     const adminNote = typeof req.body?.adminNote === 'string' ? req.body.adminNote : undefined;
     const reviewerName = req.authUser?.displayName || 'Admin DROP';
 
@@ -2315,8 +2327,13 @@ export function createDropApiApp(): express.Express {
   });
 
   app.patch('/api/admin/feed/comment-reports/:reportId', requireAuth, requireAdmin, async (req, res) => {
-    const decision =
-      req.body?.decision === 'COMMENT_REMOVED' ? 'COMMENT_REMOVED' : 'DISMISSED';
+    const rawDec = String(req.body?.decision || '');
+    const decision: 'DISMISSED' | 'COMMENT_REMOVED' | 'APPROVED_RESTORED' | 'KEEP_CENSORED' =
+      rawDec === 'COMMENT_REMOVED' ||
+      rawDec === 'APPROVED_RESTORED' ||
+      rawDec === 'KEEP_CENSORED'
+        ? rawDec
+        : 'DISMISSED';
     const reviewerName = req.authUser?.displayName || 'Admin DROP';
     const result = resolveSocialCommentReportRecord({
       reportId: String(req.params.reportId || ''),
@@ -2340,6 +2357,12 @@ export function createDropApiApp(): express.Express {
           adminSuspendUser(result.report.commentAuthorId);
         }
       }
+    } else if (decision === 'APPROVED_RESTORED' || decision === 'KEEP_CENSORED') {
+      await updateSocialCommentCensorByAdmin(
+        result.report.postId,
+        result.report.commentId,
+        decision
+      );
     }
     res.status(200).json({ status: 'ok', report: result.report });
   });
@@ -2348,8 +2371,13 @@ export function createDropApiApp(): express.Express {
     const reportIds: string[] = Array.isArray(req.body?.reportIds)
       ? req.body.reportIds.filter((id: unknown): id is string => typeof id === 'string')
       : [];
-    const decision =
-      req.body?.decision === 'COMMENT_REMOVED' ? 'COMMENT_REMOVED' : 'DISMISSED';
+    const rawDec = String(req.body?.decision || '');
+    const decision: 'DISMISSED' | 'COMMENT_REMOVED' | 'APPROVED_RESTORED' | 'KEEP_CENSORED' =
+      rawDec === 'COMMENT_REMOVED' ||
+      rawDec === 'APPROVED_RESTORED' ||
+      rawDec === 'KEEP_CENSORED'
+        ? rawDec
+        : 'DISMISSED';
     const reviewerName = req.authUser?.displayName || 'Admin DROP';
     let processed = 0;
     for (const rid of reportIds.slice(0, 100)) {
@@ -2358,6 +2386,8 @@ export function createDropApiApp(): express.Express {
         processed += 1;
         if (decision === 'COMMENT_REMOVED') {
           await removeSocialCommentByAdmin(r.report.postId, r.report.commentId);
+        } else if (decision === 'APPROVED_RESTORED' || decision === 'KEEP_CENSORED') {
+          await updateSocialCommentCensorByAdmin(r.report.postId, r.report.commentId, decision);
         }
       }
     }

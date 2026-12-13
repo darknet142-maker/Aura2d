@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ChevronDown, Mic, Send, Video, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Mic, Send, ShieldAlert, Video, X } from 'lucide-react';
 import { CoverArtwork } from '../../../components/CoverArtwork';
+import { detectLinksOrScriptsPreview } from '../../../shared/security/contentSanitizerAndCensor';
 import type {
   ComposerSelectableOption,
   PostArchetype,
@@ -42,7 +43,12 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
   const [targetKind, setTargetKind] = useState<SocialTargetKind>('TRACK');
   const [selectedKey, setSelectedKey] = useState<string>('');
   const [caption, setCaption] = useState('');
+  const [policyConfirmedForText, setPolicyConfirmedForText] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const policyCheck = useMemo(() => detectLinksOrScriptsPreview(caption), [caption]);
+  const needsPolicyConfirm =
+    policyCheck.hasViolation && policyConfirmedForText !== caption.trim();
 
   const optionsList = useMemo(() => {
     if (targetKind === 'ALBUM') return albumOptions;
@@ -67,10 +73,15 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
     e.preventDefault();
     const trimmed = caption.trim();
     if (!trimmed) return;
+    if (policyCheck.hasViolation && policyConfirmedForText !== trimmed) {
+      setPolicyConfirmedForText(trimmed);
+      return;
+    }
     const archetype: PostArchetype = activeTarget.kind === 'TRACK' ? 'TRACK_VINYL' : 'SPOTLIGHT_VISUAL';
     const ok = onPublishCard(archetype, activeTarget, trimmed);
     if (ok !== false) {
       setCaption('');
+      setPolicyConfirmedForText(null);
       setPickerOpen(false);
       setExpanded(false);
     }
@@ -139,10 +150,43 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
             rows={3}
             maxLength={MAX_POST_CHARS}
             value={caption}
-            onChange={(e) => setCaption(e.target.value)}
+            onChange={(e) => {
+              setCaption(e.target.value);
+              if (policyConfirmedForText) setPolicyConfirmedForText(null);
+            }}
             placeholder={`Qu’avez-vous pensé de « ${activeTarget.title} » ? Lancez la discussion…`}
             className="w-full rounded-xl bg-[#131722] border border-white/[0.08] px-3.5 py-2.5 text-sm text-[#F4F5F7] placeholder-[#6B7285] focus:outline-none focus:border-[#DE1B34] resize-none leading-relaxed"
           />
+
+          {policyCheck.hasViolation && (
+            <div
+              role="alert"
+              data-testid="fil-composer-policy-warning"
+              className={`rounded-xl border px-3 py-2.5 text-xs space-y-1 ${
+                policyCheck.hasScripts
+                  ? 'bg-rose-500/15 border-rose-500/45 text-rose-100'
+                  : 'bg-amber-500/12 border-amber-400/45 text-amber-100'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 font-extrabold">
+                {policyCheck.hasScripts ? (
+                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {policyCheck.hasScripts
+                    ? 'Avertissement Sécurité : script ou code détecté (interdit)'
+                    : 'Avertissement Politique DROP : lien externe détecté (interdit)'}
+                </span>
+              </div>
+              <p className="text-[11px] leading-relaxed opacity-90">
+                La publication de liens ou de scripts ne correspond pas à notre politique. Si vous publiez quand même,
+                l’élément sera automatiquement converti en texte brut chiffré/flouté (non cliquable, non exécutable) et
+                transmis automatiquement aux administrateurs pour vérification.
+              </p>
+            </div>
+          )}
 
           {/* Œuvre liée sélectionnée */}
           <div className="rounded-xl bg-[#131722] border border-white/[0.07] p-2.5 space-y-2.5">
@@ -240,10 +284,22 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
           <button
             type="submit"
             disabled={!caption.trim()}
-            className="min-h-[40px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+            className={`min-h-[40px] px-4 rounded-xl disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+              policyCheck.hasViolation
+                ? needsPolicyConfirm
+                  ? 'bg-amber-500 hover:bg-amber-400 text-[#080A0F] font-extrabold'
+                  : 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
+                : 'bg-[#DE1B34] hover:bg-[#c8182f] text-white'
+            }`}
           >
             <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Publier</span>
+            <span>
+              {policyCheck.hasViolation
+                ? needsPolicyConfirm
+                  ? 'Avertissement : continuer'
+                  : 'Publier quand même (censuré)'
+                : 'Publier'}
+            </span>
           </button>
         </div>
       </div>

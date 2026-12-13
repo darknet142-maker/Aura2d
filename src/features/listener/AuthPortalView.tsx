@@ -256,8 +256,8 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     return (
       <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-end lg:items-center justify-center lg:justify-end px-4 py-8 sm:px-8 lg:px-14 xl:px-24 overflow-y-auto">
         <RadiantAuthBackdrop />
-        <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
-          <DropOfficialLogo className="h-[24px] sm:h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
+        <header className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
+          <DropOfficialLogo className="h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
         </header>
 
         <motion.div
@@ -371,9 +371,9 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24 overflow-y-auto">
       <RadiantAuthBackdrop />
 
-      {/* Logo DROP flottant en haut à gauche (composition originale préservée) */}
-      <header className="fixed top-5 left-5 sm:top-8 sm:left-10 z-20 pointer-events-none">
-        <DropOfficialLogo className="h-[24px] sm:h-[30px] w-auto max-w-[155px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.72)]" />
+      {/* Logo DROP flottant en haut à gauche sur Desktop uniquement (jamais masqué derrière la carte mobile) */}
+      <header className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
+        <DropOfficialLogo className="h-[30px] w-auto max-w-[155px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.72)]" />
       </header>
 
       <motion.section

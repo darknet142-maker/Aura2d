@@ -8,6 +8,7 @@ interface AccessibleModalProps {
   description?: string;
   overlayClassName?: string;
   contentClassName?: string;
+  zIndex?: number;
   children: React.ReactNode;
 }
 
@@ -22,8 +23,9 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
   onClose,
   title,
   description,
-  overlayClassName = 'fixed inset-0 z-50 bg-[#080A0F]/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4',
-  contentClassName = 'w-full max-w-lg bg-[#0D1017] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto focus:outline-none',
+  overlayClassName = 'fixed inset-0 z-50 bg-[#080A0F]/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4',
+  contentClassName = 'relative z-10 w-full max-w-lg bg-[#0D1017] border border-white/[0.1] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90dvh] overflow-y-auto focus:outline-none',
+  zIndex = 140,
   children,
 }) => {
   return (
@@ -36,7 +38,7 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
       <Dialog.Portal>
         <Dialog.Overlay
           className={overlayClassName}
-          style={{ zIndex: 140 }}
+          style={{ zIndex }}
         >
           <Dialog.Content
             className={contentClassName}

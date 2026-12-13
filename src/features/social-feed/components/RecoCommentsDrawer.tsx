@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownRight, Flag, Send, ThumbsUp, X } from 'lucide-react';
+import { AlertTriangle, CornerDownRight, Flag, Send, ShieldAlert, ThumbsUp, X } from 'lucide-react';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
+import { CensoredSafeText } from '../../../shared/ui/CensoredSafeText';
+import { detectLinksOrScriptsPreview } from '../../../shared/security/contentSanitizerAndCensor';
 import { reportSharedFeedCommentRemote } from '../../../services/remoteServerSync';
 import type { FeedCommentItem, SocialFeedPost } from '../types/social-feed.types';
 import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-format.service';
@@ -26,10 +28,15 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
   onOpenUserProfile,
 }) => {
   const [draft, setDraft] = useState('');
+  const [policyConfirmedForDraft, setPolicyConfirmedForDraft] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<{ id: string; authorName: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [reportedCommentIds, setReportedCommentIds] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const draftPolicyCheck = useMemo(() => detectLinksOrScriptsPreview(draft), [draft]);
+  const needsDraftPolicyConfirm =
+    draftPolicyCheck.hasViolation && policyConfirmedForDraft !== draft.trim();
 
   useEffect(() => {
     if (!post) {
@@ -59,10 +66,16 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!post || !draft.trim() || submitting) return;
+    const trimmed = draft.trim();
+    if (!post || !trimmed || submitting) return;
+    if (draftPolicyCheck.hasViolation && policyConfirmedForDraft !== trimmed) {
+      setPolicyConfirmedForDraft(trimmed);
+      return;
+    }
     setSubmitting(true);
     onSubmitComment(post.id, draft, replyingTo?.id ?? null);
     setDraft('');
+    setPolicyConfirmedForDraft(null);
     setReplyingTo(null);
     window.setTimeout(() => setSubmitting(false), 160);
   };
@@ -103,7 +116,9 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             </time>
           </div>
 
-          <p className="text-[13.5px] leading-relaxed text-[#E6E8EE] break-words">{c.body}</p>
+          <p className="text-[13.5px] leading-relaxed text-[#E6E8EE] break-words">
+            <CensoredSafeText text={c.body} approvedByAdmin={Boolean(c.censorApprovedByAdmin)} />
+          </p>
 
           <div className="flex items-center gap-3 pt-0.5">
             {onToggleCommentLike && post && (
@@ -233,13 +248,45 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
               </div>
             )}
 
+            {draftPolicyCheck.hasViolation && (
+              <div
+                role="alert"
+                data-testid="comment-policy-warning"
+                className={`rounded-xl border px-3 py-2 text-[11px] space-y-0.5 ${
+                  draftPolicyCheck.hasScripts
+                    ? 'bg-rose-500/15 border-rose-500/45 text-rose-100'
+                    : 'bg-amber-500/12 border-amber-400/45 text-amber-100'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-extrabold">
+                  {draftPolicyCheck.hasScripts ? (
+                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {draftPolicyCheck.hasScripts
+                      ? 'Interdit : script/code détecté'
+                      : 'Interdit : lien externe détecté'}
+                  </span>
+                </div>
+                <p className="opacity-90 leading-snug">
+                  Non conforme à notre politique. Si vous publiez quand même, il sera chiffré/flouté (non cliquable)
+                  et signalé automatiquement aux administrateurs.
+                </p>
+              </div>
+            )}
+
             <div className="flex items-center gap-2">
               <input
                 ref={inputRef}
                 type="text"
                 maxLength={MAX_COMMENT_LENGTH}
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (policyConfirmedForDraft) setPolicyConfirmedForDraft(null);
+                }}
                 placeholder={
                   replyingTo
                     ? `Répondre à ${replyingTo.authorName}…`
@@ -251,10 +298,22 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 type="submit"
                 disabled={!draft.trim() || submitting}
                 aria-label="Publier le commentaire"
-                className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c8182f] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer"
+                className={`min-h-[44px] px-4 rounded-xl disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer ${
+                  draftPolicyCheck.hasViolation
+                    ? needsDraftPolicyConfirm
+                      ? 'bg-amber-500 hover:bg-amber-400 text-[#080A0F] font-extrabold'
+                      : 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
+                    : 'bg-[#DE1B34] hover:bg-[#c8182f] text-white'
+                }`}
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Publier</span>
+                <span>
+                  {draftPolicyCheck.hasViolation
+                    ? needsDraftPolicyConfirm
+                      ? 'Continuer ?'
+                      : 'Publier (censuré)'
+                    : 'Publier'}
+                </span>
               </button>
             </div>
 

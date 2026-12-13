@@ -96,28 +96,13 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_DRAWER}
-        className="relative w-full max-w-[398px] pt-[46px] sm:pt-[54px] pointer-events-auto text-[#F5F2EB] my-auto"
+        className="relative w-full max-w-[398px] pt-2 pointer-events-auto text-[#F5F2EB] my-auto"
       >
-        {/* CASQUE STUDIO 3D NOIR & OR SUR SOCLE + ANNEAUX OR/CARMIN (PNG 100 % TRANSPARENT EN RELIEF) */}
-        <img
-          src="/drop-update-headphones.png"
-          alt="Nouvelle mise à jour Drop"
-          width={420}
-          height={386}
-          loading="eager"
-          decoding="sync"
-          fetchPriority="high"
-          draggable={false}
-          className={`pointer-events-none select-none absolute top-[-6px] left-1/2 -translate-x-1/2 w-[230px] sm:w-[254px] h-auto z-30 transition-transform duration-700 ${
-            isApplying ? 'scale-[1.03]' : 'scale-100'
-          }`}
-        />
-
-        {/* ENSEMBLE MULTI-COQUES SCULPTÉES OBSIDIENNE, OR CHAMPAGNE & CARMIN */}
+        {/* ENSEMBLE MULTI-COQUES SCULPTÉES : LOGO & TEXTES TOUJOURS AU PREMIER PLAN */}
         <div className="relative w-full">
-          {/* COUCHE 1 (z-10) : COQUE ARRIÈRE SUPÉRIEURE */}
-          <div className="relative z-10 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-12 shadow-[0_0_24px_rgba(232,180,56,0.16)]">
-            <div className="flex items-center justify-between gap-2">
+          {/* COUCHE 1 (z-40) : EN-TÊTE LOGO OFFICIEL DROP + BADGE MISE À JOUR (JAMAIS DERRIÈRE UNE CARTE) */}
+          <div className="relative z-40 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-4 shadow-[0_0_24px_rgba(232,180,56,0.16)]">
+            <div className="relative z-50 flex items-center justify-between gap-2">
               <picture className="inline-flex items-center">
                 <source srcSet="/drop-logo.webp" type="image/webp" />
                 <img
@@ -128,24 +113,41 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                   className="h-[22px] sm:h-[24px] w-auto object-contain select-none"
                 />
               </picture>
-              <span className="px-3 py-1 rounded-full bg-[#090A0F]/90 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4] shadow-[0_0_12px_rgba(232,180,56,0.18)]">
+              <span className="px-3 py-1 rounded-full bg-[#090A0F]/95 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4] shadow-[0_0_12px_rgba(232,180,56,0.18)]">
                 Mise à jour
               </span>
             </div>
           </div>
 
-          {/* COUCHE 2 (z-20) : SCÈNE ÉGALISEUR LED ROUGE DERRIÈRE LE SOCLE DU CASQUE */}
-          <div className="relative z-20 -mt-9 rounded-t-[28px] border-t border-x border-[#E5B84B]/60 bg-gradient-to-b from-[#110D12] via-[#0A0A0F] to-[#08090D] pt-16 sm:pt-[76px] pb-10 px-4 overflow-hidden shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
+          {/* COUCHE 2 (z-20) : SCÈNE VISUELLE CASQUE STUDIO + ÉGALISEUR LED ROUGE (SANS CHEVAUCHER LE LOGO NI LE TITRE) */}
+          <div className="relative z-20 -mt-2 rounded-t-[24px] border-t border-x border-[#E5B84B]/60 bg-gradient-to-b from-[#110D12] via-[#0A0A0F] to-[#08090D] pt-3 pb-4 px-4 overflow-hidden shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
             {/* Halos latéraux or à gauche et carmin à droite */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_35%,rgba(235,178,52,0.16)_0%,transparent_48%),radial-gradient(ellipse_at_88%_42%,rgba(222,27,52,0.28)_0%,transparent_52%)]"
             />
 
-            {/* Barres LED rouge carmin gauche & droite (fidèles à la maquette) */}
+            {/* Casque studio 3D centré dans sa propre zone visuelle */}
+            <div className="relative z-20 flex items-center justify-center py-1">
+              <img
+                src="/drop-update-headphones.png"
+                alt="Nouvelle mise à jour Drop"
+                width={420}
+                height={386}
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+                draggable={false}
+                className={`pointer-events-none select-none w-[176px] sm:w-[196px] h-auto transition-transform duration-700 ${
+                  isApplying ? 'scale-[1.03]' : 'scale-100'
+                }`}
+              />
+            </div>
+
+            {/* Barres LED rouge carmin gauche & droite */}
             <div
               aria-hidden="true"
-              className="pointer-events-none flex items-end justify-between gap-6 h-[52px] relative z-10"
+              className="pointer-events-none absolute inset-x-4 bottom-5 flex items-end justify-between gap-6 h-[52px] z-10"
             >
               <div className="flex items-end gap-[3.5px]">
                 {LEFT_EQ_COLUMNS.map((segs, colIdx) => (
@@ -185,7 +187,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
           </div>
 
           {/* COUCHE 3 (z-30) : COQUE PRINCIPALE SCULPTÉE INFÉRIEURE (TITRE + CTA CARMIN/OR + SIGNATURE) */}
-          <div className="relative z-30 -mt-7 rounded-[28px] overflow-hidden">
+          <div className="relative z-30 -mt-2 rounded-[28px] overflow-hidden">
             {/* Cadre vectoriel net à dégradé champagne-or gauche & carmin-or droite */}
             <svg
               aria-hidden="true"

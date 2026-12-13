@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import request from 'supertest';
 import { createDropApiApp } from '../server/app';
 import { signServerSessionToken } from '../server/middleware/auth';
@@ -9,6 +9,10 @@ import { resetAdminModerationEngineForTests } from '../server/services/adminMode
 import { AdminSidebar } from '../src/features/backoffice/components/layout/AdminSidebar';
 import { OverviewAlertsIncidentCenter } from '../src/features/backoffice/components/overview/OverviewAlertsIncidentCenter';
 import { OverviewMicroservicesHealthBar } from '../src/features/backoffice/components/overview/OverviewMicroservicesHealthBar';
+import { ModerationInspectionModal } from '../src/features/backoffice/components/spaces/moderation/ModerationInspectionModal';
+import { CensoredSafeText } from '../src/shared/ui/CensoredSafeText';
+import { sanitizeAndCensorContent } from '../src/shared/security/contentSanitizerAndCensor';
+import { FeedInlineComposer } from '../src/features/social-feed/components/FeedInlineComposer';
 import type { AdminInboxCountsState } from '../src/features/backoffice/hooks/useAdminInboxCounts';
 
 describe('Admin Command Center — Modération avancée, Auto-règles, Pastilles dynamiques & Zéro métrique fictive', () => {
@@ -317,5 +321,200 @@ describe('Admin Command Center — Modération avancée, Auto-règles, Pastilles
     expect(container.textContent).not.toContain('100.00%');
     expect(container.textContent).toContain('42 ms');
     expect(container.textContent).toContain('Agrégateur');
+  });
+
+  it('5. Anti-lien (google.com) & anti-script (<script>) : chiffrement irréversible, signalement auto Admin et 3 décisions (Afficher / Laisser masqué / Supprimer)', async () => {
+    resetSocialFeedServerForTests();
+    resetAdminModerationEngineForTests();
+    const app = createDropApiApp();
+
+    // Test unitaire du moteur de neutralisation
+    const check = sanitizeAndCensorContent(
+      'Regardez google.com et <script>alert("xss")</script> maintenant'
+    );
+    expect(check.hasViolation).toBe(true);
+    expect(check.hasLinks).toBe(true);
+    expect(check.hasScripts).toBe(true);
+    expect(check.publicSafeText).not.toContain('google.com');
+    expect(check.publicSafeText).not.toContain('<script>');
+    expect(check.publicSafeText).toContain('⟦DROP_CENSORED:LINK:');
+    expect(check.publicSafeText).toContain('⟦DROP_CENSORED:SCRIPT:');
+
+    const userToken = signServerSessionToken({
+      id: 'usr-link-poster',
+      email: 'poster@drop.ga',
+      displayName: 'Posteur Lien',
+      role: 'LISTENER',
+    });
+    const adminToken = signServerSessionToken({
+      id: 'usr-sec-admin',
+      email: 'admin@drop.ga',
+      displayName: 'Admin Sécurité',
+      role: 'ADMIN',
+    });
+
+    // 1) Publication contenant "google.com" -> publiée censurée publiquement + signalement auto Admin
+    const postRes = await request(app)
+      .post('/api/feed/posts')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        post: {
+          archetype: 'TRACK_VINYL',
+          caption: 'Allez voir google.com pour le clip',
+          target: { kind: 'TRACK', trackId: 'tr-1', title: 'Tcham 4', entityName: 'Khavap Mawa' },
+        },
+      });
+    expect(postRes.status).toBe(201);
+    const postId = postRes.body.post.id as string;
+    expect(postRes.body.post.caption).not.toContain('google.com');
+    expect(postRes.body.post.caption).toContain('⟦DROP_CENSORED:LINK:');
+
+    // Le Fil public ne reçoit JAMAIS l'URL brute
+    const publicRes = await request(app).get('/api/feed/posts');
+    const pubPost = publicRes.body.posts.find((p: { id: string }) => p.id === postId);
+    expect(pubPost.caption).not.toContain('google.com');
+
+    // L'Admin reçoit un signalement automatique avec le texte brut inspectable + violations
+    const reportsRes = await request(app)
+      .get('/api/admin/feed/reports')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(reportsRes.status).toBe(200);
+    const autoReport = reportsRes.body.reports.find(
+      (r: { postId: string; reasonId: string }) => r.postId === postId && r.reasonId === 'LINK_DETECTED'
+    );
+    expect(autoReport).toBeDefined();
+    expect(autoReport.postSnapshot.rawUncensoredCaption).toContain('google.com');
+    expect(autoReport.postSnapshot.detectedViolations.length).toBe(1);
+
+    // 2) L'Admin décide d'Afficher tel quel (APPROVED_RESTORED) -> le lien réapparaît en texte approuvé
+    const approveRes = await request(app)
+      .patch(`/api/admin/feed/reports/${encodeURIComponent(autoReport.id)}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ decision: 'APPROVED_RESTORED' });
+    expect(approveRes.status).toBe(200);
+
+    const publicAfterApprove = await request(app).get('/api/feed/posts');
+    const restoredPost = publicAfterApprove.body.posts.find((p: { id: string }) => p.id === postId);
+    expect(restoredPost.caption).toContain('google.com');
+    expect(restoredPost.censorApprovedByAdmin).toBe(true);
+
+    // 3) Commentaire contenant un <script> -> chiffré, signalé auto, puis Admin choisit KEEP_CENSORED
+    const cmtRes = await request(app)
+      .post(`/api/feed/posts/${encodeURIComponent(postId)}/react`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ action: 'COMMENT', body: 'Test <script>document.cookie</script> ici' });
+    expect(cmtRes.status).toBe(200);
+    const lastComment = cmtRes.body.post.comments[cmtRes.body.post.comments.length - 1];
+    expect(lastComment.body).not.toContain('<script>');
+    expect(lastComment.body).toContain('⟦DROP_CENSORED:SCRIPT:');
+
+    const cmtReports = await request(app)
+      .get('/api/admin/feed/comment-reports')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const autoCmtReport = cmtReports.body.reports.find(
+      (r: { commentId: string; reasonId: string }) =>
+        r.commentId === lastComment.id && r.reasonId === 'SCRIPT_DETECTED'
+    );
+    expect(autoCmtReport).toBeDefined();
+    expect(autoCmtReport.rawUncensoredBody).toContain('<script>document.cookie</script>');
+
+    const keepRes = await request(app)
+      .patch(`/api/admin/feed/comment-reports/${encodeURIComponent(autoCmtReport.id)}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ decision: 'KEEP_CENSORED' });
+    expect(keepRes.status).toBe(200);
+    expect(keepRes.body.report.status).toBe('KEEP_CENSORED');
+  });
+
+  it('6. Avertissement avant publication sur lien/script, rendu flouté non cliquable & modale d’inspection complète Admin', () => {
+    // 1) Rendu public CensoredSafeText : zéro <a>, pilule floutée non cliquable
+    const { container } = render(
+      <CensoredSafeText text="Mon site google.com et <script>alert(1)</script>" />
+    );
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.textContent).not.toContain('google.com');
+    expect(container.textContent).not.toContain('alert(1)');
+    expect(screen.getByTestId('drop-censored-link-pill')).toHaveClass('pointer-events-none');
+    expect(screen.getByTestId('drop-censored-script-pill')).toHaveClass('pointer-events-none');
+
+    // 2) FeedInlineComposer : avertit l'utilisateur dès la saisie de google.com et demande confirmation
+    const onPublish = vi.fn();
+    render(
+      <FeedInlineComposer
+        currentUserAvatar="GM"
+        currentUserName="Ghislain"
+        defaultTrackTarget={{
+          kind: 'TRACK',
+          trackId: 'tr-1',
+          title: 'Tcham 4',
+          entityName: 'Khavap Mawa',
+          subtitle: 'Single',
+          genre: 'Afro',
+          cover: '',
+        }}
+        trackOptions={[]}
+        albumOptions={[]}
+        artistOptions={[]}
+        onPublishCard={onPublish}
+        onOpenCameraStudio={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByText(/Donner votre avis/i));
+    const textarea = screen.getByRole('textbox');
+    fireEvent.change(textarea, { target: { value: 'Visitez google.com vite' } });
+    expect(screen.getByTestId('fil-composer-policy-warning')).toBeInTheDocument();
+
+    // 1er clic = avertissement / demande confirmation (ne publie pas encore)
+    fireEvent.click(screen.getByRole('button', { name: /Avertissement : continuer/i }));
+    expect(onPublish).not.toHaveBeenCalled();
+
+    // 2e clic = l'utilisateur confirme publier malgré l'avertissement
+    fireEvent.click(screen.getByRole('button', { name: /Publier quand même/i }));
+    expect(onPublish).toHaveBeenCalledTimes(1);
+
+    // 3) ModerationInspectionModal affiche le texte brut inerte + les 3 boutons de décision
+    const onResolveFeed = vi.fn();
+    render(
+      <ModerationInspectionModal
+        target={{
+          kind: 'FEED',
+          report: {
+            id: 'frep-inspect-1',
+            postId: 'post-inspect-1',
+            reporterUserId: 'system-drop-guard',
+            reporterName: 'Protocole Sécurité DROP (Auto)',
+            reasonId: 'LINK_DETECTED',
+            status: 'OPEN',
+            adminNote: null,
+            createdAtIso: new Date().toISOString(),
+            reviewedAtIso: null,
+            distinctReportersCount: 1,
+            authorStrikesCount: 0,
+            postSnapshot: {
+              authorId: 'usr-1',
+              authorName: 'Auditeur Test',
+              authorHandle: '@auditeur',
+              caption: 'Visitez ⟦DROP_CENSORED:LINK:▓▒░█▓▒░⟧ vite',
+              rawUncensoredCaption: 'Visitez google.com vite',
+              detectedViolations: [{ kind: 'LINK', original: 'google.com', cipher: '▓▒░█▓▒░' }],
+              censorStatus: 'CENSORED_PENDING_ADMIN',
+              archetype: 'TRACK_VINYL',
+              targetTitle: 'Tcham 4',
+              targetArtist: 'Khavap Mawa',
+              hiddenByModeration: false,
+            },
+          },
+        }}
+        busy={false}
+        reasonLabels={{ LINK_DETECTED: 'Lien externe censuré (Auto)' }}
+        onClose={vi.fn()}
+        onResolveFeed={onResolveFeed}
+        onResolveComment={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('admin-raw-security-inspection')).toHaveTextContent('google.com');
+    fireEvent.click(screen.getByRole('button', { name: /Laisser masqué/i }));
+    expect(onResolveFeed).toHaveBeenCalledWith('frep-inspect-1', 'KEEP_CENSORED', false);
   });
 });

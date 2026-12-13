@@ -43,6 +43,7 @@ export interface FeedCommentItem {
   parentId: string | null;
   likedByUserIds: string[];
   awardedPoint: boolean;
+  censorApprovedByAdmin?: boolean;
 }
 
 export interface ReDropRelayActor {
@@ -78,6 +79,7 @@ export interface SocialFeedPost {
   discovererInitials: string[];
   totalPointsGenerated: number;
   isRandomDiscoverySlot?: boolean;
+  censorApprovedByAdmin?: boolean;
 }
 
 export interface UserStatusStory {

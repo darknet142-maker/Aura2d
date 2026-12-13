@@ -15,6 +15,13 @@ export interface ModerationAutomationRules {
   updatedBy: string;
 }
 
+export type CommentReportStatus =
+  | 'OPEN'
+  | 'DISMISSED'
+  | 'COMMENT_REMOVED'
+  | 'APPROVED_RESTORED'
+  | 'KEEP_CENSORED';
+
 export interface SocialCommentReportRecord {
   id: string;
   postId: string;
@@ -22,11 +29,14 @@ export interface SocialCommentReportRecord {
   commentAuthorId: string;
   commentAuthorName: string;
   commentBody: string;
+  /** Version brute non censurée (visible UNIQUEMENT en modération Admin, jamais exécutable). */
+  rawUncensoredBody?: string | null;
+  detectedViolations?: Array<{ kind: 'LINK' | 'SCRIPT'; original: string; cipher: string }>;
   postTitle: string;
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
-  status: 'OPEN' | 'DISMISSED' | 'COMMENT_REMOVED';
+  status: CommentReportStatus;
   adminNote: string | null;
   createdAtIso: string;
   reviewedAtIso: string | null;
@@ -215,6 +225,8 @@ export function createSocialCommentReport(params: {
   commentAuthorId: string;
   commentAuthorName: string;
   commentBody: string;
+  rawUncensoredBody?: string | null;
+  detectedViolations?: Array<{ kind: 'LINK' | 'SCRIPT'; original: string; cipher: string }>;
   postTitle: string;
   reporterUserId: string;
   reporterName: string;
@@ -226,7 +238,9 @@ export function createSocialCommentReport(params: {
     commentId: params.commentId,
     commentAuthorId: params.commentAuthorId,
     commentAuthorName: params.commentAuthorName || 'Auditeur',
-    commentBody: params.commentBody.slice(0, 400),
+    commentBody: params.commentBody.slice(0, 500),
+    rawUncensoredBody: params.rawUncensoredBody ? params.rawUncensoredBody.slice(0, 600) : null,
+    detectedViolations: params.detectedViolations?.length ? params.detectedViolations : undefined,
     postTitle: params.postTitle.slice(0, 120) || 'Fil DROP',
     reporterUserId: params.reporterUserId,
     reporterName: params.reporterName || 'Auditeur',
@@ -241,7 +255,12 @@ export function createSocialCommentReport(params: {
 
   const distinct = new Set<string>();
   for (const r of commentReportsMap.values()) {
-    if (r.postId === params.postId && r.commentId === params.commentId && r.status === 'OPEN') {
+    if (
+      r.postId === params.postId &&
+      r.commentId === params.commentId &&
+      r.status === 'OPEN' &&
+      r.reporterUserId !== 'system-drop-guard'
+    ) {
       distinct.add(r.reporterUserId);
     }
   }
@@ -259,7 +278,7 @@ export function listSocialCommentReportsForAdmin(): SocialCommentReportRecord[] 
 
 export function resolveSocialCommentReportRecord(params: {
   reportId: string;
-  decision: 'DISMISSED' | 'COMMENT_REMOVED';
+  decision: Exclude<CommentReportStatus, 'OPEN'>;
   adminNote?: string;
   reviewerName: string;
 }): { ok: true; report: SocialCommentReportRecord } | { ok: false; error: string } {
@@ -275,16 +294,22 @@ export function resolveSocialCommentReportRecord(params: {
   };
   commentReportsMap.set(updated.id, updated);
 
+  const summary =
+    params.decision === 'COMMENT_REMOVED'
+      ? `Commentaire de ${updated.commentAuthorName} retiré (${updated.reasonId})`
+      : params.decision === 'APPROVED_RESTORED'
+        ? `Contenu de ${updated.commentAuthorName} approuvé et réaffiché par l'Admin`
+        : params.decision === 'KEEP_CENSORED'
+          ? `Censure maintenue sur le commentaire de ${updated.commentAuthorName}`
+          : `Signalement commentaire de ${updated.commentAuthorName} classé sans suite`;
+
   recordModerationDecision({
     actorName: params.reviewerName,
     automated: false,
     targetType: 'FEED_COMMENT',
     targetId: updated.commentId,
     action: params.decision,
-    summary:
-      params.decision === 'COMMENT_REMOVED'
-        ? `Commentaire de ${updated.commentAuthorName} retiré (${updated.reasonId})`
-        : `Signalement commentaire de ${updated.commentAuthorName} classé sans suite`,
+    summary,
   });
 
   return { ok: true, report: updated };

@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 import {
+  sanitizeAndCensorContent,
+  type DetectedContentViolation,
+} from '../../src/shared/security/contentSanitizerAndCensor.js';
+import {
+  createSocialCommentReport,
   getAuthorStrikeCount,
   getModerationRules,
   recordModerationDecision,
@@ -18,6 +23,7 @@ export interface ServerSocialFeedComment {
   parentId: string | null;
   likedByUserIds: string[];
   awardedPoint: boolean;
+  censorApprovedByAdmin?: boolean;
 }
 
 export interface ServerReDropRelay {
@@ -53,6 +59,7 @@ export interface ServerSocialFeedPost {
   discovererInitials: string[];
   totalPointsGenerated: number;
   hiddenByModeration?: boolean;
+  censorApprovedByAdmin?: boolean;
 }
 
 export interface ServerUserStatusStory {
@@ -74,13 +81,20 @@ export interface ServerUserStatusStory {
   reDroppedByUserIds: string[];
 }
 
+export type SocialPostReportStatus =
+  | 'OPEN'
+  | 'DISMISSED'
+  | 'POST_REMOVED'
+  | 'APPROVED_RESTORED'
+  | 'KEEP_CENSORED';
+
 export interface SocialPostReportRecord {
   id: string;
   postId: string;
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
-  status: 'OPEN' | 'DISMISSED' | 'POST_REMOVED';
+  status: SocialPostReportStatus;
   adminNote: string | null;
   createdAtIso: string;
   reviewedAtIso: string | null;
@@ -92,16 +106,46 @@ export interface SocialPostReportRecord {
     authorName: string;
     authorHandle: string;
     caption: string;
+    /** Texte brut non censuré réservé exclusivement à l'inspection Admin (jamais exécutable). */
+    rawUncensoredCaption?: string | null;
+    detectedViolations?: DetectedContentViolation[];
+    censorStatus?: 'CENSORED_PENDING_ADMIN' | 'APPROVED_BY_ADMIN' | 'LOCKED_CENSORED' | null;
     archetype: string;
+    createdAtIso: string;
+    likesCount: number;
+    dislikesCount: number;
+    commentsCount: number;
+    reDropsCount: number;
+    recentComments: Array<{
+      id: string;
+      authorName: string;
+      body: string;
+      createdAtIso: string;
+    }>;
     videoIdbKey?: string;
     videoDurationSec?: number;
     targetTitle: string;
     targetArtist: string;
     hiddenByModeration: boolean;
+    allReportsSummary: Array<{
+      id: string;
+      reporterName: string;
+      reasonId: string;
+      status: SocialPostReportStatus;
+      createdAtIso: string;
+    }>;
   } | null;
 }
 
+interface CensoredVaultEntry {
+  rawText: string;
+  censoredText: string;
+  detectedItems: DetectedContentViolation[];
+  censorStatus: 'CENSORED_PENDING_ADMIN' | 'APPROVED_BY_ADMIN' | 'LOCKED_CENSORED';
+}
+
 const hiddenPostIds = new Set<string>();
+const censoredRawContentVault = new Map<string, CensoredVaultEntry>();
 
 const memoryPosts = new Map<string, ServerSocialFeedPost>();
 const memoryStatuses = new Map<string, ServerUserStatusStory>();
@@ -237,6 +281,52 @@ export async function removeSocialCommentByAdmin(
   return true;
 }
 
+export async function updateSocialCommentCensorByAdmin(
+  postId: string,
+  commentId: string,
+  decision: 'APPROVED_RESTORED' | 'KEEP_CENSORED'
+): Promise<boolean> {
+  const existing = memoryPosts.get(postId);
+  if (!existing) return false;
+  const vaultKey = `comment:${postId}:${commentId}`;
+  const vaultEntry = censoredRawContentVault.get(vaultKey);
+  let found = false;
+
+  const nextComments = existing.comments.map((c) => {
+    if (c.id !== commentId) return c;
+    found = true;
+    if (decision === 'APPROVED_RESTORED' && vaultEntry) {
+      vaultEntry.censorStatus = 'APPROVED_BY_ADMIN';
+      return {
+        ...c,
+        body: vaultEntry.rawText,
+        censorApprovedByAdmin: true,
+      };
+    }
+    if (vaultEntry) {
+      vaultEntry.censorStatus = 'LOCKED_CENSORED';
+      return {
+        ...c,
+        body: vaultEntry.censoredText,
+        censorApprovedByAdmin: false,
+      };
+    }
+    return c;
+  });
+
+  if (!found) return false;
+  memoryPosts.set(postId, { ...existing, comments: nextComments });
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      await sb.from('social_posts').update({ comments: nextComments }).eq('id', postId);
+    } catch {
+      // Non bloquant
+    }
+  }
+  return true;
+}
+
 export async function createSharedSocialPost(params: {
   rawPost: Partial<ServerSocialFeedPost>;
   authUser: { id: string; displayName: string; username?: string | null };
@@ -254,6 +344,9 @@ export async function createSharedSocialPost(params: {
       ? params.rawPost.authorHandle.slice(0, 32)
       : '@auditeur';
 
+  const rawCaption = String(params.rawPost.caption || '').trim().slice(0, 600);
+  const sanitized = sanitizeAndCensorContent(rawCaption);
+
   const post: ServerSocialFeedPost = {
     id,
     archetype: String(params.rawPost.archetype || 'TRACK_VINYL').slice(0, 32),
@@ -261,7 +354,7 @@ export async function createSharedSocialPost(params: {
     authorName: cleanName,
     authorHandle: cleanHandle,
     authorAvatar: String(params.rawPost.authorAvatar || cleanName.slice(0, 2).toUpperCase()).slice(0, 8),
-    caption: String(params.rawPost.caption || '').trim().slice(0, 600),
+    caption: sanitized.publicSafeText,
     createdAtIso: nowIso,
     createdAtLabel: 'À l’instant',
     lastBoostedAtIso: nowIso,
@@ -289,6 +382,33 @@ export async function createSharedSocialPost(params: {
   };
 
   memoryPosts.set(post.id, post);
+
+  // Protocole de sécurité DROP : si un lien ou script a été détecté, on conserve l'original
+  // dans le coffre Admin uniquement, le public ne voit que la version chiffrée/floutée,
+  // et un signalement automatique est ouvert auprès des Administrateurs.
+  if (sanitized.hasViolation) {
+    censoredRawContentVault.set(`post:${post.id}`, {
+      rawText: sanitized.rawPreservedForAdmin,
+      censoredText: sanitized.publicSafeText,
+      detectedItems: sanitized.detectedItems,
+      censorStatus: 'CENSORED_PENDING_ADMIN',
+    });
+    const reasonId = sanitized.hasScripts ? 'SCRIPT_DETECTED' : 'LINK_DETECTED';
+    await reportSharedSocialPost({
+      postId: post.id,
+      reporterUserId: 'system-drop-guard',
+      reporterName: 'Protocole Sécurité DROP (Auto)',
+      reasonId,
+    });
+    recordModerationDecision({
+      actorName: 'Protocole Sécurité DROP',
+      automated: true,
+      targetType: 'FEED_POST',
+      targetId: post.id,
+      action: reasonId,
+      summary: `${sanitized.detectedItems.length} ${sanitized.hasScripts ? 'script(s)' : 'lien(s)'} neutralisé(s) & chiffré(s) sur publication de ${cleanName} — en attente d'examen Admin.`,
+    });
+  }
 
   const sb = getLiveSb();
   if (sb) {
@@ -393,37 +513,73 @@ export async function reactToSharedSocialPost(params: {
       next.reDroppedByUserIds = next.reDroppedByUserIds.filter((id) => id !== params.actor.id);
       next.reDropRelays = next.reDropRelays.filter((r) => r.userId !== params.actor.id);
     } else {
+      const sanitizedQuote = params.quote?.trim()
+        ? sanitizeAndCensorContent(params.quote.trim().slice(0, 180)).publicSafeText
+        : undefined;
       next.reDroppedByUserIds.push(params.actor.id);
       next.reDropRelays.push({
         userId: params.actor.id,
         userName: params.actor.name,
         userAvatar: params.actor.avatar,
-        quote: params.quote?.trim() ? params.quote.trim().slice(0, 180) : undefined,
+        quote: sanitizedQuote,
         relayedAtIso: nowIso,
       });
       next.lastBoostedAtIso = nowIso;
     }
   } else if (params.action === 'COMMENT') {
-    const cleanBody = (params.body || '').trim().slice(0, 400);
-    if (!cleanBody) return { ok: false, error: 'Commentaire vide.' };
+    const rawBody = (params.body || '').trim().slice(0, 400);
+    if (!rawBody) return { ok: false, error: 'Commentaire vide.' };
+    const sanitizedComment = sanitizeAndCensorContent(rawBody);
     let resolvedParentId: string | null = null;
     if (params.parentId) {
       const target = next.comments.find((c) => c.id === params.parentId);
       if (target) resolvedParentId = target.parentId ?? target.id;
     }
+    const commentId = `c-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
     next.comments.push({
-      id: `c-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+      id: commentId,
       authorId: params.actor.id,
       authorName: params.actor.name,
       authorHandle: params.actor.handle,
       authorAvatar: params.actor.avatar,
-      body: cleanBody,
+      body: sanitizedComment.publicSafeText,
       createdAtLabel: 'À l’instant',
       createdAtIso: nowIso,
       parentId: resolvedParentId,
       likedByUserIds: [],
       awardedPoint: params.actor.id !== next.authorId,
     });
+    if (sanitizedComment.hasViolation) {
+      censoredRawContentVault.set(`comment:${next.id}:${commentId}`, {
+        rawText: sanitizedComment.rawPreservedForAdmin,
+        censoredText: sanitizedComment.publicSafeText,
+        detectedItems: sanitizedComment.detectedItems,
+        censorStatus: 'CENSORED_PENDING_ADMIN',
+      });
+      const reasonId = sanitizedComment.hasScripts ? 'SCRIPT_DETECTED' : 'LINK_DETECTED';
+      const targetObj = next.target && typeof next.target === 'object' ? next.target : {};
+      createSocialCommentReport({
+        postId: next.id,
+        commentId,
+        commentAuthorId: params.actor.id,
+        commentAuthorName: params.actor.name,
+        commentBody: sanitizedComment.publicSafeText,
+        rawUncensoredBody: sanitizedComment.rawPreservedForAdmin,
+        detectedViolations: sanitizedComment.detectedItems,
+        postTitle: String(targetObj.title || 'Fil DROP'),
+        reporterUserId: 'system-drop-guard',
+        reporterName: 'Protocole Sécurité DROP (Auto)',
+        reasonId,
+      });
+      recordModerationDecision({
+        actorName: 'Protocole Sécurité DROP',
+        automated: true,
+        targetType: 'FEED_COMMENT',
+        targetId: commentId,
+        action: reasonId,
+        summary: `${sanitizedComment.detectedItems.length} ${sanitizedComment.hasScripts ? 'script(s)' : 'lien(s)'} chiffré(s) sur commentaire de ${params.actor.name} — signalé aux Admins.`,
+      });
+    }
   } else if (params.action === 'COMMENT_LIKE' && params.commentId) {
     next.comments = next.comments.map((c) => {
       if (c.id !== params.commentId) return c;
@@ -504,17 +660,26 @@ export async function reportSharedSocialPost(params: {
   };
   memoryReports.set(report.id, report);
 
-  // Automatismes DROP : compte les signalements distincts et masque préventivement dès le seuil configuré
+  // Automatismes DROP : compte les signalements d'utilisateurs distincts (hors garde auto-censure)
+  // et masque préventivement dès le seuil configuré
   const distinctReporters = new Set<string>();
   for (const r of memoryReports.values()) {
-    if (r.postId === params.postId && r.status === 'OPEN') {
+    if (
+      r.postId === params.postId &&
+      r.status === 'OPEN' &&
+      r.reporterUserId !== 'system-drop-guard'
+    ) {
       distinctReporters.add(r.reporterUserId);
     }
   }
   const rules = getModerationRules();
   const effectiveThreshold = rules.zeroToleranceMode ? 1 : rules.autoHideReportThreshold;
   let autoHiddenTriggered = false;
-  if (distinctReporters.size >= effectiveThreshold && !hiddenPostIds.has(params.postId)) {
+  if (
+    params.reporterUserId !== 'system-drop-guard' &&
+    distinctReporters.size >= effectiveThreshold &&
+    !hiddenPostIds.has(params.postId)
+  ) {
     hiddenPostIds.add(params.postId);
     const existingPost = memoryPosts.get(params.postId);
     if (existingPost) {
@@ -558,12 +723,29 @@ function enrichReportWithPostContext(
 ): SocialPostReportRecord {
   const post = memoryPosts.get(report.postId) ?? null;
   const distinct = new Set<string>();
+  const relatedReports: Array<{
+    id: string;
+    reporterName: string;
+    reasonId: string;
+    status: SocialPostReportStatus;
+    createdAtIso: string;
+  }> = [];
   for (const r of allReports) {
-    if (r.postId === report.postId && r.status === 'OPEN') {
-      distinct.add(r.reporterUserId);
+    if (r.postId === report.postId) {
+      relatedReports.push({
+        id: r.id,
+        reporterName: r.reporterName,
+        reasonId: r.reasonId,
+        status: r.status,
+        createdAtIso: r.createdAtIso,
+      });
+      if (r.status === 'OPEN') {
+        distinct.add(r.reporterUserId);
+      }
     }
   }
   const targetObj = post?.target && typeof post.target === 'object' ? post.target : {};
+  const vaultEntry = post ? censoredRawContentVault.get(`post:${post.id}`) : undefined;
   return {
     ...report,
     distinctReportersCount: distinct.size,
@@ -574,12 +756,27 @@ function enrichReportWithPostContext(
           authorName: post.authorName,
           authorHandle: post.authorHandle,
           caption: post.caption,
+          rawUncensoredCaption: vaultEntry ? vaultEntry.rawText : null,
+          detectedViolations: vaultEntry?.detectedItems,
+          censorStatus: vaultEntry?.censorStatus ?? null,
           archetype: post.archetype,
+          createdAtIso: post.createdAtIso,
+          likesCount: post.likedByUserIds.length,
+          dislikesCount: post.dislikedByUserIds.length,
+          commentsCount: post.comments.length,
+          reDropsCount: post.reDroppedByUserIds.length,
+          recentComments: post.comments.slice(-10).map((c) => ({
+            id: c.id,
+            authorName: c.authorName,
+            body: c.body,
+            createdAtIso: c.createdAtIso,
+          })),
           videoIdbKey: post.videoIdbKey,
           videoDurationSec: post.videoDurationSec,
           targetTitle: String(targetObj.title || 'Titre DROP'),
           targetArtist: String(targetObj.entityName || 'Artiste'),
           hiddenByModeration: Boolean(hiddenPostIds.has(post.id) || post.hiddenByModeration),
+          allReportsSummary: relatedReports,
         }
       : null,
   };
@@ -623,7 +820,7 @@ export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportR
 
 export async function resolveSocialPostReportByAdmin(params: {
   reportId: string;
-  decision: 'DISMISSED' | 'POST_REMOVED';
+  decision: Exclude<SocialPostReportStatus, 'OPEN'>;
   adminNote?: string;
   reviewerName?: string;
 }): Promise<{ ok: true; report: SocialPostReportRecord } | { ok: false; error: string }> {
@@ -642,11 +839,48 @@ export async function resolveSocialPostReportByAdmin(params: {
 
   if (params.decision === 'POST_REMOVED') {
     hiddenPostIds.delete(updated.postId);
+    censoredRawContentVault.delete(`post:${updated.postId}`);
     await deleteSharedSocialPost({
       postId: updated.postId,
       actorId: 'admin',
       isAdmin: true,
     });
+  } else if (params.decision === 'APPROVED_RESTORED') {
+    // L'Admin a examiné le lien/contenu et autorise son affichage en texte clair
+    const vaultEntry = censoredRawContentVault.get(`post:${updated.postId}`);
+    const existingPost = memoryPosts.get(updated.postId);
+    if (existingPost) {
+      const restoredCaption = vaultEntry ? vaultEntry.rawText : existingPost.caption;
+      if (vaultEntry) vaultEntry.censorStatus = 'APPROVED_BY_ADMIN';
+      hiddenPostIds.delete(updated.postId);
+      const nextPost: ServerSocialFeedPost = {
+        ...existingPost,
+        caption: restoredCaption,
+        hiddenByModeration: false,
+        censorApprovedByAdmin: true,
+      };
+      memoryPosts.set(updated.postId, nextPost);
+      const sb = getLiveSb();
+      if (sb) {
+        try {
+          await sb.from('social_posts').update({ content: restoredCaption }).eq('id', updated.postId);
+        } catch {
+          // Non bloquant
+        }
+      }
+    }
+  } else if (params.decision === 'KEEP_CENSORED') {
+    // L'Admin maintient définitivement la censure chiffrée tout en conservant la publication
+    const vaultEntry = censoredRawContentVault.get(`post:${updated.postId}`);
+    const existingPost = memoryPosts.get(updated.postId);
+    if (vaultEntry && existingPost) {
+      vaultEntry.censorStatus = 'LOCKED_CENSORED';
+      memoryPosts.set(updated.postId, {
+        ...existingPost,
+        caption: vaultEntry.censoredText,
+        censorApprovedByAdmin: false,
+      });
+    }
   } else if (params.decision === 'DISMISSED') {
     // Si aucun autre signalement OPEN ne subsiste sur cette publication, lever un éventuel masquage préventif
     const otherOpen = all.some(
@@ -661,16 +895,22 @@ export async function resolveSocialPostReportByAdmin(params: {
     }
   }
 
+  const summary =
+    params.decision === 'POST_REMOVED'
+      ? `Publication/Vidéo retirée (${updated.reasonId})${updated.adminNote ? ` — ${updated.adminNote}` : ''}`
+      : params.decision === 'APPROVED_RESTORED'
+        ? `Contenu censuré examiné et affiché sur décision Admin (${updated.reasonId})`
+        : params.decision === 'KEEP_CENSORED'
+          ? `Lien/script laissé masqué & chiffré sur décision Admin (${updated.reasonId})`
+          : `Signalement classé sans suite (${updated.reasonId})`;
+
   recordModerationDecision({
     actorName: params.reviewerName || 'Admin DROP',
     automated: false,
     targetType: 'FEED_POST',
     targetId: updated.postId,
     action: params.decision,
-    summary:
-      params.decision === 'POST_REMOVED'
-        ? `Publication/Vidéo retirée (${updated.reasonId})${updated.adminNote ? ` — ${updated.adminNote}` : ''}`
-        : `Signalement classé sans suite (${updated.reasonId})`,
+    summary,
   });
 
   const sb = getLiveSb();
@@ -733,6 +973,10 @@ export async function createSharedStatus(params: {
     ? `@${params.authUser.username.replace(/^@+/, '')}`
     : '@auditeur';
 
+  const sanitizedStatus = sanitizeAndCensorContent(
+    String(params.rawStatus.caption || '').trim().slice(0, 280)
+  );
+
   const status: ServerUserStatusStory = {
     id,
     userId: params.authUser.id,
@@ -742,7 +986,7 @@ export async function createSharedStatus(params: {
     captureMode: String(params.rawStatus.captureMode || 'DROP_MUSIC_30S'),
     videoIdbKey:
       typeof params.rawStatus.videoIdbKey === 'string' ? params.rawStatus.videoIdbKey : undefined,
-    caption: String(params.rawStatus.caption || '').trim().slice(0, 280),
+    caption: sanitizedStatus.publicSafeText,
     durationSec: Math.max(5, Math.min(30, Math.round(Number(params.rawStatus.durationSec) || 30))),
     target:
       params.rawStatus.target && typeof params.rawStatus.target === 'object'
@@ -877,4 +1121,5 @@ export function resetSocialFeedServerForTests(): void {
   memoryStatuses.clear();
   memoryReports.clear();
   hiddenPostIds.clear();
+  censoredRawContentVault.clear();
 }
