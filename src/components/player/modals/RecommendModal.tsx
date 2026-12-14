@@ -83,7 +83,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               </h2>
             </div>
             <p className="text-xs text-zinc-400">
-              Propulsez « {currentTrack.title} » dans le Fil Commun et boostez son score d&apos;explosion
+              Propulsez « {currentTrack.title} » dans React et boostez son score d&apos;explosion
             </p>
           </div>
           <button
@@ -169,10 +169,10 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               onClose();
               onOpenTrendStudio();
             }}
-            className="py-3 px-3.5 rounded-2xl bg-[#DE1B34] hover:bg-[#f02842] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(222,27,52,0.4)] transition active:scale-95 cursor-pointer"
+            className="py-3 px-3.5 rounded-2xl bg-[#22E545] hover:bg-[#32EE54] text-[#051808] font-black text-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
           >
             <Video className="w-4 h-4 shrink-0" />
-            <span>Drop Vidéo (30s)</span>
+            <span>React Studio (30s)</span>
           </button>
           {onOpenVoiceOpinionStudio && (
             <button
@@ -200,14 +200,14 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
             }}
             className="py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition"
           >
-            Publier dans le Fil DROP
+            Publier dans React
           </button>
           <button
             type="button"
             onClick={onViewFeed}
             className="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition"
           >
-            Voir le Fil Commun ({communityRecommendationsCount})
+            Voir React ({communityRecommendationsCount})
           </button>
         </div>
       </div>

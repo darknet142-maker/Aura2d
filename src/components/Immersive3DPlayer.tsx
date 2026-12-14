@@ -332,7 +332,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                   cleanExcerpt
                 );
                 showToast(
-                  `Extrait partagé dans le Fil DROP (+Score Parolier : ${currentLyricist})`,
+                  `Extrait partagé sur React (+Score Parolier : ${currentLyricist})`,
                   'bg-sky-400'
                 );
               }}
@@ -921,15 +921,18 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               }))}
               onPublishVideoToDrop={async (payload) => {
                 const success = await socialFeedCtrl.handlePublishStudioVideo(payload);
-                if (success && !payload.continueNextEpisode) {
-                  if (!desktopSplitMode) setActiveModal('MINI');
-                  if (payload.publishToFeed) {
-                    socialFeedCtrl.setActiveLens(payload.series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
-                  }
-                  setHubTab('RECOS');
-                  setShowTrendStudioModal(false);
+                if (success && payload.publishToFeed) {
+                  socialFeedCtrl.setActiveLens(payload.series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
                 }
                 return success;
+              }}
+              onNavigateToPublishedReact={({ publishToFeed, series }) => {
+                if (!desktopSplitMode) setActiveModal('MINI');
+                if (publishToFeed) {
+                  socialFeedCtrl.setActiveLens(series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+                }
+                setHubTab('RECOS');
+                setShowTrendStudioModal(false);
               }}
               onClose={() => setShowTrendStudioModal(false)}
               onPauseMainPlayer={() => {
@@ -1011,7 +1014,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
               );
               setLyricsOpen(false);
               setHubTab('RECOS');
-              showToast('Extrait partagé dans le fil des recommandations !', 'bg-emerald-400');
+              showToast('Extrait partagé sur React !', 'bg-emerald-400');
             }}
           />
         </Suspense>

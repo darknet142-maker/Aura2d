@@ -190,7 +190,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
                 : 'bg-[#0C0F17]/90 hover:bg-[#131824] border-white/[0.1] text-[#F8FAFC]'
             }`}
             aria-label="Partager ou recommander ce titre"
-            title="Partager en vidéo Trend 30s ou recommander dans le Fil DROP"
+            title="Créer un React 30s ou partager dans React"
           >
             <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.1]" aria-hidden="true" />
             <span

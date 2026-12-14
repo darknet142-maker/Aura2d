@@ -7,6 +7,9 @@ import type {
 const WATCHED_EPISODES_LS_KEY = 'drop_react_series_watched_v1';
 const FOLLOWED_SERIES_LS_KEY = 'drop_react_series_followed_v1';
 
+/** Limite officielle des React en série : 5 épisodes successifs de 30 secondes maximum. */
+export const MAX_REACT_SERIES_EPISODES = 5;
+
 export interface ReactSeriesBundle {
   seriesId: string;
   seriesTitle: string;

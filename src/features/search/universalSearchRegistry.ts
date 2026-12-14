@@ -180,11 +180,11 @@ export const UNIVERSAL_SEARCH_ACTIONS: UniversalSearchActionItem[] = [
   },
   {
     id: 'OPEN_FEED_RECOS',
-    title: 'Fil',
-    subtitle: 'Avis, discussions, vidéos de réaction et statuts de la communauté DROP',
+    title: 'React.',
+    subtitle: 'Réactions vidéo/audio 30s, séries (jusqu’à 5 épisodes) et communauté DROP',
     category: 'DECOUVERTE',
-    categoryLabel: 'Fil',
-    keywords: ['fil', 'feed', 'communaute', 'recommandations', 'recos', 'social', 'statuts', 'amis'],
+    categoryLabel: 'React',
+    keywords: ['react', 'fil', 'feed', 'communaute', 'recommandations', 'recos', 'social', 'statuts', 'amis', 'series'],
   },
   {
     id: 'OPEN_EXPLORER',
@@ -221,11 +221,11 @@ export const UNIVERSAL_SEARCH_ACTIONS: UniversalSearchActionItem[] = [
   },
   {
     id: 'OPEN_RECOMMEND_MODAL',
-    title: 'Partager ou Recommander le titre en cours',
-    subtitle: 'Publier dans le Fil DROP ou lancer un Trend 30s',
+    title: 'Partager ou créer un React sur le titre en cours',
+    subtitle: 'Publier dans React ou enregistrer un React 30s (vidéo/audio)',
     category: 'DECOUVERTE',
     categoryLabel: 'Partage',
-    keywords: ['partager', 'share', 'recommander', 'publier'],
+    keywords: ['partager', 'share', 'recommander', 'publier', 'react'],
   },
   {
     id: 'ACTION_JUMP_DROP',

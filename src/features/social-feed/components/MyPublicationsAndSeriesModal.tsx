@@ -374,7 +374,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
           <>
             {myPosts.length === 0 ? (
               <div className="rounded-2xl bg-[#10131C] border border-white/[0.07] p-8 text-center text-xs text-[#8E95A8]">
-                Vous n’avez pas encore publié sur le Fil DROP.
+                Vous n’avez pas encore publié sur React.
               </div>
             ) : (
               myPosts.map((post) => {

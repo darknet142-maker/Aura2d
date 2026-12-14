@@ -90,33 +90,33 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
   if (!expanded) {
     return (
       <section
-        aria-label="Prendre la parole sur le Fil"
-        className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/30 p-3 flex items-center gap-2.5"
+        aria-label="Prendre la parole sur React"
+        className="rounded-[22px] bg-[#0D1015] border border-white/[0.1] p-3 flex items-center gap-2.5"
       >
-        <div className="rounded-full p-[1.5px] border border-[#E5B857]/60 shrink-0">
+        <div className="rounded-full p-[1.5px] border border-[#22E545]/60 shrink-0">
           <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
         </div>
         <button
           type="button"
           onClick={openExpanded}
-          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-full bg-[#12141E] hover:bg-[#171A27] border border-white/[0.07] text-left text-xs sm:text-sm text-[#8E95A8] hover:text-white truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-full bg-[#151820] hover:bg-[#1B1F2A] border border-white/[0.07] text-left text-xs sm:text-sm text-[#8E95A8] hover:text-white truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
         >
-          Donner votre avis sur « {defaultTrackTarget.title} »…
+          Réagir à « {defaultTrackTarget.title} » ou lancer un sujet…
         </button>
         <button
           type="button"
           onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', defaultTrackTarget)}
-          aria-label={`Réagir en vidéo 30 secondes sur ${defaultTrackTarget.title}`}
-          className="min-h-[42px] px-3 sm:px-3.5 shrink-0 rounded-full bg-[#13100B] hover:bg-[#1C170F] border border-[#F2C45A]/80 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+          aria-label={`Enregistrer un React vidéo 30 secondes sur ${defaultTrackTarget.title}`}
+          className="min-h-[42px] px-3 sm:px-3.5 shrink-0 rounded-full bg-[#122216] hover:bg-[#18301E] border border-[#22E545] text-[#6BF27E] text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
         >
-          <Video className="w-4 h-4 text-[#DE1B34] fill-[#DE1B34]" strokeWidth={1.8} />
-          <span className="hidden sm:inline">Réact 1:1</span>
+          <Video className="w-4 h-4 text-[#22E545]" strokeWidth={2.2} />
+          <span className="hidden sm:inline">React 30s</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', defaultTrackTarget)}
-          aria-label={`Enregistrer un avis micro sur ${defaultTrackTarget.title}`}
-          className="w-11 h-11 shrink-0 rounded-full bg-[#12141E] hover:bg-white/[0.08] border border-white/[0.08] text-[#F2C45A] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+          aria-label={`Enregistrer un React audio sur ${defaultTrackTarget.title}`}
+          className="w-11 h-11 shrink-0 rounded-full bg-[#151820] hover:bg-white/[0.08] border border-white/[0.08] text-[#22E545] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
         >
           <Mic className="w-4 h-4" strokeWidth={1.8} />
         </button>
@@ -289,7 +289,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
                 ? needsPolicyConfirm
                   ? 'bg-amber-500 hover:bg-amber-400 text-[#080A0F] font-extrabold'
                   : 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
-                : 'bg-[#DE1B34] hover:bg-[#c8182f] text-white'
+                : 'bg-[#22E545] hover:bg-[#32EE54] text-[#051808] font-black'
             }`}
           >
             <Send className="w-3.5 h-3.5" strokeWidth={1.5} />

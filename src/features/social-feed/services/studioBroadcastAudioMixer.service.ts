@@ -167,6 +167,10 @@ export interface BroadcastMixerTelemetry {
   musicAvailable: boolean;
   musicPositionSec: number;
   duckPreset: DuckPresetId;
+  manualVoiceGainPct?: number;
+  manualMusicGainPct?: number;
+  /** 20 barres temps réel (0..1) combinant énergie voix + musique pour la forme d'onde React. */
+  spectrumBins?: number[];
 }
 
 export interface StudioBroadcastAudioMixer {
@@ -176,6 +180,7 @@ export interface StudioBroadcastAudioMixer {
   toggleMusic: () => Promise<void>;
   cueToDrop: () => Promise<void>;
   setDuckPreset: (preset: DuckPresetId) => void;
+  setManualMixLevels: (levels: { voiceGainPct?: number; musicGainPct?: number }) => void;
   setMicMuted: (muted: boolean) => void;
   getTelemetry: () => BroadcastMixerTelemetry;
   stop: () => void;
@@ -189,6 +194,9 @@ export interface CreateStudioBroadcastAudioMixerParams {
   /** Si false, l'enregistrement démarre musique coupée (idéal pour intro parlée puis lancement du Drop). */
   startWithMusicPlaying: boolean;
   duckPreset: DuckPresetId;
+  /** Niveaux initiaux pour le mode Manuel (Voix 0-150%, Musique 0-100%). */
+  manualVoiceGainPct?: number;
+  manualMusicGainPct?: number;
   /** Si true, le micro n'est pas activé (mode musique pure si jamais demandé). */
   disableMicrophone?: boolean;
   onTelemetry?: (telemetry: BroadcastMixerTelemetry) => void;
@@ -235,6 +243,7 @@ export async function createStudioBroadcastAudioMixer(
       toggleMusic: async () => {},
       cueToDrop: async () => {},
       setDuckPreset: () => {},
+      setManualMixLevels: () => {},
       setMicMuted: () => {},
       getTelemetry: () => fallbackTelemetry,
       stop: () => {},
@@ -270,7 +279,16 @@ export async function createStudioBroadcastAudioMixer(
   let isMicMuted = false;
   let voiceSidechainAnalyser: AnalyserNode | null = null;
   let voiceSidechainBuf: Uint8Array<ArrayBuffer> | null = null;
+  let voiceMakeupGainRef: GainNode | null = null;
   let voiceUserMuteGain: GainNode | null = null;
+  let manualVoiceGainPct = Math.max(
+    0,
+    Math.min(150, Math.round(params.manualVoiceGainPct ?? 100))
+  );
+  let manualMusicGainPct = Math.max(
+    0,
+    Math.min(100, Math.round(params.manualMusicGainPct ?? 85))
+  );
 
   if (
     !params.disableMicrophone &&
@@ -327,7 +345,8 @@ export async function createStudioBroadcastAudioMixer(
     voiceCompressor.release.value = 0.14;
 
     const voiceMakeupGain = ctx.createGain();
-    voiceMakeupGain.gain.value = 1.32;
+    voiceMakeupGain.gain.value = 1.32 * (manualVoiceGainPct / 100);
+    voiceMakeupGainRef = voiceMakeupGain;
 
     voiceUserMuteGain = ctx.createGain();
     voiceUserMuteGain.gain.value = 1.0;
@@ -373,7 +392,9 @@ export async function createStudioBroadcastAudioMixer(
 
   // Porte Play / Couper instantanée sans clic audio (fade 18 ms)
   const musicUserGateGain = ctx.createGain();
-  musicUserGateGain.gain.value = params.startWithMusicPlaying ? 0.9 : 0.0;
+  musicUserGateGain.gain.value = params.startWithMusicPlaying
+    ? 0.9 * (manualMusicGainPct / 100)
+    : 0.0;
 
   // Gain piloté dynamiquement par l'enveloppe sidechain radio (Auto-Duck)
   const musicDuckGain = ctx.createGain();
@@ -482,7 +503,7 @@ export async function createStudioBroadcastAudioMixer(
       isMusicPlaying = true;
       const t = ctx.currentTime;
       musicUserGateGain.gain.cancelScheduledValues(t);
-      musicUserGateGain.gain.setTargetAtTime(0.9, t, 0.018);
+      musicUserGateGain.gain.setTargetAtTime(0.9 * (manualMusicGainPct / 100), t, 0.018);
     } catch {
       isMusicPlaying = false;
     }
@@ -543,6 +564,9 @@ export async function createStudioBroadcastAudioMixer(
     musicAvailable,
     musicPositionSec: safeDropStart,
     duckPreset: params.duckPreset,
+    manualVoiceGainPct,
+    manualMusicGainPct,
+    spectrumBins: Array.from({ length: 20 }, () => 0.12),
   };
 
   let telemetryTick = 0;
@@ -573,9 +597,21 @@ export async function createStudioBroadcastAudioMixer(
       duckRes.isVoiceActive ? 0.03 : 0.1
     );
 
+    const musicNorm = Math.min(1, musicRms * 3.4);
+    const phase = nowMs * 0.009;
+    const spectrumBins: number[] = [];
+    for (let i = 0; i < 20; i += 1) {
+      const centerWeight = 1 - Math.abs(i - 9.5) / 11;
+      const harmonic = 0.55 + 0.45 * Math.sin(phase + i * 0.72);
+      const voicePart = duckRes.voiceLevel01 * (i < 13 ? 1 : 0.45);
+      const musicPart = (isMusicPlaying ? musicNorm : 0) * (i >= 7 ? 1 : 0.5);
+      const energy = Math.max(voicePart, musicPart) * centerWeight * harmonic;
+      spectrumBins.push(Math.max(0.08, Math.min(1, Number(energy.toFixed(3)))));
+    }
+
     latestTelemetry = {
       voiceLevel01: duckRes.voiceLevel01,
-      musicLevel01: Math.min(1, musicRms * 3.4),
+      musicLevel01: musicNorm,
       isVoiceDucking: duckRes.isVoiceActive && isMusicPlaying,
       musicReductionDb: isMusicPlaying ? duckRes.effectiveReductionDb : 0,
       isMusicPlaying,
@@ -584,6 +620,9 @@ export async function createStudioBroadcastAudioMixer(
       musicAvailable,
       musicPositionSec: htmlAudio ? htmlAudio.currentTime : safeDropStart,
       duckPreset: envelope.getPreset(),
+      manualVoiceGainPct,
+      manualMusicGainPct,
+      spectrumBins,
     };
 
     telemetryTick += 1;
@@ -632,6 +671,21 @@ export async function createStudioBroadcastAudioMixer(
     cueToDrop,
     setDuckPreset: (preset) => {
       envelope.setPreset(preset);
+    },
+    setManualMixLevels: ({ voiceGainPct, musicGainPct }) => {
+      const t = ctx.currentTime;
+      if (typeof voiceGainPct === 'number' && Number.isFinite(voiceGainPct)) {
+        manualVoiceGainPct = Math.max(0, Math.min(150, Math.round(voiceGainPct)));
+        if (voiceMakeupGainRef) {
+          voiceMakeupGainRef.gain.setTargetAtTime(1.32 * (manualVoiceGainPct / 100), t, 0.02);
+        }
+      }
+      if (typeof musicGainPct === 'number' && Number.isFinite(musicGainPct)) {
+        manualMusicGainPct = Math.max(0, Math.min(100, Math.round(musicGainPct)));
+        if (isMusicPlaying) {
+          musicUserGateGain.gain.setTargetAtTime(0.9 * (manualMusicGainPct / 100), t, 0.02);
+        }
+      }
     },
     setMicMuted: (muted) => {
       isMicMuted = muted;

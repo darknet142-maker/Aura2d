@@ -40,6 +40,7 @@ import { StatusFullscreenViewerModal } from './StatusFullscreenViewerModal';
 import { PublishRecoAndStatusModal } from './PublishRecoAndStatusModal';
 import { ReportContentModal } from './ReportContentModal';
 import { TasteOnboardingVibesModal } from './TasteOnboardingVibesModal';
+import { ReactBrandLogo } from './ReactBrandLogo';
 
 export interface SocialRecommendationsFeedViewProps {
   feedCtrl: ReturnType<typeof useSocialFeedController>;
@@ -234,9 +235,30 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
       className="w-full max-w-[1060px] mx-auto pb-8 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_316px] gap-4 lg:gap-5 items-start"
     >
       {/* ====================================================================
-          COLONNE 1 : FLUX PRINCIPAL DU RÉSEAU SOCIAL « FIL »
+          COLONNE 1 : FLUX PRINCIPAL « REACT. » (STANDALONE-READY)
           ==================================================================== */}
       <div className="min-w-0 space-y-4">
+        {/* 0. Bannière d'identité React. (Réagis. Enregistre. Partage.) */}
+        <header
+          data-testid="react-hub-brand-header"
+          className="rounded-[22px] bg-[#0D1015] border border-white/[0.09] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <ReactBrandLogo size="md" showTagline showByDrop />
+
+          <button
+            type="button"
+            data-testid="react-hub-create-cta"
+            onClick={() => {
+              inlineAudio.stopInlinePreview();
+              onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
+            }}
+            className="min-h-[40px] px-4 rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 text-[#051808] text-xs font-black inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+          >
+            <Video className="w-4 h-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+            <span>Créer un React</span>
+          </button>
+        </header>
+
         {/* 1. Rail statuts éphémères 4 h */}
         <WhatsAppStyleStatusRail
           currentUserId={currentUser.id}
@@ -270,12 +292,12 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
           }}
         />
 
-        {/* 3. Barre de contrôle transparent du Fil (Lenses + Tri anti-boîte-noire + Recherche) */}
-        <div className="rounded-[20px] bg-[#0B0C12] border border-white/[0.08] p-3 space-y-2.5">
+        {/* 3. Barre de contrôle transparent de React. (Lenses + Tri + Recherche) */}
+        <div className="rounded-[20px] bg-[#0D1015] border border-white/[0.08] p-3 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div
               role="tablist"
-              aria-label="Filtrer le Fil"
+              aria-label="Filtrer React"
               className="flex items-center gap-1 overflow-x-auto no-scrollbar"
             >
               {LENS_TABS.map(({ id, label }) => {
@@ -290,9 +312,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                       feedCtrl.setActiveLens(id);
                       if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
                     }}
-                    className={`min-h-[36px] px-3 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
+                    className={`min-h-[36px] px-3 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545] ${
                       active
-                        ? 'bg-[#F2C45A] text-[#141008]'
+                        ? 'bg-[#22E545] text-[#051808]'
                         : 'text-[#9CA3B8] hover:text-white hover:bg-white/[0.06]'
                     }`}
                   >
@@ -307,9 +329,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 type="button"
                 data-testid="fil-open-publications-manager-btn"
                 onClick={() => setIsPublicationsManagerOpen(true)}
-                aria-label="Gérer mes publications, séries et signalements"
-                title="Gérer mes publications & séries"
-                className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.05] hover:bg-[#E5B857]/20 border border-white/[0.08] hover:border-[#E5B857]/45 text-[#E6E8EE] hover:text-[#F5DA8D] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                aria-label="Gérer mes Reacts, séries et signalements"
+                title="Gérer mes Reacts & séries"
+                className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.05] hover:bg-[#22E545]/18 border border-white/[0.08] hover:border-[#22E545]/50 text-[#E6E8EE] hover:text-[#6BF27E] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
                 <span className="hidden sm:inline">Gérer</span>
@@ -320,7 +342,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   onClick={onOpenScoutsRankings}
                   aria-label="Classement des éclaireurs"
                   title="Top Éclaireurs"
-                  className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-[#F2C45A] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-[#22E545] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Trophy className="w-4 h-4" strokeWidth={1.8} />
                 </button>
@@ -337,7 +359,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
             </div>
           </div>
 
-          {/* Ligne inférieure : Tri transparent + Recherche directe dans le Fil */}
+          {/* Ligne inférieure : Tri transparent + Recherche directe dans React */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
             <div className="flex items-center gap-1">
               {SORT_MODES.map((m) => {
@@ -368,8 +390,8 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 value={filQuery}
                 onChange={(e) => setFilQuery(e.target.value)}
                 placeholder="Filtrer #tag, son, auteur…"
-                aria-label="Rechercher dans le Fil"
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#10121A] border border-white/[0.08] text-xs text-white placeholder-[#6B7285] focus:outline-none focus:border-[#F2C45A]"
+                aria-label="Rechercher dans React"
+                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#14171F] border border-white/[0.08] text-xs text-white placeholder-[#6B7285] focus:outline-none focus:border-[#22E545]"
               />
               {filQuery && (
                 <button
@@ -419,20 +441,20 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
           )}
         </div>
 
-        {/* 4. Flux des publications */}
+        {/* 4. Flux des publications React */}
         {visiblePosts.length === 0 ? (
-          <div className="rounded-[24px] bg-[#0B0C12] border border-[#E5B857]/25 p-8 text-center space-y-3.5">
+          <div className="rounded-[24px] bg-[#0D1015] border border-white/[0.09] p-8 text-center space-y-3.5">
             <p className="text-base font-extrabold text-white">
               {hasActiveFilter
-                ? 'Aucune publication pour ce filtre'
+                ? 'Aucun React pour ce filtre'
                 : feedCtrl.activeLens === 'VIDEO_OPINIONS'
-                  ? 'Aucune vidéo réact 1080×1080 pour le moment'
-                  : 'Le Fil attend la première prise de parole'}
+                  ? 'Aucun React vidéo 1080×1080 pour le moment'
+                  : 'React attend ta première prise de parole'}
             </p>
             <p className="text-xs text-[#8E95A8] max-w-sm mx-auto leading-relaxed">
               {hasActiveFilter
-                ? 'Réinitialisez vos filtres ou lancez directement un Réact carré 1080×1080 sur ce sujet.'
-                : `Donnez votre avis sur « ${currentTrack.title} » ou filmez un Réact carré 1080×1080 de 30 secondes : zéro faux compte, uniquement la vraie communauté DROP.`}
+                ? 'Réinitialise tes filtres ou enregistre directement un React de 30 secondes sur ce sujet.'
+                : `Exprime-toi sur « ${currentTrack.title} » ou sur un sujet libre en vidéo/audio de 30 s, seul ou en série jusqu’à 5 épisodes.`}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {(hasActiveFilter || feedCtrl.activeLens !== 'FOR_YOU_VIRAL') && (
@@ -444,9 +466,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                     setFilQuery('');
                     feedCtrl.setActiveLens('FOR_YOU_VIRAL');
                   }}
-                  className="min-h-[40px] px-4 rounded-full bg-[#131722] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-bold text-white cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-full bg-[#151820] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-bold text-white cursor-pointer"
                 >
-                  Voir tout le Fil
+                  Voir tout React
                 </button>
               )}
               <button
@@ -455,10 +477,10 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   inlineAudio.stopInlinePreview();
                   onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
                 }}
-                className="min-h-[40px] px-4 rounded-full bg-[#13100B] hover:bg-[#1C170F] border border-[#F2C45A]/80 text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-full bg-[#22E545] hover:bg-[#32EE54] text-[#051808] text-xs font-black inline-flex items-center gap-2 cursor-pointer"
               >
-                <Video className="w-4 h-4 text-[#DE1B34] fill-[#DE1B34]" strokeWidth={1.8} />
-                <span>Réagir en vidéo 1080×1080</span>
+                <Video className="w-4 h-4" strokeWidth={2.2} />
+                <span>Enregistrer un React 30s</span>
               </button>
             </div>
           </div>

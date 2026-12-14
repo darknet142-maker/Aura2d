@@ -8,6 +8,7 @@ export interface TargetAudioLookupItem {
   audioUrl?: string;
   dropStart?: number;
   dropDuration?: number;
+  cover?: string;
   bpm?: number;
   notes?: number[];
   baseFreq?: number;

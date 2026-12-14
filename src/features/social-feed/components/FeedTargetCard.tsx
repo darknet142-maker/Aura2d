@@ -31,6 +31,7 @@ const KIND_LABEL: Record<SocialTargetSubject['kind'], string> = {
   TRACK: 'Chanson',
   ALBUM: 'Projet',
   ARTIST: 'Artiste',
+  TOPIC: 'Sujet React.',
 };
 
 export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
@@ -63,7 +64,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
     isPreviewPlaying && previewMaxSec > 0 ? Math.min(1, previewElapsedSec / previewMaxSec) : 0;
 
   return (
-    <div className="rounded-[18px] bg-[#10121A] border border-[#E5B857]/25 p-3.5 space-y-3">
+    <div className="rounded-[18px] bg-[#101319] border border-white/[0.1] p-3.5 space-y-3">
       {/* Ligne supérieure : Pochette + Métadonnées + Bouton circulaire doré (+) */}
       <div className="flex items-center gap-3">
         <button

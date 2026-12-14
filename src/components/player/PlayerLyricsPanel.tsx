@@ -124,7 +124,7 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
                   onShareExcerpt(`« ${cleanLine.replace('[DROP] ', '')} »`);
                 }}
                 className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-[10px] font-mono font-bold shrink-0 transition flex items-center gap-1 active:scale-95"
-                title="Partager cet extrait dans le fil commun DROP et valoriser le parolier"
+                title="Partager cet extrait sur React et valoriser le parolier"
               >
                 <span>Extrait</span>
                 <Share2 className="w-2.5 h-2.5 text-sky-300" />

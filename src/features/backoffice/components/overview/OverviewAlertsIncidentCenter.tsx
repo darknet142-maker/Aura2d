@@ -54,7 +54,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
   const alerts: LivePlatformAlert[] = [
     {
       id: 'moderation-queue',
-      label: 'Modération Fil, Vidéos, Commentaires & Litiges',
+      label: 'Modération React, Vidéos, Commentaires & Litiges',
       status: moderationTotal > 0 ? `${moderationTotal} à traiter` : 'À jour',
       type: moderationTotal > 0 ? 'warning' : 'success',
       actionLabel: 'Modérer',
@@ -62,7 +62,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
         moderationTotal > 0
           ? inbox?.tooltipsBySpace['01_MODERATION'] ||
             `${moderationTotal} signalement(s) ou réclamation(s) en attente`
-          : 'Aucun signalement ou litige ouvert sur Fil, Pros ou Crédits',
+          : 'Aucun signalement ou litige ouvert sur React, Pros ou Crédits',
       space: '01_MODERATION',
       icon: (
         <ShieldAlert

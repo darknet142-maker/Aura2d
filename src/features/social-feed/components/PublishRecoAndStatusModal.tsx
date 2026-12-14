@@ -74,14 +74,14 @@ export const PublishRecoAndStatusModal: React.FC<PublishRecoAndStatusModalProps>
     <AccessibleModal
       isOpen={isOpen}
       onClose={onClose}
-      title="Publier un avis sur le Fil"
-      description="Choisissez une œuvre ou un artiste, rédigez votre avis ou enregistrez une réaction vidéo 30 secondes"
+      title="Publier sur React"
+      description="Choisissez une œuvre ou un artiste, rédigez votre avis ou enregistrez un React 30 secondes"
       contentClassName="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] p-5 space-y-4 focus:outline-none"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm sm:text-base font-semibold text-[#F4F5F7] truncate">
-            Publier sur le Fil
+            Publier sur React
           </h3>
           <p className="text-xs text-[#8F96A8] tabular-nums">
             Publications actives : {activeCount} / {maxCount}

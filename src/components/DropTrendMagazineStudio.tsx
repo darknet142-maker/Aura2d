@@ -4,26 +4,33 @@ import {
   X,
   RefreshCw,
   Check,
-  Plus,
-  MoreHorizontal,
   Camera,
   Play,
   Pause,
   Settings,
-  Grid3x3,
-  Timer,
-  Sliders,
-  FlipHorizontal2,
+  Mic,
+  Music2,
+  Layers,
+  Video,
+  Headphones,
+  ChevronDown,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { ArtworkType, DropOfficialLogo } from './CoverArtwork';
+import { ArtworkType } from './CoverArtwork';
 import { FeaturingSplitMode } from '../utils/rankingEngine';
 import { globalAudioCoordinator } from '../services/globalAudioCoordinator';
 import {
+  MAX_REACT_SERIES_EPISODES,
+  ReactBrandLogo,
+  ReactPublishedSuccessScreen,
+  ReactStudioEditorToolbar,
+  ReactStudioSeriesDrawer,
+  ReactStudioTrackAndTopicModal,
+  ReactStudioVideoSettingsSheet,
+  STUDIO_VIDEO_FILTERS,
+  STUDIO_VIDEO_QUALITIES,
   StudioBroadcastDeckBar,
-  TrendStudioCaptureModeSelector,
   TrendStudioInAppPublishPanel,
-  TrendStudioVideoTrimmer,
   buildDynamicTargetQrUrl,
   createStudioBroadcastAudioMixer,
   startVoiceOpinionMicrophone,
@@ -31,11 +38,17 @@ import {
   type BroadcastMixerTelemetry,
   type CreatorSeriesSummary,
   type DuckPresetId,
+  type ReactPublishDestination,
   type ReactSeriesMetadata,
+  type ReactStickerOverlayItem,
+  type ReactTextOverlayConfig,
   type SocialTargetSubject,
   type StudioAudioCaptureMode,
   type StudioBroadcastAudioMixer,
+  type StudioMediaFormat,
   type StudioSeriesLaunchContext,
+  type StudioVideoFilterId,
+  type StudioVideoQualityId,
   type VoiceMicSession,
 } from '../features/social-feed';
 
@@ -111,9 +124,13 @@ export interface DropTrendMagazineStudioProps {
     series?: ReactSeriesMetadata;
     continueNextEpisode?: boolean;
   }) => Promise<boolean | void> | boolean | void;
+  onNavigateToPublishedReact?: (options: {
+    publishToFeed: boolean;
+    series?: ReactSeriesMetadata;
+  }) => void;
 }
 
-type FullscreenStep = 'CAMERA_CAPTURE' | 'INSTANT_PREVIEW';
+type FullscreenStep = 'CAMERA_CAPTURE' | 'INSTANT_PREVIEW' | 'PUBLISHED_SUCCESS';
 
 // ============================================================================
 // GÉOMÉTRIE DU FILIGRANE DROP ÉPURÉ (1080 × 1080 CARRÉ 1:1 FULL HD)
@@ -134,23 +151,6 @@ const DROP_LOGO_OPACITY = 0.35;
 const QR_SIZE = 132;
 const QR_LEFT_X = CANVAS_W - QR_SIZE - 36;
 const QR_TOP_Y = CANVAS_H - QR_SIZE - 36;
-
-type StudioVideoFilterId = 'NATUREL' | 'STUDIO_OR' | 'NUIT_VIOLET' | 'CINEMA' | 'NOIR_OR';
-type StudioVideoQualityId = 'HD_1080' | 'ECO_4G' | 'COMPACT';
-
-const STUDIO_VIDEO_FILTERS: { id: StudioVideoFilterId; label: string; cssFilter: string }[] = [
-  { id: 'NATUREL', label: 'Naturel', cssFilter: 'none' },
-  { id: 'STUDIO_OR', label: 'Studio Or', cssFilter: 'contrast(1.08) saturate(1.16) sepia(0.14) brightness(1.03)' },
-  { id: 'NUIT_VIOLET', label: 'Nuit Violet', cssFilter: 'contrast(1.12) saturate(1.22) hue-rotate(-10deg)' },
-  { id: 'CINEMA', label: 'Cinéma', cssFilter: 'contrast(1.18) saturate(0.92) brightness(0.98)' },
-  { id: 'NOIR_OR', label: 'Noir & Or', cssFilter: 'grayscale(0.75) contrast(1.22) sepia(0.18)' },
-];
-
-const STUDIO_VIDEO_QUALITIES: { id: StudioVideoQualityId; label: string; bitrate: number; detail: string }[] = [
-  { id: 'HD_1080', label: '1080×1080 HD', bitrate: 6_000_000, detail: '6 Mbps • Netteté studio' },
-  { id: 'ECO_4G', label: '1080×1080 Éco 4G', bitrate: 2_500_000, detail: '2,5 Mbps • Envoi rapide' },
-  { id: 'COMPACT', label: '1080×1080 Léger', bitrate: 1_400_000, detail: '1,4 Mbps • Économie data' },
-];
 
 // Cycle temporel exact du logo DROP :
 // Visible durant 2 secondes (2000 ms), puis disparaît 1/8 de seconde (125 ms)
@@ -336,6 +336,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   availableTargets = [],
   catalogueAudioLookup = [],
   onPublishVideoToDrop,
+  onNavigateToPublishedReact,
 }) => {
   const defaultTrackTarget: SocialTargetSubject = useMemo(
     () => ({
@@ -353,11 +354,31 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   );
 
   const [captureMode, setCaptureMode] = useState<StudioAudioCaptureMode>(initialCaptureMode);
+  const [mediaFormat, setMediaFormat] = useState<StudioMediaFormat>('VIDEO_1_1');
   const [activeTarget, setActiveTarget] = useState<SocialTargetSubject>(
     initialTargetSubject || defaultTrackTarget
   );
   const [activeSeriesContext, setActiveSeriesContext] =
     useState<StudioSeriesLaunchContext | null>(initialSeriesContext);
+  const [seriesDraftEnabled, setSeriesDraftEnabled] = useState<boolean>(
+    Boolean(initialSeriesContext)
+  );
+  const [seriesDraftTitle, setSeriesDraftTitle] = useState<string>(
+    initialSeriesContext?.seriesTitle || `Série ${(initialTargetSubject || defaultTrackTarget).title}`
+  );
+  const [seriesDraftPlanned, setSeriesDraftPlanned] = useState<number>(
+    Math.min(MAX_REACT_SERIES_EPISODES, Math.max(2, initialSeriesContext?.plannedTotalEpisodes ?? 3))
+  );
+  const [isTrackPickerOpen, setIsTrackPickerOpen] = useState<boolean>(false);
+  const [isSeriesDrawerOpen, setIsSeriesDrawerOpen] = useState<boolean>(false);
+  const [previewVolume, setPreviewVolume] = useState<number>(1);
+  const [textOverlay, setTextOverlay] = useState<ReactTextOverlayConfig | null>(null);
+  const [stickers, setStickers] = useState<ReactStickerOverlayItem[]>([]);
+  const [publishedResult, setPublishedResult] = useState<{
+    destination: ReactPublishDestination;
+    publishToFeed: boolean;
+    series?: ReactSeriesMetadata;
+  } | null>(null);
 
   // Moteur de pré-écoute acoustique du Drop dans la liste déroulante des morceaux
   const dropPreviewEngine = useTargetDropAudioPreview(onPauseMainPlayer);
@@ -379,12 +400,13 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   const dropStartSec = resolvedSelectedAudio.dropStart;
   const dropEndSec = dropStartSec + maxAllowedDropDuration;
   const [micLevel01, setMicLevel01] = useState<number>(0);
-  const [statusQuickPublished, setStatusQuickPublished] = useState<boolean>(false);
   const micSessionRef = useRef<VoiceMicSession | null>(null);
 
-  // Console Broadcast Radio Live (Voix + Musique + Auto-Duck dynamique)
+  // Console Broadcast Radio Live (Voix + Musique + Auto-Duck dynamique + Manuel)
   const [startWithMusicPlaying, setStartWithMusicPlaying] = useState<boolean>(false);
   const [duckPreset, setDuckPreset] = useState<DuckPresetId>('RADIO');
+  const [manualVoiceGainPct, setManualVoiceGainPct] = useState<number>(100);
+  const [manualMusicGainPct, setManualMusicGainPct] = useState<number>(85);
   const [mixerTelemetry, setMixerTelemetry] = useState<BroadcastMixerTelemetry>({
     voiceLevel01: 0,
     musicLevel01: 0,
@@ -396,17 +418,42 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     musicAvailable: true,
     musicPositionSec: 0,
     duckPreset: 'RADIO',
+    manualVoiceGainPct: 100,
+    manualMusicGainPct: 85,
   });
   const broadcastMixerRef = useRef<StudioBroadcastAudioMixer | null>(null);
+  const mediaFormatRef = useRef<StudioMediaFormat>(mediaFormat);
+  mediaFormatRef.current = mediaFormat;
+  const activeTargetRef = useRef<SocialTargetSubject>(activeTarget);
+  activeTargetRef.current = activeTarget;
+  const micLevelRef = useRef<number>(micLevel01);
+  micLevelRef.current = micLevel01;
 
   useEffect(() => {
     if (isOpen) {
       onPauseMainPlayer?.();
       globalAudioCoordinator.forceStopAll();
       setCaptureMode(initialCaptureMode);
+      setMediaFormat('VIDEO_1_1');
       setActiveTarget(initialTargetSubject || defaultTrackTarget);
       setActiveSeriesContext(initialSeriesContext ?? null);
-      setStatusQuickPublished(false);
+      setSeriesDraftEnabled(Boolean(initialSeriesContext));
+      setSeriesDraftTitle(
+        initialSeriesContext?.seriesTitle ||
+          `Série ${(initialTargetSubject || defaultTrackTarget).title}`
+      );
+      setSeriesDraftPlanned(
+        Math.min(
+          MAX_REACT_SERIES_EPISODES,
+          Math.max(2, initialSeriesContext?.plannedTotalEpisodes ?? 3)
+        )
+      );
+      setIsTrackPickerOpen(false);
+      setIsSeriesDrawerOpen(false);
+      setTextOverlay(null);
+      setStickers([]);
+      setPreviewVolume(1);
+      setPublishedResult(null);
     }
   }, [
     isOpen,
@@ -465,7 +512,6 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
   // Confirmation visuelle discrète sur les boutons d'actions rapides
   const [savedToGalleryDone, setSavedToGalleryDone] = useState<boolean>(false);
-  const [activeSocialShareId, setActiveSocialShareId] = useState<string | null>(null);
 
   // Position et cycle du logo officiel DROP (2s visible / 1/8s masqué / aléatoire)
   const logoPosRef = useRef<LogoPosition>(pickRandomDropLogoPosition());
@@ -819,6 +865,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       dropEndSec,
       startWithMusicPlaying,
       duckPreset,
+      manualVoiceGainPct,
+      manualMusicGainPct,
       onTelemetry: (t) => {
         setMixerTelemetry(t);
         setMicLevel01(t.voiceLevel01);
@@ -834,6 +882,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     dropEndSec,
     startWithMusicPlaying,
     duckPreset,
+    manualVoiceGainPct,
+    manualMusicGainPct,
     stopDropAudioPlayback,
   ]);
 
@@ -867,6 +917,16 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       broadcastMixerRef.current.setDuckPreset(nextPreset);
       setMixerTelemetry(broadcastMixerRef.current.getTelemetry());
     }
+  }, []);
+
+  const handleChangeManualVoiceGainPct = useCallback((pct: number) => {
+    setManualVoiceGainPct(pct);
+    broadcastMixerRef.current?.setManualMixLevels({ voiceGainPct: pct });
+  }, []);
+
+  const handleChangeManualMusicGainPct = useCallback((pct: number) => {
+    setManualMusicGainPct(pct);
+    broadcastMixerRef.current?.setManualMixLevels({ musicGainPct: pct });
   }, []);
 
   // Raccourci clavier [Espace] pendant l'enregistrement : Lancer / Couper la musique en direct
@@ -974,16 +1034,69 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
         y: logoPosRef.current.y,
       };
 
-      // Dessin du flux caméra actif sur un canvas 1080×1920 avec fond vidéo flou (zéro bordure noire)
+      // Dessin du flux caméra (ou scène Audio React.) sur canvas 1080×1080
       const drawCameraBase = (ctx: CanvasRenderingContext2D) => {
+        const isAudioOnly = mediaFormatRef.current === 'AUDIO_ONLY';
         const sourceVideo =
+          !isAudioOnly &&
           cameraOffscreenVideoRef.current &&
           cameraOffscreenVideoRef.current.readyState >= 2
             ? cameraOffscreenVideoRef.current
-            : liveViewfinderVideoRef.current &&
-              liveViewfinderVideoRef.current.readyState >= 2
-            ? liveViewfinderVideoRef.current
-            : null;
+            : !isAudioOnly &&
+                liveViewfinderVideoRef.current &&
+                liveViewfinderVideoRef.current.readyState >= 2
+              ? liveViewfinderVideoRef.current
+              : null;
+
+        if (isAudioOnly) {
+          const grad = ctx.createLinearGradient(0, 0, CANVAS_W, CANVAS_H);
+          grad.addColorStop(0, '#090C10');
+          grad.addColorStop(0.5, '#0F1512');
+          grad.addColorStop(1, '#07090C');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          const coverImg = trackCoverImgRef.current;
+          if (coverImg && coverImg.complete && coverImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = 0.24;
+            ctx.filter = 'blur(36px)';
+            ctx.drawImage(coverImg, -40, -40, CANVAS_W + 80, CANVAS_H + 80);
+            ctx.restore();
+
+            ctx.save();
+            ctx.drawImage(coverImg, 360, 150, 360, 360);
+            ctx.strokeStyle = 'rgba(34, 229, 69, 0.7)';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(360, 150, 360, 360);
+            ctx.restore();
+          }
+
+          // Titre morceau ou sujet centré
+          ctx.save();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(activeTargetRef.current.title.slice(0, 28), CANVAS_W / 2, 590);
+          ctx.fillStyle = '#22E545';
+          ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(activeTargetRef.current.entityName.slice(0, 32), CANVAS_W / 2, 636);
+
+          // Barres d'onde réactives au micro
+          const energy = Math.max(0.15, micLevelRef.current);
+          const barCount = 24;
+          const totalW = 680;
+          const startX = (CANVAS_W - totalW) / 2;
+          const baseY = 820;
+          for (let i = 0; i < barCount; i += 1) {
+            const wave = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.008 + i * 0.6));
+            const h = Math.round(32 + wave * energy * 165);
+            ctx.fillStyle = i < 12 ? '#22E545' : i < 18 ? '#1AD1B8' : '#7B5CFF';
+            ctx.fillRect(startX + i * 28, baseY - h / 2, 16, h);
+          }
+          ctx.restore();
+          return;
+        }
 
         if (sourceVideo) {
           const vw = sourceVideo.videoWidth || 1080;
@@ -1447,10 +1560,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     recordedMimeExtension,
   ]);
 
-  const handleSocialQuickPublish = async (networkId: string) => {
-    setActiveSocialShareId(networkId);
-    setTimeout(() => setActiveSocialShareId(null), 2000);
-
+  const handleSocialQuickPublish = async (_networkId: string) => {
     if (navigator.share) {
       try {
         if (watermarkedVideoBlob && navigator.canShare) {
@@ -1506,23 +1616,36 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   if (!isOpen) return null;
 
   const hardLimitSec = maxDurationChoice;
+  const remainingSec = Math.max(0, Math.ceil(hardLimitSec - recordedSeconds));
   const progressPct = Math.min(100, (recordedSeconds / hardLimitSec) * 100);
+  const ringCircumference = 2 * Math.PI * 52;
+  const ringDashOffset = ringCircumference * (1 - progressPct / 100);
+  const currentEpisodeNumber = activeSeriesContext?.nextEpisodeNumber ?? 1;
+
+  const handleToggleSticker = (preset: Omit<ReactStickerOverlayItem, 'xPct' | 'yPct'>) => {
+    setStickers((prev) => {
+      if (prev.some((s) => s.id === preset.id)) {
+        return prev.filter((s) => s.id !== preset.id);
+      }
+      if (prev.length >= 3) return prev;
+      const positions = [
+        { xPct: 16, yPct: 18 },
+        { xPct: 76, yPct: 22 },
+        { xPct: 50, yPct: 78 },
+      ];
+      const slot = positions[prev.length] || { xPct: 50, yPct: 20 };
+      return [...prev, { ...preset, ...slot }];
+    });
+  };
 
   return (
-    <div className="fixed inset-0 z-[150] w-full h-[100dvh] max-h-[100dvh] bg-[#07090E] overflow-hidden select-none flex flex-col justify-between">
-      {/* Canvas haute définition 1080×1920 invisibles servant à l'enregistrement temps réel */}
-      <canvas
-        ref={exportWatermarkedCanvasRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
-        className="hidden"
-      />
-      <canvas
-        ref={exportRawCanvasRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
-        className="hidden"
-      />
+    <div
+      data-testid="react-studio-shell"
+      className="fixed inset-0 z-[150] w-full h-[100dvh] max-h-[100dvh] bg-[#080A0D] overflow-hidden select-none flex flex-col justify-between"
+    >
+      {/* Canvas 1080×1080 invisibles pour l'enregistrement temps réel */}
+      <canvas ref={exportWatermarkedCanvasRef} width={CANVAS_W} height={CANVAS_H} className="hidden" />
+      <canvas ref={exportRawCanvasRef} width={CANVAS_W} height={CANVAS_H} className="hidden" />
 
       {/* Capteur caméra natif mobile/tablette en secours direct */}
       <input
@@ -1535,354 +1658,372 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       />
 
       {/* ====================================================================
-          ÉTAPE 1 : CAMÉRA STRICTEMENT CARRÉE 1:1 (1080×1080 DROP) SUR TOUT ÉCRAN
+          ÉTAPE 1 : STUDIO REACT. — CAPTURE VIDÉO 1:1 OU AUDIO 30s
           ==================================================================== */}
       {step === 'CAMERA_CAPTURE' && (
-        <div className="relative w-full h-full bg-[#07090E] flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto gap-3">
-          {/* Châssis Carré Strict 1:1 (1080×1080) identique au rendu sur le Fil */}
+        <div className="relative w-full h-full bg-[#080A0D] flex flex-col items-center justify-between px-3 py-3 sm:py-4 overflow-y-auto gap-2.5">
+          {/* Barre supérieure épurée React. */}
+          <div className="w-full max-w-[min(94vw,540px)] flex items-center justify-between gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                stopTrendRecording();
+                dropPreviewEngine.stopPreview();
+                onClose();
+              }}
+              className="w-9 h-9 rounded-full bg-[#14171E] hover:bg-[#1D222C] border border-white/[0.1] flex items-center justify-center text-white transition cursor-pointer"
+              aria-label="Fermer le studio React"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <ReactBrandLogo size="sm" />
+
+            {/* Bascule Vidéo / Audio (Panneau 1 : vidéo et/ou audio) */}
+            <div
+              role="radiogroup"
+              aria-label="Format du React"
+              className="inline-flex items-center p-0.5 rounded-full bg-[#13161C] border border-white/[0.1]"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mediaFormat === 'VIDEO_1_1'}
+                disabled={isRecording}
+                data-testid="react-format-video-btn"
+                onClick={() => setMediaFormat('VIDEO_1_1')}
+                className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
+                  mediaFormat === 'VIDEO_1_1'
+                    ? 'bg-[#22E545] text-[#051808]'
+                    : 'text-[#9CA3B8] hover:text-white'
+                }`}
+              >
+                <Video className="w-3 h-3" aria-hidden="true" />
+                <span>Vidéo</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mediaFormat === 'AUDIO_ONLY'}
+                disabled={isRecording}
+                data-testid="react-format-audio-btn"
+                onClick={() => setMediaFormat('AUDIO_ONLY')}
+                className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
+                  mediaFormat === 'AUDIO_ONLY'
+                    ? 'bg-[#22E545] text-[#051808]'
+                    : 'text-[#9CA3B8] hover:text-white'
+                }`}
+              >
+                <Headphones className="w-3 h-3" aria-hidden="true" />
+                <span>Audio</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Pilules rapides : Morceau/Sujet (Panneau 3) · Voix+Son/Voix seule · Mes épisodes 1/5 (Panneau 5) */}
+          {!isRecording && (
+            <div className="w-full max-w-[min(94vw,540px)] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="react-open-track-picker-btn"
+                onClick={() => setIsTrackPickerOpen(true)}
+                className="flex-1 min-w-[155px] min-h-[38px] px-3 rounded-full bg-[#13161C] hover:bg-[#191E26] border border-white/[0.1] hover:border-[#22E545]/60 flex items-center justify-between gap-2 text-left transition cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#22E545] shrink-0" />
+                  <span className="text-xs font-extrabold text-white truncate">
+                    {activeTarget.title}
+                  </span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#9CA3B8] shrink-0" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                data-testid="react-open-series-drawer-btn"
+                onClick={() => setIsSeriesDrawerOpen(true)}
+                className={`min-h-[38px] px-3 rounded-full border text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
+                  seriesDraftEnabled || activeSeriesContext
+                    ? 'bg-[#122216] border-[#22E545] text-[#6BF27E]'
+                    : 'bg-[#13161C] hover:bg-[#191E26] border-white/[0.1] text-[#CBD5E1]'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
+                <span>
+                  Ép. {currentEpisodeNumber}/{seriesDraftEnabled ? seriesDraftPlanned : MAX_REACT_SERIES_EPISODES}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="react-toggle-voice-only-btn"
+                onClick={() => {
+                  dropPreviewEngine.stopPreview();
+                  setCaptureMode((m) =>
+                    m === 'DROP_MUSIC_30S' ? 'VOICE_OPINION_NO_MUSIC' : 'DROP_MUSIC_30S'
+                  );
+                }}
+                className={`min-h-[38px] px-3 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
+                  captureMode === 'VOICE_OPINION_NO_MUSIC'
+                    ? 'bg-white text-[#080A0D] border-white'
+                    : 'bg-[#13161C] hover:bg-[#191E26] border-white/[0.1] text-[#CBD5E1]'
+                }`}
+              >
+                {captureMode === 'VOICE_OPINION_NO_MUSIC' ? (
+                  <>
+                    <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Voix seule</span>
+                  </>
+                ) : (
+                  <>
+                    <Music2 className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
+                    <span>Mix</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Châssis Carré Strict 1:1 (1080×1080) — Vidéo ou Audio Studio (Panneau 2) */}
           <div
             data-testid="studio-square-capture-frame"
-            className="relative w-full max-w-[min(94vw,540px)] aspect-square mx-auto bg-[#080A0F] rounded-[24px] border border-[#E5B857]/45 shadow-[0_24px_70px_rgba(6,8,14,0.95)] overflow-hidden shrink-0"
+            className={`relative w-full max-w-[min(92vw,460px)] aspect-square mx-auto bg-[#0D1015] rounded-[26px] border overflow-hidden shrink-0 ${
+              isRecording ? 'border-[#EF233C]' : 'border-white/[0.12]'
+            }`}
           >
-            {/* Flux vidéo caméra recadré plein cadre carré 1:1 (1080×1080) */}
-            <video
-              ref={liveViewfinderVideoRef}
-              autoPlay
-              muted
-              playsInline
-              style={{ filter: activeVideoFilterCss === 'none' ? undefined : activeVideoFilterCss }}
-              className={`absolute inset-0 w-full h-full object-cover ${
-                cameraFacing === 'user' && mirrorFrontCamera ? '-scale-x-100' : ''
-              }`}
-            />
+            {/* Mode Vidéo 1:1 */}
+            {mediaFormat === 'VIDEO_1_1' ? (
+              <>
+                <video
+                  ref={liveViewfinderVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  style={{ filter: activeVideoFilterCss === 'none' ? undefined : activeVideoFilterCss }}
+                  className={`absolute inset-0 w-full h-full object-cover ${
+                    cameraFacing === 'user' && mirrorFrontCamera ? '-scale-x-100' : ''
+                  }`}
+                />
 
-            {/* Compte à rebours visuel avant démarrage (3s / 5s) */}
+                {showFramingGrid && (
+                  <div className="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 z-10">
+                    <div className="border-r border-b border-white/12" />
+                    <div className="border-r border-b border-white/12" />
+                    <div className="border-b border-white/12" />
+                    <div className="border-r border-b border-white/12" />
+                    <div className="border-r border-b border-white/12" />
+                    <div className="border-b border-white/12" />
+                    <div className="border-r border-b border-white/12" />
+                    <div className="border-r border-b border-white/12" />
+                    <div />
+                  </div>
+                )}
+
+                {cameraError && !cameraReady && (
+                  <div className="absolute inset-x-4 top-12 bottom-28 z-20 flex flex-col items-center justify-center gap-3 bg-[#0E1117]/95 backdrop-blur-xl rounded-2xl border border-white/10 px-5 text-center max-w-xs mx-auto">
+                    <div className="w-12 h-12 rounded-full bg-[#22E545]/15 border border-[#22E545]/35 flex items-center justify-center text-[#22E545]">
+                      <Camera className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-extrabold text-white">Caméra indisponible</p>
+                      <p className="text-[11px] text-[#9CA3B8] mt-1">
+                        Active la caméra, importe une prise ou bascule en mode Audio.
+                      </p>
+                    </div>
+                    <div className="flex flex-col gap-2 w-full">
+                      <button
+                        type="button"
+                        onClick={() => startLiveCamera(cameraFacing)}
+                        className="w-full min-h-[38px] rounded-full bg-[#22E545] text-[#051808] font-black text-xs cursor-pointer"
+                      >
+                        Activer la caméra
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMediaFormat('AUDIO_ONLY')}
+                        className="w-full min-h-[36px] rounded-full bg-white/[0.08] text-white text-xs font-bold cursor-pointer"
+                      >
+                        Continuer en mode Audio
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              /* Mode Audio Studio fidèle au Panneau 2 : anneau 00:30 + ondes blanches */
+              <div
+                data-testid="react-audio-only-stage"
+                className="absolute inset-0 bg-[#0E1116] flex flex-col items-center justify-center p-6 pb-24 gap-4"
+              >
+                <div className="relative w-36 h-36 flex items-center justify-center">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.12)"
+                      strokeWidth="4"
+                    />
+                    <circle
+                      cx="60"
+                      cy="60"
+                      r="52"
+                      fill="none"
+                      stroke={isRecording ? '#EF233C' : '#22E545'}
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={isRecording ? ringDashOffset : ringCircumference * 0.72}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-3xl font-black text-white font-mono tabular-nums">
+                      00:{remainingSec.toString().padStart(2, '0')}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#9CA3B8]">
+                      {isRecording ? 'En cours' : 'Audio 30s'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center gap-1 h-9" aria-hidden="true">
+                  {[0.3, 0.55, 0.4, 0.85, 0.65, 1, 0.75, 0.9, 0.5, 0.7, 0.45, 0.6, 0.35].map(
+                    (base, idx) => {
+                      const amp = isRecording
+                        ? Math.max(0.22, Math.min(1, base * (0.4 + micLevel01 * 1.1)))
+                        : base * 0.65;
+                      return (
+                        <span
+                          key={idx}
+                          className="w-1.5 rounded-full bg-white transition-all duration-100"
+                          style={{ height: `${Math.round(amp * 34)}px` }}
+                        />
+                      );
+                    }
+                  )}
+                </div>
+
+                <p className="text-xs font-bold text-[#9CA3B8] text-center max-w-[260px] truncate">
+                  {activeTarget.kind === 'TOPIC'
+                    ? `Sujet · ${activeTarget.title}`
+                    : `${activeTarget.title} — ${activeTarget.entityName}`}
+                </p>
+              </div>
+            )}
+
+            {/* Compte à rebours avant démarrage (3s / 5s) */}
             {countdownRemaining > 0 && (
-              <div className="absolute inset-0 z-50 bg-black/55 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
-                <span className="text-7xl font-extrabold text-[#F2C45A] tabular-nums">
+              <div className="absolute inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
+                <span className="text-7xl font-black text-[#22E545] tabular-nums">
                   {countdownRemaining}
                 </span>
-                <span className="text-xs font-bold text-white/90">Préparez votre Réact 1080×1080…</span>
+                <span className="text-xs font-bold text-white">Prépare ton React…</span>
               </div>
             )}
 
-            {/* Si le navigateur demande une action manuelle pour autoriser la caméra web ou native */}
-            {cameraError && !cameraReady && (
-              <div className="absolute inset-x-4 top-20 bottom-36 z-20 flex flex-col items-center justify-center gap-3.5 bg-[#080A0F]/95 backdrop-blur-xl rounded-3xl border border-white/10 px-6 text-center max-w-sm mx-auto shadow-2xl">
-                <div className="w-14 h-14 rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
-                  <Camera className="w-7 h-7" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Caméra non détectée</p>
-                  <p className="text-xs text-[#A3A9BA] mt-1">
-                    Activez votre caméra ou enregistrez directement votre vidéo avec le visuel officiel.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-2 w-full pt-1">
-                  <button
-                    type="button"
-                    onClick={() => startLiveCamera(cameraFacing)}
-                    className="w-full px-4 py-2.5 rounded-full bg-white text-[#080A0F] font-semibold text-xs flex items-center justify-center gap-2 shadow-xl active:scale-95 transition"
-                  >
-                    <Camera className="w-4 h-4" />
-                    <span>Activer la caméra</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => nativeFileInputRef.current?.click()}
-                    className="w-full px-4 py-2 rounded-full bg-[#121622] border border-white/15 text-white/90 text-xs font-medium active:scale-95 transition"
-                  >
-                    Ouvrir l&apos;appareil photo natif
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Grille de cadrage 3×3 carré 1:1 activable dans les réglages */}
-            {showFramingGrid && (
-              <div className="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 z-10">
-                <div className="border-r border-b border-white/15" />
-                <div className="border-r border-b border-white/15" />
-                <div className="border-b border-white/15" />
-                <div className="border-r border-b border-white/15" />
-                <div className="border-r border-b border-white/15" />
-                <div className="border-b border-white/15" />
-                <div className="border-r border-white/15" />
-                <div className="border-r border-white/15" />
-                <div />
-              </div>
-            )}
-
-            {/* Barre de progression fine en haut de l'écran 9:16 pendant l'enregistrement */}
+            {/* Barre de progression rouge fine en haut pendant l'enregistrement */}
             {isRecording && (
               <div className="absolute top-0 inset-x-0 h-1.5 bg-white/15 z-30">
                 <div
-                  className="h-full bg-[#ff3b30] transition-all duration-100"
+                  className="h-full bg-[#EF233C] transition-all duration-100"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
             )}
 
-            {/* En-tête épuré du châssis vertical 9:16 : bouton Fermer, logo/chrono centré et badge durée */}
-            <div className="absolute top-3 inset-x-3 sm:top-4 sm:inset-x-4 flex items-center justify-between z-30">
-              <button
-                type="button"
-                onClick={() => {
-                  stopTrendRecording();
-                  dropPreviewEngine.stopPreview();
-                  onClose();
-                }}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#07090E]/65 backdrop-blur-md border border-white/15 flex items-center justify-center text-white/90 hover:text-white active:scale-95 transition"
-                aria-label="Fermer"
-              >
-                <X className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
+            {/* Pastille chrono ou série active en haut du cadre */}
+            <div className="absolute top-3 inset-x-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
+              {activeSeriesContext || seriesDraftEnabled ? (
+                <span
+                  data-testid="studio-active-series-hud-pill"
+                  className="px-2.5 py-1 rounded-full bg-[#0A0D10]/85 border border-[#22E545]/55 text-[10.5px] font-extrabold text-[#6BF27E] truncate max-w-[68%]"
+                >
+                  {activeSeriesContext?.seriesTitle || seriesDraftTitle} · Ép. {currentEpisodeNumber}/{seriesDraftPlanned}
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-[#0A0D10]/75 border border-white/15 text-[10px] font-mono font-bold text-white">
+                  1080×1080 · {maxDurationChoice}s
+                </span>
+              )}
 
-              {/* Symétrie absolue au centre : le logo DROP ou le chrono est verrouillé au milieu parfait */}
-              <div className="absolute left-1/2 -translate-x-1/2 pointer-events-auto">
-                {isRecording ? (
-                  <div className="px-3 py-1 sm:px-3.5 rounded-full bg-[#ff3b30] text-white font-mono text-[11px] sm:text-xs font-bold tracking-wider flex items-center gap-1.5 sm:gap-2 shadow-lg">
-                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white animate-ping" />
-                    <span>
-                      00:{Math.floor(recordedSeconds).toString().padStart(2, '0')}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-center px-3.5 py-1.5 rounded-full bg-[#07090E]/65 backdrop-blur-md border border-white/15">
-                    <DropOfficialLogo className="h-4 sm:h-5 w-auto max-w-[90px]" />
-                  </div>
-                )}
-              </div>
-
-              <span className="px-2.5 py-1 rounded-full bg-[#07090E]/75 backdrop-blur-md border border-[#E5B857]/45 text-[10px] font-mono font-bold text-[#F2C45A]">
-                1080×1080 · {maxDurationChoice}s
-              </span>
+              {isRecording && (
+                <div className="px-3 py-1 rounded-full bg-[#EF233C] text-white font-mono text-xs font-black flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                  <span>00:{Math.floor(recordedSeconds).toString().padStart(2, '0')}</span>
+                </div>
+              )}
             </div>
 
-            {/* Panneau Réglages Vidéo Studio (Étalonnage, Qualité, Durée, Minuteur, Miroir, Grille) */}
-            {videoConfigOpen && !isRecording && (
-              <div
-                role="dialog"
-                aria-label="Réglages caméra et export 1080×1080"
-                className="absolute inset-x-3 bottom-24 z-40 rounded-2xl bg-[#0B0C14]/95 backdrop-blur-xl border border-[#E5B857]/40 p-3.5 shadow-2xl space-y-3 text-xs"
-              >
-                <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
-                  <span className="font-extrabold text-white inline-flex items-center gap-1.5">
-                    <Sliders className="w-3.5 h-3.5 text-[#F2C45A]" aria-hidden="true" />
-                    <span>Réglages Vidéo Carré 1080×1080</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setVideoConfigOpen(false)}
-                    aria-label="Fermer les réglages vidéo"
-                    className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Étalonnage couleur */}
-                <div className="space-y-1">
-                  <span className="text-[10.5px] font-semibold text-[#8E95A8]">Étalonnage couleur (live &amp; export)</span>
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                    {STUDIO_VIDEO_FILTERS.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => setVideoFilterId(f.id)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
-                          videoFilterId === f.id
-                            ? 'bg-[#F2C45A] text-[#141008]'
-                            : 'bg-white/[0.06] text-[#D4D8E3] hover:bg-white/[0.12]'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Qualité / Débit */}
-                <div className="space-y-1">
-                  <span className="text-[10.5px] font-semibold text-[#8E95A8]">Qualité d&apos;encodage 1:1</span>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {STUDIO_VIDEO_QUALITIES.map((q) => (
-                      <button
-                        key={q.id}
-                        type="button"
-                        onClick={() => setVideoQualityId(q.id)}
-                        className={`p-2 rounded-xl text-left border transition cursor-pointer ${
-                          videoQualityId === q.id
-                            ? 'bg-[#F2C45A]/15 border-[#F2C45A] text-white'
-                            : 'bg-white/[0.04] border-white/[0.08] text-[#A3A9BA] hover:text-white'
-                        }`}
-                      >
-                        <span className="block text-[10.5px] font-extrabold truncate">{q.label.replace('1080×1080 ', '')}</span>
-                        <span className="block text-[9.5px] opacity-80 truncate">{q.detail.split(' • ')[0]}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Durée max + Minuteur + Miroir + Grille */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5">
-                    <span className="text-[10.5px] text-[#A3A9BA] font-semibold">Durée</span>
-                    <div className="flex items-center gap-1">
-                      {([15, 30] as const).map((sec) => (
-                        <button
-                          key={sec}
-                          type="button"
-                          onClick={() => setMaxDurationChoice(sec)}
-                          className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
-                            maxDurationChoice === sec ? 'bg-[#F2C45A] text-[#141008]' : 'bg-white/10 text-white'
-                          }`}
-                        >
-                          {sec}s
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5">
-                    <span className="text-[10.5px] text-[#A3A9BA] font-semibold inline-flex items-center gap-1">
-                      <Timer className="w-3 h-3 text-[#F2C45A]" />
-                      <span>Départ</span>
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {([0, 3, 5] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setCountdownChoice(t)}
-                          className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
-                            countdownChoice === t ? 'bg-[#F2C45A] text-[#141008]' : 'bg-white/10 text-white'
-                          }`}
-                        >
-                          {t === 0 ? '0s' : `${t}s`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setMirrorFrontCamera((v) => !v)}
-                    className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
-                  >
-                    <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
-                      <FlipHorizontal2 className="w-3 h-3 text-[#F2C45A]" />
-                      <span>Miroir</span>
-                    </span>
-                    <span className={`text-[10px] font-bold ${mirrorFrontCamera ? 'text-emerald-400' : 'text-[#7D8498]'}`}>
-                      {mirrorFrontCamera ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowFramingGrid((v) => !v)}
-                    className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
-                  >
-                    <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
-                      <Grid3x3 className="w-3 h-3 text-[#F2C45A]" />
-                      <span>Grille 3×3</span>
-                    </span>
-                    <span className={`text-[10px] font-bold ${showFramingGrid ? 'text-emerald-400' : 'text-[#7D8498]'}`}>
-                      {showFramingGrid ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Sélecteur Bi-Mode : Drop Musical 30s vs Avis Micro Sans Musique 30s + Cible */}
-            <TrendStudioCaptureModeSelector
-              captureMode={captureMode}
-              onChangeCaptureMode={(m) => {
-                dropPreviewEngine.stopPreview();
-                setCaptureMode(m);
-              }}
-              activeTarget={activeTarget}
-              availableTargets={availableTargets}
-              onChangeTarget={(t) => {
-                dropPreviewEngine.stopPreview();
-                setActiveTarget(t);
-              }}
-              onPreviewTargetDrop={(t) => {
-                void dropPreviewEngine.togglePreview(t, catalogueAudioLookup);
-              }}
-              previewingKey={dropPreviewEngine.previewingKey}
-              isRecording={isRecording}
-              micLevel01={micLevel01}
-              catalogueLookup={catalogueAudioLookup}
-              activeSeriesContext={activeSeriesContext}
+            {/* Panneau Réglages Vidéo */}
+            <ReactStudioVideoSettingsSheet
+              isOpen={videoConfigOpen && !isRecording}
+              onClose={() => setVideoConfigOpen(false)}
+              videoFilterId={videoFilterId}
+              onChangeVideoFilterId={setVideoFilterId}
+              videoQualityId={videoQualityId}
+              onChangeVideoQualityId={setVideoQualityId}
+              maxDurationChoice={maxDurationChoice}
+              onChangeMaxDurationChoice={setMaxDurationChoice}
+              countdownChoice={countdownChoice}
+              onChangeCountdownChoice={setCountdownChoice}
+              mirrorFrontCamera={mirrorFrontCamera}
+              onToggleMirrorFrontCamera={() => setMirrorFrontCamera((v) => !v)}
+              showFramingGrid={showFramingGrid}
+              onToggleShowFramingGrid={() => setShowFramingGrid((v) => !v)}
             />
 
-            {/* Zone basse du châssis carré 1080×1080 : Réglages vidéo + Bouton REC + Bascule caméra */}
-            <div className="absolute inset-x-0 bottom-0 pb-4 flex items-center justify-center z-40 pointer-events-none">
-              <div className="w-full px-5 flex items-center justify-between pointer-events-auto">
-                <button
-                  type="button"
-                  onClick={() => setVideoConfigOpen((o) => !o)}
-                  disabled={isRecording}
-                  aria-label="Ouvrir les réglages vidéo 1080×1080"
-                  aria-expanded={videoConfigOpen}
-                  className={`w-12 h-12 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-95 transition disabled:opacity-30 shadow-lg cursor-pointer ${
-                    videoConfigOpen
-                      ? 'bg-[#F2C45A] border-[#FFE8A3] text-[#141008]'
-                      : 'bg-[#121622]/90 border-[#E5B857]/45 text-[#F2C45A] hover:text-white'
-                  }`}
-                >
-                  <Settings className="w-5 h-5" />
-                </button>
+            {/* Contrôles bas du cadre : Réglages + Bouton REC/STOP Panneau 2 + Bascule caméra */}
+            <div className="absolute inset-x-0 bottom-0 pb-3.5 px-5 flex items-center justify-between z-40">
+              <button
+                type="button"
+                onClick={() => setVideoConfigOpen((o) => !o)}
+                disabled={isRecording}
+                aria-label="Ouvrir les réglages vidéo 1080×1080"
+                aria-expanded={videoConfigOpen}
+                className={`w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition disabled:opacity-30 cursor-pointer ${
+                  videoConfigOpen
+                    ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
+                    : 'bg-[#101319]/90 border-white/20 text-white hover:border-[#22E545]'
+                }`}
+              >
+                <Settings className="w-5 h-5" />
+              </button>
 
-                {/* BOUTON D'ENREGISTREMENT ROUGE UNIQUE (Clic 1 = Enregistrer, Clic 2 = Couper l'enregistrement) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    dropPreviewEngine.stopPreview();
-                    if (isRecording) {
-                      stopTrendRecording();
-                    } else {
-                      triggerRecordingWithOptionalCountdown();
-                    }
-                  }}
-                  className="relative w-20 h-20 rounded-full border-[5px] border-white/90 bg-[#07090E]/40 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-400 cursor-pointer"
-                  aria-label={
-                    isRecording
-                      ? "Couper l'enregistrement"
-                      : "Lancer l'enregistrement"
+              <button
+                type="button"
+                data-testid="react-studio-record-btn"
+                onClick={() => {
+                  dropPreviewEngine.stopPreview();
+                  if (isRecording) {
+                    stopTrendRecording();
+                  } else {
+                    triggerRecordingWithOptionalCountdown();
                   }
-                >
-                  <span
-                    className={`bg-[#ff3b30] flex items-center justify-center transition-all duration-200 ${
-                      isRecording
-                        ? 'w-8 h-8 rounded-lg ring-4 ring-white/60'
-                        : 'w-[64px] h-[64px] rounded-full'
-                    }`}
-                  >
-                    {!isRecording && (
-                      <span className="w-3.5 h-3.5 rounded-full bg-white/40 shadow-sm" />
-                    )}
-                  </span>
-                </button>
+                }}
+                className="relative w-[76px] h-[76px] rounded-full border-[4px] border-white/90 bg-[#0A0C10]/65 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22E545] cursor-pointer"
+                aria-label={isRecording ? "Arrêter l'enregistrement" : "Lancer l'enregistrement 30 secondes"}
+              >
+                <span
+                  className={`bg-[#EF233C] flex items-center justify-center transition-all duration-200 ${
+                    isRecording ? 'w-7 h-7 rounded-lg' : 'w-[58px] h-[58px] rounded-full'
+                  }`}
+                />
+              </button>
 
-                {/* Bascule Caméra Facecam (Avant) / Caméra Arrière */}
-                <button
-                  type="button"
-                  onClick={handleToggleCameraFacing}
-                  disabled={isRecording}
-                  className="w-12 h-12 rounded-full bg-[#121622]/90 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/90 hover:text-white active:scale-95 transition disabled:opacity-30 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-                  aria-label="Basculer la caméra avant ou arrière"
-                >
-                  <RefreshCw className="w-5 h-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleToggleCameraFacing}
+                disabled={isRecording || mediaFormat === 'AUDIO_ONLY'}
+                className="w-11 h-11 rounded-full bg-[#101319]/90 border border-white/20 flex items-center justify-center text-white hover:border-[#22E545] active:scale-95 transition disabled:opacity-30 cursor-pointer"
+                aria-label="Basculer la caméra avant ou arrière"
+              >
+                <RefreshCw className="w-5 h-5" />
+              </button>
             </div>
           </div>
 
-          {/* Console Broadcast Live sous le cadre 1080×1080 : Contrôle total Voix + Musique + Auto-Duck Radio */}
+          {/* Panneau 4 : Mixeur Audio Live (Radio · Doux · Fort · Manuel + Spectre) */}
           <StudioBroadcastDeckBar
             captureMode={captureMode}
             isRecording={isRecording}
@@ -1891,6 +2032,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
             onChangeStartWithMusicPlaying={setStartWithMusicPlaying}
             duckPreset={duckPreset}
             onChangeDuckPreset={handleChangeDuckPreset}
+            manualVoiceGainPct={manualVoiceGainPct}
+            manualMusicGainPct={manualMusicGainPct}
+            onChangeManualVoiceGainPct={handleChangeManualVoiceGainPct}
+            onChangeManualMusicGainPct={handleChangeManualMusicGainPct}
             telemetry={mixerTelemetry}
             onToggleLiveMusic={handleToggleLiveMusic}
             onCueDrop={handleCueLiveDrop}
@@ -1900,213 +2045,221 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       )}
 
       {/* ====================================================================
-          ÉTAPE 2 : PRÉVISUALISATION & ACTIONS RAPIDES
-          - FOND EN VIDÉO FLOU (AUCUNE BORDURE NOIRE)
-          - BARRE DE LECTURE INTERACTIVE (REVENIR EN ARRIÈRE / AVANCER) + BOUTON PLAY/PAUSE
-          - FILIGRANE DROP ÉPURÉ (LOGO OFFICIEL 31% OPACITÉ, PLUS PETIT, 2S / 1/8S + QR CODE)
-          - BOUTONS EN COULEURS VIVES (STORIES GRISÉ)
+          ÉTAPE 2 : PRÉPARATION, ÉDITION & PUBLICATION (PANNEAU 6)
           ==================================================================== */}
       {step === 'INSTANT_PREVIEW' && (() => {
         const effectivePreviewDuration =
           previewDuration > 0 && Number.isFinite(previewDuration)
             ? previewDuration
             : finalRecordedDuration > 0
-            ? finalRecordedDuration
-            : Math.max(1, Math.round(recordedSeconds) || 15);
+              ? finalRecordedDuration
+              : Math.max(1, Math.round(recordedSeconds) || 15);
 
-        const activeTrimEnd = trimEndSec > 0 ? Math.min(effectivePreviewDuration, trimEndSec) : effectivePreviewDuration;
+        const activeTrimEnd =
+          trimEndSec > 0 ? Math.min(effectivePreviewDuration, trimEndSec) : effectivePreviewDuration;
         const activeTrimStart = Math.max(0, Math.min(trimStartSec, activeTrimEnd - 2));
-        const effectiveTrimmedDuration = Math.max(2, Math.round((activeTrimEnd - activeTrimStart) * 10) / 10);
-
+        const effectiveTrimmedDuration = Math.max(
+          2,
+          Math.round((activeTrimEnd - activeTrimStart) * 10) / 10
+        );
         const activeVideoSrc = rawPreviewVideoUrl || watermarkedVideoUrl || undefined;
 
         return (
-          <div className="relative w-full h-full flex flex-col overflow-hidden">
-            {/* FOND GLOBAL EN MODE VIDÉO FLOU (REMPLACE TOUTE BORDURE NOIRE) */}
-            {activeVideoSrc && (
-              <video
-                ref={blurredPreviewVideoRef}
-                src={activeVideoSrc}
-                muted
-                loop
-                playsInline
-                className="absolute inset-0 w-full h-full object-cover scale-125 blur-3xl opacity-85 pointer-events-none select-none z-0"
-              />
-            )}
-            <div className="absolute inset-0 bg-white/[0.02] backdrop-blur-2xl pointer-events-none z-0" />
-
-            {/* ZONE 1 (PRIORITAIRE) : ESPACE DÉDIÉ À LA VIDÉO EN GRAND SANS BORDURE NOIRE */}
-            <div className="relative flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-3 overflow-hidden z-10">
-              {/* Logo DROP parfaitement centré au sommet avec symétrie absolue */}
-              <div className="absolute top-2.5 sm:top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#07090E]/65 backdrop-blur-xl border border-white/20">
-                <DropOfficialLogo className="h-4 sm:h-[18px] w-auto max-w-[80px]" />
-                <span className="text-[11px] font-mono text-zinc-300 font-semibold tracking-wider">Trend</span>
-              </div>
-
-              {/* Bouton Fermer dans le coin supérieur droit */}
+          <div className="relative w-full h-full bg-[#080A0D] flex flex-col overflow-hidden">
+            {/* Header éditeur */}
+            <div className="shrink-0 px-3.5 py-2.5 border-b border-white/[0.08] bg-[#0D1015] flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  stopDropAudioPlayback();
-                  if (previewVideoRef.current) {
-                    previewVideoRef.current.pause();
-                  }
-                  if (blurredPreviewVideoRef.current) {
-                    blurredPreviewVideoRef.current.pause();
-                  }
-                  onClose();
-                }}
-                className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-30 w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-[#07090E]/45 hover:bg-[#07090E]/60 backdrop-blur-xl border border-white/25 flex items-center justify-center text-white shadow-lg active:scale-95 transition"
-                aria-label="Fermer"
+                onClick={handleRestartTrend}
+                className="min-h-[36px] px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <X className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Refaire</span>
               </button>
 
-              {/* Conteneur carré 1:1 (1080×1080) strictement identique au rendu sur le Fil */}
-              <div className="relative w-full max-w-[min(88vw,460px)] aspect-square rounded-[24px] overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-[#E5B857]/45 flex items-center justify-center group">
+              <ReactBrandLogo size="sm" />
+
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleTogglePreviewPlayPause}
-                  aria-label={isPreviewPlaying ? 'Mettre l’aperçu en pause' : 'Lire l’aperçu vidéo'}
-                  className="absolute inset-0 z-[15] bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
-                />
-                {/* Sous-couche vidéo floue interne pour éviter toute bande noire si le ratio caméra diffère */}
-                {activeVideoSrc && (
-                  <video
-                    src={activeVideoSrc}
-                    muted
-                    loop
-                    playsInline
-                    className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-90 pointer-events-none"
-                  />
-                )}
-
-                {/* Vidéo principale */}
-                {activeVideoSrc && (
-                  <video
-                    ref={previewVideoRef}
-                    src={activeVideoSrc}
-                    loop
-                    playsInline
-                    onLoadedMetadata={(e) => {
-                      const d = e.currentTarget.duration;
-                      if (Number.isFinite(d) && d > 0) {
-                        setPreviewDuration(d);
-                        if (trimEndSec === 0) setTrimEndSec(d);
-                      }
-                    }}
-                    onTimeUpdate={(e) => {
-                      const ct = e.currentTarget.currentTime;
-                      const curEnd = trimEndSec > 0 ? trimEndSec : effectivePreviewDuration;
-                      const curStart = trimStartSec;
-                      if (ct < curStart || ct >= curEnd) {
-                        e.currentTarget.currentTime = curStart;
-                        setPreviewCurrentTime(curStart);
-                        return;
-                      }
-                      setPreviewCurrentTime(ct);
-                      const d = e.currentTarget.duration;
-                      if (Number.isFinite(d) && d > 0 && d !== previewDuration) {
-                        setPreviewDuration(d);
-                      }
-                      if (
-                        blurredPreviewVideoRef.current &&
-                        Math.abs(blurredPreviewVideoRef.current.currentTime - ct) > 0.25
-                      ) {
-                        blurredPreviewVideoRef.current.currentTime = ct;
-                      }
-                    }}
-                    onPlay={() => {
-                      globalAudioCoordinator.claim('STUDIO_VIDEO_PREVIEW');
-                      setIsPreviewPlaying(true);
-                      blurredPreviewVideoRef.current?.play().catch(() => {});
-                    }}
-                    onPause={() => {
-                      setIsPreviewPlaying(false);
-                      blurredPreviewVideoRef.current?.pause();
-                    }}
-                    onEnded={() => {
-                      setIsPreviewPlaying(false);
-                      blurredPreviewVideoRef.current?.pause();
-                    }}
-                    className="relative z-[1] w-full h-full object-cover"
-                  >
-                    <track kind="captions" label="Aperçu vidéo Réact" />
-                  </video>
-                )}
-
-                {/* FILIGRANE OBLIGATOIRE DROP (LOGO OFFICIEL 31% OPACITÉ + QR CODE) POSÉ SUR LA VIDÉO */}
-                <canvas
-                  ref={previewWatermarkCanvasRef}
-                  width={CANVAS_W}
-                  height={CANVAS_H}
-                  className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
-                    !rawPreviewVideoUrl && watermarkedVideoUrl ? 'hidden' : 'block'
-                  }`}
-                />
-
-                {/* BOUTON PLAY CENTRAL QUAND LA VIDÉO EST EN PAUSE */}
-                {!isPreviewPlaying && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleTogglePreviewPlayPause();
-                    }}
-                    aria-label="Lire la vidéo"
-                    className="absolute z-20 w-16 h-16 flex items-center justify-center rounded-full bg-gradient-to-tr from-[#ff3b30] to-pink-500 text-white border border-white/40 shadow-[0_10px_35px_rgba(255,59,48,0.55)] hover:scale-105 active:scale-95 transition-all"
-                  >
-                    <Play className="w-7 h-7 fill-white ml-0.5" />
-                  </button>
-                )}
-
-                {/* BARRE DE LECTURE INTERACTIVE (PLAY/PAUSE + CURSEUR POUR REVENIR EN ARRIÈRE / AVANCER) */}
-                <div className="absolute bottom-2 inset-x-2 sm:bottom-2.5 sm:inset-x-2.5 z-20 flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-2xl bg-[#07090E]/45 backdrop-blur-xl border border-white/25 shadow-lg overflow-hidden max-w-full">
-                  <button
-                    type="button"
-                    onClick={handleTogglePreviewPlayPause}
-                    aria-label={
-                      isPreviewPlaying
-                        ? 'Mettre la vidéo en pause'
-                        : 'Lire la vidéo'
-                    }
-                    className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-[#ff3b30] to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md active:scale-90 transition"
-                  >
-                    {isPreviewPlaying ? (
-                      <Pause className="w-3 h-3 sm:w-4 sm:h-4 fill-white" />
-                    ) : (
-                      <Play className="w-3 h-3 sm:w-4 sm:h-4 fill-white ml-0.5" />
-                    )}
-                  </button>
-
-                  <input
-                    type="range"
-                    min={activeTrimStart}
-                    max={activeTrimEnd}
-                    step={0.05}
-                    value={Math.min(Math.max(previewCurrentTime, activeTrimStart), activeTrimEnd)}
-                    onChange={(e) => {
-                      const newT = parseFloat(e.target.value);
-                      setPreviewCurrentTime(newT);
-                      if (previewVideoRef.current) previewVideoRef.current.currentTime = newT;
-                      if (blurredPreviewVideoRef.current) blurredPreviewVideoRef.current.currentTime = newT;
-                    }}
-                    aria-label="Barre de lecture vidéo"
-                    className="min-w-0 w-0 flex-1 h-1 sm:h-1.5 rounded-full accent-[#ff3b30] bg-white/30 cursor-pointer"
-                  />
-
-                  <span className="text-[9px] sm:text-[11px] font-mono font-semibold text-white drop-shadow shrink-0 whitespace-nowrap tabular-nums leading-none">
-                    {formatPreviewTime(previewCurrentTime)}/{formatPreviewTime(activeTrimEnd)}
-                  </span>
-                </div>
+                  onClick={triggerSaveToGallery}
+                  aria-label="Télécharger le React"
+                  title="Télécharger"
+                  className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+                >
+                  {savedToGalleryDone ? (
+                    <Check className="w-4 h-4 text-[#22E545]" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopDropAudioPlayback();
+                    previewVideoRef.current?.pause();
+                    onClose();
+                  }}
+                  aria-label="Fermer"
+                  className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            {/* ZONE 2 (SÉPARÉE) : PUBLICATION SUR DROP (STATUT 24H / FIL RECOS) & EXPORT HORS-PLATEFORME */}
-            <div className="relative shrink-0 w-full bg-[#0D1017]/95 backdrop-blur-2xl border-t border-white/20 px-4 py-2.5 z-20">
-              <div className="max-w-md mx-auto space-y-2">
-                {/* Trimmer / Réduction interactive de la portion vidéo à publier */}
-                <TrendStudioVideoTrimmer
+            {/* Zone scrollable propre : Aperçu 1:1 + Outils Édition (Panneau 6) + Destination Publication */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
+              <div className="max-w-md mx-auto space-y-3 pb-4">
+                {/* Aperçu carré 1080×1080 */}
+                <div className="relative w-full max-w-[360px] mx-auto aspect-square rounded-[22px] overflow-hidden border border-white/[0.14] bg-[#0D1015] flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={handleTogglePreviewPlayPause}
+                    aria-label={isPreviewPlaying ? 'Mettre en pause' : 'Lire le React'}
+                    className="absolute inset-0 z-[15] bg-transparent cursor-pointer"
+                  />
+
+                  {activeVideoSrc && (
+                    <video
+                      ref={previewVideoRef}
+                      src={activeVideoSrc}
+                      loop
+                      playsInline
+                      onLoadedMetadata={(e) => {
+                        e.currentTarget.volume = previewVolume;
+                        const d = e.currentTarget.duration;
+                        if (Number.isFinite(d) && d > 0) {
+                          setPreviewDuration(d);
+                          if (trimEndSec === 0) setTrimEndSec(d);
+                        }
+                      }}
+                      onTimeUpdate={(e) => {
+                        const ct = e.currentTarget.currentTime;
+                        const curEnd = trimEndSec > 0 ? trimEndSec : effectivePreviewDuration;
+                        const curStart = trimStartSec;
+                        if (ct < curStart || ct >= curEnd) {
+                          e.currentTarget.currentTime = curStart;
+                          setPreviewCurrentTime(curStart);
+                          return;
+                        }
+                        setPreviewCurrentTime(ct);
+                      }}
+                      onPlay={() => {
+                        globalAudioCoordinator.claim('STUDIO_VIDEO_PREVIEW');
+                        setIsPreviewPlaying(true);
+                      }}
+                      onPause={() => setIsPreviewPlaying(false)}
+                      onEnded={() => setIsPreviewPlaying(false)}
+                      className="relative z-[1] w-full h-full object-cover"
+                    >
+                      <track kind="captions" label="Aperçu vidéo React" />
+                    </video>
+                  )}
+
+                  <canvas
+                    ref={previewWatermarkCanvasRef}
+                    width={CANVAS_W}
+                    height={CANVAS_H}
+                    className={`absolute inset-0 w-full h-full object-contain pointer-events-none z-10 ${
+                      !rawPreviewVideoUrl && watermarkedVideoUrl ? 'hidden' : 'block'
+                    }`}
+                  />
+
+                  {/* Surimpression Texte ajoutée via l'outil Texte (Aa) */}
+                  {textOverlay && (
+                    <div
+                      className={`absolute inset-x-4 z-[16] pointer-events-none flex justify-center ${
+                        textOverlay.position === 'TOP'
+                          ? 'top-4'
+                          : textOverlay.position === 'CENTER'
+                            ? 'top-1/2 -translate-y-1/2'
+                            : 'bottom-14'
+                      }`}
+                    >
+                      <span
+                        className={`px-3.5 py-1.5 rounded-xl bg-black/75 border border-white/15 text-sm font-black tracking-tight text-center ${
+                          textOverlay.color === 'REACT_GREEN'
+                            ? 'text-[#22E545]'
+                            : textOverlay.color === 'GOLD'
+                              ? 'text-[#F2C45A]'
+                              : 'text-white'
+                        }`}
+                      >
+                        {textOverlay.text}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Badges Stickers sélectionnés */}
+                  {stickers.map((stk) => (
+                    <span
+                      key={stk.id}
+                      style={{ left: `${stk.xPct}%`, top: `${stk.yPct}%` }}
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 z-[16] pointer-events-none px-2.5 py-1 rounded-full text-[11px] font-black tracking-wider border ${
+                        stk.style === 'GREEN'
+                          ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
+                          : stk.style === 'GOLD'
+                            ? 'bg-[#F2C45A] border-[#F2C45A] text-[#141008]'
+                            : stk.style === 'RED'
+                              ? 'bg-[#EF233C] border-[#EF233C] text-white'
+                              : 'bg-[#0E1117]/90 border-white/25 text-white'
+                      }`}
+                    >
+                      {stk.label}
+                    </span>
+                  ))}
+
+                  {!isPreviewPlaying && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTogglePreviewPlayPause();
+                      }}
+                      aria-label="Lire l'aperçu"
+                      className="absolute z-20 w-14 h-14 rounded-full bg-[#0A0C10]/80 border-2 border-[#22E545] text-white flex items-center justify-center hover:scale-105 active:scale-95 transition cursor-pointer"
+                    >
+                      <Play className="w-6 h-6 fill-white ml-0.5" />
+                    </button>
+                  )}
+
+                  {/* Barre de lecture intégrée */}
+                  <div className="absolute bottom-2 inset-x-2 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0A0C10]/85 border border-white/15">
+                    <button
+                      type="button"
+                      onClick={handleTogglePreviewPlayPause}
+                      aria-label={isPreviewPlaying ? 'Pause' : 'Lire'}
+                      className="w-7 h-7 rounded-full bg-[#22E545] text-[#051808] flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      {isPreviewPlaying ? (
+                        <Pause className="w-3.5 h-3.5 fill-current" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      )}
+                    </button>
+                    <input
+                      type="range"
+                      min={activeTrimStart}
+                      max={activeTrimEnd}
+                      step={0.05}
+                      value={Math.min(Math.max(previewCurrentTime, activeTrimStart), activeTrimEnd)}
+                      onChange={(e) => {
+                        const newT = parseFloat(e.target.value);
+                        setPreviewCurrentTime(newT);
+                        if (previewVideoRef.current) previewVideoRef.current.currentTime = newT;
+                      }}
+                      aria-label="Barre de lecture React"
+                      className="min-w-0 w-0 flex-1 h-1.5 rounded-full accent-[#22E545] bg-white/25 cursor-pointer"
+                    />
+                    <span className="text-[10px] font-mono font-bold text-white tabular-nums shrink-0">
+                      {formatPreviewTime(previewCurrentTime)}/{formatPreviewTime(activeTrimEnd)}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Panneau 6 : Outils Éditer · Audio · Texte · Stickers */}
+                <ReactStudioEditorToolbar
                   totalDuration={effectivePreviewDuration}
                   trimStartSec={activeTrimStart}
                   trimEndSec={activeTrimEnd}
@@ -2117,10 +2270,20 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   onPreviewSeek={(time) => {
                     setPreviewCurrentTime(time);
                     if (previewVideoRef.current) previewVideoRef.current.currentTime = time;
-                    if (blurredPreviewVideoRef.current) blurredPreviewVideoRef.current.currentTime = time;
                   }}
+                  previewVolume={previewVolume}
+                  onChangePreviewVolume={(vol) => {
+                    setPreviewVolume(vol);
+                    if (previewVideoRef.current) previewVideoRef.current.volume = vol;
+                  }}
+                  textOverlay={textOverlay}
+                  onChangeTextOverlay={setTextOverlay}
+                  stickers={stickers}
+                  onToggleSticker={handleToggleSticker}
+                  onClearStickers={() => setStickers([])}
                 />
 
+                {/* Destination de publication ("React uniquement", "React + Statut 4h", "Statut 4h seul") + Série */}
                 {onPublishVideoToDrop && watermarkedVideoBlob && (
                   <TrendStudioInAppPublishPanel
                     activeTarget={activeTarget}
@@ -2129,235 +2292,171 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     currentUserId={currentUserId}
                     activeSeriesContext={activeSeriesContext}
                     existingCreatorSeries={existingCreatorSeries}
+                    initialSeriesEnabled={seriesDraftEnabled}
+                    initialSeriesTitle={seriesDraftTitle}
+                    initialPlannedTotal={seriesDraftPlanned}
                     onPublishToDrop={async ({
                       caption,
                       publishToStatus,
                       publishToFeed,
+                      destination,
                       series,
                       continueNextEpisode,
                     }) => {
+                      const enrichedCaption = [
+                        textOverlay?.text ? textOverlay.text.trim() : '',
+                        caption.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join(' — ');
+
                       const ok = await onPublishVideoToDrop({
                         blob: watermarkedVideoBlob,
                         durationSec: effectiveTrimmedDuration,
                         captureMode,
                         target: activeTarget,
-                        caption,
+                        caption: enrichedCaption,
                         publishToStatus,
                         publishToFeed,
                         series,
                         continueNextEpisode,
                       });
                       if (ok !== false) {
-                        if (continueNextEpisode && series) {
+                        if (continueNextEpisode && series && series.episodeNumber < MAX_REACT_SERIES_EPISODES) {
                           setActiveSeriesContext({
                             seriesId: series.seriesId,
                             seriesTitle: series.seriesTitle,
                             nextEpisodeNumber: series.episodeNumber + 1,
-                            plannedTotalEpisodes: series.plannedTotalEpisodes ?? null,
+                            plannedTotalEpisodes: series.plannedTotalEpisodes ?? MAX_REACT_SERIES_EPISODES,
                           });
+                          setSeriesDraftEnabled(true);
+                          setSeriesDraftTitle(series.seriesTitle);
                           handleRestartTrend();
                         } else {
-                          setStatusQuickPublished(true);
+                          previewVideoRef.current?.pause();
+                          setPublishedResult({
+                            destination,
+                            publishToFeed,
+                            series,
+                          });
+                          setStep('PUBLISHED_SUCCESS');
                         }
                       }
                       return ok;
                     }}
                   />
                 )}
-
-                {/* Barre de publication rapide sur les réseaux sociaux en couleurs */}
-                <div className="rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 px-3 py-2 shadow-lg">
-                  <div className="grid grid-cols-5 gap-1">
-                    {/* WhatsApp (Vert officiel) */}
-                    <button
-                      type="button"
-                      onClick={() => handleSocialQuickPublish('WHATSAPP')}
-                      className="flex flex-col items-center gap-1 group active:scale-95 transition"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg transition ${
-                          activeSocialShareId === 'WHATSAPP'
-                            ? 'bg-emerald-400 scale-105 shadow-emerald-400/40'
-                            : 'bg-[#25D366] shadow-[#25D366]/35 group-hover:scale-105'
-                        }`}
-                      >
-                        {activeSocialShareId === 'WHATSAPP' ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="w-5 h-5 fill-current"
-                          >
-                            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M8.53 7.33C8.37 7.33 8.1 7.39 7.87 7.64C7.65 7.89 7 8.5 7 9.71C7 10.93 7.89 12.1 8 12.27C8.14 12.44 9.76 14.94 12.25 16C12.84 16.27 13.3 16.42 13.66 16.53C14.25 16.72 14.79 16.69 15.22 16.63C15.7 16.56 16.68 16.03 16.89 15.45C17.1 14.87 17.1 14.38 17.04 14.27C16.97 14.17 16.81 14.11 16.56 14C16.31 13.86 15.09 13.26 14.87 13.18C14.64 13.1 14.5 13.06 14.31 13.3C14.15 13.55 13.67 14.11 13.53 14.27C13.38 14.44 13.24 14.46 13 14.34C12.74 14.21 11.94 13.95 11 13.11C10.26 12.45 9.77 11.64 9.62 11.39C9.5 11.15 9.61 11 9.73 10.89C9.84 10.78 10 10.6 10.1 10.45C10.23 10.31 10.27 10.2 10.35 10.04C10.43 9.87 10.39 9.73 10.33 9.61C10.27 9.5 9.77 8.26 9.56 7.77C9.36 7.29 9.16 7.35 9 7.34C8.86 7.34 8.7 7.33 8.53 7.33Z" />
-                          </svg>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-white font-semibold drop-shadow">
-                        WhatsApp
-                      </span>
-                    </button>
-
-                    {/* Facebook (Bleu officiel) */}
-                    <button
-                      type="button"
-                      onClick={() => handleSocialQuickPublish('FACEBOOK')}
-                      className="flex flex-col items-center gap-1 group active:scale-95 transition"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg transition ${
-                          activeSocialShareId === 'FACEBOOK'
-                            ? 'bg-emerald-500 scale-105 shadow-emerald-500/40'
-                            : 'bg-[#1877F2] shadow-[#1877F2]/35 group-hover:scale-105'
-                        }`}
-                      >
-                        {activeSocialShareId === 'FACEBOOK' ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="w-5 h-5 fill-current"
-                          >
-                            <path d="M14 13.5H16.5L17.5 9.5H14V7.5C14 6.47 14 5.5 16 5.5H17.5V2.14C17.174 2.097 15.943 2 14.643 2C11.928 2 10 3.657 10 6.7V9.5H7V13.5H10V22H14V13.5Z" />
-                          </svg>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-white font-semibold drop-shadow">
-                        Facebook
-                      </span>
-                    </button>
-
-                    {/* Instagram (Dégradé officiel orange/rose/violet) */}
-                    <button
-                      type="button"
-                      onClick={() => handleSocialQuickPublish('INSTAGRAM')}
-                      className="flex flex-col items-center gap-1 group active:scale-95 transition"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg transition ${
-                          activeSocialShareId === 'INSTAGRAM'
-                            ? 'bg-emerald-500 scale-105 shadow-emerald-500/40'
-                            : 'bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] shadow-[#dc2743]/35 group-hover:scale-105'
-                        }`}
-                      >
-                        {activeSocialShareId === 'INSTAGRAM' ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="w-5 h-5 fill-current"
-                          >
-                            <path d="M7.8,2H16.2C19.4,2 22,4.6 22,7.8V16.2A5.8,5.8 0 0,1 16.2,22H7.8C4.6,22 2,19.4 2,16.2V7.8A5.8,5.8 0 0,1 7.8,2M7.6,4A3.6,3.6 0 0,0 4,7.6V16.4C4,18.39 5.61,20 7.6,20H16.4A3.6,3.6 0 0,0 20,16.4V7.6C20,5.61 18.39,4 16.4,4H7.6M17.25,5.5A1.25,1.25 0 0,1 18.5,6.75A1.25,1.25 0 0,1 17.25,8A1.25,1.25 0 0,1 16,6.75A1.25,1.25 0 0,1 17.25,5.5M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9Z" />
-                          </svg>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-white font-semibold drop-shadow">
-                        Instagram
-                      </span>
-                    </button>
-
-                    {/* Statut DROP 24h (Déverrouillé et actif !) */}
-                    <button
-                      type="button"
-                      disabled={!onPublishVideoToDrop || !watermarkedVideoBlob || statusQuickPublished}
-                      onClick={async () => {
-                        if (!onPublishVideoToDrop || !watermarkedVideoBlob || statusQuickPublished) return;
-                        const ok = await onPublishVideoToDrop({
-                          blob: watermarkedVideoBlob,
-                          durationSec: effectiveTrimmedDuration,
-                          captureMode,
-                          target: activeTarget,
-                          caption: '',
-                          publishToStatus: true,
-                          publishToFeed: true,
-                        });
-                        if (ok !== false) setStatusQuickPublished(true);
-                      }}
-                      className="relative flex flex-col items-center gap-1 group active:scale-95 transition cursor-pointer disabled:opacity-70"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg transition ${
-                          statusQuickPublished
-                            ? 'bg-emerald-500 scale-105 shadow-emerald-500/40'
-                            : 'bg-[#DE1B34] shadow-[#DE1B34]/40 group-hover:scale-105'
-                        }`}
-                      >
-                        {statusQuickPublished ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <Plus className="w-4 h-4" />
-                        )}
-                      </div>
-                      <span className="text-[11px] text-white font-semibold drop-shadow">
-                        {statusQuickPublished ? 'Publié' : 'Mon Statut'}
-                      </span>
-                    </button>
-
-                    {/* Autre (Dégradé Violet / Indigo) */}
-                    <button
-                      type="button"
-                      onClick={() => handleSocialQuickPublish('AUTRE')}
-                      className="flex flex-col items-center gap-1 group active:scale-95 transition"
-                    >
-                      <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-lg transition ${
-                          activeSocialShareId === 'AUTRE'
-                            ? 'bg-emerald-500 scale-105 shadow-emerald-500/40'
-                            : 'bg-gradient-to-tr from-sky-600 to-sky-500 shadow-sky-600/35 group-hover:scale-105'
-                        }`}
-                      >
-                        {activeSocialShareId === 'AUTRE' ? (
-                          <Check className="w-4 h-4" />
-                        ) : (
-                          <MoreHorizontal className="w-4 h-4" />
-                        )}
-                      </div>
-                      <span className="text-[11px] text-white font-semibold drop-shadow">
-                        Autre
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Boutons d'actions rapides en couleurs : Sauvegarder dans la galerie + Recommencer la Trend */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={triggerSaveToGallery}
-                    className="flex items-center justify-center gap-2.5 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white border border-white/25 shadow-lg shadow-emerald-600/30 active:scale-95 transition"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/40 flex items-center justify-center text-white shrink-0">
-                      {savedToGalleryDone ? (
-                        <Check className="w-4 h-4 text-white" />
-                      ) : (
-                        <Download className="w-4 h-4" />
-                      )}
-                    </div>
-                    <span className="text-xs font-bold text-white leading-tight text-left drop-shadow-sm">
-                      {savedToGalleryDone
-                        ? 'Sauvegardé !'
-                        : 'Sauvegarder dans la galerie'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleRestartTrend}
-                    className="flex items-center justify-center gap-2.5 py-3 px-3.5 rounded-2xl bg-gradient-to-r from-[#ff3b30] to-rose-600 hover:from-[#ff5247] hover:to-rose-500 text-white border border-white/25 shadow-lg shadow-[#ff3b30]/30 active:scale-95 transition"
-                  >
-                    <div className="w-7 h-7 rounded-lg bg-white/20 border border-white/40 flex items-center justify-center text-white shrink-0">
-                      <RefreshCw className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-bold text-white leading-tight text-left drop-shadow-sm">
-                      Recommencer la Trend
-                    </span>
-                  </button>
-                </div>
               </div>
             </div>
           </div>
         );
       })()}
+
+      {/* ====================================================================
+          ÉTAPE 3 : CONFIRMATION « REACT PUBLIÉ ! » & PARTAGE (PANNEAU 7)
+          ==================================================================== */}
+      {step === 'PUBLISHED_SUCCESS' && publishedResult && (
+        <ReactPublishedSuccessScreen
+          trackTitle={activeTarget.title}
+          destination={publishedResult.destination}
+          publishedSeries={publishedResult.series}
+          shareUrl={songDirectUrl}
+          onSharePrimary={() => void handleSocialQuickPublish('SHARE')}
+          onSocialShare={(net) => void handleSocialQuickPublish(net)}
+          onDownloadLocal={triggerSaveToGallery}
+          onViewPublishedReact={() => {
+            if (onNavigateToPublishedReact) {
+              onNavigateToPublishedReact({
+                publishToFeed: publishedResult.publishToFeed,
+                series: publishedResult.series,
+              });
+            } else {
+              onClose();
+            }
+          }}
+          onRecordNextEpisode={
+            publishedResult.series &&
+            publishedResult.series.episodeNumber < MAX_REACT_SERIES_EPISODES
+              ? () => {
+                  const s = publishedResult.series!;
+                  setActiveSeriesContext({
+                    seriesId: s.seriesId,
+                    seriesTitle: s.seriesTitle,
+                    nextEpisodeNumber: s.episodeNumber + 1,
+                    plannedTotalEpisodes: s.plannedTotalEpisodes ?? MAX_REACT_SERIES_EPISODES,
+                  });
+                  setSeriesDraftEnabled(true);
+                  setSeriesDraftTitle(s.seriesTitle);
+                  setPublishedResult(null);
+                  handleRestartTrend();
+                }
+              : undefined
+          }
+          onClose={onClose}
+        />
+      )}
+
+      {/* Panneau 3 : Sélecteur Morceau DROP ou Sujet libre */}
+      <ReactStudioTrackAndTopicModal
+        isOpen={isTrackPickerOpen}
+        onClose={() => setIsTrackPickerOpen(false)}
+        selectedTarget={activeTarget}
+        availableTargets={availableTargets.length > 0 ? availableTargets : [activeTarget]}
+        catalogueLookup={catalogueAudioLookup}
+        previewingKey={dropPreviewEngine.previewingKey}
+        onPreviewTargetDrop={(t) => {
+          void dropPreviewEngine.togglePreview(t, catalogueAudioLookup);
+        }}
+        onSelectTarget={(chosen) => {
+          dropPreviewEngine.stopPreview();
+          setActiveTarget(chosen);
+          if (chosen.kind === 'TOPIC') {
+            setCaptureMode('VOICE_OPINION_NO_MUSIC');
+          } else {
+            setCaptureMode('DROP_MUSIC_30S');
+          }
+          if (!activeSeriesContext) {
+            setSeriesDraftTitle(`Série ${chosen.title}`);
+          }
+        }}
+      />
+
+      {/* Panneau 5 : Gestionnaire Mes épisodes (1/5 -> 5/5) */}
+      <ReactStudioSeriesDrawer
+        isOpen={isSeriesDrawerOpen}
+        onClose={() => setIsSeriesDrawerOpen(false)}
+        seriesEnabled={seriesDraftEnabled || Boolean(activeSeriesContext)}
+        onToggleSeriesEnabled={(enabled) => {
+          setSeriesDraftEnabled(enabled);
+          if (!enabled) setActiveSeriesContext(null);
+        }}
+        activeSeriesContext={activeSeriesContext}
+        existingCreatorSeries={existingCreatorSeries}
+        seriesTitle={activeSeriesContext?.seriesTitle || seriesDraftTitle}
+        onChangeSeriesTitle={setSeriesDraftTitle}
+        plannedEpisodes={seriesDraftPlanned}
+        onChangePlannedEpisodes={setSeriesDraftPlanned}
+        currentEpisodeNumber={currentEpisodeNumber}
+        currentEpisodeRecorded={Boolean(watermarkedVideoBlob)}
+        currentThumbnailUrl={resolvedSelectedAudio.cover}
+        onSelectExistingSeries={(summary) => {
+          setSeriesDraftEnabled(true);
+          setSeriesDraftTitle(summary.seriesTitle);
+          setSeriesDraftPlanned(
+            Math.min(MAX_REACT_SERIES_EPISODES, summary.plannedTotalEpisodes ?? MAX_REACT_SERIES_EPISODES)
+          );
+          setActiveSeriesContext({
+            seriesId: summary.seriesId,
+            seriesTitle: summary.seriesTitle,
+            nextEpisodeNumber: Math.min(MAX_REACT_SERIES_EPISODES, summary.nextEpisodeNumber),
+            plannedTotalEpisodes: Math.min(
+              MAX_REACT_SERIES_EPISODES,
+              summary.plannedTotalEpisodes ?? MAX_REACT_SERIES_EPISODES
+            ),
+          });
+          setIsSeriesDrawerOpen(false);
+        }}
+      />
     </div>
   );
 };
-

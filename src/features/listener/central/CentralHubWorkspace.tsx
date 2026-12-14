@@ -5,7 +5,6 @@ import {
   Compass,
   ChartNoAxesColumn,
   Trophy,
-  MessageCircle,
   UserRound,
   Bell,
   Shield,
@@ -38,6 +37,7 @@ import { CentralInstantSearchView } from './CentralInstantSearchView';
 import { CentralExplorerTab } from './CentralExplorerTab';
 import { RecurringRewardTriggerBadge } from '../../tokens/components/RecurringRewardTriggerBadge';
 import { getOrCreateUserWallet } from '../../tokens/services/token-ledger.service';
+import { ReactBrandMark } from '../../social-feed/components/ReactBrandLogo';
 import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.service';
 import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
@@ -588,8 +588,8 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   : []),
                 {
                   id: 'RECOS',
-                  label: 'Fil',
-                  icon: <MessageCircle className="w-5 h-5 stroke-[2]" />,
+                  label: 'React',
+                  icon: <ReactBrandMark className="w-5 h-5" />,
                 },
                 {
                   id: 'PROFIL',

@@ -411,9 +411,9 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
             decision === 'POST_REMOVED'
               ? data.autoSuspended
                 ? 'Contenu retiré et compte auteur suspendu.'
-                : 'Publication / vidéo retirée du Fil.'
+                : 'Publication / vidéo retirée de React.'
               : decision === 'APPROVED_RESTORED'
-                ? 'Contenu examiné et affiché tel quel sur le Fil.'
+                ? 'Contenu examiné et affiché tel quel sur React.'
                 : decision === 'KEEP_CENSORED'
                   ? 'Censure chiffrée maintenue définitivement.'
                   : 'Signalement classé sans suite.'
@@ -475,7 +475,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
       if (res.ok) {
         setNotice(
           decision === 'COMMENT_REMOVED'
-            ? 'Commentaire retiré du Fil.'
+            ? 'Commentaire retiré de React.'
             : decision === 'APPROVED_RESTORED'
               ? 'Commentaire approuvé et affiché tel quel.'
               : decision === 'KEEP_CENSORED'
@@ -627,7 +627,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
   const tabs: { id: ModerationTab; label: string; count?: number; icon: React.ReactNode }[] = [
     {
       id: 'FEED_REPORTS',
-      label: 'Fil & Vidéos',
+      label: 'React & Vidéos',
       count: openFeedCount,
       icon: <Video className="w-3.5 h-3.5" />,
     },
@@ -946,7 +946,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         visibleFeedReports.length === 0 ? (
           <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
             <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-bold text-white">Aucun signalement Fil/Vidéo en attente</p>
+            <p className="text-sm font-bold text-white">Aucun signalement React/Vidéo en attente</p>
             <p className="text-xs text-[#A3A9BA]">
               Dès qu’un utilisateur signale une publication ou une vidéo réact 1080×1080, elle apparaît ici instantanément.
             </p>
@@ -1428,7 +1428,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   Blocage automatique des liens externes (anti-phishing)
                 </span>
                 <span className="text-[11px] text-[#A3A9BA]">
-                  Refuse automatiquement les URL http/www dans le Fil et les commentaires.
+                  Refuse automatiquement les URL http/www dans React et les commentaires.
                 </span>
               </div>
               <span
@@ -1673,8 +1673,8 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                               if (res.ok) {
                                 setNotice(
                                   post.hiddenByModeration
-                                    ? 'Publication rétablie sur le Fil.'
-                                    : 'Publication masquée du Fil.'
+                                    ? 'Publication rétablie sur React.'
+                                    : 'Publication masquée de React.'
                                 );
                                 await fetchAll();
                               }

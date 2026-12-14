@@ -315,7 +315,7 @@ export const CentralFilSkeleton: React.FC = () => (
   <div
     role="status"
     aria-live="polite"
-    aria-label="Chargement du Fil"
+    aria-label="Chargement de React"
     className="w-full max-w-[1060px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_316px] gap-4 py-1 items-start"
   >
     <div className="space-y-4">
@@ -407,7 +407,7 @@ export const CentralFilSkeleton: React.FC = () => (
         ))}
       </div>
     </div>
-    <span className="sr-only">Chargement du Fil DROP...</span>
+    <span className="sr-only">Chargement de React...</span>
   </div>
 );
 

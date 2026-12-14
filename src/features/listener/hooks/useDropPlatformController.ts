@@ -4207,7 +4207,7 @@ export function useDropPlatformController() {
     setCommunityRecommendations((prev) => [recItem, ...prev.slice(0, 29)]);
     pushNotification(
       isLyricExcerpt ? 'Extrait partagé' : 'Titre recommandé',
-      `« ${targetTrack.title} » de ${targetTrack.artist} a été partagé dans le Fil.`,
+      `« ${targetTrack.title} » de ${targetTrack.artist} a été partagé sur React.`,
       'COMMUNITY',
       targetTrack.id
     );

@@ -2,8 +2,24 @@ import type { ArtworkType } from '../../../components/CoverArtwork';
 
 export type PostArchetype = 'TRACK_VINYL' | 'SPOTLIGHT_VISUAL' | 'VIDEO_OPINION' | 'LYRIC_EXCERPT';
 export type StudioAudioCaptureMode = 'DROP_MUSIC_30S' | 'VOICE_OPINION_NO_MUSIC';
-export type SocialTargetKind = 'TRACK' | 'ALBUM' | 'ARTIST';
+export type StudioMediaFormat = 'VIDEO_1_1' | 'AUDIO_ONLY';
+export type ReactPublishDestination = 'REACT_ONLY' | 'REACT_AND_STATUS' | 'STATUS_ONLY';
+export type SocialTargetKind = 'TRACK' | 'ALBUM' | 'ARTIST' | 'TOPIC';
 export type FeedLensId = 'FOR_YOU_VIRAL' | 'TRENDING_REDROPS' | 'VIDEO_OPINIONS' | 'REACT_SERIES' | 'RANDOM_DISCOVERY';
+
+export interface ReactTextOverlayConfig {
+  text: string;
+  position: 'TOP' | 'CENTER' | 'BOTTOM';
+  color: 'WHITE' | 'REACT_GREEN' | 'GOLD';
+}
+
+export interface ReactStickerOverlayItem {
+  id: string;
+  label: string;
+  style: 'GREEN' | 'DARK' | 'GOLD' | 'RED';
+  xPct: number;
+  yPct: number;
+}
 
 export interface ReactSeriesMetadata {
   /** Identifiant unique partagé par tous les épisodes de la même série Réact. */

@@ -1,0 +1,306 @@
+import React, { useMemo, useState } from 'react';
+import { Check, MessageSquare, Music2, Pause, Play, Search, X } from 'lucide-react';
+import { CoverArtwork } from '../../../../components/CoverArtwork';
+import type { SocialTargetSubject } from '../../types/social-feed.types';
+import type { TargetAudioLookupItem } from '../../hooks/useTargetDropAudioPreview';
+
+export interface ReactStudioTrackAndTopicModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  selectedTarget: SocialTargetSubject;
+  availableTargets: SocialTargetSubject[];
+  catalogueLookup?: TargetAudioLookupItem[];
+  previewingKey?: string | null;
+  onPreviewTargetDrop?: (target: SocialTargetSubject) => void;
+  onSelectTarget: (target: SocialTargetSubject) => void;
+}
+
+function formatDurationMmSs(sec?: number): string {
+  const safe = Math.max(0, Math.round(sec || 180));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+/**
+ * Panneau 3 de la D.A « React. » :
+ * Sélection rapide d'un morceau (recherche instantanée, écoute Drop, bordure verte + coche)
+ * OU création d'un Sujet libre pour réagir à une actu / débat sans morceau imposé.
+ */
+export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicModalProps> = ({
+  isOpen,
+  onClose,
+  selectedTarget,
+  availableTargets,
+  catalogueLookup = [],
+  previewingKey,
+  onPreviewTargetDrop,
+  onSelectTarget,
+}) => {
+  const [tab, setTab] = useState<'TRACK' | 'TOPIC'>(
+    selectedTarget.kind === 'TOPIC' ? 'TOPIC' : 'TRACK'
+  );
+  const [query, setQuery] = useState('');
+  const [topicTitle, setTopicTitle] = useState(
+    selectedTarget.kind === 'TOPIC' ? selectedTarget.title : ''
+  );
+  const [topicTag, setTopicTag] = useState(
+    selectedTarget.kind === 'TOPIC' ? selectedTarget.genre || 'Débat' : 'Débat'
+  );
+
+  const trackTargets = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const base = availableTargets.filter((t) => t.kind === 'TRACK');
+    const pool = base.length > 0 ? base : availableTargets;
+    if (!q) return pool;
+    return pool.filter((t) =>
+      `${t.title} ${t.entityName} ${t.genre}`.toLowerCase().includes(q)
+    );
+  }, [availableTargets, query]);
+
+  if (!isOpen) return null;
+
+  const handleApplyTopic = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = topicTitle.trim();
+    if (!clean) return;
+    onSelectTarget({
+      kind: 'TOPIC',
+      id: `topic-${Date.now().toString(36)}`,
+      entityName: 'Sujet React.',
+      title: clean.slice(0, 72),
+      subtitle: topicTag.trim() || 'Sujet libre',
+      genre: topicTag.trim() || 'Sujet libre',
+      cover: '',
+    });
+    onClose();
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sélectionner un morceau ou un sujet React"
+      data-testid="react-studio-track-topic-modal"
+      className="fixed inset-0 z-[180] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+    >
+      <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#101216] border border-white/[0.12] overflow-hidden flex flex-col max-h-[86dvh] shadow-2xl">
+        {/* En-tête */}
+        <div className="px-4 pt-4 pb-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-7 h-7 rounded-full bg-[#22E545] text-[#051808] text-xs font-black flex items-center justify-center shrink-0">
+              <Music2 className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-extrabold text-white truncate">
+                Morceau ou sujet du React
+              </h2>
+              <p className="text-[11px] text-[#9CA3B8] truncate">
+                Choisis un titre DROP ou lance un débat libre
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer le sélecteur"
+            className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Bascule Morceau / Sujet libre */}
+        <div className="px-4 pt-3">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#171A21] border border-white/[0.07]">
+            <button
+              type="button"
+              data-testid="react-picker-tab-track"
+              onClick={() => setTab('TRACK')}
+              className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                tab === 'TRACK'
+                  ? 'bg-[#22E545] text-[#051808]'
+                  : 'text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              <Music2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Chanson DROP</span>
+            </button>
+            <button
+              type="button"
+              data-testid="react-picker-tab-topic"
+              onClick={() => setTab('TOPIC')}
+              className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                tab === 'TOPIC'
+                  ? 'bg-[#22E545] text-[#051808]'
+                  : 'text-[#A3A9BA] hover:text-white'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sujet libre</span>
+            </button>
+          </div>
+        </div>
+
+        {tab === 'TRACK' ? (
+          <div className="p-4 flex-1 min-h-0 flex flex-col gap-3">
+            {/* Barre de recherche identique à la planche */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8E95A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un morceau..."
+                aria-label="Rechercher un morceau"
+                data-testid="react-track-search-input"
+                className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#1A1D24] border border-white/[0.08] text-sm text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+              />
+            </div>
+
+            {/* Liste des morceaux avec sélection verte nette */}
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
+              {trackTargets.length === 0 ? (
+                <p className="text-center text-xs text-[#8E95A8] py-8">
+                  Aucun morceau trouvé pour « {query} ».
+                </p>
+              ) : (
+                trackTargets.map((item) => {
+                  const isSelected =
+                    selectedTarget.kind === 'TRACK' &&
+                    ((item.trackId && item.trackId === selectedTarget.trackId) ||
+                      item.title === selectedTarget.title);
+                  const lookup = catalogueLookup.find((c) => c.id === item.trackId);
+                  const itemKey = `${item.kind}:${item.trackId || item.title}`;
+                  const isPreviewing = previewingKey === itemKey;
+
+                  return (
+                    <div
+                      key={itemKey}
+                      data-testid={`react-track-option-${item.trackId || item.title}`}
+                      className={`rounded-2xl p-2.5 border transition flex items-center gap-3 ${
+                        isSelected
+                          ? 'bg-[#122216] border-[#22E545]'
+                          : 'bg-[#15181F] border-white/[0.07] hover:border-white/[0.16]'
+                      }`}
+                    >
+                      {/* Bouton pré-écoute Drop */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPreviewTargetDrop?.(item);
+                        }}
+                        aria-label={isPreviewing ? `Pause ${item.title}` : `Écouter le Drop de ${item.title}`}
+                        className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-white/10 group cursor-pointer"
+                      >
+                        <CoverArtwork
+                          artworkType={item.artworkType}
+                          coverUrl={item.cover || lookup?.cover}
+                          title={item.title}
+                          artist={item.entityName}
+                        />
+                        <span
+                          className={`absolute inset-0 flex items-center justify-center transition ${
+                            isPreviewing
+                              ? 'bg-black/60 text-[#22E545]'
+                              : 'bg-black/35 text-white opacity-90 group-hover:bg-black/55'
+                          }`}
+                        >
+                          {isPreviewing ? (
+                            <Pause className="w-4 h-4 fill-current" />
+                          ) : (
+                            <Play className="w-4 h-4 fill-current ml-0.5" />
+                          )}
+                        </span>
+                      </button>
+
+                      {/* Sélection du morceau */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectTarget(item);
+                          onClose();
+                        }}
+                        className="flex-1 min-w-0 text-left flex items-center justify-between gap-2 cursor-pointer py-1"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-white truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-xs text-[#9CA3B8] truncate">
+                            {item.entityName} · {formatDurationMmSs(lookup?.dropDuration ? 210 : 185)}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition ${
+                            isSelected
+                              ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
+                              : 'border-white/25 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleApplyTopic} className="p-4 space-y-3.5">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="react-topic-title-input"
+                className="text-xs font-bold text-[#CBD5E1]"
+              >
+                Quel est le sujet de ton React ?
+              </label>
+              <input
+                id="react-topic-title-input"
+                data-testid="react-topic-title-input"
+                type="text"
+                maxLength={72}
+                value={topicTitle}
+                onChange={(e) => setTopicTitle(e.target.value)}
+                placeholder="Ex. Le meilleur couplet rap gabonais de 2026 ?"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1A1D24] border border-white/[0.1] text-sm text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-[#CBD5E1]">Catégorie</span>
+              <div className="flex flex-wrap gap-1.5">
+                {['Débat', 'Actu Musique', 'Top 5', 'Décryptage', 'Anecdote Studio'].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setTopicTag(cat)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                      topicTag === cat
+                        ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
+                        : 'bg-[#171A21] border-white/10 text-[#CBD5E1] hover:text-white'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              data-testid="react-topic-confirm-btn"
+              disabled={!topicTitle.trim()}
+              className="w-full min-h-[46px] rounded-full bg-[#22E545] hover:bg-[#32EE54] disabled:opacity-45 text-[#051808] text-sm font-black transition cursor-pointer"
+            >
+              Valider ce sujet libre
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
