@@ -62,15 +62,15 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
       onClose={onClose}
       title="Signaler cette publication"
       description="Sélectionnez le motif et expliquez précisément le problème à l’équipe de modération DROP"
-      contentClassName="w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-white border border-[#D5DAEE] flex flex-col overflow-hidden focus:outline-none"
+      contentClassName="w-full max-w-md max-h-[90dvh] rounded-t-3xl sm:rounded-2xl bg-white border border-[#DBD2FA] flex flex-col overflow-hidden focus:outline-none"
     >
-      <div className="px-4 sm:px-5 py-3.5 border-b border-[#E2E5F1] flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-[#E6DFFF] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 flex items-center justify-center text-[#E0285A] shrink-0">
             <ShieldAlert className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-extrabold text-[#2E2A68] truncate">
+            <h3 className="text-sm font-extrabold text-[#4C22B8] truncate">
               Signaler un contenu
             </h3>
             <p className="text-[11px] text-[#3F445C] truncate">
@@ -83,7 +83,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer"
-          className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#5E6582] hover:text-[#120A2E] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -104,8 +104,8 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
                 onClick={() => setReportScope('POST')}
                 className={`p-2.5 rounded-xl border text-left text-[11.5px] font-bold transition cursor-pointer ${
                   reportScope === 'POST'
-                    ? 'bg-[#5448EE]/18 border-[#5448EE]/55 text-white'
-                    : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                    ? 'bg-[#681BFF]/18 border-[#681BFF]/55 text-white'
+                    : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 Uniquement Ép. {seriesMeta.episodeNumber}
@@ -116,8 +116,8 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
                 onClick={() => setReportScope('SERIES')}
                 className={`p-2.5 rounded-xl border text-left text-[11.5px] font-bold transition cursor-pointer ${
                   reportScope === 'SERIES'
-                    ? 'bg-[#5448EE]/18 border-[#5448EE]/55 text-white'
-                    : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                    ? 'bg-[#681BFF]/18 border-[#681BFF]/55 text-white'
+                    : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 Toute la série
@@ -141,8 +141,8 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
                   onClick={() => setSelectedReason(reason.id)}
                   className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${
                     isSelected
-                      ? 'bg-[#5448EE]/18 border-[#5448EE]/55 text-white font-bold'
-                      : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                      ? 'bg-[#681BFF]/18 border-[#681BFF]/55 text-white font-bold'
+                      : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                   }`}
                 >
                   <span>{reason.label}</span>
@@ -158,7 +158,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="report-explanation-input"
-              className="text-xs font-semibold text-[#2E2A68]"
+              className="text-xs font-semibold text-[#4C22B8]"
             >
               2. Expliquez le problème{' '}
               <span className="text-[#5E6582] font-normal">
@@ -177,7 +177,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
             placeholder="Décrivez précisément ce qui pose problème (passage précis, usurpation, lien frauduleux, propos…) afin que la modération DROP agisse rapidement."
-            className="w-full rounded-xl bg-white border border-[#D5DAEE] px-3 py-2.5 text-xs text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-[#5448EE] resize-none leading-relaxed"
+            className="w-full rounded-xl bg-white border border-[#DBD2FA] px-3 py-2.5 text-xs text-[#120A2E] placeholder-[#6B7285] focus:outline-none focus:border-[#681BFF] resize-none leading-relaxed"
           />
           {requiresExplanation && (
             <p className="text-[11px] text-[#B45309]">
@@ -187,11 +187,11 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
         </div>
       </div>
 
-      <div className="px-4 sm:px-5 py-3.5 border-t border-[#E2E5F1] bg-white flex items-center justify-end gap-2 shrink-0">
+      <div className="px-4 sm:px-5 py-3.5 border-t border-[#E6DFFF] bg-white flex items-center justify-end gap-2 shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#2E2A68] hover:text-[#08051B] cursor-pointer"
+          className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-semibold text-[#4C22B8] hover:text-[#120A2E] cursor-pointer"
         >
           Annuler
         </button>
@@ -207,7 +207,7 @@ export const ReportContentModal: React.FC<ReportContentModalProps> = ({
             });
             onClose();
           }}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-45 text-xs font-extrabold text-white cursor-pointer active:scale-95 transition"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-45 text-xs font-extrabold text-white cursor-pointer active:scale-95 transition"
         >
           Envoyer le signalement
         </button>

@@ -1,6 +1,6 @@
 /* ========================================================================== */
-/* FOND AMBIANT LUMINEUX TRUTH SOCIAL — Ultra-léger GPU, zéro morosité        */
-/* Base porcelaine-indigo clair (#F4F5FA) + voile atmosphérique #5448EE/#35CCF0 */
+/* FOND SOYEUX VIOLET ÉLECTRIQUE & LAVANDE RADIEUSE — DROP Joyful Silk       */
+/* Inspiré directement de la maquette : éclat, joie, spontanéité, zéro gris   */
 /* ========================================================================== */
 
 .celestial-star-container {
@@ -9,10 +9,13 @@
   width: 100%;
   height: 100dvh;
   background:
-    radial-gradient(ellipse 75% 48% at 15% 0%, rgba(84, 72, 238, 0.08) 0%, transparent 62%),
-    radial-gradient(ellipse 65% 44% at 90% 10%, rgba(53, 204, 240, 0.07) 0%, transparent 58%),
-    radial-gradient(ellipse 60% 42% at 50% 100%, rgba(255, 71, 117, 0.045) 0%, transparent 60%),
-    linear-gradient(180deg, #F8F9FD 0%, #F4F5FA 52%, #EEF0F8 100%);
+    radial-gradient(ellipse 68% 58% at 8% 12%, rgba(104, 27, 255, 0.72) 0%, transparent 58%),
+    radial-gradient(ellipse 62% 52% at 92% 8%, rgba(155, 81, 255, 0.68) 0%, transparent 56%),
+    radial-gradient(ellipse 56% 52% at 52% 48%, rgba(255, 255, 255, 0.85) 0%, transparent 66%),
+    radial-gradient(ellipse 72% 55% at 14% 92%, rgba(114, 38, 255, 0.65) 0%, transparent 58%),
+    radial-gradient(ellipse 65% 58% at 94% 90%, rgba(92, 24, 242, 0.78) 0%, transparent 58%),
+    radial-gradient(ellipse 46% 38% at 72% 34%, rgba(236, 72, 153, 0.24) 0%, transparent 60%),
+    linear-gradient(135deg, #CFC0FF 0%, #EFE9FF 34%, #FFFFFF 52%, #E3D6FF 74%, #B595FF 100%);
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
@@ -22,10 +25,8 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image:
-    radial-gradient(1.5px 1.5px at 18% 24%, rgba(84, 72, 238, 0.14), transparent),
-    radial-gradient(1.5px 1.5px at 78% 18%, rgba(53, 204, 240, 0.16), transparent),
-    radial-gradient(1.5px 1.5px at 42% 68%, rgba(47, 238, 204, 0.14), transparent);
-  background-size: 460px 460px;
-  opacity: 0.65;
+  background:
+    linear-gradient(118deg, transparent 18%, rgba(139, 61, 255, 0.22) 32%, rgba(255, 255, 255, 0.45) 42%, transparent 56%),
+    linear-gradient(242deg, transparent 22%, rgba(104, 27, 255, 0.20) 38%, rgba(192, 132, 252, 0.26) 48%, transparent 62%);
+  opacity: 0.9;
 }

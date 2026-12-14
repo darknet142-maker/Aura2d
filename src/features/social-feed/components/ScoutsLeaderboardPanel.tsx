@@ -57,7 +57,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
           <button
             key={id} type="button" onClick={() => setDimension(id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
-              dimension === id ? 'bg-[#5448EE] text-white' : 'bg-white border border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+              dimension === id ? 'bg-[#681BFF] text-white' : 'bg-white border border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -92,7 +92,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
             <button
               key={member.userId} type="button" onClick={() => onOpenUserProfile(member.userId)}
               className={`w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl border text-left transition cursor-pointer ${
-                isMe ? 'bg-[#EEF0F8] border-amber-400/45' : 'bg-white/95 hover:bg-[#EEF0F8] border-[#E2E5F1]'
+                isMe ? 'bg-[#F2EEFF] border-amber-400/45' : 'bg-white/95 hover:bg-[#F2EEFF] border-[#E6DFFF]'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -105,7 +105,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs sm:text-sm font-bold text-[#08051B] truncate">{member.user.name}</span>
+                    <span className="text-xs sm:text-sm font-bold text-[#120A2E] truncate">{member.user.name}</span>
                     <span className="px-1.5 py-0.5 rounded bg-[#E9FBF7] border border-[#0D9488]/30 text-[9.5px] font-bold text-[#0F766E] shrink-0">
                       {member.scoutBadgeLabel}
                     </span>
@@ -117,7 +117,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="px-2.5 py-1 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] font-mono text-xs font-extrabold text-[#B45309] tabular-nums">
+                <span className="px-2.5 py-1 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] font-mono text-xs font-extrabold text-[#B45309] tabular-nums">
                   {primaryValue(member)} {activeSpec.unit}
                 </span>
                 <ChevronRight className="w-4 h-4 text-[#5E6582] shrink-0" />

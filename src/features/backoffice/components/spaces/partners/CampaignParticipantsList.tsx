@@ -15,11 +15,11 @@ export const CampaignParticipantsList: React.FC<CampaignParticipantsListProps> =
   ];
 
   return (
-    <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+    <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-[#0D9488]" />
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Auditeurs Participants &amp; Écoutes ECG Validées ({participants.length})
           </h4>
         </div>
@@ -32,14 +32,14 @@ export const CampaignParticipantsList: React.FC<CampaignParticipantsListProps> =
         {participants.map((p) => (
           <div
             key={p.id}
-            className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-xs"
+            className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between text-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[#E9FBF7] border border-emerald-500/20 text-[#0D9488] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="font-bold text-[#08051B] block truncate">{p.name}</span>
+                <span className="font-bold text-[#120A2E] block truncate">{p.name}</span>
                 <span className="text-[9.5px] text-[#5E6582] block truncate">
                   {p.time} • Écoute : {p.listensSec}s (seuil 30s) • {p.antiFraud}
                 </span>

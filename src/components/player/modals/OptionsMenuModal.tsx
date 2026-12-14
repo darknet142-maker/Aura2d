@@ -86,18 +86,18 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Options et Compte DROP"
-      overlayClassName="fixed inset-0 z-[140] bg-[#08051B]/55 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4"
-      contentClassName="w-full sm:max-w-md bg-white border border-[#D5DAEE] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl max-h-[88dvh] overflow-y-auto focus:outline-none"
+      overlayClassName="fixed inset-0 z-[140] bg-[#120A2E]/55 backdrop-blur-md flex flex-col justify-end sm:items-center sm:justify-center p-0 sm:p-4"
+      contentClassName="w-full sm:max-w-md bg-white border border-[#DBD2FA] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3.5 shadow-2xl max-h-[88dvh] overflow-y-auto focus:outline-none"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <DropOfficialLogo className="h-[18px] w-auto max-w-[90px]" />
-          <h2 className="text-base font-bold text-[#08051B]">Options &amp; Compte</h2>
+          <h2 className="text-base font-bold text-[#120A2E]">Options &amp; Compte</h2>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="min-w-[44px] min-h-[44px] rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center transition active:scale-95 cursor-pointer"
+          className="min-w-[44px] min-h-[44px] rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] flex items-center justify-center transition active:scale-95 cursor-pointer"
           aria-label="Fermer le menu options"
         >
           <X className="w-4 h-4" aria-hidden="true" />
@@ -105,9 +105,9 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
       </div>
 
       {/* Formule d'abonnement */}
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-xs font-bold text-[#08051B] block">Formule d&apos;Abonnement DROP</span>
+          <span className="text-xs font-bold text-[#120A2E] block">Formule d&apos;Abonnement DROP</span>
           <span className="text-xs text-[#5E6582]">
             {isPro
               ? 'Pass PRO Actif (Drop libre, Qualité Studio & Coffre DRP2)'
@@ -120,18 +120,18 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenSubscriptionCheckout?.();
           }}
-          className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 bg-[#5448EE] hover:bg-[#c0172c] text-white shadow-sm cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold transition shrink-0 bg-[#681BFF] hover:bg-[#c0172c] text-white shadow-sm cursor-pointer"
         >
           {isPro ? 'Gérer le Pass' : "S'abonner"}
         </button>
       </div>
 
       {/* Règle Fondamentale : Démarrage sur le Drop (Activé par défaut, désactivation PRO) */}
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5 text-[#D97706] shrink-0" aria-hidden="true" />
-            <span className="text-xs font-bold text-[#08051B] truncate">
+            <span className="text-xs font-bold text-[#120A2E] truncate">
               Démarrage sur le Drop
             </span>
             {!isPro && (
@@ -157,28 +157,28 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
           className={`relative w-12 h-7 rounded-full border transition shrink-0 cursor-pointer flex items-center px-0.5 ${
             effectiveDropStart
               ? 'bg-amber-400/90 border-amber-300 justify-end'
-              : 'bg-[#EEF0F8] border-[#CBD0E4] justify-start'
+              : 'bg-[#F2EEFF] border-[#CFC4F5] justify-start'
           }`}
         >
-          <span className="w-5.5 h-5.5 rounded-full bg-[#F4F5FA] shadow-md block" />
+          <span className="w-5.5 h-5.5 rounded-full bg-[#F7F4FF] shadow-md block" />
         </button>
       </div>
 
       {/* Qualité Audio (Streaming vs Téléchargements séparés — Contrôle utilisateur total) */}
-      <div className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] overflow-hidden">
+      <div className="rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] overflow-hidden">
         <button
           type="button"
           aria-expanded={showAudioQualityPanel}
           onClick={() => setShowAudioQualityPanel((v) => !v)}
-          className="w-full min-h-[54px] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F5FA] transition cursor-pointer"
+          className="w-full min-h-[54px] p-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F7F4FF] transition cursor-pointer"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <Headphones className="w-3.5 h-3.5 text-[#0284C7] shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold text-[#08051B]">Qualité audio (Streaming &amp; Hors-ligne)</span>
+              <span className="text-xs font-bold text-[#120A2E]">Qualité audio (Streaming &amp; Hors-ligne)</span>
             </div>
             <p className="text-[11px] text-[#3F445C] mt-0.5 truncate">
-              Stream : <strong className="text-[#08051B]">{streamingSpec.codecLabel}</strong> • Téléch. :{' '}
+              Stream : <strong className="text-[#120A2E]">{streamingSpec.codecLabel}</strong> • Téléch. :{' '}
               <strong className="text-[#0369A1]">{downloadSpec.codecLabel}</strong>
             </p>
           </div>
@@ -214,7 +214,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
       </div>
 
       {/* Volume Master */}
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col items-center">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex flex-col items-center">
         <StudioLevelSlider
           value={masterVolume}
           min={0}
@@ -236,7 +236,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenTrackSheet(currentTrackId);
           }}
-          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B] text-xs font-semibold text-center transition cursor-pointer"
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E] text-xs font-semibold text-center transition cursor-pointer"
         >
           Fiche Titre
         </button>
@@ -246,7 +246,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenArtistProfile(currentArtist);
           }}
-          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B] text-xs font-semibold text-center transition cursor-pointer"
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E] text-xs font-semibold text-center transition cursor-pointer"
         >
           Profil Artiste
         </button>
@@ -256,7 +256,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenLyricistProfile(currentLyricist);
           }}
-          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B] text-xs font-semibold text-center transition cursor-pointer"
+          className="min-h-[44px] p-2.5 rounded-2xl border bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E] text-xs font-semibold text-center transition cursor-pointer"
         >
           Parolier
         </button>
@@ -277,7 +277,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             <span>Missions Sponsorisées</span>
           </div>
           {availableMissionsCount > 0 && (
-            <span className="px-2.5 py-0.5 rounded-full bg-[#5448EE] text-white text-xs font-mono font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#681BFF] text-white text-xs font-mono font-bold">
               {availableMissionsCount}
             </span>
           )}
@@ -292,7 +292,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenProfile();
           }}
-          className="w-full min-h-[48px] flex items-center justify-between p-3.5 rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B] font-semibold text-sm transition cursor-pointer"
+          className="w-full min-h-[48px] flex items-center justify-between p-3.5 rounded-2xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#120A2E] font-semibold text-sm transition cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <UserRound className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
@@ -307,7 +307,7 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
             onClose();
             onOpenAuth();
           }}
-          className="w-full min-h-[48px] flex items-center justify-between p-3.5 rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B] font-semibold text-sm transition cursor-pointer"
+          className="w-full min-h-[48px] flex items-center justify-between p-3.5 rounded-2xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#120A2E] font-semibold text-sm transition cursor-pointer"
         >
           <span className="flex items-center gap-2">
             <LogIn className="w-4 h-4 text-[#5E6582]" aria-hidden="true" />

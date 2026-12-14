@@ -178,16 +178,16 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
       description="Examen intégral de la publication, du motif, des liens/scripts neutralisés et de l'historique"
       overlayClassName="fixed inset-0 flex items-center justify-center p-2.5 sm:p-5 bg-black/85 backdrop-blur-md overflow-y-auto"
       zIndex={220}
-      contentClassName="w-full max-w-2xl max-h-[90dvh] rounded-2xl bg-white border border-[#D5DAEE] shadow-2xl flex flex-col overflow-hidden text-[#08051B] focus:outline-none my-auto"
+      contentClassName="w-full max-w-2xl max-h-[90dvh] rounded-2xl bg-white border border-[#DBD2FA] shadow-2xl flex flex-col overflow-hidden text-[#120A2E] focus:outline-none my-auto"
     >
       {/* En-tête fixe toujours au premier plan */}
-      <div className="relative z-20 px-5 py-4 border-b border-[#E2E5F1] bg-[#EEF0F8] flex items-center justify-between gap-3 shrink-0">
+      <div className="relative z-20 px-5 py-4 border-b border-[#E6DFFF] bg-[#F2EEFF] flex items-center justify-between gap-3 shrink-0">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#E4E0FC] border border-[#5448EE]/45 text-[#BE1847]">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#E6DCFF] border border-[#681BFF]/45 text-[#BE1847]">
               {reasonLabel}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EEF0F8] text-[#2E2A68] font-mono">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F2EEFF] text-[#4C22B8] font-mono">
               {isFeed ? 'Publication Fil' : 'Commentaire Fil'} · #{report.id.slice(-8)}
             </span>
             {report.status !== 'OPEN' && (
@@ -196,7 +196,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               </span>
             )}
           </div>
-          <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68] truncate">
+          <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8] truncate">
             Dossier complet avant décision
           </h3>
         </div>
@@ -205,7 +205,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
           type="button"
           onClick={onClose}
           aria-label="Fermer l'inspection détaillée"
-          className="w-10 h-10 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"
+          className="w-10 h-10 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#4C22B8] hover:text-[#120A2E] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -215,7 +215,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
       <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4 text-xs">
         {/* 1. Métadonnées Signalement & Auteur */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 space-y-1.5">
+          <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-3.5 space-y-1.5">
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#5E6582]">
               <User className="w-3.5 h-3.5 text-[#B45309]" />
               <span>Auteur du contenu</span>
@@ -251,7 +251,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
             )}
           </div>
 
-          <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 space-y-1.5">
+          <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-3.5 space-y-1.5">
             <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#5E6582]">
               <Flag className="w-3.5 h-3.5 text-[#E0285A]" />
               <span>Origine &amp; Motif du signalement</span>
@@ -265,7 +265,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               )}
             </p>
             <p className="text-[11px] text-[#3F445C]">
-              Signalé par : <strong className="text-[#08051B]">{report.reporterName}</strong>
+              Signalé par : <strong className="text-[#120A2E]">{report.reporterName}</strong>
             </p>
             <p className="text-[11px] text-[#3F445C]">
               Horodatage : {formatFullDateFr(report.createdAtIso)}
@@ -273,7 +273,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
             {report.reporterExplanation && (
               <div
                 data-testid="moderation-reporter-explanation"
-                className="mt-1.5 rounded-lg bg-[#EEF0F8] border border-[#F59E0B]/40 px-2.5 py-2 text-[11.5px] text-amber-100 leading-relaxed"
+                className="mt-1.5 rounded-lg bg-[#F2EEFF] border border-[#F59E0B]/40 px-2.5 py-2 text-[11.5px] text-amber-100 leading-relaxed"
               >
                 <span className="block text-[9.5px] font-extrabold uppercase tracking-wider text-[#B45309] mb-0.5">
                   Explication du signaleur :
@@ -284,7 +284,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
             {isFeed && (
               <p className="text-[11px] text-[#3F445C]">
                 Signaleurs distincts ouverts :{' '}
-                <strong className="text-[#08051B]">{target.report.distinctReportersCount ?? 1}</strong>
+                <strong className="text-[#120A2E]">{target.report.distinctReportersCount ?? 1}</strong>
                 {target.report.postSnapshot?.hiddenByModeration && (
                   <span className="ml-2 px-1.5 py-0.5 rounded bg-[#FEF6E4] text-[#B45309] font-bold text-[10px]">
                     Masqué préventivement
@@ -296,7 +296,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
         </div>
 
         {/* 2. Version PUBLIQUE actuellement visible par les utilisateurs */}
-        <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-4 space-y-2">
+        <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#5E6582] inline-flex items-center gap-1.5">
               <Eye className="w-3.5 h-3.5 text-[#0284C7]" />
@@ -309,7 +309,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               </span>
             )}
           </div>
-          <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-sm text-[#08051B] leading-relaxed whitespace-pre-wrap break-words space-y-2.5">
+          <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-sm text-[#120A2E] leading-relaxed whitespace-pre-wrap break-words space-y-2.5">
             {!isFeed && target.report.voiceNoteUrl && (
               <VoiceNotePlayer
                 src={target.report.voiceNoteUrl}
@@ -352,7 +352,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               </span>
             </div>
 
-            <pre className="p-3 rounded-xl bg-[#EEF0F8] border border-[#FF4775]/40 text-xs font-mono text-amber-100 whitespace-pre-wrap break-all select-text">
+            <pre className="p-3 rounded-xl bg-[#F2EEFF] border border-[#FF4775]/40 text-xs font-mono text-amber-100 whitespace-pre-wrap break-all select-text">
               {formatPlainTextForAdminInspection(rawInspectableText)}
             </pre>
 
@@ -365,7 +365,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                   {detectedViolations.map((v, i) => (
                     <div
                       key={`${v.cipher}-${i}`}
-                      className="p-2 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
+                      className="p-2 rounded-lg bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span
@@ -377,7 +377,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                         >
                           {v.kind === 'SCRIPT' ? 'SCRIPT' : 'LIEN'}
                         </span>
-                        <span className="text-[#08051B] break-all">{v.original}</span>
+                        <span className="text-[#120A2E] break-all">{v.original}</span>
                       </div>
                       <span className="text-[10px] text-[#5E6582] shrink-0">
                         Chiffrement public : <span className="text-[#B45309]">{v.cipher}</span>
@@ -401,7 +401,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
 
         {/* 4. Lecteur Vidéo 1:1 1080×1080 complet si présent */}
         {isFeed && target.report.postSnapshot?.videoIdbKey && (
-          <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-4 space-y-2">
+          <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-4 space-y-2">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#5E6582]">
               Aperçu intégral de la vidéo réact 1080×1080
             </span>
@@ -418,7 +418,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
 
         {/* 5. Historique des signalements sur cette publication */}
         {isFeed && (target.report.postSnapshot?.allReportsSummary?.length ?? 0) > 1 && (
-          <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 space-y-2">
+          <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-3.5 space-y-2">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#5E6582]">
               Tous les signalements sur cette publication (
               {target.report.postSnapshot?.allReportsSummary?.length})
@@ -427,9 +427,9 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               {target.report.postSnapshot?.allReportsSummary?.map((item) => (
                 <div
                   key={item.id}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] flex items-center justify-between gap-2 text-[11px]"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#F2EEFF] flex items-center justify-between gap-2 text-[11px]"
                 >
-                  <span className="text-[#08051B] truncate">
+                  <span className="text-[#120A2E] truncate">
                     <strong>{item.reporterName}</strong> ·{' '}
                     <span className="text-[#BE1847]">
                       {reasonLabels[item.reasonId] || item.reasonId}
@@ -446,16 +446,16 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
 
         {/* 6. Commentaires récents de la publication */}
         {isFeed && (target.report.postSnapshot?.recentComments?.length ?? 0) > 0 && (
-          <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 space-y-2">
+          <div className="rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] p-3.5 space-y-2">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#5E6582] inline-flex items-center gap-1.5">
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Derniers commentaires associés</span>
             </span>
             <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {target.report.postSnapshot?.recentComments?.map((c) => (
-                <div key={c.id} className="px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] text-[11px]">
-                  <strong className="text-[#08051B]">{c.authorName}</strong> :{' '}
-                  <CensoredSafeText text={c.body} className="text-[#2E2A68]" />
+                <div key={c.id} className="px-2.5 py-1.5 rounded-lg bg-[#F2EEFF] text-[11px]">
+                  <strong className="text-[#120A2E]">{c.authorName}</strong> :{' '}
+                  <CensoredSafeText text={c.body} className="text-[#4C22B8]" />
                 </div>
               ))}
             </div>
@@ -464,7 +464,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
       </div>
 
       {/* Barre de décisions claire & non ambiguë en pied de modale */}
-      <div className="relative z-20 px-5 py-3.5 border-t border-[#E2E5F1] bg-[#EEF0F8] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="relative z-20 px-5 py-3.5 border-t border-[#E6DFFF] bg-[#F2EEFF] flex flex-wrap items-center justify-between gap-2 shrink-0">
         {report.status === 'OPEN' ? (
           isFeed ? (
             <div className="flex flex-wrap items-center gap-2 w-full justify-end">
@@ -494,7 +494,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                   type="button"
                   disabled={busy}
                   onClick={() => onResolveFeed(report.id, 'DISMISSED', false)}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <EyeOff className="w-3.5 h-3.5" />
                   <span>Classer sans suite</span>
@@ -505,7 +505,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                 type="button"
                 disabled={busy}
                 onClick={() => onResolveFeed(report.id, 'POST_REMOVED', false)}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Supprimer publication</span>
@@ -548,7 +548,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                   type="button"
                   disabled={busy}
                   onClick={() => onResolveComment(report.id, 'DISMISSED')}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   Classer sans suite
                 </button>
@@ -557,7 +557,7 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
                 type="button"
                 disabled={busy}
                 onClick={() => onResolveComment(report.id, 'COMMENT_REMOVED')}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Supprimer commentaire</span>
@@ -566,11 +566,11 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
           )
         ) : (
           <div className="w-full flex items-center justify-between gap-2 text-xs text-[#5E6582]">
-            <span>Décision déjà appliquée : <strong className="text-[#08051B]">{report.status}</strong></span>
+            <span>Décision déjà appliquée : <strong className="text-[#120A2E]">{report.status}</strong></span>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[38px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
+              className="min-h-[38px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] font-bold cursor-pointer"
             >
               Fermer
             </button>

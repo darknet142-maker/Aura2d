@@ -66,14 +66,14 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
   ];
 
   return (
-    <div className="flex-1 w-full flex flex-col bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-4 overflow-y-auto gap-4 font-mono">
+    <div className="flex-1 w-full flex flex-col bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-4 overflow-y-auto gap-4 font-mono">
       {/* 1. Entête de Navigation & Titre */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFFF] pb-3 shrink-0">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] flex items-center gap-1.5 cursor-pointer shadow-sm transition"
+            className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] flex items-center gap-1.5 cursor-pointer shadow-sm transition"
           >
             <ChevronLeft className="w-4 h-4 text-[#0D9488]" />
             <span>Retour à l&apos;annuaire</span>
@@ -81,7 +81,7 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <PresenceIndicatorLed isOnline={isConsumerOnline} showLabel />
-              <h2 className="text-base font-black text-[#08051B]">
+              <h2 className="text-base font-black text-[#120A2E]">
                 Fiche Auditeur 360° — {selectedConsumerUser.name}
               </h2>
             </div>
@@ -108,13 +108,13 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
       />
 
       {/* 3. Onglets de Navigation 360° */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#E2E5F1] overflow-x-auto text-xs shrink-0">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#E6DFFF] overflow-x-auto text-xs shrink-0">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => handleSelectTab(t.id)}
-            className={`px-3 py-1.5 rounded-lg font-bold shrink-0 cursor-pointer transition ${tab === t.id ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
+            className={`px-3 py-1.5 rounded-lg font-bold shrink-0 cursor-pointer transition ${tab === t.id ? 'bg-[#681BFF] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
           >
             {t.label}

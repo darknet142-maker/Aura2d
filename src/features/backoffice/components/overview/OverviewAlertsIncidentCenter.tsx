@@ -189,13 +189,13 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       : alerts.filter((a) => (filter === 'WARNING' ? a.type === 'warning' : a.type === 'success'));
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <AlertTriangle
             className={`w-4 h-4 ${warningCount > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
           />
-          <h3 className="text-xs font-bold tracking-wider uppercase text-[#2E2A68]">
+          <h3 className="text-xs font-bold tracking-wider uppercase text-[#4C22B8]">
             Centre d&apos;Alertes Plateforme
           </h3>
           <span
@@ -209,7 +209,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-[10px]">
+        <div className="flex items-center gap-1 bg-[#F2EEFF] p-1 rounded-xl border border-[#E6DFFF] text-[10px]">
           {(['ALL', 'WARNING', 'SUCCESS'] as const).map((mode) => (
             <button
               key={mode}
@@ -217,8 +217,8 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
               onClick={() => setFilter(mode)}
               className={`px-2 py-0.5 rounded-lg cursor-pointer transition tabular-nums ${
                 filter === mode
-                  ? 'bg-[#E4E7F4] text-[#08051B] font-bold'
-                  : 'text-[#5E6582] hover:text-[#08051B]'
+                  ? 'bg-[#EAE2FF] text-[#120A2E] font-bold'
+                  : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               {mode === 'ALL'
@@ -233,7 +233,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
 
       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <div className="p-4 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[11px] text-[#5E6582]">
+          <div className="p-4 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-center text-[11px] text-[#5E6582]">
             Aucune alerte dans cette catégorie.
           </div>
         ) : (
@@ -242,16 +242,16 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
               key={alt.id}
               type="button"
               onClick={() => onNavigateToSpace(alt.space)}
-              className="w-full p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Ouvrir l'espace dédié : ${alt.space}`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-lg bg-[#F4F5FA] shrink-0 border border-[#E2E5F1]">
+                <div className="p-2 rounded-lg bg-[#F7F4FF] shrink-0 border border-[#E6DFFF]">
                   {alt.icon}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#08051B] truncate">{alt.label}</span>
+                    <span className="font-bold text-xs text-[#120A2E] truncate">{alt.label}</span>
                     <span
                       className={`px-1.5 py-0.2 rounded text-[9px] font-bold shrink-0 border ${
                         alt.type === 'warning'

@@ -18,11 +18,11 @@ export const RoyaltyStackedChartCard: React.FC = () => {
   const active = hoveredIdx !== null ? months[hoveredIdx] : months[months.length - 1];
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
         <div className="flex items-center gap-2">
           <DollarSign className="w-4 h-4 text-[#0D9488]" />
-          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#08051B]">
+          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#120A2E]">
             Redevances Globales — Ventilation Mensuelle
           </span>
         </div>
@@ -31,8 +31,8 @@ export const RoyaltyStackedChartCard: React.FC = () => {
 
       <div className="relative pt-2">
         {active && (
-          <div className="p-2.5 mb-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-xs font-mono">
-            <span className="font-extrabold text-[#08051B]">{active.label} 2026 : {active.total}k FCFA</span>
+          <div className="p-2.5 mb-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between text-xs font-mono">
+            <span className="font-extrabold text-[#120A2E]">{active.label} 2026 : {active.total}k FCFA</span>
             <div className="flex items-center gap-3 text-[11px]">
               <span className="text-[#0D9488] font-bold">Master 48%: {active.master}k</span>
               <span className="text-[#D97706] font-bold">BUGADA 12%: {active.bugada}k</span>

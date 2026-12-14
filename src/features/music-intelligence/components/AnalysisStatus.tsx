@@ -24,7 +24,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
     pending: {
       label: 'En attente d’importation audio',
       badge: 'EN ATTENTE',
-      color: 'text-[#A3A9BA] bg-[#EEF0F8] border-white/10',
+      color: 'text-[#A3A9BA] bg-[#F2EEFF] border-white/10',
       icon: Clock,
     },
     processing: {
@@ -66,7 +66,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
   }
 
   return (
-    <div className="p-3 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="p-3 rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-start sm:items-center gap-2.5 min-w-0">
         <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${statusConfig.color}`}>
           <IconComp className={`w-4 h-4 ${status === 'processing' ? 'animate-spin' : ''}`} />
@@ -75,7 +75,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-extrabold ${statusConfig.color}`}>{statusConfig.badge}</span>
             {confidencePct !== null && status !== 'failed' && (
-              <span className="px-2 py-0.5 rounded-md bg-[#EEF0F8] border border-[#E2E5F1] text-[9px] font-mono font-bold text-[#08051B]">
+              <span className="px-2 py-0.5 rounded-md bg-[#F2EEFF] border border-[#E6DFFF] text-[9px] font-mono font-bold text-[#120A2E]">
                 Confiance : {(analysis!.bpmConfidence || 0).toFixed(2)} ({confidencePct}%)
               </span>
             )}
@@ -92,7 +92,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
           </motion.button>
         )}
         {status !== 'processing' && onReanalyze && (
-          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onReanalyze} className="px-2.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] text-[10px] font-bold flex items-center gap-1">
+          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onReanalyze} className="px-2.5 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#120A2E] text-[10px] font-bold flex items-center gap-1">
             <RefreshCw className="w-3 h-3" />
             <span>Réanalyser</span>
           </motion.button>

@@ -85,13 +85,13 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
   }, [subscriptions, filter, search, sortKey]);
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3.5 font-mono text-xs">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3.5 font-mono text-xs">
       {/* 1. En-tête & Synthèse Calme */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFFF] pb-2.5">
         <div>
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-[#5E6582]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
               Gestionnaire du Cycle de Vie des Abonnements
             </h3>
           </div>
@@ -104,13 +104,13 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
           <button
             type="button"
             onClick={() => setSubscriptions(loadSubscriptions())}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10px] text-[#5E6582] hover:text-[#08051B] transition cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[10px] text-[#5E6582] hover:text-[#120A2E] transition cursor-pointer"
             title="Rafraîchir les souscriptions réelles"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Actualiser</span>
           </button>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-[10px] text-[#5E6582]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-[10px] text-[#5E6582]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
             <span>Zéro Double Comptage</span>
           </div>
@@ -118,25 +118,25 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
       </div>
 
       {/* 2. Barre Universelle de Recherche, Tri et Vues (Conforme Capture) */}
-      <div className="flex flex-col gap-3 w-full bg-[#EEF0F8] p-3 rounded-2xl border border-[#E2E5F1]">
+      <div className="flex flex-col gap-3 w-full bg-[#F2EEFF] p-3 rounded-2xl border border-[#E6DFFF]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md bg-white border border-[#E2E5F1] rounded-xl px-3 py-2 text-sm text-[#08051B] focus-within:border-[#5448EE] transition">
+          <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md bg-white border border-[#E6DFFF] rounded-xl px-3 py-2 text-sm text-[#120A2E] focus-within:border-[#681BFF] transition">
             <Search className="w-4 h-4 text-[#5E6582] shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher par auditeur, ID, téléphone, pass..."
-              className="w-full bg-transparent outline-none text-xs text-[#08051B] placeholder:text-[#5E6582]/60"
+              className="w-full bg-transparent outline-none text-xs text-[#120A2E] placeholder:text-[#5E6582]/60"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center bg-white p-1 rounded-xl border border-[#E2E5F1]">
+            <div className="flex items-center bg-white p-1 rounded-xl border border-[#E6DFFF]">
               <button
                 type="button"
                 onClick={() => setViewMode('TABLE')}
-                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'TABLE' ? 'bg-[#E4E7F4] text-[#08051B]' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'TABLE' ? 'bg-[#EAE2FF] text-[#120A2E]' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
                 title="Vue Tableau"
               >
                 <List className="w-4 h-4" />
@@ -144,23 +144,23 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
               <button
                 type="button"
                 onClick={() => setViewMode('GRID')}
-                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'GRID' ? 'bg-[#E4E7F4] text-[#08051B]' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'GRID' ? 'bg-[#EAE2FF] text-[#120A2E]' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
                 title="Vue Cartes"
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 bg-white border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#5E6582]">
+            <div className="flex items-center gap-1.5 bg-white border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#5E6582]">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SubscriptionSortKey)}
                 aria-label="Trier les abonnements"
-                className="bg-transparent text-[#08051B] outline-none text-xs cursor-pointer font-medium"
+                className="bg-transparent text-[#120A2E] outline-none text-xs cursor-pointer font-medium"
               >
-                <option value="EXPIRES" className="bg-white text-[#08051B]">Échéance (Plus Proche)</option>
-                <option value="USER" className="bg-white text-[#08051B]">Auditeur (A-Z)</option>
+                <option value="EXPIRES" className="bg-white text-[#120A2E]">Échéance (Plus Proche)</option>
+                <option value="USER" className="bg-white text-[#120A2E]">Auditeur (A-Z)</option>
               </select>
             </div>
 
@@ -170,7 +170,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
               whileTap={{ scale: 0.97 }}
               transition={SPRING_SNAPPY}
               onClick={() => onToast?.('Console de souscription manuelle pass activée.')}
-              className="px-3.5 py-2 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#DE1B34]/30 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#681BFF] hover:bg-[#FF4D64] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#DE1B34]/30 cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="truncate">+ Créer un Pass</span>
@@ -179,7 +179,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
         </div>
 
         {/* Pilules de Filtrage avec Compteurs */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E2E5F1]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6DFFF]">
           {(
             [
               { id: 'ALL', label: 'Tous', count: filterCounts.ALL },
@@ -195,13 +195,13 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
               onClick={() => setFilter(pill.id)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition flex items-center gap-1.5 ${
                 filter === pill.id
-                  ? 'bg-[#E4E0FC] text-[#08051B] border border-[#5448EE]/40 shadow-sm'
-                  : 'bg-white text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
+                  ? 'bg-[#E6DCFF] text-[#120A2E] border border-[#681BFF]/40 shadow-sm'
+                  : 'bg-white text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF]'
               }`}
             >
               <span>{pill.label}</span>
               <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                filter === pill.id ? 'bg-[#5448EE] text-white' : 'bg-[#EEF0F8] text-[#5E6582]'
+                filter === pill.id ? 'bg-[#681BFF] text-white' : 'bg-[#F2EEFF] text-[#5E6582]'
               }`}>
                 {pill.count}
               </span>
@@ -213,8 +213,8 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
       {/* 3. Table des Abonnements */}
       <div className="space-y-1.5 max-h-72 overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#5E6582] border border-dashed border-[#E2E5F1] rounded-xl bg-[#EEF0F8]/60 flex flex-col items-center justify-center gap-1.5">
-            <Award className="w-5 h-5 text-[#08051B]/20 mb-1" />
+          <div className="py-8 text-center text-xs text-[#5E6582] border border-dashed border-[#E6DFFF] rounded-xl bg-[#F2EEFF]/60 flex flex-col items-center justify-center gap-1.5">
+            <Award className="w-5 h-5 text-[#120A2E]/20 mb-1" />
             <p className="font-bold text-[#3F445C]">Aucun abonnement actif pour le moment</p>
             <p className="text-[11px] text-[#3F445C]/80 max-w-sm">
               Les souscriptions Mobile Money et les pass débloqués 100% en jetons apparaîtront ici en temps réel.
@@ -227,15 +227,15 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
           return (
             <div
               key={sub.id}
-              className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 transition flex flex-wrap items-center justify-between gap-3 text-xs"
+              className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 transition flex flex-wrap items-center justify-between gap-3 text-xs"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[#EEF0F8] flex items-center justify-center text-sm shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#F2EEFF] flex items-center justify-center text-sm shrink-0">
                   {sub.userAvatar}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#08051B] truncate">{sub.userName}</span>
+                    <span className="font-bold text-[#120A2E] truncate">{sub.userName}</span>
                     <span className="flex items-center gap-1.5 text-[10px] text-[#5E6582]">
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
@@ -258,7 +258,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
               </div>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="font-bold text-[#08051B] tabular-nums">
+                <span className="font-bold text-[#120A2E] tabular-nums">
                   {isDirect ? `${sub.amountFcfa.toLocaleString()} F` : `${sub.tokensCost} JTN`}
                 </span>
 
@@ -267,7 +267,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
                     type="button"
                     onClick={() => handleAction(sub.id, 'RECEIPT')}
                     title="Générer reçu fiscal"
-                    className="p-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1] cursor-pointer transition"
+                    className="p-1.5 rounded-lg bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF] cursor-pointer transition"
                   >
                     <FileText className="w-3.5 h-3.5" />
                   </button>
@@ -276,7 +276,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
                     type="button"
                     onClick={() => handleAction(sub.id, 'EXTEND')}
                     title="Geste commercial (+7j)"
-                    className="px-2 py-1 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1] text-[10px] cursor-pointer transition"
+                    className="px-2 py-1 rounded-lg bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF] text-[10px] cursor-pointer transition"
                   >
                     +7j
                   </button>
@@ -285,7 +285,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
                     <button
                       type="button"
                       onClick={() => handleAction(sub.id, 'SUSPEND')}
-                      className="px-2 py-1 rounded-lg bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] border border-[#E2E5F1] text-[10px] cursor-pointer transition"
+                      className="px-2 py-1 rounded-lg bg-[#F7F4FF] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] border border-[#E6DFFF] text-[10px] cursor-pointer transition"
                     >
                       Suspendre
                     </button>

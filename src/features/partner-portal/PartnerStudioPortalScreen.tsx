@@ -872,7 +872,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       : activeTab;
 
   return (
-    <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#EEF0F8] text-[#08051B] flex flex-col overflow-hidden">
+    <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#F2EEFF] text-[#120A2E] flex flex-col overflow-hidden">
       <audio
         ref={previewElRef}
         onEnded={() => setPlayingTrackId(null)}
@@ -882,13 +882,13 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       </audio>
 
       {/* Top Header Studio */}
-      <header className="shrink-0 border-b border-[#E2E5F1] bg-white/95 backdrop-blur-xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="shrink-0 border-b border-[#E6DFFF] bg-white/95 backdrop-blur-xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <DropOfficialLogo className="h-[22px] w-auto max-w-[115px] shrink-0" />
           <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#B45309] shrink-0">
             Business
           </span>
-          <div className="h-6 w-px bg-[#EEF0F8] hidden sm:block" />
+          <div className="h-6 w-px bg-[#F2EEFF] hidden sm:block" />
           <PartnerLogoAvatar
             logoUrl={portal.logoUrl}
             entityName={portal.entityName}
@@ -896,7 +896,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <h1 className="text-sm sm:text-base font-black text-[#08051B] truncate">
+              <h1 className="text-sm sm:text-base font-black text-[#120A2E] truncate">
                 {portal.entityName}
               </h1>
               {hasBlueBadge && (
@@ -905,7 +905,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               {hasProDBadge && (
                 <DropProDBadge size={16} label="Abonnement Drop Business actif" />
               )}
-              <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-[10px] font-bold text-[#2E2A68]">
+              <span className="hidden md:inline-flex px-2 py-0.5 rounded-full bg-[#F2EEFF] border border-[#E6DFFF] text-[10px] font-bold text-[#4C22B8]">
                 {ENTITY_TYPE_LABELS[portal.entityType]}
               </span>
             </div>
@@ -922,7 +922,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 ? 'Notifications et messages instantanés actifs sans rechargement'
                 : 'Synchronisation arrière-plan active'
             }
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F4F5FA] border border-[#E2E5F1] text-[10.5px] font-bold text-[#2E2A68]"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F7F4FF] border border-[#E6DFFF] text-[10.5px] font-bold text-[#4C22B8]"
           >
             <span
               className={`w-2 h-2 rounded-full ${
@@ -961,7 +961,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             onClick={() => void fetchDashboard()}
             aria-label="Actualiser les données"
             title="Actualiser"
-            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-semibold text-[#2E2A68] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-semibold text-[#4C22B8] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${dashLoading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Actualiser</span>
@@ -971,7 +971,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             onClick={handleLockPortal}
             aria-label="Verrouiller le portail"
             title="Verrouiller"
-            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#EEECFD] hover:bg-[#E4E0FC] border border-[#5448EE]/35 text-xs font-bold text-[#BE1847] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[#F1ECFF] hover:bg-[#E6DCFF] border border-[#681BFF]/35 text-xs font-bold text-[#BE1847] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
             <span className="hidden sm:inline">Verrouiller</span>
@@ -982,7 +982,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
       {/* Navigation par onglets */}
       <nav
         aria-label="Navigation Studio Partenaire"
-        className="shrink-0 border-b border-[#E2E5F1] bg-white px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
+        className="shrink-0 border-b border-[#E6DFFF] bg-white px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
       >
         {tabs.map((t) => {
           const active = effectiveTab === t.id;
@@ -995,8 +995,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               title={t.label}
               className={`min-w-[44px] min-h-[42px] px-3 sm:px-3.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition ${
                 active
-                  ? 'bg-[#5448EE] text-white'
-                  : 'bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
+                  ? 'bg-[#681BFF] text-white'
+                  : 'bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF]'
               }`}
             >
               {t.icon}
@@ -1007,8 +1007,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     active
                       ? 'bg-black/35 text-white'
                       : t.badgeUrgent
-                        ? 'bg-[#5448EE] text-white'
-                        : 'bg-[#E4E7F4] text-[#08051B]'
+                        ? 'bg-[#681BFF] text-white'
+                        : 'bg-[#EAE2FF] text-[#120A2E]'
                   }`}
                 >
                   {t.badge > 99 ? '99+' : t.badge}
@@ -1032,7 +1032,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <button
                 type="button"
                 onClick={() => setPortalNotice(null)}
-                className="text-[#0F766E] hover:text-[#08051B] font-bold cursor-pointer"
+                className="text-[#0F766E] hover:text-[#120A2E] font-bold cursor-pointer"
               >
                 Fermer
               </button>
@@ -1061,12 +1061,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {/* 0A. ONGLET DÉDIÉ « MON CATALOGUE & DÉMOS » (TOUS LES PROS, ARTISTES & LABELS) */}
           {effectiveTab === 'SHOWCASE_CATALOG' && (
             <div className="space-y-5">
-              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl bg-white border border-[#E6DFFF] p-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#B45309]">
                     Vitrine Publique &amp; Promotion Pro
                   </span>
-                  <h2 className="text-lg font-black text-[#08051B]">
+                  <h2 className="text-lg font-black text-[#120A2E]">
                     Mon Catalogue, Logo &amp; Démos Consultables
                   </h2>
                   <p className="text-xs text-[#3F445C] max-w-2xl">
@@ -1076,7 +1076,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <button
                   type="button"
                   onClick={() => setPreviewOwnProfileOpen(true)}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-extrabold text-[#08051B] inline-flex items-center gap-2 cursor-pointer transition"
+                  className="min-h-[42px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-extrabold text-[#120A2E] inline-flex items-center gap-2 cursor-pointer transition"
                 >
                   <Eye className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
                   <span>Prévisualiser ma fiche publique</span>
@@ -1154,7 +1154,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 </div>
               )}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-1">
+                <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-1">
                   <span className="text-[11px] text-[#5E6582]">Streams ECG Validés</span>
                   <p className="text-2xl font-black text-[#3F445C] tabular-nums">
                     {kpis.totalValidatedStreams.toLocaleString('fr-FR')}
@@ -1172,7 +1172,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     Disponible : {kpis.availableBalanceFcfa.toLocaleString('fr-FR')} FCFA
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-1">
+                <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-1">
                   <span className="text-[11px] text-[#5E6582]">Likes &amp; Recommandations</span>
                   <p className="text-2xl font-black text-[#E0285A] tabular-nums">
                     {kpis.totalLikes.toLocaleString('fr-FR')}
@@ -1181,7 +1181,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     {kpis.totalRecommendations} recommandations • {kpis.totalLoops} boucles
                   </p>
                 </div>
-                <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-1">
+                <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-1">
                   <span className="text-[11px] text-[#5E6582]">Temps d’Écoute &amp; Rétention</span>
                   <p className="text-2xl font-black text-[#0369A1] tabular-nums">
                     {formatDurationHm(kpis.totalListenSeconds)}
@@ -1193,12 +1193,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               </div>
 
               {/* Progression Certification DROP */}
-              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-3">
+              <div className="rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <DropTrophyCrestIcon className="w-5 h-5" />
                     <div>
-                      <h2 className="text-sm font-extrabold text-[#08051B]">
+                      <h2 className="text-sm font-extrabold text-[#120A2E]">
                         Progression vers : {kpis.nextCertName}
                       </h2>
                       <p className="text-xs text-[#3F445C]">
@@ -1210,7 +1210,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     {kpis.nextCertProgressPct}%
                   </span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[#EEF0F8] overflow-hidden">
+                <div className="h-2.5 rounded-full bg-[#F2EEFF] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] to-[#F59E0B]"
                     style={{ width: `${Math.max(2, kpis.nextCertProgressPct)}%` }}
@@ -1223,7 +1223,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <button
                   type="button"
                   onClick={() => setActiveTab('SUBMIT')}
-                  className="p-4 rounded-2xl bg-gradient-to-br from-[#DE1B34]/20 to-[#0D1018] border border-[#5448EE]/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                  className="p-4 rounded-2xl bg-gradient-to-br from-[#DE1B34]/20 to-[#0D1018] border border-[#681BFF]/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
                 >
                   <UploadCloud className="w-5 h-5 text-[#FF8A9A]" />
                   <p className="text-sm font-bold text-[#3F445C]">Soumettre une nouvelle œuvre</p>
@@ -1364,12 +1364,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   value={catalogSearch}
                   onChange={(e) => setCatalogSearch(e.target.value)}
                   placeholder="Rechercher une de mes œuvres publiées..."
-                  className="flex-1 min-w-[220px] max-w-md min-h-[42px] px-3.5 rounded-xl bg-white border border-[#E2E5F1] text-sm text-[#08051B]"
+                  className="flex-1 min-w-[220px] max-w-md min-h-[42px] px-3.5 rounded-xl bg-white border border-[#E6DFFF] text-sm text-[#120A2E]"
                 />
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] inline-flex items-center gap-2 cursor-pointer"
+                  className="min-h-[42px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] inline-flex items-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-[#B45309]" />
                   <span>Exporter rapport CSV</span>
@@ -1377,7 +1377,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               </div>
 
               {filteredTracks.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center space-y-2">
+                <div className="p-8 rounded-2xl bg-white border border-dashed border-[#DBD2FA] text-center space-y-2">
                   <p className="text-sm font-bold text-[#3F445C]">
                     Aucune œuvre publiée associée à « {portal.entityName} » pour l’instant
                   </p>
@@ -1392,7 +1392,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     return (
                       <div
                         key={t.id}
-                        className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3"
+                        className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
@@ -1403,7 +1403,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                               className="w-14 h-14 rounded-xl shrink-0"
                             />
                             <div className="min-w-0">
-                              <h3 className="text-sm font-extrabold text-[#2E2A68] truncate">
+                              <h3 className="text-sm font-extrabold text-[#4C22B8] truncate">
                                 {t.title}
                               </h3>
                               <p className="text-xs text-[#3F445C] truncate">
@@ -1431,7 +1431,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                                   setPlayingTrackId(t.id);
                                 }
                               }}
-                              className="min-h-[40px] px-3.5 rounded-xl bg-[#E4E0FC] hover:bg-[#D8D2FA] border border-[#5448EE]/45 text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
+                              className="min-h-[40px] px-3.5 rounded-xl bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/45 text-xs font-bold text-[#120A2E] inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               {isPlaying ? (
                                 <>
@@ -1449,31 +1449,31 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                         </div>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                             <span className="text-[10px] text-[#5E6582] block">Streams ECG</span>
-                            <strong className="text-[#08051B] tabular-nums">{t.realPlays}</strong>
+                            <strong className="text-[#120A2E] tabular-nums">{t.realPlays}</strong>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                             <span className="text-[10px] text-[#5E6582] block">Hors-Ligne</span>
                             <strong className="text-[#0F766E] tabular-nums">{t.offlineValidatedPlays}</strong>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                             <span className="text-[10px] text-[#5E6582] block">Likes</span>
                             <strong className="text-[#BE1847] tabular-nums inline-flex items-center gap-1">
                               <Heart className="w-3 h-3" /> {t.likesCount}
                             </strong>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                             <span className="text-[10px] text-[#5E6582] block">Boucles</span>
-                            <strong className="text-[#08051B] tabular-nums">{t.loopPlaysCount}</strong>
+                            <strong className="text-[#120A2E] tabular-nums">{t.loopPlaysCount}</strong>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                             <span className="text-[10px] text-[#5E6582] block">Revenu Brut</span>
-                            <strong className="text-[#2E2A68] tabular-nums">
+                            <strong className="text-[#4C22B8] tabular-nums">
                               {t.grossRevenueFcfa.toLocaleString('fr-FR')} F
                             </strong>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#F59E0B]/40">
+                          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#F59E0B]/40">
                             <span className="text-[10px] text-[#B45309]/80 block">Ma Part Nette</span>
                             <strong className="text-[#B45309] tabular-nums">
                               {t.netPartnerRevenueFcfa.toLocaleString('fr-FR')} FCFA
@@ -1482,7 +1482,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                         </div>
 
                         <p className="text-[11px] text-[#5E6582]">
-                          Crédits enregistrés — Beatmaker : <span className="text-[#2E2A68]">{t.beatmakerName}</span> • Ingé Son : <span className="text-[#2E2A68]">{t.soundEngineerName}</span> • Parolier : <span className="text-[#2E2A68]">{t.lyricistName}</span> • Label : <span className="text-[#2E2A68]">{t.labelName}</span>
+                          Crédits enregistrés — Beatmaker : <span className="text-[#4C22B8]">{t.beatmakerName}</span> • Ingé Son : <span className="text-[#4C22B8]">{t.soundEngineerName}</span> • Parolier : <span className="text-[#4C22B8]">{t.lyricistName}</span> • Label : <span className="text-[#4C22B8]">{t.labelName}</span>
                         </p>
                       </div>
                     );
@@ -1513,22 +1513,22 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
           {/* 4. SUIVI DES SOUMISSIONS */}
           {activeTab === 'SUBMISSIONS' && (
             <div className="space-y-3">
-              <h2 className="text-base font-extrabold text-[#08051B]">
+              <h2 className="text-base font-extrabold text-[#120A2E]">
                 Historique &amp; statut de vos œuvres soumises ({dashboard.submissions.length})
               </h2>
               {dashboard.submissions.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center text-xs text-[#5E6582]">
+                <div className="p-8 rounded-2xl bg-white border border-dashed border-[#DBD2FA] text-center text-xs text-[#5E6582]">
                   Aucune œuvre soumise depuis ce portail pour le moment.
                 </div>
               ) : (
                 dashboard.submissions.map((sub) => (
                   <div
                     key={sub.id}
-                    className="p-4 rounded-2xl bg-white border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3"
+                    className="p-4 rounded-2xl bg-white border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-[#08051B]">{sub.title}</span>
+                        <span className="text-sm font-bold text-[#120A2E]">{sub.title}</span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             sub.status === 'APPROVED_PUBLISHED'
@@ -1573,7 +1573,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <div className="lg:col-span-7 space-y-4">
                 <div className="rounded-2xl bg-white border border-[#F59E0B]/40 p-5 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-extrabold text-[#08051B] flex items-center gap-2">
+                    <h2 className="text-base font-extrabold text-[#120A2E] flex items-center gap-2">
                       <DropCrownIcon className="w-5 h-5" />
                       <span>Relevé Financier Transparent (FCFA)</span>
                     </h2>
@@ -1586,21 +1586,21 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                    <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                       <span className="text-[#5E6582] block">Revenu Brut</span>
-                      <strong className="text-sm text-[#08051B] tabular-nums">
+                      <strong className="text-sm text-[#120A2E] tabular-nums">
                         {kpis.estimatedGrossRevenueFcfa.toLocaleString('fr-FR')} F
                       </strong>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                    <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                       <span className="text-[#5E6582] block">Ma Part ({portal.royaltySplitPct}%)</span>
                       <strong className="text-sm text-[#B45309] tabular-nums">
                         {kpis.estimatedNetRoyaltiesFcfa.toLocaleString('fr-FR')} F
                       </strong>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                    <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
                       <span className="text-[#5E6582] block">Déjà retiré</span>
-                      <strong className="text-sm text-[#2E2A68] tabular-nums">
+                      <strong className="text-sm text-[#4C22B8] tabular-nums">
                         {kpis.withdrawnFcfa.toLocaleString('fr-FR')} F
                       </strong>
                     </div>
@@ -1616,8 +1616,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-[#2E2A68]">
+                <div className="rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#4C22B8]">
                     Historique des demandes de versement ({dashboard.payouts.length})
                   </h3>
                   {dashboard.payouts.length === 0 ? (
@@ -1626,7 +1626,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     dashboard.payouts.map((pay) => (
                       <div
                         key={pay.id}
-                        className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-between gap-2 text-xs"
+                        className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center justify-between gap-2 text-xs"
                       >
                         <div>
                           <p className="font-bold text-[#3F445C] tabular-nums">
@@ -1647,9 +1647,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
               <form
                 onSubmit={handleRequestPayout}
-                className="lg:col-span-5 rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4 h-fit"
+                className="lg:col-span-5 rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-4 h-fit"
               >
-                <h3 className="text-sm font-extrabold text-[#2E2A68]">Demander un versement</h3>
+                <h3 className="text-sm font-extrabold text-[#4C22B8]">Demander un versement</h3>
                 <label className="block">
                   <span className="text-xs text-[#5E6582] block mb-1">Montant (FCFA — min 1 000)</span>
                   <input
@@ -1659,7 +1659,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     value={payoutAmount}
                     onChange={(e) => setPayoutAmount(e.target.value)}
                     placeholder="Ex : 25000"
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
                 <label className="block">
@@ -1671,7 +1671,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                         e.target.value as 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'BANK_IBAN'
                       )
                     }
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   >
                     <option value="AIRTEL_MONEY">Airtel Money</option>
                     <option value="MOOV_MONEY">Moov Money</option>
@@ -1686,7 +1686,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     value={payoutAccount}
                     onChange={(e) => setPayoutAccount(e.target.value)}
                     placeholder="Numéro Mobile Money ou IBAN"
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
                 {payoutFeedback && (
@@ -1712,10 +1712,10 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
           {/* 6. MESSAGERIE DIRECTE AVEC LES ADMINS DROP */}
           {activeTab === 'CHAT' && (
-            <div className="rounded-2xl bg-white border border-[#E2E5F1] flex flex-col h-[560px] overflow-hidden">
-              <div className="p-4 border-b border-[#E2E5F1] flex items-center justify-between gap-2">
+            <div className="rounded-2xl bg-white border border-[#E6DFFF] flex flex-col h-[560px] overflow-hidden">
+              <div className="p-4 border-b border-[#E6DFFF] flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-extrabold text-[#08051B] flex items-center gap-2">
+                  <h2 className="text-sm font-extrabold text-[#120A2E] flex items-center gap-2">
                     <span>Assistance Directe Équipe Admin DROP</span>
                     <DropVerifiedBlueBadge className="w-4 h-4" />
                   </h2>
@@ -1743,8 +1743,8 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                         <div
                           className={`max-w-[82%] rounded-2xl px-4 py-2.5 space-y-1 text-xs ${
                             isMine
-                              ? 'bg-[#E4E0FC] border border-[#5448EE]/45 text-[#08051B]'
-                              : 'bg-[#EEF0F8] border border-[#35CCF0]/55 text-[#08051B]'
+                              ? 'bg-[#E6DCFF] border border-[#681BFF]/45 text-[#120A2E]'
+                              : 'bg-[#F2EEFF] border border-[#35CCF0]/55 text-[#120A2E]'
                           }`}
                         >
                           <div className="flex items-center gap-1.5 text-[10px] font-bold">
@@ -1776,7 +1776,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
               <form
                 onSubmit={handleSendChat}
-                className="p-3 border-t border-[#E2E5F1] bg-white flex flex-wrap sm:flex-nowrap items-center gap-2"
+                className="p-3 border-t border-[#E6DFFF] bg-white flex flex-wrap sm:flex-nowrap items-center gap-2"
               >
                 <select
                   aria-label="Sujet du message"
@@ -1791,7 +1791,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                         | 'TECHNICAL'
                     )
                   }
-                  className="min-h-[42px] px-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B]"
+                  className="min-h-[42px] px-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-xs text-[#120A2E]"
                 >
                   <option value="GENERAL">Général</option>
                   <option value="SUBMISSION">Soumission</option>
@@ -1804,12 +1804,12 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   value={chatText}
                   onChange={(e) => setChatText(e.target.value)}
                   placeholder="Écrivez votre message aux admins DROP..."
-                  className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-sm text-[#08051B]"
+                  className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                 />
                 <button
                   type="submit"
                   disabled={sendingChat || !chatText.trim()}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[42px] px-4 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-45 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Envoyer</span>
@@ -1846,9 +1846,9 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
               <form
                 onSubmit={handleSaveSettings}
-                className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4 max-w-2xl"
+                className="rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-4 max-w-2xl"
               >
-              <h2 className="text-base font-extrabold text-[#08051B]">
+              <h2 className="text-base font-extrabold text-[#120A2E]">
                 Coordonnées, Paiement &amp; Mot de Passe du Portail
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1858,7 +1858,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     type="email"
                     value={settingsEmail}
                     onChange={(e) => setSettingsEmail(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
                 <label className="block">
@@ -1867,7 +1867,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     type="text"
                     value={settingsPhone}
                     onChange={(e) => setSettingsPhone(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
               </div>
@@ -1877,17 +1877,17 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                   rows={3}
                   value={settingsBio}
                   onChange={(e) => setSettingsBio(e.target.value)}
-                  className="w-full p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-xs text-[#08051B]"
+                  className="w-full p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-xs text-[#120A2E]"
                 />
               </label>
-              <div className="pt-3 border-t border-[#E2E5F1] grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="pt-3 border-t border-[#E6DFFF] grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
                   <span className="text-xs text-[#5E6582] block mb-1">Mot de passe actuel (si changement)</span>
                   <input
                     type="password"
                     value={currentPwd}
                     onChange={(e) => setCurrentPwd(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
                 <label className="block">
@@ -1896,7 +1896,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                     type="password"
                     value={newPwd}
                     onChange={(e) => setNewPwd(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-sm text-[#08051B]"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-sm text-[#120A2E]"
                   />
                 </label>
               </div>
@@ -1912,7 +1912,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               )}
               <button
                 type="submit"
-                className="min-h-[44px] px-6 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-bold cursor-pointer"
+                className="min-h-[44px] px-6 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white text-xs font-bold cursor-pointer"
               >
                 Enregistrer les paramètres
               </button>

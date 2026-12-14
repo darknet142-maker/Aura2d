@@ -244,7 +244,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         type="button"
         onClick={handleCycleRate}
         aria-label={`Vitesse de lecture ${PLAYBACK_RATES[rateIndex]}x`}
-        className="px-2 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10.5px] font-bold text-[#F5E6C8] tabular-nums shrink-0 cursor-pointer"
+        className="px-2 py-1 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[10.5px] font-bold text-[#F5E6C8] tabular-nums shrink-0 cursor-pointer"
       >
         {PLAYBACK_RATES[rateIndex]}x
       </button>

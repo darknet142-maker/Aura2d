@@ -65,19 +65,19 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
     <div
       key={refreshKey}
       onClick={onClose}
-      className="fixed inset-0 z-[170] bg-[#EEF0F8]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in"
+      className="fixed inset-0 z-[170] bg-[#F2EEFF]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl bg-white border border-[#D5DAEE] p-4 sm:p-5 space-y-4 shadow-2xl text-xs text-[#08051B]"
+        className="w-full max-w-lg rounded-2xl bg-white border border-[#DBD2FA] p-4 sm:p-5 space-y-4 shadow-2xl text-xs text-[#120A2E]"
       >
-        <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-3">
+        <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex items-center justify-center text-[#D97706]">
               <Coins className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-[#2E2A68] flex items-center gap-1.5">
+              <h3 className="font-extrabold text-sm text-[#4C22B8] flex items-center gap-1.5">
                 <span>Mon Portefeuille de Jetons</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FEF6E4] text-[#B45309] font-mono">Modèle A</span>
               </h3>
@@ -88,24 +88,24 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="w-7 h-7 rounded-full bg-[#EEF0F8] text-[#08051B] flex items-center justify-center cursor-pointer hover:bg-[#E4E7F4] transition"
+            className="w-7 h-7 rounded-full bg-[#F2EEFF] text-[#120A2E] flex items-center justify-center cursor-pointer hover:bg-[#EAE2FF] transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-center">
+        <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-center">
           <div>
             <span className="text-[10px] text-[#5E6582] block">Solde Disponible</span>
             <span className="text-base font-extrabold font-mono text-[#D97706]">{wallet.availableBalanceTokens.toLocaleString()}</span>
           </div>
-          <div className="border-x border-[#E2E5F1]">
+          <div className="border-x border-[#E6DFFF]">
             <span className="text-[10px] text-[#5E6582] block">Gains Missions</span>
             <span className="text-base font-extrabold font-mono text-[#0D9488]">{wallet.lifetimeEarnedTokens.toLocaleString()}</span>
           </div>
           <div>
             <span className="text-[10px] text-[#5E6582] block">Dépenses Pass</span>
-            <span className="text-base font-extrabold font-mono text-[#08051B]">{wallet.lifetimeSpentTokens.toLocaleString()}</span>
+            <span className="text-base font-extrabold font-mono text-[#120A2E]">{wallet.lifetimeSpentTokens.toLocaleString()}</span>
           </div>
         </div>
 
@@ -119,7 +119,7 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
                   <Gift className="w-3.5 h-3.5" />
                 </div>
                 <div>
-                  <span className="font-bold text-xs text-[#08051B] block">
+                  <span className="font-bold text-xs text-[#120A2E] block">
                     Voucher Fidélité Quotidien
                   </span>
                   <span className="text-[10px] text-[#5E6582]">
@@ -135,7 +135,7 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
                 className={`px-2.5 py-1.5 rounded-lg font-bold text-[11px] transition cursor-pointer flex items-center gap-1.5 shrink-0 ${
                   streakInfo.canClaimToday
                     ? 'bg-gradient-to-r from-[#DE1B34] to-[#F59E0B] text-white shadow-md hover:opacity-95'
-                    : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B]'
+                    : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E]'
                 }`}
               >
                 {streakInfo.canClaimToday && <Sparkles className="w-3 h-3 text-[#B45309]" />}
@@ -145,12 +145,12 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
           );
         })()}
 
-        <div className="flex rounded-xl bg-[#F4F5FA] p-1 border border-[#E2E5F1] gap-1">
+        <div className="flex rounded-xl bg-[#F7F4FF] p-1 border border-[#E6DFFF] gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('PASS')}
             className={`flex-1 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition ${
-              activeTab === 'PASS' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
+              activeTab === 'PASS' ? 'bg-[#681BFF] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             <CreditCard className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
             type="button"
             onClick={() => setActiveTab('HISTORY')}
             className={`flex-1 py-1.5 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition ${
-              activeTab === 'HISTORY' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
+              activeTab === 'HISTORY' ? 'bg-[#681BFF] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             <History className="w-3.5 h-3.5" />

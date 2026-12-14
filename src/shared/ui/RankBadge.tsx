@@ -12,7 +12,7 @@ export function RankBadge({ rank, delta }: { rank: number; delta: number }) {
               ? 'bg-slate-300/15 text-slate-200 border-slate-300/35'
               : rank === 3
                 ? 'bg-orange-500/15 text-orange-300 border-orange-500/35'
-                : 'bg-[#F4F5FA] text-[#5E6582] border-[#E2E5F1]'
+                : 'bg-[#F7F4FF] text-[#5E6582] border-[#E6DFFF]'
         }`}
       >
         <span>#{rank}</span>

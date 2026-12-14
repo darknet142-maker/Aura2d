@@ -54,21 +54,21 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               onToast(!isShuffle ? 'Lecture aléatoire activée' : 'Lecture aléatoire désactivée');
             }}
             aria-pressed={isShuffle}
-            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#08051B] active:scale-90 transition ${
-              isShuffle ? 'text-[#D97706]' : 'text-[#08051B]/85'
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#681BFF] active:scale-90 transition ${
+              isShuffle ? 'text-[#681BFF]' : 'text-[#120A2E]/80'
             }`}
             aria-label="Lecture aléatoire"
           >
             <DropShuffleIcon className="w-5 h-5" active={isShuffle} />
             {isShuffle && (
-              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#681BFF]" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => onNavigateTrack(-1)}
-            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#08051B] hover:text-[#B45309] active:scale-90 transition"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#120A2E] hover:text-[#681BFF] active:scale-90 transition"
             aria-label="Titre précédent"
           >
             <DropSkipBackIcon className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -104,7 +104,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTrack(1)}
-            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#08051B] hover:text-[#B45309] active:scale-90 transition"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#120A2E] hover:text-[#681BFF] active:scale-90 transition"
             aria-label="Titre suivant"
           >
             <DropSkipForwardIcon className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -120,8 +120,8 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               else onToast('Répéter ce titre en boucle');
             }}
             aria-pressed={repeatMode > 0}
-            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#08051B] active:scale-90 transition ${
-              repeatMode > 0 ? 'text-[#D97706]' : 'text-[#08051B]/85'
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#681BFF] active:scale-90 transition ${
+              repeatMode > 0 ? 'text-[#681BFF]' : 'text-[#120A2E]/80'
             }`}
             aria-label={
               repeatMode === 0
@@ -133,7 +133,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
           >
             <DropRepeatIcon className="w-5 h-5" mode={repeatMode} />
             {repeatMode > 0 && (
-              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[#681BFF]" />
             )}
           </button>
         </div>
@@ -153,10 +153,10 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               }}
               aria-pressed={isMuted}
               aria-label={isMuted ? 'Réactiver le son' : 'Couper le son'}
-              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] transition"
+              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] transition"
             >
               {isMuted ? (
-                <VolumeX className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
+                <VolumeX className="w-4 h-4 text-[#681BFF]" aria-hidden="true" />
               ) : (
                 <Volume2 className="w-4 h-4" aria-hidden="true" />
               )}

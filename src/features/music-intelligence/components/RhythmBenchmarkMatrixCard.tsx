@@ -15,12 +15,12 @@ export const RhythmBenchmarkMatrixCard: React.FC = () => {
   const dropSummary = report.summaries.find((s) => s.engineId === 'DROP_MULTIBAND');
 
   return (
-    <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3.5">
+    <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-[#0D9488] shrink-0" />
-            <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68] truncate">
+            <h3 className="text-xs sm:text-sm font-extrabold text-[#4C22B8] truncate">
               Protocole de Validation Scientifique — Benchmark Polyrythmique Africain &amp; Urbain
             </h3>
           </div>
@@ -46,7 +46,7 @@ export const RhythmBenchmarkMatrixCard: React.FC = () => {
             whileTap={{ scale: 0.95 }}
             transition={SPRING_SNAPPY}
             onClick={() => setReport(executeScientificRhythmBenchmark())}
-            className="px-3 py-1.5 rounded-xl bg-[#5448EE] hover:bg-[#f02843] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#681BFF] hover:bg-[#f02843] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Relancer Benchmark DSP</span>
@@ -55,10 +55,10 @@ export const RhythmBenchmarkMatrixCard: React.FC = () => {
       </div>
 
       {/* Tableau comparatif des 3 moteurs (Section 7 du cahier des charges) */}
-      <div className="overflow-x-auto rounded-xl border border-[#E2E5F1] bg-[#F4F5FA]">
+      <div className="overflow-x-auto rounded-xl border border-[#E6DFFF] bg-[#F7F4FF]">
         <table className="w-full text-left border-collapse text-xs font-mono">
           <thead>
-            <tr className="border-b border-[#E2E5F1] text-[10.5px] text-[#5E6582]">
+            <tr className="border-b border-[#E6DFFF] text-[10.5px] text-[#5E6582]">
               <th className="p-2.5">Moteur d’Analyse</th>
               <th className="p-2.5">BPM Exact (±2)</th>
               <th className="p-2.5">Erreur Octave</th>
@@ -73,15 +73,15 @@ export const RhythmBenchmarkMatrixCard: React.FC = () => {
               return (
                 <tr
                   key={s.engineId}
-                  className={`border-b border-[#E2E5F1] ${isDrop ? 'bg-emerald-500/[0.08]' : ''}`}
+                  className={`border-b border-[#E6DFFF] ${isDrop ? 'bg-emerald-500/[0.08]' : ''}`}
                 >
-                  <td className="p-2.5 font-sans font-bold text-[#08051B]">{s.engineName}</td>
+                  <td className="p-2.5 font-sans font-bold text-[#120A2E]">{s.engineName}</td>
                   <td className={`p-2.5 font-extrabold ${s.exactWithin2BpmPct >= 90 ? 'text-[#0F766E]' : 'text-[#B45309]'}`}>
                     {s.exactWithin2BpmPct}%
                   </td>
                   <td className="p-2.5 text-[#BE1847]">{s.octaveErrorPct}%</td>
                   <td className="p-2.5 text-[#0284C7]">{s.syncopatedAccuracyPct}%</td>
-                  <td className="p-2.5 text-[#08051B]">{s.avgProcessingMs} ms</td>
+                  <td className="p-2.5 text-[#120A2E]">{s.avgProcessingMs} ms</td>
                   <td className="p-2.5 text-[#5E6582]">{s.samplePcmMib} Mio</td>
                 </tr>
               );
@@ -98,10 +98,10 @@ export const RhythmBenchmarkMatrixCard: React.FC = () => {
           return (
             <div
               key={c.id}
-              className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col gap-1 min-w-0"
+              className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex flex-col gap-1 min-w-0"
             >
               <div className="flex items-center justify-between gap-1.5 min-w-0">
-                <span className="text-[11px] font-bold text-[#08051B] truncate">{c.genre}</span>
+                <span className="text-[11px] font-bold text-[#120A2E] truncate">{c.genre}</span>
                 <span className="text-[10px] font-mono text-[#B45309] shrink-0">Réel : {c.trueBpm}</span>
               </div>
               <div className="flex items-center justify-between text-[10px] font-mono">

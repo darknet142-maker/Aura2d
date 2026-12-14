@@ -97,13 +97,13 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
       {/* 1. Header & Sélecteurs de Période */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFFF] pb-3">
         <div>
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-[#0D9488]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
               Activité de la Plateforme — Télémétrie d&apos;Écoutes &amp; Séparation Hermétique
             </h3>
           </div>
@@ -113,7 +113,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-[10.5px]">
+          <div className="flex items-center gap-1 bg-[#F2EEFF] p-1 rounded-xl border border-[#E6DFFF] text-[10.5px]">
             {(['24H', '7D', '30D', '12M'] as const).map((r) => (
               <button
                 key={r}
@@ -124,7 +124,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
                 }}
                 className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${range === r
                     ? 'bg-emerald-500 text-[#080A0F] font-extrabold shadow-sm'
-                    : 'text-[#5E6582] hover:text-[#08051B]'
+                    : 'text-[#5E6582] hover:text-[#120A2E]'
                   }`}
               >
                 {r === '24H' ? '24 Heures' : r === '7D' ? '7 Jours' : r === '30D' ? '30 Jours' : '1 An'}
@@ -135,7 +135,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
           <button
             type="button"
             onClick={() => onNavigateToSpace('01_CATALOGUE')}
-            className="p-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] cursor-pointer transition"
+            className="p-1.5 rounded-lg bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#120A2E] cursor-pointer transition"
             title="Inspecter le catalogue musical"
           >
             <ArrowUpRight className="w-4 h-4" />
@@ -144,12 +144,12 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
       </div>
 
       {/* 2. Bandeau Synthétique Interactif */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
         <div className="md:col-span-4">
           <span className="text-[10px] text-[#5E6582] uppercase block">
             Tranche : {activePt.label} ({activePt.subLabel})
           </span>
-          <span className="text-lg font-black text-[#08051B] tabular-nums">
+          <span className="text-lg font-black text-[#120A2E] tabular-nums">
             {total.toLocaleString('fr-FR')} Streams
           </span>
         </div>
@@ -176,7 +176,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
       </div>
 
       {/* 3. Courbes SVG Interactives avec Gradient & Scrubber */}
-      <div className="relative w-full h-48 bg-[#EEF0F8] rounded-xl border border-[#E2E5F1] p-2 flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-48 bg-[#F2EEFF] rounded-xl border border-[#E6DFFF] p-2 flex items-center justify-center overflow-hidden">
         <svg viewBox="0 0 700 150" className="w-full h-full" preserveAspectRatio="none">
           <defs>
             <linearGradient id={`${chartId}-orgGrad`} x1="0" y1="0" x2="0" y2="1">

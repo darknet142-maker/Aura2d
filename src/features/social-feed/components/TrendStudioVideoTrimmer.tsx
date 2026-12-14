@@ -50,11 +50,11 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
   };
 
   return (
-    <div className="rounded-xl bg-white border border-[#E2E5F1] p-2.5 space-y-2">
+    <div className="rounded-xl bg-white border border-[#E6DFFF] p-2.5 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Scissors className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-          <span className="text-[11px] font-bold text-[#08051B] truncate">Découpage timeline</span>
+          <span className="text-[11px] font-bold text-[#120A2E] truncate">Découpage timeline</span>
           <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[10px] font-mono font-bold text-[#B45309]">
             {trimmedDuration.toFixed(1)}s
           </span>
@@ -63,7 +63,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1 text-[10px] text-[#5E6582] hover:text-[#08051B] px-2 py-0.5 rounded-md hover:bg-[#E4E7F4] transition cursor-pointer"
+            className="flex items-center gap-1 text-[10px] text-[#5E6582] hover:text-[#120A2E] px-2 py-0.5 rounded-md hover:bg-[#EAE2FF] transition cursor-pointer"
             aria-label="Réinitialiser l'extrait complet"
           >
             <RotateCcw className="w-2.5 h-2.5" />
@@ -72,7 +72,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
         )}
       </div>
 
-      <div className="relative h-2.5 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
+      <div className="relative h-2.5 w-full rounded-full bg-[#F2EEFF] overflow-hidden">
         <div
           className="absolute top-0 bottom-0 bg-[#E5B857] rounded-full transition-all"
           style={{ left: `${startPct}%`, width: `${widthPct}%` }}
@@ -83,7 +83,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
         <label className="flex flex-col gap-0.5 text-[10px] text-[#5E6582]">
           <span className="flex items-center justify-between font-mono">
             <span>Début :</span>
-            <strong className="text-[#08051B]">{fmtSec(safeStart)}</strong>
+            <strong className="text-[#120A2E]">{fmtSec(safeStart)}</strong>
           </span>
           <input
             type="range"
@@ -99,7 +99,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
         <label className="flex flex-col gap-0.5 text-[10px] text-[#5E6582]">
           <span className="flex items-center justify-between font-mono">
             <span>Fin :</span>
-            <strong className="text-[#08051B]">{fmtSec(safeEnd)}</strong>
+            <strong className="text-[#120A2E]">{fmtSec(safeEnd)}</strong>
           </span>
           <input
             type="range"

@@ -85,18 +85,18 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
   };
 
   return (
-    <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
+    <div className="bg-[#F7F4FF] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded bg-[#E9FBF7] text-[#0F766E] font-mono text-[10px] font-bold">
               CERTIFIÉ BUGADA × MINISTÈRE DE LA CULTURE
             </span>
-            <span className="px-2 py-0.5 rounded bg-[#EEF0F8] text-[#B45309] font-mono text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#F2EEFF] text-[#B45309] font-mono text-[10px]">
               ISRC : {isrcCode}
             </span>
           </div>
-          <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] mt-1">
+          <h4 className="text-xs sm:text-sm font-bold text-[#4C22B8] mt-1">
             Clé de Répartition des Royalties du Titre ({formatFcfaPrecise(totalTrackRoyalties)})
           </h4>
         </div>
@@ -153,7 +153,7 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
           <span className="text-[10px] font-mono text-[#0D9488] block">
             Droits Voisins / Master (48 % du Net = 80 %)
           </span>
-          <span className="font-mono text-xs sm:text-sm font-bold text-[#08051B] block mt-0.5">
+          <span className="font-mono text-xs sm:text-sm font-bold text-[#120A2E] block mt-0.5">
             {formatFcfaPrecise(masterTotal)}
           </span>
           <span className="text-[10px] text-[#5E6582]">
@@ -195,13 +195,13 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
               onClick={() =>
                 onOpenEntityProfile && onOpenEntityProfile(line.holderName, mappedStudioRole)
               }
-              className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-xs ${
-                onOpenEntityProfile ? 'cursor-pointer hover:border-[#5448EE]/45 transition' : ''
+              className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-xs ${
+                onOpenEntityProfile ? 'cursor-pointer hover:border-[#681BFF]/45 transition' : ''
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-bold text-[#08051B] truncate">{line.holderName}</span>
-                <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#3F445C] font-mono text-[10px]">
+                <span className="font-bold text-[#120A2E] truncate">{line.holderName}</span>
+                <span className="px-1.5 py-0.5 rounded bg-[#F2EEFF] text-[#3F445C] font-mono text-[10px]">
                   {RIGHTS_ROLE_LABELS[line.role]}
                 </span>
               </div>

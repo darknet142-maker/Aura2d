@@ -12,14 +12,14 @@
 .assistive-menu-container {
   --options: 8;
   --col-ring: #FFFFFF;
-  --col-ring-border: #D8DDF0;
-  --col-btn-close: #EEF0F8;
-  --col-accent: #5448EE;
-  --col-accent-hover: #FF4775;
+  --col-ring-border: #E2D9FF;
+  --col-btn-close: #F1ECFF;
+  --col-accent: #681BFF;
+  --col-accent-hover: #8B3DFF;
   --button-size: 48px;
   --option-size: 38px;
   --icon-size: 19px;
-  --icon-col: #3F445C;
+  --icon-col: #4C22B8;
   --ring-thickness: 38px;
   --ring-dist: 14px;
   --duration: 0.42s;
@@ -55,11 +55,11 @@
   border-radius: 50%;
   z-index: 2;
   background-color: var(--col-ring);
-  background: linear-gradient(180deg, #6358F4 0%, #5448EE 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(135deg, #8B3DFF 0%, #681BFF 60%, #4F10E8 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 8px 20px rgba(84, 72, 238, 0.32),
-    0 2px 6px rgba(8, 5, 27, 0.14);
+    0 8px 20px rgba(104, 27, 255, 0.34),
+    0 2px 6px rgba(18, 10, 46, 0.14);
   transition: transform 0.25s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   cursor: grab;
 }
@@ -69,9 +69,9 @@
 }
 
 .assistive-menu-container.is-open .assistive-btn {
-  background: #08051B;
-  border-color: #5448EE;
-  box-shadow: 0 8px 20px rgba(8, 5, 27, 0.25);
+  background: #120A2E;
+  border-color: #681BFF;
+  box-shadow: 0 8px 20px rgba(18, 10, 46, 0.25);
 }
 
 .assistive-btn .assistive-btn-svg {
@@ -129,7 +129,7 @@
   pointer-events: none;
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid #D8DDF0;
-  color: #2E2A68;
+  color: #4C22B8;
   box-shadow: 0 6px 16px rgba(8, 5, 27, 0.14);
   transform: translate(-50%, -50%)
     rotate(calc(360deg / var(--options) * var(--i))) translateY(0px);
@@ -152,9 +152,9 @@
 
 .assistive-options .assistive-option:hover,
 .assistive-options .assistive-option:focus-visible {
-  background: #1A1E29;
-  border-color: rgba(222, 27, 52, 0.8);
-  box-shadow: 0 0 16px rgba(222, 27, 52, 0.45);
+  background: #681BFF;
+  border-color: #681BFF;
+  box-shadow: 0 6px 16px rgba(104, 27, 255, 0.32);
 }
 
 .assistive-option .option-inner {

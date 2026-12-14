@@ -79,13 +79,13 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
   const pendingSyncOps = syncSnapshot.queue.length;
 
   return (
-    <div className="flex-1 w-full overflow-y-auto space-y-4 pr-0.5 text-xs text-[#08051B] font-mono">
+    <div className="flex-1 w-full overflow-y-auto space-y-4 pr-0.5 text-xs text-[#120A2E] font-mono">
       {/* 1. Entête de supervision temps réel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
         <div>
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-[#0D9488]" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#08051B]">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#120A2E]">
               Vue d&apos;Ensemble — Tour de Contrôle Broadcast
             </h2>
           </div>
@@ -98,7 +98,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigateToSpace('03_LISTENERS')}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] hover:border-[#0D9488]/30 text-xs font-bold cursor-pointer transition"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-[#0D9488]/30 text-xs font-bold cursor-pointer transition"
             title="Voir les utilisateurs connectés en direct et les témoins lumineux"
           >
             <PresenceIndicatorLed isOnline={onlineNowCount > 0} size="sm" />
@@ -107,7 +107,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
             </span>
           </button>
           <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F5FA] border text-xs font-bold ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7F4FF] border text-xs font-bold ${
               apiReachable
                 ? 'border-[#0D9488]/30 text-[#0D9488]'
                 : 'border-[#F59E0B]/40 text-[#B45309]'
@@ -128,7 +128,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigateToSpace('07_INFRASTRUCTURE')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] text-[10.5px] border border-[#E2E5F1] cursor-pointer transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#120A2E] text-[10.5px] border border-[#E6DFFF] cursor-pointer transition"
             title="Vérifier la télémétrie réseau"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -147,9 +147,9 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               key={sp.id}
               type="button"
               onClick={() => onNavigateToSpace(sp.id)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] hover:border-[#5448EE]/45 text-[11px] text-[#5E6582] hover:text-[#08051B] shrink-0 cursor-pointer transition group"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] hover:border-[#681BFF]/45 text-[11px] text-[#5E6582] hover:text-[#120A2E] shrink-0 cursor-pointer transition group"
             >
-              <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#EEF0F8] text-[#08051B]/80 font-bold border border-[#E2E5F1]">
+              <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#F2EEFF] text-[#120A2E]/80 font-bold border border-[#E6DFFF]">
                 {sp.code}
               </span>
               <span>{sp.label}</span>

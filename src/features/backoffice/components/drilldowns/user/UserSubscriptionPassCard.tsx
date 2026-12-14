@@ -12,11 +12,11 @@ export const UserSubscriptionPassCard: React.FC<UserSubscriptionPassCardProps> =
   const tokensCost = isVip ? 500 : 50;
 
   return (
-    <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between space-y-2.5">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+    <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between space-y-2.5">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
         <div className="flex items-center gap-2">
           <Award className="w-4 h-4 text-[#D97706]" />
-          <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#08051B]">
+          <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#120A2E]">
             Abonnement Actif (Modèle A)
           </span>
         </div>
@@ -27,7 +27,7 @@ export const UserSubscriptionPassCard: React.FC<UserSubscriptionPassCardProps> =
 
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-sm font-extrabold text-[#08051B] block">{passName}</span>
+          <span className="text-sm font-extrabold text-[#120A2E] block">{passName}</span>
           <span className="text-[10px] font-mono text-[#5E6582]">
             Débloqué à 100 % en jetons sponsors (0 FCFA auditeur)
           </span>
@@ -38,7 +38,7 @@ export const UserSubscriptionPassCard: React.FC<UserSubscriptionPassCardProps> =
         </div>
       </div>
 
-      <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-[10.5px] font-mono">
+      <div className="p-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between text-[10.5px] font-mono">
         <span className="text-[#5E6582] flex items-center gap-1.5">
           <Clock className="w-3 h-3 text-[#0284C7]" />
           Échéance : dans 18 jours

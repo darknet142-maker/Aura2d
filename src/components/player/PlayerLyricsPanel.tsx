@@ -48,8 +48,8 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
   }
 
   return (
-    <div className="absolute inset-x-4 sm:inset-x-5 inset-y-1 z-30 rounded-[28px] bg-zinc-950/95 border border-[#D5DAEE] backdrop-blur-2xl p-4 sm:p-5 flex flex-col justify-between shadow-2xl transition-all animate-fade-in">
-      <div className="flex items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+    <div className="absolute inset-x-4 sm:inset-x-5 inset-y-1 z-30 rounded-[28px] bg-zinc-950/95 border border-[#DBD2FA] backdrop-blur-2xl p-4 sm:p-5 flex flex-col justify-between shadow-2xl transition-all animate-fade-in">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold tracking-wide text-[#B45309]">
@@ -68,7 +68,7 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
             className="text-[11px] text-[#3F445C] hover:text-[#B45309] flex items-center gap-1 mt-0.5 truncate transition"
           >
             <span className="text-[#5E6582]">Parolier / Auteur :</span>
-            <span className="font-semibold text-[#08051B] underline decoration-white/30">
+            <span className="font-semibold text-[#120A2E] underline decoration-white/30">
               {currentLyricist}
             </span>
             <ChevronRight className="w-3 h-3 text-[#5E6582]" />
@@ -79,7 +79,7 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer les paroles"
-          className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#3F445C] hover:text-[#08051B] flex items-center justify-center shrink-0 transition"
+          className="w-9 h-9 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#3F445C] hover:text-[#120A2E] flex items-center justify-center shrink-0 transition"
         >
           <X className="w-4 h-4" />
         </button>
@@ -103,15 +103,15 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
               key={i}
               className={`group flex items-center justify-between gap-2 p-2 rounded-xl transition ${
                 isActiveLine
-                  ? 'bg-[#EEF0F8] border border-[#F59E0B]/40'
-                  : 'hover:bg-[#E4E7F4]'
+                  ? 'bg-[#F2EEFF] border border-[#F59E0B]/40'
+                  : 'hover:bg-[#EAE2FF]'
               }`}
             >
               <button
                 type="button"
                 onClick={() => onSeek(line.time)}
                 className={`lyrics-line flex-1 text-left text-sm sm:text-base font-bold leading-snug cursor-pointer ${
-                  isActiveLine ? 'active-lyric text-[#08051B]' : 'text-[#3F445C]'
+                  isActiveLine ? 'active-lyric text-[#120A2E]' : 'text-[#3F445C]'
                 }`}
               >
                 {cleanLine}
@@ -134,7 +134,7 @@ export const PlayerLyricsPanel: React.FC<PlayerLyricsPanelProps> = ({
         })}
       </div>
 
-      <div className="pt-2 border-t border-[#E2E5F1] flex items-center justify-between text-[11px] text-[#5E6582]">
+      <div className="pt-2 border-t border-[#E6DFFF] flex items-center justify-between text-[11px] text-[#5E6582]">
         <span>Touchez une phrase pour synchroniser ou « Extrait » pour partager</span>
         <span className="font-mono text-[#3F445C] tabular-nums">{formatTime(effectiveCurrentTime)}</span>
       </div>

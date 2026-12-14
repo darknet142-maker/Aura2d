@@ -97,9 +97,9 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
 
   if (loading && !snapshot) {
     return (
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
-        <div className="drop-skeleton-shimmer h-5 w-44 rounded-lg bg-[#EEF0F8]" />
-        <div className="drop-skeleton-shimmer h-16 w-full rounded-xl bg-[#EEF0F8]" />
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3">
+        <div className="drop-skeleton-shimmer h-5 w-44 rounded-lg bg-[#F2EEFF]" />
+        <div className="drop-skeleton-shimmer h-16 w-full rounded-xl bg-[#F2EEFF]" />
       </div>
     );
   }
@@ -111,14 +111,14 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
   return (
     <section
       aria-label="Points d'utilisation DROP et avantages"
-      className="rounded-2xl bg-white border border-[#E2E5F1] p-4 sm:p-5 space-y-4"
+      className="rounded-2xl bg-white border border-[#E6DFFF] p-4 sm:p-5 space-y-4"
     >
       {/* En-tête Solde & Palier */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
-            <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68]">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8]">
               {isAdminInspect ? 'Points d’utilisation DROP (Audit réel)' : 'Mes Points & Avantages DROP'}
             </h3>
           </div>
@@ -138,13 +138,13 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
       </div>
 
       {/* Statut Palier + Série + Multiplicateur + Plafond jour */}
-      <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-3.5 space-y-2.5">
+      <div className="rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] font-bold">
               Palier : {tier.label}
             </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#EEF0F8] text-[#2E2A68] font-mono text-[11px] tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#F2EEFF] text-[#4C22B8] font-mono text-[11px] tabular-nums">
               Multiplicateur ×{snapshot.effectiveMultiplier.toFixed(2)}
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#0F766E] tabular-nums">
@@ -159,7 +159,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
         </div>
 
         <div className="space-y-1">
-          <div className="h-2 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
+          <div className="h-2 w-full rounded-full bg-[#F2EEFF] overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] to-amber-400 transition-all duration-300"
               style={{ width: `${progressToNextTierPct}%` }}
@@ -202,7 +202,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
       {/* Catalogue des Avantages Concrets Échangeables */}
       {!isAdminInspect && (
         <div className="space-y-2">
-          <h4 className="text-xs font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+          <h4 className="text-xs font-extrabold text-[#4C22B8] flex items-center gap-1.5">
             <Gift className="w-3.5 h-3.5 text-[#D97706]" aria-hidden="true" />
             <span>Convertir mes points en avantages réels</span>
           </h4>
@@ -217,11 +217,11 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
               return (
                 <div
                   key={benefit.id}
-                  className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-col justify-between gap-2.5"
+                  className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-col justify-between gap-2.5"
                 >
                   <div className="space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <strong className="text-xs font-extrabold text-[#08051B] leading-snug">
+                      <strong className="text-xs font-extrabold text-[#120A2E] leading-snug">
                         {benefit.title}
                       </strong>
                       <span className="px-2 py-0.5 rounded-md bg-[#FEF6E4] text-[#B45309] font-mono text-[10.5px] font-bold shrink-0 tabular-nums">
@@ -240,7 +240,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
                     className={`min-h-[38px] w-full px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
                       eligible
                         ? 'bg-amber-400 hover:bg-amber-300 text-[#080A0F] cursor-pointer'
-                        : 'bg-[#EEF0F8] text-[#7D8597] cursor-not-allowed'
+                        : 'bg-[#F2EEFF] text-[#7D8597] cursor-not-allowed'
                     }`}
                   >
                     {!tierUnlocked && <Lock className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -262,11 +262,11 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
       )}
 
       {/* Barème Transparent & Historique Grand Livre */}
-      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E2E5F1]">
+      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E6DFFF]">
         <button
           type="button"
           onClick={() => setShowRules((prev) => !prev)}
-          className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-bold text-[#2E2A68] inline-flex items-center gap-1.5 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[11px] font-bold text-[#4C22B8] inline-flex items-center gap-1.5 cursor-pointer transition"
         >
           <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
           <span>Barème &amp; règles anti-fraude</span>
@@ -276,7 +276,7 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
         <button
           type="button"
           onClick={() => setShowLedger((prev) => !prev)}
-          className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-bold text-[#2E2A68] inline-flex items-center gap-1.5 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[11px] font-bold text-[#4C22B8] inline-flex items-center gap-1.5 cursor-pointer transition"
         >
           <History className="w-3.5 h-3.5 text-[#D97706]" />
           <span>Historique ({snapshot.recentLedger.length})</span>
@@ -285,23 +285,23 @@ export const DropPointsAndBenefitsCard: React.FC<DropPointsAndBenefitsCardProps>
       </div>
 
       {showRules && (
-        <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-3 space-y-1.5 text-[11px] font-mono">
+        <div className="rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] p-3 space-y-1.5 text-[11px] font-mono">
           {snapshot.actionRules.map((rule) => (
-            <div key={rule.code} className="flex items-center justify-between gap-2 text-[#2E2A68]">
+            <div key={rule.code} className="flex items-center justify-between gap-2 text-[#4C22B8]">
               <span>{rule.label}</span>
               <span className="text-[#B45309] font-bold shrink-0 tabular-nums">
                 +{rule.basePoints} pts (max {rule.dailyCountCap}/j)
               </span>
             </div>
           ))}
-          <p className="text-[10.5px] text-[#8E96A8] pt-1.5 border-t border-[#E2E5F1]">
+          <p className="text-[10.5px] text-[#8E96A8] pt-1.5 border-t border-[#E6DFFF]">
             Plafond journalier global : {snapshot.dailyGlobalCapPoints} pts/j · Bonus série : +50 pts (7j), +200 pts (30j) · Séparé comptablement des Jetons Sponsors B2B.
           </p>
         </div>
       )}
 
       {showLedger && (
-        <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] divide-y divide-[#E8EBF5] max-h-56 overflow-y-auto text-[11px] font-mono">
+        <div className="rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] divide-y divide-[#E8EBF5] max-h-56 overflow-y-auto text-[11px] font-mono">
           {snapshot.recentLedger.length === 0 ? (
             <p className="p-3 text-[#5E6582]">
               Aucune opération enregistrée. Écoutez des titres pour cumuler vos premiers points.

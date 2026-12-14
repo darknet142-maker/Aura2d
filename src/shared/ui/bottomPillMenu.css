@@ -1,6 +1,6 @@
 /* ========================================================================== */
-/* MENU BAS PILL CAPSULE — DROP × Truth Social Luminous Indigo                */
-/* Surface blanche pure (#FFFFFF), contour net (#E2E5F1), actif #5448EE       */
+/* MENU BAS PILL CAPSULE — DROP Radiant Electric Violet                       */
+/* Capsule blanche nacrée (#FFFFFF), actif dégradé violet électrique #681BFF  */
 /* ========================================================================== */
 
 .bottom-pill-menu {
@@ -9,13 +9,13 @@
   max-width: 540px;
   margin-left: auto;
   margin-right: auto;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #DFE3F2;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #E5DEFF;
   box-shadow:
-    0 14px 34px -10px rgba(8, 5, 27, 0.16),
-    0 4px 12px rgba(84, 72, 238, 0.08);
+    0 16px 38px -10px rgba(76, 29, 149, 0.22),
+    0 4px 12px rgba(104, 27, 255, 0.1);
   padding: 6px 8px;
   border-radius: 99rem;
   display: flex;
@@ -30,7 +30,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
   pointer-events: none;
   z-index: -1;
 }
@@ -43,7 +43,7 @@
   justify-content: center;
   flex: 1 1 0;
   min-width: 0;
-  color: #5E6582;
+  color: #4A4270;
   text-decoration: none;
   padding: 8px 4px;
   border-radius: 999rem;
@@ -61,8 +61,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .bottom-pill-item:hover:not(.active):not(.active-gold) {
-    background-color: #EEECFD;
-    color: #2E2A68;
+    background-color: #F2ECFF;
+    color: #5510E0;
   }
 }
 
@@ -75,7 +75,7 @@
 
 .bottom-pill-item span {
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.1;
   margin-top: 4px;
   white-space: nowrap;
@@ -110,17 +110,19 @@
 }
 
 .bottom-pill-item.active {
-  background: #5448EE;
+  background: linear-gradient(135deg, #8B3DFF 0%, #681BFF 56%, #4F10E8 100%);
   color: #FFFFFF;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(84, 72, 238, 0.32);
+  font-weight: 800;
+  box-shadow:
+    0 6px 18px -2px rgba(104, 27, 255, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .bottom-pill-item.active-gold {
-  background: #FF4775;
+  background: linear-gradient(135deg, #FF5C8D 0%, #EC4899 55%, #DB2777 100%);
   color: #FFFFFF;
   font-weight: 800;
-  box-shadow: 0 4px 12px rgba(255, 71, 117, 0.3);
+  box-shadow: 0 6px 18px -2px rgba(236, 72, 153, 0.42);
 }
 
 .bottom-pill-item:active {

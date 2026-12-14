@@ -483,7 +483,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
       className="flex-1 w-full flex flex-col gap-4 overflow-y-auto pr-0.5"
     >
       {/* 1. BANDEAU IDENTITÉ COMPACT */}
-      <header className="rounded-2xl bg-white border border-[#E2E5F1] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <header className="rounded-2xl bg-white border border-[#E6DFFF] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <DropAvatar
             avatarId={isAuthenticated ? draftAvatarId : null}
@@ -492,7 +492,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           />
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-[#08051B] truncate">
+              <h2 className="text-base sm:text-lg font-bold text-[#120A2E] truncate">
                 {shownName}
               </h2>
               {isCertifiedBlue ? (
@@ -505,7 +505,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   }
                 />
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF0F8] border border-[#D5DAEE] text-[11px] font-semibold text-[#5E6582]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F2EEFF] border border-[#DBD2FA] text-[11px] font-semibold text-[#5E6582]">
                   <Crown className="w-3 h-3 text-[#5E6582]" aria-hidden="true" />
                   {planSpec.shortLabel}
                 </span>
@@ -528,14 +528,14 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             </p>
             <p className="text-[11px] text-[#5E6582]">Favoris</p>
           </div>
-          <div className="w-px h-7 bg-[#EEF0F8]" aria-hidden="true" />
+          <div className="w-px h-7 bg-[#F2EEFF]" aria-hidden="true" />
           <div>
             <p className="text-sm font-bold text-[#3F445C] tabular-nums">
               {userPlaylists.length}
             </p>
             <p className="text-[11px] text-[#5E6582]">Playlists</p>
           </div>
-          <div className="w-px h-7 bg-[#EEF0F8]" aria-hidden="true" />
+          <div className="w-px h-7 bg-[#F2EEFF]" aria-hidden="true" />
           <div>
             <p className="text-sm font-bold text-[#3F445C] tabular-nums">
               {followedArtists.length}
@@ -547,7 +547,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
       {/* Bannière discrète pour invité */}
       {!isAuthenticated && (
-        <div className="rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-[#3F445C]">
               Connectez-vous avec Google
@@ -559,7 +559,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           <button
             type="button"
             onClick={() => navigate('/auth')}
-            className="min-h-[44px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-xs font-bold text-white inline-flex items-center gap-2 transition shrink-0"
+            className="min-h-[44px] px-4 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-xs font-bold text-white inline-flex items-center gap-2 transition shrink-0"
           >
             <LogIn className="w-4 h-4" aria-hidden="true" />
             <span>Continuer avec Google</span>
@@ -571,7 +571,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
       <div
         role="tablist"
         aria-label="Sections de votre profil"
-        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white border border-[#E2E5F1]"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white border border-[#E6DFFF]"
       >
         {(
           [
@@ -592,8 +592,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 onClick={() => setMainTab(id)}
                 className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
                   active
-                    ? 'bg-[#5448EE] text-white'
-                    : 'text-[#5E6582] hover:text-[#08051B]'
+                    ? 'bg-[#681BFF] text-white'
+                    : 'text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -622,8 +622,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   onClick={() => setLibraryFilter(pill.id)}
                   className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold border transition ${
                     active
-                      ? 'bg-[#EEF0F8] border-[#F59E0B] text-[#FCD34D]'
-                      : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                      ? 'bg-[#F2EEFF] border-[#F59E0B] text-[#FCD34D]'
+                      : 'bg-white border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                   }`}
                 >
                   {pill.label}
@@ -633,7 +633,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {libraryFilter === 'FAVORIS' && (
-            <div className="rounded-2xl bg-white border border-[#E2E5F1] divide-y divide-[#E8EBF5]">
+            <div className="rounded-2xl bg-white border border-[#E6DFFF] divide-y divide-[#E8EBF5]">
               {likedTracksList.length === 0 ? (
                 <p className="p-6 text-center text-xs text-[#3F445C]">
                   Aucun titre favori pour le moment. Touchez le cœur sur un morceau pour le retrouver ici.
@@ -683,7 +683,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                             className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center transition ${
                               isQuickAddOpen
                                 ? 'bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/40'
-                                : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68]'
+                                : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#4C22B8]'
                             }`}
                           >
                             <ListPlus className="w-4 h-4" aria-hidden="true" />
@@ -692,7 +692,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                             type="button"
                             onClick={() => onSelectTrackDetail(track.id)}
                             aria-label={`Détails de ${track.title}`}
-                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] flex items-center justify-center transition"
+                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#4C22B8] flex items-center justify-center transition"
                           >
                             <Play className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -700,7 +700,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                             type="button"
                             onClick={() => onToggleLike(track.id)}
                             aria-label={`Retirer ${track.title} des favoris`}
-                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#EEECFD] text-[#5448EE] hover:bg-[#E4E0FC] flex items-center justify-center transition"
+                            className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F1ECFF] text-[#681BFF] hover:bg-[#E6DCFF] flex items-center justify-center transition"
                           >
                             <Heart className="w-4 h-4 fill-current" aria-hidden="true" />
                           </button>
@@ -708,7 +708,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                       </div>
 
                       {isQuickAddOpen && (
-                        <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-2.5 space-y-2">
+                        <div className="rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] p-2.5 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-semibold text-[#5E6582]">
                               Ajouter « {track.title} » à une playlist :
@@ -717,7 +717,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                               type="button"
                               onClick={() => setFavoriteQuickAddTrackId(null)}
                               aria-label="Fermer la sélection de playlist"
-                              className="w-6 h-6 rounded-lg text-[#5E6582] hover:text-[#08051B] flex items-center justify-center"
+                              className="w-6 h-6 rounded-lg text-[#5E6582] hover:text-[#120A2E] flex items-center justify-center"
                             >
                               <X className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -737,7 +737,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                   setExpandedPlaylistId(createdId);
                                 }
                               }}
-                              className="w-full min-h-[38px] px-3 rounded-lg bg-[#E4E0FC] hover:bg-[#D8D2FA] border border-[#5448EE]/40 text-xs font-semibold text-[#08051B] inline-flex items-center justify-center gap-1.5 transition"
+                              className="w-full min-h-[38px] px-3 rounded-lg bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/40 text-xs font-semibold text-[#120A2E] inline-flex items-center justify-center gap-1.5 transition"
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Créer « Mix {track.artist} » avec ce titre</span>
@@ -754,7 +754,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                     className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition ${
                                       inPl
                                         ? 'bg-[#E9FBF7] border-emerald-400/45 text-[#0F766E]'
-                                        : 'bg-white border-[#D5DAEE] text-[#2E2A68] hover:border-[#F59E0B]/50'
+                                        : 'bg-white border-[#DBD2FA] text-[#4C22B8] hover:border-[#F59E0B]/50'
                                     }`}
                                   >
                                     {inPl ? (
@@ -781,7 +781,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <div className="space-y-3">
               <form
                 onSubmit={handleCreateQuickPlaylist}
-                className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 space-y-3"
+                className="rounded-2xl bg-white border border-[#E6DFFF] p-3.5 space-y-3"
               >
                 <div className="flex items-center gap-2">
                   <label htmlFor={playlistInputId} className="sr-only">
@@ -794,12 +794,12 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                     value={newPlaylistName}
                     onChange={(e) => setNewPlaylistName(e.target.value)}
                     placeholder="Nom de votre nouvelle playlist..."
-                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-sm text-[#08051B] placeholder:text-[#5E6582] focus:border-[#F59E0B]"
+                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-sm text-[#120A2E] placeholder:text-[#5E6582] focus:border-[#F59E0B]"
                   />
                   <button
                     type="submit"
                     disabled={!newPlaylistName.trim()}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-45 text-xs font-bold text-white inline-flex items-center gap-1.5 transition shrink-0"
+                    className="min-h-[44px] px-4 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-45 text-xs font-bold text-white inline-flex items-center gap-1.5 transition shrink-0"
                   >
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Créer</span>
@@ -830,7 +830,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 </div>
               </form>
 
-              <div className="rounded-2xl bg-white border border-[#E2E5F1] divide-y divide-[#E8EBF5]">
+              <div className="rounded-2xl bg-white border border-[#E6DFFF] divide-y divide-[#E8EBF5]">
                 {userPlaylists.length === 0 ? (
                   <div className="p-6 text-center space-y-1.5">
                     <p className="text-sm font-semibold text-[#3F445C]">
@@ -869,7 +869,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                             className="flex items-center gap-3 min-w-0 flex-1 text-left"
                           >
                             <div
-                              className="w-11 h-11 rounded-xl border border-[#D5DAEE] flex items-center justify-center shrink-0 text-[#08051B] font-black text-xs shadow-inner"
+                              className="w-11 h-11 rounded-xl border border-[#DBD2FA] flex items-center justify-center shrink-0 text-[#120A2E] font-black text-xs shadow-inner"
                               style={{ backgroundColor: pl.colorTheme || '#DE1B34' }}
                             >
                               {pl.name.slice(0, 2).toUpperCase()}
@@ -895,7 +895,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                   )
                                 }
                                 aria-label={`Lire la playlist ${pl.name}`}
-                                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#EEECFD] hover:bg-[#D8D2FA] text-[#08051B] flex items-center justify-center transition"
+                                className="min-h-[44px] min-w-[44px] rounded-xl bg-[#F1ECFF] hover:bg-[#D8D2FA] text-[#120A2E] flex items-center justify-center transition"
                               >
                                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                               </button>
@@ -913,7 +913,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                               className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition ${
                                 isPickerOpen
                                   ? 'bg-[#F59E0B]/20 border-[#F59E0B]/50 text-[#FCD34D]'
-                                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#08051B] hover:border-[#F59E0B]/40'
+                                  : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#120A2E] hover:border-[#F59E0B]/40'
                               }`}
                             >
                               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -929,7 +929,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                   ? `Replier la playlist ${pl.name}`
                                   : `Ouvrir la playlist ${pl.name}`
                               }
-                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center transition"
+                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition"
                             >
                               {isExpanded ? (
                                 <ChevronUp className="w-4 h-4" aria-hidden="true" />
@@ -945,7 +945,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                 onDeletePlaylist(pl.id);
                               }}
                               aria-label={`Supprimer la playlist ${pl.name}`}
-                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#5E6582] hover:text-[#F43F5E] hover:bg-[#E4E7F4] flex items-center justify-center transition"
+                              className="min-h-[44px] min-w-[44px] rounded-xl text-[#5E6582] hover:text-[#F43F5E] hover:bg-[#EAE2FF] flex items-center justify-center transition"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -953,7 +953,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                         </div>
 
                         {isExpanded && (
-                          <div className="pt-2 border-t border-[#E2E5F1] space-y-3">
+                          <div className="pt-2 border-t border-[#E6DFFF] space-y-3">
                             {/* Liste des titres dans la playlist */}
                             {resolvedTracks.length === 0 ? (
                               <p className="text-xs text-[#3F445C] py-1">
@@ -964,7 +964,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                 {resolvedTracks.map(({ track, albumIndex, trackIndex }) => (
                                   <div
                                     key={track.id}
-                                    className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]"
+                                    className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]"
                                   >
                                     <button
                                       type="button"
@@ -995,7 +995,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                         onToggleTrackInPlaylist(pl.id, track.id)
                                       }
                                       aria-label={`Retirer ${track.title} de ${pl.name}`}
-                                      className="min-h-[36px] min-w-[36px] rounded-lg text-[#5E6582] hover:text-[#F43F5E] hover:bg-[#E4E7F4] flex items-center justify-center transition"
+                                      className="min-h-[36px] min-w-[36px] rounded-lg text-[#5E6582] hover:text-[#F43F5E] hover:bg-[#EAE2FF] flex items-center justify-center transition"
                                     >
                                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                                     </button>
@@ -1015,7 +1015,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                     type="button"
                                     onClick={() => setSongPickerPlaylistId(null)}
                                     aria-label="Fermer l'ajout de chansons"
-                                    className="text-xs text-[#5E6582] hover:text-[#08051B]"
+                                    className="text-xs text-[#5E6582] hover:text-[#120A2E]"
                                   >
                                     Terminer
                                   </button>
@@ -1031,7 +1031,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                     onChange={(e) => setPlaylistSongQuery(e.target.value)}
                                     placeholder="Rechercher un titre ou un artiste..."
                                     aria-label={`Rechercher une chanson à ajouter à ${pl.name}`}
-                                    className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#5E6582] focus:border-[#F59E0B]"
+                                    className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E] placeholder:text-[#5E6582] focus:border-[#F59E0B]"
                                   />
                                 </div>
                                 <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
@@ -1045,7 +1045,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                       return (
                                         <div
                                           key={track.id}
-                                          className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#EEF0F8]/90 border border-[#E2E5F1]"
+                                          className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-[#F2EEFF]/90 border border-[#E6DFFF]"
                                         >
                                           <div className="flex items-center gap-2.5 min-w-0">
                                             <CoverArtwork
@@ -1072,7 +1072,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                                             className={`min-h-[36px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 transition shrink-0 ${
                                               added
                                                 ? 'bg-[#E9FBF7] border border-emerald-400/45 text-[#0F766E]'
-                                                : 'bg-[#5448EE] hover:bg-[#4336DF] text-white'
+                                                : 'bg-[#681BFF] hover:bg-[#5510E0] text-white'
                                             }`}
                                           >
                                             {added ? (
@@ -1105,7 +1105,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {libraryFilter === 'ARTISTES' && (
-            <div className="rounded-2xl bg-white border border-[#E2E5F1] divide-y divide-[#E8EBF5]">
+            <div className="rounded-2xl bg-white border border-[#E6DFFF] divide-y divide-[#E8EBF5]">
               {followedArtists.length === 0 ? (
                 <p className="p-6 text-center text-xs text-[#3F445C]">
                   Vous ne suivez encore aucun artiste sur DROP.
@@ -1143,7 +1143,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleSubscribeArtist?.(artistName)}
-                        className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs font-semibold text-[#2E2A68] hover:text-[#08051B] inline-flex items-center gap-1.5 transition shrink-0"
+                        className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs font-semibold text-[#4C22B8] hover:text-[#120A2E] inline-flex items-center gap-1.5 transition shrink-0"
                       >
                         <UserCheck className="w-3.5 h-3.5 text-[#0D9488]" aria-hidden="true" />
                         <span>Suivi</span>
@@ -1165,10 +1165,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           className="space-y-4"
         >
           {/* Galerie Avatars pré-enregistrés */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-[#2E2A68]">
+                <h3 className="text-sm font-bold text-[#4C22B8]">
                   Avatar pré-enregistré
                 </h3>
                 <p className="text-xs text-[#3F445C]">
@@ -1197,8 +1197,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                     onClick={() => setDraftAvatarId(preset.id)}
                     className={`min-h-[48px] p-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition disabled:opacity-50 ${
                       selected
-                        ? 'bg-[#EEF0F8] border-[#F59E0B] ring-1 ring-[#F59E0B]/50'
-                        : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
+                        ? 'bg-[#F2EEFF] border-[#F59E0B] ring-1 ring-[#F59E0B]/50'
+                        : 'bg-[#F2EEFF] border-[#E6DFFF] hover:border-[#681BFF]/45'
                     }`}
                   >
                     <DropAvatar avatarId={preset.id} displayName={preset.label} size="sm" />
@@ -1209,11 +1209,11 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {/* Identité & verrouillage strict 6 mois sur @username */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-4">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-4">
             <div>
               <label
                 htmlFor={displayNameInputId}
-                className="block text-xs font-semibold text-[#2E2A68] mb-1.5"
+                className="block text-xs font-semibold text-[#4C22B8] mb-1.5"
               >
                 Nom affiché
               </label>
@@ -1224,7 +1224,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 disabled={!isAuthenticated}
                 value={draftDisplayName}
                 onChange={(e) => setDraftDisplayName(e.target.value)}
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-sm text-[#08051B] focus:border-[#F59E0B] disabled:opacity-55"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-sm text-[#120A2E] focus:border-[#F59E0B] disabled:opacity-55"
               />
             </div>
 
@@ -1232,7 +1232,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor={usernameInputId}
-                  className="text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5"
+                  className="text-xs font-semibold text-[#4C22B8] inline-flex items-center gap-1.5"
                 >
                   <span>Nom d&apos;utilisateur (@pseudo)</span>
                   {!canChangeUsername && (
@@ -1272,7 +1272,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   onChange={(e) =>
                     setDraftUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, ''))
                   }
-                  className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-sm font-medium text-[#08051B] focus:border-[#F59E0B] disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-sm font-medium text-[#120A2E] focus:border-[#F59E0B] disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -1294,8 +1294,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {/* Signature audio rapide */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
-            <h3 className="text-sm font-bold text-[#2E2A68]">Préférences audio</h3>
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3">
+            <h3 className="text-sm font-bold text-[#4C22B8]">Préférences audio</h3>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
@@ -1312,8 +1312,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   aria-pressed={draftEnergy === opt.id}
                   className={`min-h-[42px] px-2 rounded-xl border text-xs font-semibold transition ${
                     draftEnergy === opt.id
-                      ? 'bg-[#EEECFD] border-[#5448EE] text-[#08051B]'
-                      : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
+                      ? 'bg-[#F1ECFF] border-[#681BFF] text-[#120A2E]'
+                      : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582]'
                   }`}
                 >
                   {opt.label}
@@ -1352,10 +1352,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                     aria-disabled={locked}
                     className={`min-h-[44px] px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1.5 ${
                       active
-                        ? 'bg-[#EEF0F8] border-[#F59E0B] text-[#FCD34D]'
+                        ? 'bg-[#F2EEFF] border-[#F59E0B] text-[#FCD34D]'
                         : locked
-                          ? 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] opacity-75'
-                          : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
+                          ? 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] opacity-75'
+                          : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582]'
                     }`}
                   >
                     <span className="text-[11px] font-semibold truncate">{q.title}</span>
@@ -1378,7 +1378,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               className={`p-3 rounded-xl border text-xs font-medium ${
                 saveFeedback.kind === 'success'
                   ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
-                  : 'bg-[#EEECFD] border-[#5448EE]/45 text-[#08051B]'
+                  : 'bg-[#F1ECFF] border-[#681BFF]/45 text-[#120A2E]'
               }`}
             >
               {saveFeedback.text}
@@ -1389,7 +1389,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || usernameStatus.state === 'unavailable'}
-              className="w-full min-h-[48px] px-5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-55 text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition"
+              className="w-full min-h-[48px] px-5 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-55 text-sm font-bold text-white inline-flex items-center justify-center gap-2 transition"
             >
               {isSubmitting ? (
                 <>
@@ -1421,7 +1421,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <KeyRound className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
-                  <span className="text-xs font-extrabold text-[#08051B] truncate">
+                  <span className="text-xs font-extrabold text-[#120A2E] truncate">
                     Fragment de Clé Gardien (Position #{guardianShard.orderPosition}/{guardianShard.totalShards})
                   </span>
                 </div>
@@ -1433,14 +1433,14 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 Transmettez uniquement ce morceau (avec sa position #{guardianShard.orderPosition}) au Super Admin God lorsqu’il vous le demande.
               </p>
               <div className="flex items-center gap-2">
-                <code className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] font-code text-sm font-bold text-[#B45309] tracking-widest flex items-center justify-center select-all">
+                <code className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] font-code text-sm font-bold text-[#B45309] tracking-widest flex items-center justify-center select-all">
                   {showGuardianShard ? guardianShard.shardValue : '••••••••'}
                 </code>
                 <button
                   type="button"
                   onClick={() => setShowGuardianShard((v) => !v)}
                   aria-label={showGuardianShard ? 'Masquer le fragment' : 'Afficher le fragment'}
-                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] flex items-center justify-center cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#120A2E] flex items-center justify-center cursor-pointer"
                 >
                   {showGuardianShard ? (
                     <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -1470,7 +1470,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {/* Offre & Jetons */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <p className="text-xs text-[#3F445C]">Statut du compte</p>
@@ -1494,16 +1494,16 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#F59E0B]/30 shrink-0">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F2EEFF] border border-[#F59E0B]/30 shrink-0">
                 <Coins className="w-4 h-4 text-[#F59E0B]" aria-hidden="true" />
-                <span className="text-xs font-bold text-[#08051B] tabular-nums">
+                <span className="text-xs font-bold text-[#120A2E] tabular-nums">
                   {tokenBalance} jetons
                 </span>
               </div>
             </div>
 
             {onOpenSubscriptionCheckout && (
-              <div className="pt-2.5 border-t border-[#E2E5F1] flex flex-wrap items-center justify-between gap-2.5">
+              <div className="pt-2.5 border-t border-[#E6DFFF] flex flex-wrap items-center justify-between gap-2.5">
                 <p className="text-xs text-[#3F445C] leading-snug">
                   Pass Mensuel, Hebdo, Journalier &amp; recharges Jetons DROP.
                 </p>
@@ -1578,7 +1578,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           />
 
           {/* Session Google */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
               <p className="text-sm font-semibold text-[#3F445C]">Session Google</p>
               <p className="text-xs text-[#3F445C] truncate">
@@ -1594,7 +1594,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   await logout({ deviceFingerprint: getOrCreateDeviceFingerprint() });
                   navigate('/auth', { replace: true });
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] inline-flex items-center gap-2 transition"
+                className="min-h-[44px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E] inline-flex items-center gap-2 transition"
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 <span>Se déconnecter</span>
@@ -1603,7 +1603,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => navigate('/auth')}
-                className="min-h-[44px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-xs font-bold text-white inline-flex items-center gap-2 transition"
+                className="min-h-[44px] px-4 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-xs font-bold text-white inline-flex items-center gap-2 transition"
               >
                 <Users className="w-4 h-4" aria-hidden="true" />
                 <span>Connexion Google</span>
@@ -1612,7 +1612,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {/* Documents légaux obligatoires accessibles directement depuis Mon Profil */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[#3F445C]">
@@ -1638,10 +1638,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                     key={doc.id}
                     type="button"
                     onClick={() => setLegalModalDocId(doc.id)}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 text-left flex items-center gap-2 transition cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 text-left flex items-center gap-2 transition cursor-pointer"
                   >
                     <DocIcon className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
-                    <span className="text-xs font-semibold text-[#08051B] truncate">
+                    <span className="text-xs font-semibold text-[#120A2E] truncate">
                       {doc.shortTitle}
                     </span>
                   </button>
@@ -1651,7 +1651,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {/* Support & Assistance WhatsApp exclusif */}
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5 min-w-0 flex-1">
               <p className="text-sm font-semibold text-[#3F445C]">
                 Support &amp; Assistance
@@ -1672,7 +1672,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           </div>
 
           {isAuthenticated && (
-            <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
+            <div className="rounded-2xl bg-white border border-[#E6DFFF] overflow-hidden">
               <button
                 type="button"
                 aria-expanded={showSensitiveAccountZone}
@@ -1684,10 +1684,10 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                     return next;
                   });
                 }}
-                className="w-full min-h-[56px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F4F5FA] transition"
+                className="w-full min-h-[56px] px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F7F4FF] transition"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#5E6582] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-[#5E6582] flex items-center justify-center shrink-0">
                     <Lock className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
@@ -1709,7 +1709,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               {showSensitiveAccountZone && (
                 <div
                   id={sensitiveZoneId}
-                  className="px-4 pb-4 pt-3 border-t border-[#E2E5F1] space-y-3 bg-white"
+                  className="px-4 pb-4 pt-3 border-t border-[#E6DFFF] space-y-3 bg-white"
                 >
                   <div className="rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 p-3 flex items-start gap-2.5">
                     <ShieldAlert
@@ -1723,7 +1723,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
 
                   <label
                     htmlFor={sensitiveAckCheckboxId}
-                    className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer select-none"
+                    className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer select-none"
                   >
                     <input
                       id={sensitiveAckCheckboxId}
@@ -1732,7 +1732,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                       onChange={(e) => setAcknowledgeSensitiveAction(e.target.checked)}
                       className="mt-0.5 w-4 h-4 accent-[#DE1B34] rounded shrink-0"
                     />
-                    <span className="text-xs text-[#2E2A68] leading-relaxed">
+                    <span className="text-xs text-[#4C22B8] leading-relaxed">
                       Je comprends que ces options modifient ou suppriment l’accès à mon compte DROP et je souhaite les déverrouiller.
                     </span>
                   </label>
@@ -1740,7 +1740,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   {/* Désactivation momentanée */}
                   <div className="rounded-xl bg-white border border-amber-400/20 p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5 min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-[#2E2A68]">
+                      <h3 className="text-sm font-bold text-[#4C22B8]">
                         Désactiver momentanément le compte
                       </h3>
                       <p className="text-xs text-[#3F445C]">
@@ -1762,9 +1762,9 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                   </div>
 
                   {/* Suppression définitive */}
-                  <div className="rounded-xl bg-white border border-[#5448EE]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="rounded-xl bg-white border border-[#681BFF]/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5 min-w-0 flex-1">
-                      <h3 className="text-sm font-bold text-[#2E2A68]">
+                      <h3 className="text-sm font-bold text-[#4C22B8]">
                         Supprimer définitivement mon compte
                       </h3>
                       <p className="text-xs text-[#3F445C]">
@@ -1779,7 +1779,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                         setDeleteConfirmInput('');
                         setShowDeleteModal(true);
                       }}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#EEECFD] hover:bg-[#E4E0FC] disabled:opacity-40 disabled:cursor-not-allowed border border-[#5448EE]/45 text-xs font-bold text-[#FF7A8A] inline-flex items-center gap-2 transition shrink-0"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#F1ECFF] hover:bg-[#E6DCFF] disabled:opacity-40 disabled:cursor-not-allowed border border-[#681BFF]/45 text-xs font-bold text-[#FF7A8A] inline-flex items-center gap-2 transition shrink-0"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                       <span>Supprimer le compte</span>
@@ -1791,7 +1791,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           )}
 
           {/* Signature officielle de l'application */}
-          <footer className="rounded-2xl bg-white border border-[#E2E5F1] px-4 py-3 text-center flex items-center justify-center">
+          <footer className="rounded-2xl bg-white border border-[#E6DFFF] px-4 py-3 text-center flex items-center justify-center">
             <DropEntitySignature
               className="text-[10px] font-medium text-[#5E6582]"
               logoClassName="h-[9px] w-auto"
@@ -1812,7 +1812,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               <PauseCircle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#08051B]">
+              <h2 className="text-base font-bold text-[#120A2E]">
                 Mettre votre compte en pause ?
               </h2>
               <p className="text-xs text-[#3F445C] leading-relaxed">
@@ -1828,7 +1828,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             onChange={(e) => setDeactivateReason(e.target.value)}
             placeholder="Raison (optionnel)"
             aria-label="Raison de la désactivation temporaire"
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-sm text-[#08051B] placeholder:text-[#5E6582]"
+            className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-sm text-[#120A2E] placeholder:text-[#5E6582]"
           />
 
           {lifecycleError && (
@@ -1841,7 +1841,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <button
               type="button"
               onClick={() => setShowDeactivateModal(false)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs font-semibold text-[#08051B]"
+              className="min-h-[44px] px-4 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E]"
             >
               Annuler
             </button>
@@ -1874,20 +1874,20 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
       >
         <div className="p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EEECFD] border border-[#5448EE]/45 text-[#5448EE] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#F1ECFF] border border-[#681BFF]/45 text-[#681BFF] flex items-center justify-center shrink-0">
               <AlertTriangle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-bold text-[#08051B]">
+              <h2 className="text-base font-bold text-[#120A2E]">
                 Suppression définitive du compte
               </h2>
               <p className="text-xs text-[#3F445C] leading-relaxed">
                 Cette action supprime irréversiblement votre compte, votre profil et vos playlists. Pour confirmer, saisissez{' '}
-                <strong className="text-[#08051B]">SUPPRIMER</strong>
+                <strong className="text-[#120A2E]">SUPPRIMER</strong>
                 {authUser?.username ? (
                   <>
                     {' '}
-                    ou <strong className="text-[#08051B]">@{authUser.username}</strong>
+                    ou <strong className="text-[#120A2E]">@{authUser.username}</strong>
                   </>
                 ) : null}
                 .
@@ -1905,7 +1905,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
               value={deleteConfirmInput}
               onChange={(e) => setDeleteConfirmInput(e.target.value)}
               placeholder="Saisissez SUPPRIMER"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#5448EE]/40 text-sm text-[#08051B] placeholder:text-[#5E6582] focus:border-[#5448EE]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#F2EEFF] border border-[#681BFF]/40 text-sm text-[#120A2E] placeholder:text-[#5E6582] focus:border-[#681BFF]"
             />
           </div>
 
@@ -1919,7 +1919,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
             <button
               type="button"
               onClick={() => setShowDeleteModal(false)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs font-semibold text-[#08051B]"
+              className="min-h-[44px] px-4 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E]"
             >
               Annuler
             </button>
@@ -1937,7 +1937,7 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
                 onToast?.('Compte supprimé définitivement', '#de1b34');
                 navigate('/auth', { replace: true });
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold text-white"
+              className="min-h-[44px] px-4 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-bold text-white"
             >
               Supprimer définitivement
             </button>

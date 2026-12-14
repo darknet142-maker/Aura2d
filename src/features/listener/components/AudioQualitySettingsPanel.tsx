@@ -69,13 +69,13 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
   return (
     <section
       aria-label="Paramètres de qualité audio DROP"
-      className={`rounded-2xl bg-white border border-[#D5DAEE] ${
+      className={`rounded-2xl bg-white border border-[#DBD2FA] ${
         compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-4'
       }`}
     >
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68] flex items-center gap-2">
+          <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8] flex items-center gap-2">
             <Headphones className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
             <span>Qualité audio</span>
           </h3>
@@ -92,7 +92,7 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
       <div
         role="tablist"
         aria-label="Contexte de qualité audio"
-        className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1]"
+        className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF]"
       >
         <button
           type="button"
@@ -104,14 +104,14 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
           }}
           className={`min-h-[44px] px-3 py-2 rounded-xl text-left transition cursor-pointer flex items-center gap-2 ${
             scopeTab === 'STREAMING'
-              ? 'bg-[#E4E0FC] border border-[#5448EE]/55 text-[#08051B]'
-              : 'border border-transparent text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#E6DCFF] border border-[#681BFF]/55 text-[#120A2E]'
+              : 'border border-transparent text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
-          <Radio className="w-4 h-4 text-[#5448EE] shrink-0" aria-hidden="true" />
+          <Radio className="w-4 h-4 text-[#681BFF] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-[11px] font-extrabold block truncate">Streaming</span>
-            <span className="text-[10px] font-mono text-[#2E2A68] block truncate">
+            <span className="text-[10px] font-mono text-[#4C22B8] block truncate">
               {streamingSpec.codecLabel}
             </span>
           </div>
@@ -127,14 +127,14 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
           }}
           className={`min-h-[44px] px-3 py-2 rounded-xl text-left transition cursor-pointer flex items-center gap-2 ${
             scopeTab === 'DOWNLOADS'
-              ? 'bg-[#ECFAFE] border border-sky-400/55 text-[#08051B]'
-              : 'border border-transparent text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#ECFAFE] border border-sky-400/55 text-[#120A2E]'
+              : 'border border-transparent text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <Download className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-[11px] font-extrabold block truncate">Téléchargements</span>
-            <span className="text-[10px] font-mono text-[#2E2A68] block truncate">
+            <span className="text-[10px] font-mono text-[#4C22B8] block truncate">
               {downloadSpec.codecLabel}
             </span>
           </div>
@@ -173,16 +173,16 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
               className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer flex items-start justify-between gap-3 ${
                 selected
                   ? tier.isLossless
-                    ? 'bg-[#EEF0F8] border-amber-400/70'
+                    ? 'bg-[#F2EEFF] border-amber-400/70'
                     : 'bg-[#ECFAFE] border-sky-400/60'
                   : locked
-                    ? 'bg-[#F4F5FA]/70 border-[#E2E5F1] opacity-75 hover:border-[#F59E0B]/45'
-                    : 'bg-[#F4F5FA] border-[#E2E5F1] hover:border-[#5448EE]/45'
+                    ? 'bg-[#F7F4FF]/70 border-[#E6DFFF] opacity-75 hover:border-[#F59E0B]/45'
+                    : 'bg-[#F7F4FF] border-[#E6DFFF] hover:border-[#681BFF]/45'
               }`}
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-extrabold text-[#08051B]">
+                  <span className="text-xs sm:text-sm font-extrabold text-[#120A2E]">
                     {tier.title}
                   </span>
                   {tier.badge && (
@@ -211,7 +211,7 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
                     ? 'border-[#F59E0B]/40 bg-[#FEF6E4] text-[#B45309]'
                     : selected
                       ? 'bg-emerald-400 border-emerald-300 text-[#07090F]'
-                      : 'border-[#CBD0E4] bg-[#F4F5FA]'
+                      : 'border-[#CFC4F5] bg-[#F7F4FF]'
                 }`}
                 aria-hidden="true"
               >
@@ -227,8 +227,8 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
       </div>
 
       {!compact && (
-        <p className="text-[11px] text-[#5E6582] leading-relaxed pt-1 border-t border-[#E2E5F1]">
-          Astuce DROP : écoutez en <strong className="text-[#2E2A68]">OPUS · 64 kbps</strong> sur données mobiles et téléchargez vos albums en <strong className="text-[#B45309]">FLAC · Lossless</strong> sur Wi-Fi (Premium). Les masters FLAC/WAV sont archivés sans dégradation cumulative.
+        <p className="text-[11px] text-[#5E6582] leading-relaxed pt-1 border-t border-[#E6DFFF]">
+          Astuce DROP : écoutez en <strong className="text-[#4C22B8]">OPUS · 64 kbps</strong> sur données mobiles et téléchargez vos albums en <strong className="text-[#B45309]">FLAC · Lossless</strong> sur Wi-Fi (Premium). Les masters FLAC/WAV sont archivés sans dégradation cumulative.
         </p>
       )}
     </section>

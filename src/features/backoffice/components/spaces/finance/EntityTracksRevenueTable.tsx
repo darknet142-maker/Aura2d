@@ -12,9 +12,9 @@ export const EntityTracksRevenueTable: React.FC<EntityTracksRevenueTableProps> =
   onSelectTrack,
 }) => {
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
-        <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#2E2A68]">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-3">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
+        <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#4C22B8]">
           Ventilation Détaillée par Titre ({tracks.length} Chansons)
         </h4>
         <span className="text-xs font-mono text-[#0D9488]">Basé sur écoutes ECG réelles</span>
@@ -32,18 +32,18 @@ export const EntityTracksRevenueTable: React.FC<EntityTracksRevenueTableProps> =
               key={t.id}
               type="button"
               onClick={() => onSelectTrack(t.id)}
-              className="w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] hover:border-[#5448EE]/45 transition cursor-pointer group"
+              className="w-full text-left flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-[#681BFF]/45 transition cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#EEF0F8] border border-[#E2E5F1] shrink-0 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#F2EEFF] border border-[#E6DFFF] shrink-0 flex items-center justify-center">
                   {t.cover ? (
                     <img src={t.cover} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <Disc3 className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
+                    <Disc3 className="w-4 h-4 text-[#681BFF]" aria-hidden="true" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-extrabold text-[#3F445C] truncate group-hover:text-[#5448EE] transition">
+                  <p className="text-xs font-extrabold text-[#3F445C] truncate group-hover:text-[#681BFF] transition">
                     {t.title}
                   </p>
                   <p className="text-xs text-[#3F445C] truncate">
@@ -54,7 +54,7 @@ export const EntityTracksRevenueTable: React.FC<EntityTracksRevenueTableProps> =
 
               <div className="flex items-center gap-4 shrink-0 font-mono text-xs">
                 <div className="text-right">
-                  <span className="text-[#08051B] font-extrabold block">{gross.toLocaleString('fr-FR')} F</span>
+                  <span className="text-[#120A2E] font-extrabold block">{gross.toLocaleString('fr-FR')} F</span>
                   <span className="text-xs text-[#5E6582]">Brut</span>
                 </div>
                 <div className="text-right">
@@ -65,7 +65,7 @@ export const EntityTracksRevenueTable: React.FC<EntityTracksRevenueTableProps> =
                   <span className="text-[#D97706] font-extrabold block">{bugada.toLocaleString('fr-FR')} F</span>
                   <span className="text-xs text-[#5E6582]">BUGADA 12%</span>
                 </div>
-                <Play className="w-4 h-4 text-[#5E6582] group-hover:text-[#08051B]" aria-hidden="true" />
+                <Play className="w-4 h-4 text-[#5E6582] group-hover:text-[#120A2E]" aria-hidden="true" />
               </div>
             </button>
           );

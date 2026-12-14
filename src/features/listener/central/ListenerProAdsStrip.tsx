@@ -55,7 +55,7 @@ export const ListenerProAdsStrip: React.FC = () => {
         {campaigns.slice(0, 4).map((ad) => (
           <div
             key={ad.id}
-            className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 flex items-start gap-3"
+            className="rounded-2xl bg-white border border-[#E6DFFF] p-3.5 flex items-start gap-3"
           >
             <PartnerLogoAvatar
               logoUrl={ad.proLogoUrl}
@@ -65,7 +65,7 @@ export const ListenerProAdsStrip: React.FC = () => {
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <strong className="text-xs font-extrabold text-[#08051B] truncate">
+                <strong className="text-xs font-extrabold text-[#120A2E] truncate">
                   {ad.headline}
                 </strong>
               </div>
@@ -82,7 +82,7 @@ export const ListenerProAdsStrip: React.FC = () => {
                 <a
                   href={`/studio/${encodeURIComponent(ad.proSlug)}`}
                   onClick={() => trackClick(ad.id)}
-                  className="min-h-[32px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[10.5px] font-bold text-[#08051B] inline-flex items-center gap-1 shrink-0"
+                  className="min-h-[32px] px-2.5 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[10.5px] font-bold text-[#120A2E] inline-flex items-center gap-1 shrink-0"
                 >
                   <span>Voir</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />

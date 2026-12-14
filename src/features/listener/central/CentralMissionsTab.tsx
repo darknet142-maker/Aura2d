@@ -42,15 +42,15 @@ export const CentralMissionsTab: React.FC<CentralMissionsTabProps> = ({
   };
 
   return (
-    <div className="space-y-3 pr-0.5 text-xs text-[#08051B]">
+    <div className="space-y-3 pr-0.5 text-xs text-[#120A2E]">
       {/* En-tête */}
-      <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-xl bg-[#FEF6E4] text-[#D97706] border border-[#F59E0B]/40">
               <Zap className="w-4 h-4 fill-amber-400" />
             </div>
-            <h2 className="text-sm font-mono font-bold text-[#08051B]">
+            <h2 className="text-sm font-mono font-bold text-[#120A2E]">
               Missions sponsorisées
             </h2>
           </div>
@@ -71,14 +71,14 @@ export const CentralMissionsTab: React.FC<CentralMissionsTabProps> = ({
       </div>
 
       {/* Filtres */}
-      <div className="flex items-center gap-1.5 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-[11px] font-mono">
+      <div className="flex items-center gap-1.5 bg-[#F2EEFF] p-1 rounded-xl border border-[#E6DFFF] text-[11px] font-mono">
         {(['ALL', 'AVAILABLE', 'COMPLETED'] as const).map((mode) => (
           <button
             key={mode}
             type="button"
             onClick={() => setFilter(mode)}
             className={`px-3 py-1.5 rounded-lg cursor-pointer transition ${
-              filter === mode ? 'bg-amber-500 text-[#080A0F] font-bold shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
+              filter === mode ? 'bg-amber-500 text-[#080A0F] font-bold shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             {mode === 'ALL' ? `Toutes (${campaigns.length})` : mode === 'AVAILABLE' ? `Disponibles (${availableCount})` : `Accomplies (${campaigns.length - availableCount})`}
@@ -89,7 +89,7 @@ export const CentralMissionsTab: React.FC<CentralMissionsTabProps> = ({
       {/* Liste de cartes */}
       <div className="space-y-2">
         {filteredCampaigns.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-white border border-[#E2E5F1] text-[#5E6582] font-mono">
+          <div className="p-6 text-center rounded-2xl bg-white border border-[#E6DFFF] text-[#5E6582] font-mono">
             Aucune mission dans cette catégorie.
           </div>
         ) : (
@@ -101,12 +101,12 @@ export const CentralMissionsTab: React.FC<CentralMissionsTabProps> = ({
                   style={{
                     '--card-glow': 'rgba(245, 158, 11, 0.3)',
                   } as React.CSSProperties}
-                  className="depth-3d-card p-3 rounded-2xl bg-white border border-[#E2E5F1] hover:border-[#F59E0B]/40 flex flex-wrap items-center justify-between gap-3 select-none cursor-pointer"
+                  className="depth-3d-card p-3 rounded-2xl bg-white border border-[#E6DFFF] hover:border-[#F59E0B]/40 flex flex-wrap items-center justify-between gap-3 select-none cursor-pointer"
                 >
                   <div className="depth-3d-glass" />
                   <div className="depth-3d-content min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-xs text-[#08051B] truncate">{c.title}</span>
+                      <span className="font-extrabold text-xs text-[#120A2E] truncate">{c.title}</span>
                       <span className="px-1.5 py-0.5 rounded-md bg-[#FEF6E4] text-[#B45309] font-mono font-bold text-[9.5px] border border-[#F59E0B]/40 shrink-0">
                         +{c.rewardPerMission} JTN
                       </span>
@@ -146,7 +146,7 @@ export const CentralMissionsTab: React.FC<CentralMissionsTabProps> = ({
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">Streams sponsorisés 100% financés par les labels (Exclus de la BUGADA).</span>
         </div>
-        <button type="button" onClick={onOpenWalletModal} className="text-[#08051B] hover:underline shrink-0 font-bold">
+        <button type="button" onClick={onOpenWalletModal} className="text-[#120A2E] hover:underline shrink-0 font-bold">
           Pass →
         </button>
       </div>

@@ -217,21 +217,21 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
       isOpen={isOpen && Boolean(ticket)}
       onClose={onClose}
       title="Téléchargement Hors-Ligne Chiffré DROP"
-      overlayClassName="fixed inset-0 z-[180] bg-[#08051B]/55 backdrop-blur-md flex items-center justify-center p-3 text-xs text-white"
-      contentClassName="w-full max-w-sm rounded-3xl bg-white border border-[#D5DAEE] p-4 sm:p-5 space-y-3.5 shadow-2xl text-center focus:outline-none"
+      overlayClassName="fixed inset-0 z-[180] bg-[#120A2E]/55 backdrop-blur-md flex items-center justify-center p-3 text-xs text-white"
+      contentClassName="w-full max-w-sm rounded-3xl bg-white border border-[#DBD2FA] p-4 sm:p-5 space-y-3.5 shadow-2xl text-center focus:outline-none"
     >
       {ticket && (
         <>
-          <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+          <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
             <div className="flex items-center gap-2">
               <QrCode className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
-              <h3 className="font-extrabold text-sm text-[#2E2A68]">Coffre Hors-Ligne &amp; QR</h3>
+              <h3 className="font-extrabold text-sm text-[#4C22B8]">Coffre Hors-Ligne &amp; QR</h3>
             </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fermer la fenêtre de téléchargement"
-              className="min-w-[44px] min-h-[44px] rounded-full bg-[#EEF0F8] flex items-center justify-center cursor-pointer hover:bg-[#E4E7F4]"
+              className="min-w-[44px] min-h-[44px] rounded-full bg-[#F2EEFF] flex items-center justify-center cursor-pointer hover:bg-[#EAE2FF]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -249,7 +249,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
           </div>
 
           {/* Qualité de téléchargement indépendante + Estimation précise avant téléchargement */}
-          <div className="rounded-2xl bg-[#F4F5FA] border border-[#35CCF0]/55 p-3 text-left space-y-2.5">
+          <div className="rounded-2xl bg-[#F7F4FF] border border-[#35CCF0]/55 p-3 text-left space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#0369A1]">
                 Qualité du téléchargement
@@ -287,10 +287,10 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
                     }}
                     className={`p-2 rounded-xl border text-left transition cursor-pointer ${
                       selected
-                        ? 'bg-[#ECFAFE] border-sky-400/65 text-[#08051B]'
+                        ? 'bg-[#ECFAFE] border-sky-400/65 text-[#120A2E]'
                         : locked
-                          ? 'bg-white/60 border-[#E2E5F1] text-[#5E6582] opacity-75 hover:border-[#F59E0B]/45'
-                          : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:border-[#5448EE]/45'
+                          ? 'bg-white/60 border-[#E6DFFF] text-[#5E6582] opacity-75 hover:border-[#F59E0B]/45'
+                          : 'bg-white border-[#E6DFFF] text-[#5E6582] hover:border-[#681BFF]/45'
                     }`}
                   >
                     <span className="text-[11px] font-bold flex items-center justify-between gap-1 truncate">
@@ -306,18 +306,18 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
             </div>
 
             <p className="text-[10px] text-[#5E6582] leading-snug">
-              Estimation avant téléchargement : <strong className="text-[#08051B]">{formatEstimatedMbFr(estimatedDownloadMb)}</strong> ({downloadSpec.codecLabel}). Indépendant de votre qualité streaming ({streamingSpec.codecLabel}).
+              Estimation avant téléchargement : <strong className="text-[#120A2E]">{formatEstimatedMbFr(estimatedDownloadMb)}</strong> ({downloadSpec.codecLabel}). Indépendant de votre qualité streaming ({streamingSpec.codecLabel}).
             </p>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col items-center justify-center gap-2 relative">
+          <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex flex-col items-center justify-center gap-2 relative">
             <canvas
               ref={canvasRef}
               aria-label={`QR Code de transfert hors-ligne pour ${track.title}`}
               className={`rounded-xl ${isExpired ? 'opacity-20' : ''}`}
             />
             {isExpired && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#F4F5FA]/85 rounded-2xl">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#F7F4FF]/85 rounded-2xl">
                 <ShieldAlert className="w-6 h-6 text-[#E0285A]" aria-hidden="true" />
                 <span className="text-xs font-bold text-[#BE1847]">QR Code Expiré</span>
                 <button
@@ -331,7 +331,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
               </div>
             )}
             {ticket.status === 'CONFIRMED' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#F4F5FA]/90 rounded-2xl p-3">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#F7F4FF]/90 rounded-2xl p-3">
                 <CheckCircle2 className="w-8 h-8 text-[#0D9488]" aria-hidden="true" />
                 <span className="text-sm font-bold text-[#0F766E]">Disponible Hors-Ligne</span>
                 <span className="text-xs text-[#5E6582]">
@@ -364,7 +364,7 @@ export const QrDownloadModal: React.FC<QrDownloadModalProps> = ({
             type="button"
             disabled={isDownloadingLocal || ticket.status === 'CONFIRMED'}
             onClick={() => void handleEncryptedVaultDownload()}
-            className="w-full min-h-[48px] py-2.5 px-3 rounded-xl bg-[#5448EE] hover:bg-[#c0172c] disabled:opacity-55 text-white font-bold text-xs cursor-pointer transition flex items-center justify-center gap-2"
+            className="w-full min-h-[48px] py-2.5 px-3 rounded-xl bg-[#681BFF] hover:bg-[#c0172c] disabled:opacity-55 text-white font-bold text-xs cursor-pointer transition flex items-center justify-center gap-2"
           >
             {isDownloadingLocal ? (
               <>

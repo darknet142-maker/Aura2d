@@ -168,14 +168,14 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
       initial="hidden"
       animate="visible"
       className={isEmbeddedDesktopConsole
-          ? 'w-full h-full rounded-[28px] bg-white/95 border border-[#E2E5F1] shadow-[0_18px_48px_-16px_rgba(8,5,27,0.12)] backdrop-blur-md flex flex-col justify-between p-4 sm:p-5 overflow-hidden'
-          : 'absolute inset-0 z-40 bg-white/95 backdrop-blur-md flex flex-col justify-between p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-5 overflow-hidden'}
+          ? 'w-full h-full rounded-[28px] bg-white/90 border border-white/85 shadow-[0_24px_64px_-14px_rgba(76,29,149,0.22)] backdrop-blur-2xl flex flex-col justify-between p-4 sm:p-5 overflow-hidden'
+          : 'absolute inset-0 z-40 bg-white/92 backdrop-blur-2xl flex flex-col justify-between p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-5 overflow-hidden'}
     >
       {/* En-tête de la Console "Central" */}
-      <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-[#E2E5F1]">
+      <div className="flex items-center justify-between gap-2 shrink-0 pb-3 border-b border-[#E6DFFF]">
         <div className="flex items-center gap-2.5 min-w-0">
           <DropOfficialLogo className="h-[18px] w-auto shrink-0 max-w-[90px]" />
-          <span className="hidden sm:inline text-sm sm:text-base font-extrabold text-[#08051B] tracking-tight truncate">
+          <span className="hidden sm:inline text-sm sm:text-base font-extrabold text-[#120A2E] tracking-tight truncate">
             Central
           </span>
         </div>
@@ -194,12 +194,12 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   ? `Notifications (${unreadNotificationsCount} non lues)`
                   : 'Notifications'
               }
-              className="relative w-11 h-11 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] flex items-center justify-center text-[#08051B] cursor-pointer"
+              className="relative w-11 h-11 rounded-full bg-white hover:bg-[#F2ECFF] border border-[#E6DFFF] flex items-center justify-center text-[#120A2E] shadow-sm cursor-pointer"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#5448EE] text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#681BFF] text-white text-[9.5px] font-mono font-extrabold tabular-nums flex items-center justify-center shadow-sm">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -215,7 +215,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
               onClick={onOpenSubscriptionCheckout}
               aria-label="Ouvrir les offres et abonnements DROP"
               title="Offres & Abonnements DROP"
-              className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full bg-gradient-to-b from-[#FFE6A1] via-[#E5B857] to-[#BE8428] hover:brightness-105 text-[#171104] text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              className="min-w-[40px] min-h-[40px] px-3 sm:px-3.5 py-1.5 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white text-[11.5px] font-extrabold shadow-[0_6px_18px_-4px_rgba(104,27,255,0.52)] flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
             >
               <Crown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">Offres</span>
@@ -254,7 +254,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                 onOpenAdminStudio();
               }}
               aria-label="Ouvrir l'espace Studio Admin"
-              className="min-w-[40px] min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full bg-[#E9FBF7] hover:bg-[#D2F7EE] border border-[#0D9488]/30 text-[#0F766E] text-xs font-bold flex items-center justify-center gap-1.5"
+              className="min-w-[40px] min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full bg-[#F2ECFF] hover:bg-[#E5DBFF] border border-[#D4C4FF] text-[#4C1D95] text-xs font-extrabold flex items-center justify-center gap-1.5"
               title="Ouvrir l'espace Studio Admin & BUGADA"
             >
               <Shield className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" aria-hidden="true" />
@@ -274,7 +274,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
               }}
               aria-label="Revenir au lecteur"
               title="Revenir au lecteur"
-              className="min-w-[40px] min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-semibold text-[#08051B] flex items-center justify-center gap-1 shrink-0"
+              className="min-w-[40px] min-h-[40px] px-2 sm:px-3 py-1.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-semibold text-[#120A2E] flex items-center justify-center gap-1 shrink-0"
             >
               <span className="hidden sm:inline">Lecteur</span>
               <svg
@@ -485,7 +485,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
       </div>
 
       {/* Pile Fixe en Bas : Mini-Lecteur (sur Mobile/Drawer) + Recherche Instantanée + Navigation */}
-      <div className="pt-2.5 space-y-2.5 shrink-0 border-t border-[#E2E5F1]">
+      <div className="pt-2.5 space-y-2.5 shrink-0 border-t border-[#E6DFFF]">
         {!isEmbeddedDesktopConsole && (
           <SynchronizedMiniPlayer
             currentTrack={currentTrack}
@@ -525,10 +525,10 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
             }}
             placeholder="Tout rechercher : titres, artistes, favoris, avatar, égaliseur, PRO..."
             aria-label="Recherche universelle DROP"
-            className="w-full pl-10 pr-24 py-2.5 rounded-2xl bg-[#EEF0F8] hover:bg-white focus:bg-[#EEF0F8] border border-[#D5DAEE] focus:border-[#5448EE] text-xs sm:text-sm text-[#08051B] placeholder-[#7A829E]/75 focus:outline-none shadow-lg transition"
+            className="w-full pl-10 pr-24 py-2.5 rounded-2xl bg-[#F2EEFF] hover:bg-white focus:bg-[#F2EEFF] border border-[#DBD2FA] focus:border-[#681BFF] text-xs sm:text-sm text-[#120A2E] placeholder-[#7A829E]/75 focus:outline-none shadow-lg transition"
           />
           {hubSearchQuery.trim().length === 0 && (
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 absolute right-3 px-1.5 py-0.5 rounded-md bg-[#EEF0F8] border border-[#E2E5F1] text-[10px] font-mono text-[#5E6582] pointer-events-none">
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 absolute right-3 px-1.5 py-0.5 rounded-md bg-[#F2EEFF] border border-[#E6DFFF] text-[10px] font-mono text-[#5E6582] pointer-events-none">
               Ctrl K
             </kbd>
           )}
@@ -543,7 +543,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   setHubSearchQuery('');
                   searchInputRef.current?.focus();
                 }}
-                className="w-6 h-6 rounded-full bg-[#E4E7F4] hover:bg-white/25 text-[#08051B] flex items-center justify-center transition"
+                className="w-6 h-6 rounded-full bg-[#EAE2FF] hover:bg-white/25 text-[#120A2E] flex items-center justify-center transition"
                 aria-label="Effacer la recherche"
               >
                 <X className="w-3.5 h-3.5" />
@@ -628,7 +628,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   <div className="relative flex items-center justify-center">
                     {item.icon}
                     {'badgeCount' in item && typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
-                      <span className="bottom-pill-badge absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#5448EE] text-white text-[8.5px] font-mono font-black tabular-nums flex items-center justify-center border border-[#080A0F]">
+                      <span className="bottom-pill-badge absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#681BFF] text-white text-[8.5px] font-mono font-black tabular-nums flex items-center justify-center border border-[#080A0F]">
                         {item.badgeCount}
                       </span>
                     )}

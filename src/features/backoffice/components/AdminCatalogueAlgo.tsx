@@ -59,10 +59,10 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
 }) => {
   return (
     <div className="flex-1 w-full overflow-y-auto flex flex-col gap-2.5 pr-0.5">
-      <div className="w-full bg-white border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E5F1]">
-          <span className="text-xs font-extrabold text-[#08051B] flex items-center gap-1.5">
-            <Flame className="w-4 h-4 text-[#5448EE]" />
+      <div className="w-full bg-white border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6DFFF]">
+          <span className="text-xs font-extrabold text-[#120A2E] flex items-center gap-1.5">
+            <Flame className="w-4 h-4 text-[#681BFF]" />
             Dimensions Algorithmiques &amp; Trophées DROP Awards (8 Axes)
           </span>
           <button
@@ -101,8 +101,8 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
               }}
               className={`min-h-[40px] py-2 px-2.5 rounded-xl text-[11px] font-semibold text-center leading-tight transition-all flex items-center justify-center border cursor-pointer ${
                 algoDimension === dim.id
-                  ? 'bg-[#5448EE] border-[#5448EE] text-white font-extrabold shadow-md shadow-[#DE1B34]/20'
-                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B] hover:border-[#5448EE]/45'
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white font-extrabold shadow-md shadow-[#DE1B34]/20'
+                  : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E] hover:border-[#681BFF]/45'
               }`}
             >
               {dim.label}
@@ -116,7 +116,7 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
             <select
               value={algoFilterValue}
               onChange={(e) => setAlgoFilterValue(e.target.value)}
-              className="flex-1 min-w-0 bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2.5 py-1.5 text-xs text-[#08051B] focus:outline-none"
+              className="flex-1 min-w-0 bg-[#F7F4FF] border border-[#DBD2FA] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] focus:outline-none"
             >
               <option value="ALL">
                 Tout afficher ({algoFilterOptions.length})
@@ -150,9 +150,9 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
                 )}
               </div>
               <p className="text-[11px] text-[#3F445C]">{award.subtitle}</p>
-              <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-between gap-2">
+              <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#08051B] truncate">
+                  <div className="text-xs font-bold text-[#120A2E] truncate">
                     1er • {award.winner.name}
                   </div>
                   <div className="text-[10px] font-mono text-[#0D9488] truncate">
@@ -182,12 +182,12 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
                       );
                     }
                   }}
-                  className="w-full flex flex-col gap-1.5 p-3 rounded-xl bg-white border border-[#E2E5F1] hover:border-[#5448EE]/40 cursor-pointer"
+                  className="w-full flex flex-col gap-1.5 p-3 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#681BFF]/40 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <RankBadge rank={idx + 1} delta={0} />
-                      <span className="text-xs font-bold text-[#08051B] truncate">
+                      <span className="text-xs font-bold text-[#120A2E] truncate">
                         {grp.name}
                       </span>
                     </div>
@@ -211,7 +211,7 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
             </div>
           )}
 
-          <div className="w-full bg-white border border-[#E2E5F1] rounded-xl p-2.5 flex flex-col gap-1.5">
+          <div className="w-full bg-white border border-[#E6DFFF] rounded-xl p-2.5 flex flex-col gap-1.5">
             {rankedFilteredTracks.map((t, index) => {
               const globalRank = trackRankMap[t.id] || {
                 rank: index + 1,
@@ -226,7 +226,7 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
                 <div
                   key={t.id}
                   onClick={() => onSelectTrack(t.id)}
-                  className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] hover:border-[#5448EE]/40 cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-[#681BFF]/40 cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="w-10 h-10 rounded-lg overflow-hidden cover-card-bevel shrink-0">
@@ -239,7 +239,7 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#08051B] truncate">
+                        <span className="text-xs font-bold text-[#120A2E] truncate">
                           {t.title}
                         </span>
                         <CertificationBadgeSvg cert={cert} compact />

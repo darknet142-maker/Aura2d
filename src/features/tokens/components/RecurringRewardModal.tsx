@@ -86,7 +86,7 @@ function exportVoucherPng(params: {
     ctx.restore();
 
     ctx.fillStyle = '#D7BE82';
-    ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 22px "DM Sans", sans-serif';
     ctx.fillText('VOUCHER QUOTIDIEN · DROP', 92, 126);
 
     const goldGrad = ctx.createLinearGradient(0, 150, 0, 270);
@@ -94,29 +94,29 @@ function exportVoucherPng(params: {
     goldGrad.addColorStop(0.5, '#E9BA5D');
     goldGrad.addColorStop(1, '#A77424');
     ctx.fillStyle = goldGrad;
-    ctx.font = '900 108px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '900 108px "DM Sans", sans-serif';
     ctx.fillText(`+${params.tokens}`, 88, 250);
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'italic 800 44px "Plus Jakarta Sans", sans-serif';
+    ctx.font = 'italic 800 44px "DM Sans", sans-serif';
     ctx.fillText('JETONS', 310, 244);
 
     ctx.fillStyle = '#E6D6B0';
-    ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 28px "DM Sans", sans-serif';
     ctx.fillText(`⚡ ${params.title}`, 92, 308);
 
     ctx.fillStyle = '#94A3B8';
-    ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 18px "DM Sans", sans-serif';
     ctx.fillText('N° DE VOUCHER', 92, 392);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 28px monospace';
     ctx.fillText(params.voucherCode, 92, 430);
 
     ctx.fillStyle = '#E5B857';
-    ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 38px "DM Sans", sans-serif';
     ctx.fillText('DROP', 715, 256);
     ctx.fillStyle = '#C9B27D';
-    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 15px "DM Sans", sans-serif';
     ctx.fillText('PLAY · EARN · MORE', 694, 290);
     ctx.fillText(`SÉRIE ${params.streakDay} / 7`, 725, 336);
 

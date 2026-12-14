@@ -171,14 +171,14 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
   }, [mergedUsers, livePresence, search, filter, sortKey]);
 
   return (
-    <div className="flex-1 w-full bg-white border border-[#E2E5F1] rounded-2xl p-4 overflow-y-auto flex flex-col gap-3 font-mono">
+    <div className="flex-1 w-full bg-white border border-[#E6DFFF] rounded-2xl p-4 overflow-y-auto flex flex-col gap-3 font-mono">
       {/* 1. Header & Témoin Temps Réel */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF]">
         <div>
-          <h3 className="text-sm font-black text-[#2E2A68] flex items-center gap-2 flex-wrap">
-            <Users className="w-4 h-4 text-[#5448EE]" />
+          <h3 className="text-sm font-black text-[#4C22B8] flex items-center gap-2 flex-wrap">
+            <Users className="w-4 h-4 text-[#681BFF]" />
             <span>Classement &amp; Télémétrie des Auditeurs ({mergedUsers.length})</span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-[10.5px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F2EEFF] border border-[#E6DFFF] text-[10.5px] font-bold">
               <PresenceIndicatorLed isOnline={filterCounts.ONLINE_NOW > 0} size="sm" />
               <span className={filterCounts.ONLINE_NOW > 0 ? 'text-[#0F766E]' : 'text-[#5E6582]'}>
                 {filterCounts.ONLINE_NOW} connecté{filterCounts.ONLINE_NOW > 1 ? 's' : ''} en direct
@@ -193,7 +193,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
         <button
           type="button"
           onClick={() => onSaveAndSyncAll('Profils & Statistiques Auditeurs')}
-          className="px-3.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold text-xs flex items-center gap-1.5 border border-[#D5DAEE] transition cursor-pointer shrink-0"
+          className="px-3.5 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] font-bold text-xs flex items-center gap-1.5 border border-[#DBD2FA] transition cursor-pointer shrink-0"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488]" />
           <span>Sauvegarder &amp; Sync Auditeurs</span>
@@ -201,25 +201,25 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
       </div>
 
       {/* 2. Barre Universelle de Recherche, Tri et Vues */}
-      <div className="flex flex-col gap-3 w-full bg-[#EEF0F8] p-3 rounded-2xl border border-[#E2E5F1]">
+      <div className="flex flex-col gap-3 w-full bg-[#F2EEFF] p-3 rounded-2xl border border-[#E6DFFF]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md bg-white border border-[#E2E5F1] rounded-xl px-3 py-2 text-sm text-[#08051B] focus-within:border-[#5448EE] transition">
+          <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-md bg-white border border-[#E6DFFF] rounded-xl px-3 py-2 text-sm text-[#120A2E] focus-within:border-[#681BFF] transition">
             <Search className="w-4 h-4 text-[#5E6582] shrink-0" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher par nom d'auditeur, email, ID..."
-              className="w-full bg-transparent outline-none text-xs text-[#08051B] placeholder:text-[#5E6582]/60"
+              className="w-full bg-transparent outline-none text-xs text-[#120A2E] placeholder:text-[#5E6582]/60"
             />
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center bg-white p-1 rounded-xl border border-[#E2E5F1]">
+            <div className="flex items-center bg-white p-1 rounded-xl border border-[#E6DFFF]">
               <button
                 type="button"
                 onClick={() => setViewMode('GRID')}
-                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'GRID' ? 'bg-[#E4E7F4] text-[#08051B]' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'GRID' ? 'bg-[#EAE2FF] text-[#120A2E]' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
                 title="Vue Grille"
                 aria-label="Vue Grille"
               >
@@ -228,7 +228,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode('TABLE')}
-                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'TABLE' ? 'bg-[#E4E7F4] text-[#08051B]' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+                className={`p-1.5 rounded-lg cursor-pointer transition ${viewMode === 'TABLE' ? 'bg-[#EAE2FF] text-[#120A2E]' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
                 title="Vue Tableau dense"
                 aria-label="Vue Tableau dense"
               >
@@ -236,18 +236,18 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 bg-white border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#5E6582]">
+            <div className="flex items-center gap-1.5 bg-white border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#5E6582]">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <select
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as UserSortKey)}
                 aria-label="Trier les auditeurs"
-                className="bg-transparent text-[#08051B] outline-none text-xs cursor-pointer font-medium"
+                className="bg-transparent text-[#120A2E] outline-none text-xs cursor-pointer font-medium"
               >
-                <option value="ONLINE_FIRST" className="bg-white text-[#08051B]">Connectés d&apos;abord</option>
-                <option value="LISTEN_TIME" className="bg-white text-[#08051B]">Temps d&apos;Écoute</option>
-                <option value="NAME" className="bg-white text-[#08051B]">Nom (A-Z)</option>
-                <option value="PLAYS" className="bg-white text-[#08051B]">Streams Validés</option>
+                <option value="ONLINE_FIRST" className="bg-white text-[#120A2E]">Connectés d&apos;abord</option>
+                <option value="LISTEN_TIME" className="bg-white text-[#120A2E]">Temps d&apos;Écoute</option>
+                <option value="NAME" className="bg-white text-[#120A2E]">Nom (A-Z)</option>
+                <option value="PLAYS" className="bg-white text-[#120A2E]">Streams Validés</option>
               </select>
             </div>
 
@@ -257,7 +257,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
               whileTap={{ scale: 0.97 }}
               transition={SPRING_SNAPPY}
               onClick={() => onSelectUser(mergedUsers[0]?.id || 'usr-beta-1')}
-              className="px-3.5 py-2 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#DE1B34]/30 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#681BFF] hover:bg-[#FF4D64] text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-[#DE1B34]/30 cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="truncate">Fiche Auditeur</span>
@@ -266,7 +266,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
         </div>
 
         {/* Pilules de Filtrage avec Compteurs */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E2E5F1]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E6DFFF]">
           {(
             [
               { id: 'ALL', label: 'Tous', count: filterCounts.ALL },
@@ -282,8 +282,8 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
               onClick={() => setFilter(pill.id)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition flex items-center gap-1.5 ${
                 filter === pill.id
-                  ? 'bg-[#E4E0FC] text-[#08051B] border border-[#5448EE]/40 shadow-sm'
-                  : 'bg-white text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
+                  ? 'bg-[#E6DCFF] text-[#120A2E] border border-[#681BFF]/40 shadow-sm'
+                  : 'bg-white text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF]'
               }`}
             >
               {'onlineFilter' in pill && (
@@ -293,10 +293,10 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
               <span
                 className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
                   filter === pill.id
-                    ? 'bg-[#5448EE] text-white'
+                    ? 'bg-[#681BFF] text-white'
                     : 'onlineFilter' in pill && pill.count > 0
                       ? 'bg-[#E9FBF7] text-[#0F766E]'
-                      : 'bg-[#EEF0F8] text-[#5E6582]'
+                      : 'bg-[#F2EEFF] text-[#5E6582]'
                 }`}
               >
                 {pill.count}
@@ -308,7 +308,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
 
       {/* 3. Vue Selon le Mode Sélectionné (Grille ou Tableau) */}
       {filteredUsers.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[#5E6582]">
+        <div className="p-8 rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] text-center text-[#5E6582]">
           {filter === 'ONLINE_NOW'
             ? 'Aucun utilisateur connecté en ce moment. Les témoins lumineux s’allumeront instantanément dès qu’un membre ouvrira DROP.'
             : 'Aucun utilisateur ne correspond à cette recherche.'}
@@ -323,20 +323,20 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                 key={u.id}
                 type="button"
                 onClick={() => onSelectUser(u.id)}
-                className={`w-full text-left flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#EEF0F8] border cursor-pointer transition group ${
+                className={`w-full text-left flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F2EEFF] border cursor-pointer transition group ${
                   online
                     ? 'border-[#0D9488]/30 hover:border-emerald-400/50'
-                    : 'border-[#E2E5F1] hover:border-[#5448EE]/45'
+                    : 'border-[#E6DFFF] hover:border-[#681BFF]/45'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-center font-bold text-base shrink-0 group-hover:scale-105 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-center font-bold text-base shrink-0 group-hover:scale-105 transition-transform">
                     {u.avatar || '🎧'}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <PresenceIndicatorLed isOnline={online} size="sm" title={seenHint} />
-                      <span className="text-xs font-bold text-[#08051B] truncate">{u.name}</span>
+                      <span className="text-xs font-bold text-[#120A2E] truncate">{u.name}</span>
                       {hasDropBlueBadge({
                         role: u.role,
                         blueBadgeVerified: u.blueBadgeVerified,
@@ -364,17 +364,17 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
 
                 <div className="flex items-center gap-1.5 shrink-0">
                   <RankBadge rank={idx + 1} delta={0} />
-                  <ChevronRight className="w-4 h-4 text-[#5E6582] group-hover:text-[#08051B] transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-[#5E6582] group-hover:text-[#120A2E] transition-colors" />
                 </div>
               </button>
             );
           })}
         </div>
       ) : (
-        <div className="w-full overflow-x-auto rounded-xl border border-[#E2E5F1] bg-[#EEF0F8]">
+        <div className="w-full overflow-x-auto rounded-xl border border-[#E6DFFF] bg-[#F2EEFF]">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E2E5F1] text-[10.5px] text-[#5E6582] uppercase tracking-wider">
+              <tr className="border-b border-[#E6DFFF] text-[10.5px] text-[#5E6582] uppercase tracking-wider">
                 <th className="py-2.5 px-3">#</th>
                 <th className="py-2.5 px-3">Auditeur &amp; Témoin Live</th>
                 <th className="py-2.5 px-3">Statut en direct</th>
@@ -392,14 +392,14 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                   <tr
                     key={u.id}
                     onClick={() => onSelectUser(u.id)}
-                    className="hover:bg-[#F4F5FA] cursor-pointer transition"
+                    className="hover:bg-[#F7F4FF] cursor-pointer transition"
                   >
                     <td className="py-2.5 px-3 font-mono text-[#5E6582]">{idx + 1}</td>
                     <td className="py-2.5 px-3">
                       <div className="flex items-center gap-2">
                         <PresenceIndicatorLed isOnline={online} size="sm" title={seenHint} />
                         <span className="text-sm">{u.avatar || '🎧'}</span>
-                        <span className="font-bold text-[#08051B]">{u.name}</span>
+                        <span className="font-bold text-[#120A2E]">{u.name}</span>
                         {hasDropBlueBadge({
                           role: u.role,
                           blueBadgeVerified: u.blueBadgeVerified,
@@ -417,7 +417,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                       </span>
                     </td>
                     <td className="py-2.5 px-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EEF0F8] text-[#08051B]">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F2EEFF] text-[#120A2E]">
                         {u.role === 'ADMIN'
                           ? 'Admin'
                           : u.plan === 'PRO' || u.activeSubscriptionPass
@@ -428,7 +428,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                     <td className="py-2.5 px-3 font-mono text-[#0D9488] font-bold">
                       {formatLongDuration(u.totalListenSeconds)}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[#08051B]">
+                    <td className="py-2.5 px-3 font-mono text-[#120A2E]">
                       {u.totalValidatedPlays}
                     </td>
                     <td className="py-2.5 px-3 text-right">
@@ -438,7 +438,7 @@ export const AdminUsersDirectory: React.FC<AdminUsersDirectoryProps> = ({
                           e.stopPropagation();
                           onSelectUser(u.id);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#5448EE] text-white text-[11px] font-bold transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#F2EEFF] hover:bg-[#681BFF] text-white text-[11px] font-bold transition"
                       >
                         Inspecter
                       </button>

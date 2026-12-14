@@ -39,7 +39,7 @@ export const PartnerLogoAvatar: React.FC<PartnerLogoAvatarProps> = ({
   if (logoUrl && !imgError) {
     return (
       <span
-        className={`inline-flex items-center justify-center overflow-hidden shrink-0 bg-white border border-[#D5DAEE] aspect-square select-none ${sz} ${className}`}
+        className={`inline-flex items-center justify-center overflow-hidden shrink-0 bg-white border border-[#DBD2FA] aspect-square select-none ${sz} ${className}`}
       >
         <img
           src={logoUrl}
@@ -58,7 +58,7 @@ export const PartnerLogoAvatar: React.FC<PartnerLogoAvatarProps> = ({
   return (
     <span
       aria-label={`Logo ${entityName}`}
-      className={`inline-flex items-center justify-center shrink-0 bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] font-black aspect-square select-none ${sz} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 bg-[#F2EEFF] border border-[#DBD2FA] text-[#120A2E] font-black aspect-square select-none ${sz} ${className}`}
     >
       {getInitials(entityName)}
     </span>
@@ -130,7 +130,7 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
 
   return (
     <div
-      className={`rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] ${
+      className={`rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] ${
         compact ? 'p-3' : 'p-4'
       } flex flex-wrap items-center gap-3.5`}
     >
@@ -142,7 +142,7 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
 
       <div className="flex-1 min-w-[180px] space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-extrabold text-[#08051B]">
+          <span className="text-xs font-extrabold text-[#120A2E]">
             Logo de l’entreprise (1:1 · 512×512)
           </span>
           {metaText && (
@@ -165,7 +165,7 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
       <div className="flex items-center gap-2 shrink-0">
         <label
           htmlFor={inputId}
-          className={`min-h-[40px] px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 transition ${
+          className={`min-h-[40px] px-3.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] inline-flex items-center gap-1.5 transition ${
             disabled || processing ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
           }`}
         >

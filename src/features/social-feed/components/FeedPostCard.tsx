@@ -297,7 +297,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                     className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
                       seriesBundle.isFollowed
                         ? 'bg-[#E5B857]/20 border-[#E5B857] text-[#B45309]'
-                        : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B]'
+                        : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E]'
                     }`}
                   >
                     {seriesBundle.isFollowed ? (
@@ -355,7 +355,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                           ? 'bg-[#E5B857]/25 border-[#E5B857] text-[#FFF1C7]'
                           : isWatched
                             ? 'bg-emerald-500/12 border-[#0D9488]/30 text-[#0F766E]'
-                            : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#E2E5F1] text-[#2E2A68]'
+                            : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#E6DFFF] text-[#4C22B8]'
                       }`}
                     >
                       {isWatched && !isThisCard && (
@@ -377,7 +377,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                         plannedTotalEpisodes: seriesBundle.plannedTotal,
                       })
                     }
-                    className="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-[#E4E0FC] hover:bg-[#D8D2FA] border border-[#5448EE]/50 text-[#BE1847] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/50 text-[#BE1847] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
                   >
                     <PlusCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>+ Ép. {seriesBundle.nextEpisodeNumber}</span>
@@ -389,13 +389,13 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
         )}
 
         {latestRelay && (
-          <div className="flex items-start gap-2 text-xs text-[#5E6582] pb-2 border-b border-[#E2E5F1]">
+          <div className="flex items-start gap-2 text-xs text-[#5E6582] pb-2 border-b border-[#E6DFFF]">
             <Repeat2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#B45309]" strokeWidth={1.8} />
             <div className="min-w-0">
               <button
                 type="button"
                 onClick={() => onOpenAuthorProfile(latestRelay.userId)}
-                className="font-semibold text-[#08051B] hover:text-[#B45309] cursor-pointer"
+                className="font-semibold text-[#120A2E] hover:text-[#B45309] cursor-pointer"
               >
                 {latestRelay.userName}
               </button>
@@ -416,7 +416,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               type="button"
               onClick={() => onOpenAuthorProfile(post.authorId)}
               aria-label={`Voir le profil de ${post.authorName}`}
-              className="shrink-0 rounded-full p-[2px] border border-[#E5B857]/70 bg-[#EEF0F8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A] cursor-pointer"
+              className="shrink-0 rounded-full p-[2px] border border-[#E5B857]/70 bg-[#F2EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A] cursor-pointer"
             >
               <FeedAvatar initials={post.authorAvatar} size="md" />
             </button>
@@ -425,7 +425,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenAuthorProfile(post.authorId)}
-                  className="text-[15px] font-extrabold text-[#08051B] hover:text-[#B45309] transition-colors truncate cursor-pointer"
+                  className="text-[15px] font-extrabold text-[#120A2E] hover:text-[#B45309] transition-colors truncate cursor-pointer"
                 >
                   {post.authorName}
                 </button>
@@ -455,7 +455,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               aria-label="Options de la publication"
               aria-expanded={menuOpen}
               aria-haspopup="menu"
-              className="w-10 h-10 -mr-1.5 -mt-1 rounded-xl text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+              className="w-10 h-10 -mr-1.5 -mt-1 rounded-xl text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
             >
               <MoreVertical className="w-4 h-4" strokeWidth={2} />
             </button>
@@ -463,7 +463,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-10 z-30 w-52 rounded-xl bg-[#EEF0F8] border border-[#E5B857]/25 py-1.5 shadow-2xl"
+                className="absolute right-0 top-10 z-30 w-52 rounded-xl bg-[#F2EEFF] border border-[#E5B857]/25 py-1.5 shadow-2xl"
               >
                 <button
                   type="button"
@@ -472,7 +472,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                     setMenuOpen(false);
                     onOpenAuthorProfile(post.authorId);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs text-[#2E2A68] hover:bg-[#E4E7F4] flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left text-xs text-[#4C22B8] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                 >
                   <User className="w-3.5 h-3.5 text-[#5E6582]" strokeWidth={1.6} />
                   <span>Profil de l’auteur</span>
@@ -484,7 +484,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                     setMenuOpen(false);
                     onOpenTargetSheet();
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs text-[#2E2A68] hover:bg-[#E4E7F4] flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2.5 text-left text-xs text-[#4C22B8] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                 >
                   <Disc3 className="w-3.5 h-3.5 text-[#5E6582]" strokeWidth={1.6} />
                   <span>Ouvrir la fiche musicale</span>
@@ -499,7 +499,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                         setConfirmDelete(false);
                         onDeletePost();
                       }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-white bg-[#5448EE] hover:bg-[#4336DF] flex items-center gap-2.5 cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-white bg-[#681BFF] hover:bg-[#5510E0] flex items-center gap-2.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Confirmer la suppression</span>
@@ -509,7 +509,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => setConfirmDelete(true)}
-                      className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#E4E7F4] flex items-center gap-2.5 cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Supprimer ma publication</span>
@@ -523,7 +523,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       setMenuOpen(false);
                       onReportPost();
                     }}
-                    className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#E4E7F4] flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                   >
                     <Flag className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>Signaler cette publication</span>
@@ -622,7 +622,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               className={`min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-bold transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
                 isLiked
                   ? 'text-[#FF2442]'
-                  : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                  : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
               }`}
             >
               <Heart
@@ -643,8 +643,8 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               aria-label={`Je n’aime pas (${post.dislikedByUserIds.length})`}
               className={`min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1 text-xs font-bold transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
                 isDisliked
-                  ? 'text-[#08051B] bg-[#EEF0F8]'
-                  : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                  ? 'text-[#120A2E] bg-[#F2EEFF]'
+                  : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
               }`}
             >
               <ThumbsDown
@@ -660,7 +660,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               type="button"
               onClick={onOpenComments}
               aria-label={`Commentaires (${post.comments.length})`}
-              className="min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-bold text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+              className="min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-bold text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
             >
               <MessageCircle className="w-[18px] h-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
               <span className="tabular-nums">{post.comments.length}</span>
@@ -677,7 +677,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                 className={`min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-bold transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
                   isReDropped
                     ? 'text-[#B45309]'
-                    : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                    : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                 }`}
               >
                 <Repeat2 className="w-[18px] h-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
@@ -685,11 +685,11 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               </button>
 
               {reDropMenuOpen && (
-                <div className="absolute left-0 bottom-12 z-30 w-64 rounded-xl bg-[#EEF0F8] border border-[#E5B857]/30 p-2.5 shadow-2xl space-y-2">
+                <div className="absolute left-0 bottom-12 z-30 w-64 rounded-xl bg-[#F2EEFF] border border-[#E5B857]/30 p-2.5 shadow-2xl space-y-2">
                   <button
                     type="button"
                     onClick={handleDirectReDrop}
-                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-[#08051B] hover:bg-[#E4E7F4] flex items-center gap-2 cursor-pointer"
+                    className="w-full px-3 py-2 rounded-lg text-left text-xs font-semibold text-[#120A2E] hover:bg-[#EAE2FF] flex items-center gap-2 cursor-pointer"
                   >
                     <Repeat2 className="w-3.5 h-3.5 text-[#B45309] shrink-0" strokeWidth={1.8} />
                     <span>{isReDropped ? 'Retirer mon Re-Drop' : 'Re-Drop direct'}</span>
@@ -697,7 +697,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                   {!isReDropped && (
                     <form
                       onSubmit={handleQuoteReDrop}
-                      className="space-y-1.5 pt-1.5 border-t border-[#E2E5F1]"
+                      className="space-y-1.5 pt-1.5 border-t border-[#E6DFFF]"
                     >
                       <input
                         type="text"
@@ -705,12 +705,12 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                         value={quoteText}
                         onChange={(e) => setQuoteText(e.target.value)}
                         placeholder="Ajouter un mot en citant…"
-                        className="w-full rounded-lg bg-white border border-[#D5DAEE] px-2.5 py-2 text-xs text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-[#F2C45A]"
+                        className="w-full rounded-lg bg-white border border-[#DBD2FA] px-2.5 py-2 text-xs text-[#120A2E] placeholder-[#6B7285] focus:outline-none focus:border-[#F2C45A]"
                       />
                       <button
                         type="submit"
                         disabled={!quoteText.trim()}
-                        className="w-full py-1.5 rounded-lg bg-[#5448EE] disabled:opacity-40 text-white text-xs font-bold cursor-pointer"
+                        className="w-full py-1.5 rounded-lg bg-[#681BFF] disabled:opacity-40 text-white text-xs font-bold cursor-pointer"
                       >
                         Citer et Re-Drop
                       </button>
@@ -729,7 +729,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               className={`min-h-[44px] px-2 rounded-xl inline-flex items-center gap-1 text-xs font-bold transition-colors duration-150 active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
                 sharedFeedback
                   ? 'text-[#0D9488]'
-                  : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                  : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
               }`}
             >
               {sharedFeedback ? (
@@ -745,9 +745,9 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             type="button"
             onClick={() => onOpenStudioReaction('DROP_MUSIC_30S')}
             aria-label={`Réagir en vidéo 30 secondes à ${post.target.title}`}
-            className="min-h-[40px] px-3.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#F2C45A]/80 inline-flex items-center gap-2 text-xs font-extrabold text-[#08051B] transition active:scale-95 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
+            className="min-h-[40px] px-3.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#F2C45A]/80 inline-flex items-center gap-2 text-xs font-extrabold text-[#120A2E] transition active:scale-95 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
           >
-            <Video className="w-4 h-4 shrink-0 text-[#5448EE] fill-[#DE1B34]" strokeWidth={1.8} aria-hidden="true" />
+            <Video className="w-4 h-4 shrink-0 text-[#681BFF] fill-[#DE1B34]" strokeWidth={1.8} aria-hidden="true" />
             <span>Réact 30s</span>
           </button>
         </div>
@@ -757,12 +757,12 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
           <button
             type="button"
             onClick={onOpenComments}
-            className="w-full rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] px-3 py-2.5 flex items-start gap-2.5 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+            className="w-full rounded-2xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] px-3 py-2.5 flex items-start gap-2.5 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
           >
             <FeedAvatar initials={topComment.authorAvatar} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="text-xs text-[#3F445C] line-clamp-2 break-words">
-                <span className="font-bold text-[#08051B] mr-1.5">{topComment.authorName}</span>
+                <span className="font-bold text-[#120A2E] mr-1.5">{topComment.authorName}</span>
                 {topComment.voiceNoteUrl && (
                   <span className="inline-flex items-center gap-1 mr-1.5 px-1.5 py-0.5 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/35 text-[10.5px] font-bold text-[#B45309] align-middle">
                     <Mic className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />

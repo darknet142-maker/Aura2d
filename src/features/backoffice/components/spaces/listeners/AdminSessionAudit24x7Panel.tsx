@@ -223,11 +223,11 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
   return (
     <div className="space-y-4 font-mono text-xs">
       {/* En-tête + Contrôles 24/7 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E6DFFF]">
         <div>
           <div className="flex items-center gap-2">
             <PresenceIndicatorLed isOnline={livePresence.onlineCount > 0} size="sm" />
-            <h3 className="text-sm font-extrabold text-[#2E2A68]">
+            <h3 className="text-sm font-extrabold text-[#4C22B8]">
               Supervision 24/7 — Connexions, Déconnexions &amp; Programme Récompenses
             </h3>
           </div>
@@ -241,7 +241,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
             type="button"
             onClick={() => void loadData()}
             disabled={refreshing}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#120A2E] font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -265,7 +265,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
             <Activity className="w-3.5 h-3.5" />
             En ligne maintenant
           </span>
-          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#120A2E] block mt-1 tabular-nums">
             {Math.max(livePresence.onlineCount, overview?.onlineUsersCount ?? 0)}
           </strong>
           <span className="text-[10px] text-[#5E6582]">
@@ -273,12 +273,12 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10px] uppercase text-[#5E6582] flex items-center gap-1.5">
             <LogIn className="w-3.5 h-3.5 text-[#0284C7]" />
             Connexions aujourd’hui
           </span>
-          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#120A2E] block mt-1 tabular-nums">
             {overview?.sessionsTodayCount ?? 0}
           </strong>
           <span className="text-[10px] text-[#5E6582]">
@@ -286,12 +286,12 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10px] uppercase text-[#5E6582] flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-[#D97706]" />
             Durée moy. / session
           </span>
-          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#120A2E] block mt-1 tabular-nums">
             {formatDurationCompact(overview?.avgSessionDurationSeconds ?? 0)}
           </strong>
           <span className="text-[10px] text-[#5E6582]">Présence mesurée réelle</span>
@@ -320,7 +320,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher un utilisateur, email, appareil ou ville..."
               aria-label="Rechercher dans le journal 24/7"
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] placeholder-[#7A829E]/70 focus:outline-none focus:border-[#5448EE]"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-[#120A2E] placeholder-[#7A829E]/70 focus:outline-none focus:border-[#681BFF]"
             />
           </div>
           {(
@@ -336,8 +336,8 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-2 rounded-xl font-bold border cursor-pointer transition ${
                 statusFilter === f.id
-                  ? 'bg-[#5448EE] border-[#5448EE] text-white'
-                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white'
+                  : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               {f.label}
@@ -347,9 +347,9 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       )}
 
       {/* Tableau Synthèse Utilisateurs & Données Récompenses */}
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E5F1] flex items-center justify-between gap-2">
-          <h4 className="font-extrabold text-[#2E2A68]">
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E6DFFF] flex items-center justify-between gap-2">
+          <h4 className="font-extrabold text-[#4C22B8]">
             Profils d’assiduité &amp; Éligibilité Récompenses ({filteredSummaries.length})
           </h4>
           {selectedLogUserId !== 'ALL' && !filterUserId && (
@@ -371,7 +371,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E2E5F1] text-[10px] uppercase text-[#5E6582] bg-[#EEF0F8]/70">
+                <tr className="border-b border-[#E6DFFF] text-[10px] uppercase text-[#5E6582] bg-[#F2EEFF]/70">
                   <th className="py-2.5 px-3">Membre &amp; Statut</th>
                   <th className="py-2.5 px-3">Dernière Connexion</th>
                   <th className="py-2.5 px-3">Dernière Déconnexion</th>
@@ -387,7 +387,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                   return (
                     <tr
                       key={u.userId}
-                      className="cv-auto-row hover:bg-[#F4F5FA] transition-colors"
+                      className="cv-auto-row hover:bg-[#F7F4FF] transition-colors"
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
@@ -426,7 +426,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                         )}
                       </td>
                       <td className="py-2.5 px-3 tabular-nums">
-                        <span className="text-[#08051B] font-bold block">
+                        <span className="text-[#120A2E] font-bold block">
                           {formatDurationCompact(u.totalActiveSecondsLast7Days)} (7j)
                         </span>
                         <span className="text-[10px] text-[#5E6582]">
@@ -444,7 +444,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-[#08051B] tabular-nums">
+                          <span className="font-black text-[#120A2E] tabular-nums">
                             {u.loyaltyScore}/100
                           </span>
                           <span
@@ -463,7 +463,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             <button
                               type="button"
                               onClick={() => setSelectedLogUserId(u.userId)}
-                              className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-[10.5px] font-bold cursor-pointer transition"
+                              className="px-2.5 py-1 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] text-[10.5px] font-bold cursor-pointer transition"
                             >
                               Historique
                             </button>
@@ -489,9 +489,9 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       </div>
 
       {/* Journal Chronologique Détaillé 24/7 */}
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E5F1] flex items-center justify-between gap-2">
-          <h4 className="font-extrabold text-[#2E2A68] flex items-center gap-2">
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E6DFFF] flex items-center justify-between gap-2">
+          <h4 className="font-extrabold text-[#4C22B8] flex items-center gap-2">
             <Clock className="w-4 h-4 text-[#D97706]" />
             <span>
               Journal horodaté des connexions &amp; déconnexions ({filteredSessions.length})
@@ -515,10 +515,10 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
               return (
                 <div
                   key={s.id}
-                  className="cv-auto-row p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#F4F5FA]"
+                  className="cv-auto-row p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#F7F4FF]"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-center shrink-0 text-[#2E2A68]">
+                    <div className="w-8 h-8 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-center shrink-0 text-[#4C22B8]">
                       <DeviceIcon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -533,7 +533,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                           }
                           size="sm"
                         />
-                        <span className="font-bold text-[#08051B] truncate">
+                        <span className="font-bold text-[#120A2E] truncate">
                           {s.userName || s.userEmail || s.userId}
                         </span>
                         <span
@@ -544,7 +544,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                               livePresence
                             )?.isOnline ?? true)
                               ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
-                              : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
+                              : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582]'
                           }`}
                         >
                           {s.isOnlineNow &&
@@ -574,7 +574,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                         {s.isOnlineNow ? 'En cours' : formatExactDateTimeFr(s.disconnectedAtIso)}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-[#EEF0F8] text-[#B45309] font-bold">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#F2EEFF] text-[#B45309] font-bold">
                       {formatDurationCompact(s.durationSeconds)}
                     </span>
                   </div>

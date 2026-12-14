@@ -37,7 +37,7 @@ export const StudioLevelSlider: React.FC<StudioLevelSliderProps> = ({
     <div className={`studio-slider-container ${className}`}>
       {(label || showValue || icon) && (
         <div className="w-full flex items-center justify-between text-xs px-1">
-          <div className="flex items-center gap-1.5 font-semibold text-[#08051B]">
+          <div className="flex items-center gap-1.5 font-semibold text-[#120A2E]">
             {icon}
             {label && <span>{label}</span>}
           </div>

@@ -16,14 +16,14 @@ export const ReleaseCardGrid: React.FC<ReleaseCardGridProps> = ({
 }) => {
   if (tracks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-[#E2E5F1] text-center gap-3">
+      <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-[#E6DFFF] text-center gap-3">
         <Music2 className="w-10 h-10 text-[#5E6582]/40" />
         <p className="text-sm font-semibold text-[#3F445C]">Aucune release trouvée avec ces critères</p>
         <p className="text-xs text-[#3F445C]">Modifiez votre recherche ou réinitialisez les filtres actifs.</p>
         <button
           type="button"
           onClick={onResetFilters}
-          className="mt-2 px-4 py-2 rounded-xl bg-[#5448EE] text-white text-xs font-bold hover:bg-[#FF4D64] transition cursor-pointer"
+          className="mt-2 px-4 py-2 rounded-xl bg-[#681BFF] text-white text-xs font-bold hover:bg-[#FF4D64] transition cursor-pointer"
         >
           Réinitialiser les filtres
         </button>

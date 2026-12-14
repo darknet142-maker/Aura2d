@@ -14,11 +14,11 @@ export const AuditorDrmLicensesCard: React.FC<AuditorDrmLicensesCardProps> = ({ 
   ];
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <Lock className="w-4 h-4 text-[#0D9488]" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Coffre-fort DRM Mobile &amp; Licences Hors-Ligne ({offlineTracks.length} Titres)
           </h3>
         </div>
@@ -28,14 +28,14 @@ export const AuditorDrmLicensesCard: React.FC<AuditorDrmLicensesCardProps> = ({ 
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between">
+        <div className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between">
           <div>
             <span className="text-[9.5px] uppercase text-[#5E6582] block">Espace Chiffré Utilisé</span>
-            <span className="text-base font-black text-[#08051B]">25.4 Mo</span>
+            <span className="text-base font-black text-[#120A2E]">25.4 Mo</span>
           </div>
           <Smartphone className="w-4 h-4 text-[#0284C7]" />
         </div>
-        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between">
+        <div className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between">
           <div>
             <span className="text-[9.5px] uppercase text-[#5E6582] block">Fenêtre de Renouvellement</span>
             <span className="text-base font-black text-[#0D9488]">14 Jours Max</span>
@@ -48,14 +48,14 @@ export const AuditorDrmLicensesCard: React.FC<AuditorDrmLicensesCardProps> = ({ 
         {offlineTracks.map((t) => (
           <div
             key={t.id}
-            className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-xs"
+            className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between text-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-1.5 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] shrink-0 text-[#0D9488]">
+              <div className="p-1.5 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF] shrink-0 text-[#0D9488]">
                 <Lock className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="font-bold text-[#08051B] block truncate">{t.title}</span>
+                <span className="font-bold text-[#120A2E] block truncate">{t.title}</span>
                 <span className="text-[9.5px] text-[#5E6582] block truncate">
                   {t.artist} • {t.size} • Chiffrement : {t.cipher}
                 </span>

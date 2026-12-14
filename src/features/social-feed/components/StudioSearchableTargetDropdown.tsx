@@ -71,7 +71,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
       aria-label={isPlaying ? `Pause ${item.title}` : `Écouter l'extrait de ${item.title}`}
       title={`Écouter le Drop (30s) : ${item.title}`}
       className={`${compact ? 'h-6 px-2' : 'h-7 px-2.5'} rounded-full flex items-center gap-1 text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
-        isPlaying ? 'bg-[#5448EE] text-white' : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] border border-[#E2E5F1] hover:border-[#F59E0B]/45'
+        isPlaying ? 'bg-[#681BFF] text-white' : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] border border-[#E6DFFF] hover:border-[#F59E0B]/45'
       }`}
     >
       {isPlaying ? (
@@ -91,16 +91,16 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
         type="button" role="combobox" aria-expanded={isOpen} aria-controls={listboxId} aria-label={ariaLabel}
         onClick={() => { setIsOpen((v) => !v); setHighlightIdx(0); }}
         className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border px-2.5 py-2 text-left transition cursor-pointer ${
-          variant === 'studio-glass' ? 'bg-[#F4F5FA]/88 backdrop-blur-xl border-[#CBD0E4] shadow-[0_12px_30px_rgba(6,8,14,0.85)]' : 'bg-[#EEF0F8] border-[#D5DAEE] hover:border-amber-400/45'
+          variant === 'studio-glass' ? 'bg-[#F7F4FF]/88 backdrop-blur-xl border-[#CFC4F5] shadow-[0_12px_30px_rgba(6,8,14,0.85)]' : 'bg-[#F2EEFF] border-[#DBD2FA] hover:border-amber-400/45'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl overflow-hidden border border-[#D5DAEE] shrink-0">
+          <div className="w-8 h-8 rounded-xl overflow-hidden border border-[#DBD2FA] shrink-0">
             <CoverArtwork artworkType={selectedTarget.artworkType} coverUrl={selectedTarget.cover} title={selectedTarget.title} artist={selectedTarget.entityName} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs font-extrabold text-[#08051B] truncate">{selectedTarget.title}</span>
+              <span className="text-xs font-extrabold text-[#120A2E] truncate">{selectedTarget.title}</span>
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#FEF6E4] border border-[#F59E0B]/40 text-[9.5px] font-bold text-[#B45309] shrink-0">
                 <KindIcon className="w-2.5 h-2.5 shrink-0" />{kindLabel(selectedTarget.kind)}
               </span>
@@ -119,7 +119,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: -3 }}
             transition={SPRING_SNAPPY} style={{ transformOrigin: 'top center' }}
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-[95] rounded-2xl bg-white border border-[#CBD0E4] shadow-[0_22px_60px_rgba(6,8,14,0.96)] overflow-hidden flex flex-col"
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-[95] rounded-2xl bg-white border border-[#CFC4F5] shadow-[0_22px_60px_rgba(6,8,14,0.96)] overflow-hidden flex flex-col"
           >
             <div id={listboxId} role="listbox" aria-label="Liste des chansons" className="max-h-52 overflow-y-auto p-1.5 space-y-1">
               {filtered.length === 0 ? (
@@ -149,10 +149,10 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
                           setQuery('');
                         }
                       }}
-                      className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#5448EE]/18 border border-[#5448EE]/45' : idx === highlightIdx ? 'bg-[#EEF0F8]' : 'hover:bg-[#E4E7F4]'}`}
+                      className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#681BFF]/18 border border-[#681BFF]/45' : idx === highlightIdx ? 'bg-[#F2EEFF]' : 'hover:bg-[#EAE2FF]'}`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E2E5F1] shrink-0"><CoverArtwork artworkType={item.artworkType} coverUrl={item.cover} title={item.title} artist={item.entityName} /></div>
+                        <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E6DFFF] shrink-0"><CoverArtwork artworkType={item.artworkType} coverUrl={item.cover} title={item.title} artist={item.entityName} /></div>
                         <div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#3F445C] truncate">{item.title}</p><p className="text-[10.5px] text-[#3F445C] truncate">{item.subtitle} • {item.genre}</p></div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -164,10 +164,10 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
                 })
               )}
             </div>
-            <div className="border-t border-[#E2E5F1] bg-[#F4F5FA] p-2.5 flex items-center gap-2 shrink-0">
+            <div className="border-t border-[#E6DFFF] bg-[#F7F4FF] p-2.5 flex items-center gap-2 shrink-0">
               <Search className="w-3.5 h-3.5 text-[#D97706] shrink-0 ml-0.5" />
-              <input ref={searchInputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setHighlightIdx(0); }} placeholder="Recherche instantanée (titre, artiste, genre)..." aria-label="Recherche instantanée dans la liste" className="flex-1 min-w-0 bg-transparent text-xs text-[#08051B] placeholder-[#7A829E]/70 focus:outline-none" />
-              {query && <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} aria-label="Effacer la recherche" className="w-5 h-5 rounded-full bg-[#EEF0F8] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"><X className="w-3 h-3" /></button>}
+              <input ref={searchInputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setHighlightIdx(0); }} placeholder="Recherche instantanée (titre, artiste, genre)..." aria-label="Recherche instantanée dans la liste" className="flex-1 min-w-0 bg-transparent text-xs text-[#120A2E] placeholder-[#7A829E]/70 focus:outline-none" />
+              {query && <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} aria-label="Effacer la recherche" className="w-5 h-5 rounded-full bg-[#F2EEFF] text-[#120A2E] flex items-center justify-center shrink-0 cursor-pointer"><X className="w-3 h-3" /></button>}
             </div>
           </motion.div>
         )}

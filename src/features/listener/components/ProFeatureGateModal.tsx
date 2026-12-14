@@ -28,7 +28,7 @@ export const ProFeatureGateModal: React.FC<ProFeatureGateModalProps> = ({
       onClose={onClose}
       title={featureTitle}
       overlayClassName="fixed inset-0 z-[160] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-      contentClassName="relative w-full max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#D5DAEE] overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.92)] text-[#08051B] pb-[max(1.25rem,env(safe-area-inset-bottom))] focus:outline-none"
+      contentClassName="relative w-full max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#DBD2FA] overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.92)] text-[#120A2E] pb-[max(1.25rem,env(safe-area-inset-bottom))] focus:outline-none"
     >
       <div
         aria-hidden="true"
@@ -46,7 +46,7 @@ export const ProFeatureGateModal: React.FC<ProFeatureGateModalProps> = ({
               <Crown className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Accès Drop</span>
             </span>
-            <h2 className="text-base sm:text-lg font-bold text-[#08051B] leading-snug">
+            <h2 className="text-base sm:text-lg font-bold text-[#120A2E] leading-snug">
               {featureTitle}
             </h2>
           </div>
@@ -54,7 +54,7 @@ export const ProFeatureGateModal: React.FC<ProFeatureGateModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Fermer la fenêtre"
-            className="w-10 h-10 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center shrink-0 transition cursor-pointer"
+            className="w-10 h-10 rounded-full text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center shrink-0 transition cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -89,7 +89,7 @@ export const ProFeatureGateModal: React.FC<ProFeatureGateModalProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl p-3.5 bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between gap-3">
+          <div className="rounded-2xl p-3.5 bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#3F445C]">Pass 7 jours</p>
               <p className="text-xs text-[#9AA1B2] mt-0.5">
@@ -106,7 +106,7 @@ export const ProFeatureGateModal: React.FC<ProFeatureGateModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#2E2A68] transition cursor-pointer"
+            className="min-h-[46px] rounded-2xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-semibold text-[#4C22B8] transition cursor-pointer"
           >
             Plus tard
           </button>

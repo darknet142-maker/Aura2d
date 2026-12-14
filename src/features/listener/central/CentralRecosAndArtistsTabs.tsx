@@ -88,7 +88,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   hubTeamRoleFilter === f.id
                     ? 'bg-amber-400 text-[#080A0F] font-bold'
-                    : 'bg-[#EEF0F8] text-[#3F445C] hover:bg-[#E4E7F4]'
+                    : 'bg-[#F2EEFF] text-[#3F445C] hover:bg-[#EAE2FF]'
                 }`}
               >
                 {f.label}
@@ -103,11 +103,11 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                 <div key={ent.key} className="depth-3d-parent py-1">
                   <div
                     onClick={() => openUserEntitySheet(ent.name, ent.role)}
-                    className="depth-3d-card relative flex items-center justify-between p-3 rounded-2xl border bg-white/95 hover:bg-[#E4E7F4] border-[#E2E5F1] text-left transition cursor-pointer select-none"
+                    className="depth-3d-card relative flex items-center justify-between p-3 rounded-2xl border bg-white/95 hover:bg-[#EAE2FF] border-[#E6DFFF] text-left transition cursor-pointer select-none"
                   >
                     <div className="depth-3d-glass" />
                     <div className="depth-3d-content flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1]">
+                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E6DFFF]">
                         <CoverArtwork
                           artworkType={ent.artworkType}
                           coverUrl={ent.cover}
@@ -117,7 +117,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-[#08051B] truncate">{ent.name}</span>
+                          <span className="text-xs font-bold text-[#120A2E] truncate">{ent.name}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 ${
                               ent.role === 'ARTIST'

@@ -78,7 +78,7 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
 
   return (
     <div className="space-y-3 font-mono text-xs">
-      <div className="p-3.5 rounded-xl bg-[#F4F5FA] border border-[#F59E0B]/40 flex items-center justify-between">
+      <div className="p-3.5 rounded-xl bg-[#F7F4FF] border border-[#F59E0B]/40 flex items-center justify-between">
         <div>
           <span className="text-xs uppercase text-[#5E6582] block">Votre Solde Serveur</span>
           <span className="text-base font-extrabold text-[#D97706] tabular-nums">
@@ -87,13 +87,13 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
         </div>
         <div className="text-right">
           <span className="text-xs uppercase text-[#5E6582] block">Coût du Pass</span>
-          <span className="text-base font-extrabold text-[#08051B] tabular-nums">
+          <span className="text-base font-extrabold text-[#120A2E] tabular-nums">
             {tokensCost.toLocaleString('fr-FR')} JTN
           </span>
         </div>
       </div>
 
-      <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-1.5">
+      <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-1.5">
         <div className="flex items-center gap-1.5 text-[#0F766E] font-bold text-xs">
           <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Règle Commerciale : 100 % Jetons (Débit ACID Serveur)</span>
@@ -145,7 +145,7 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
             <button
               type="button"
               onClick={onGoToMissions}
-              className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#CBD0E4] text-[#08051B] font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#CFC4F5] text-[#120A2E] font-bold flex items-center justify-center gap-2 cursor-pointer transition"
             >
               <Coins className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
               <span>Gagner des jetons dans l&apos;espace Missions</span>

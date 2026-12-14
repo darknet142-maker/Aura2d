@@ -190,13 +190,13 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
       onClose={onClose}
       title={portal ? `Dossier & Continuité — ${portal.entityName}` : 'Dossier Portail'}
       overlayClassName="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/82 backdrop-blur-md"
-      contentClassName="relative w-full max-w-4xl rounded-t-[26px] sm:rounded-[26px] bg-white border border-[#D5DAEE] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#08051B] focus:outline-none"
+      contentClassName="relative w-full max-w-4xl rounded-t-[26px] sm:rounded-[26px] bg-white border border-[#DBD2FA] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#120A2E] focus:outline-none"
     >
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5F1] bg-white">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E6DFFF] bg-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <FileSearch className="w-4 h-4 text-[#0284C7] shrink-0" />
-            <h3 className="text-sm font-black text-[#2E2A68] truncate">
+            <h3 className="text-sm font-black text-[#4C22B8] truncate">
               Dossier Chronologique Dormant — {portal?.entityName}
             </h3>
             <span
@@ -218,7 +218,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
           type="button"
           onClick={onClose}
           aria-label="Fermer le dossier"
-          className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -253,7 +253,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
           </div>
 
           {allOtherPortals.length > 0 && (
-            <div className="pt-3 border-t border-[#E2E5F1] flex flex-wrap items-center gap-2">
+            <div className="pt-3 border-t border-[#E6DFFF] flex flex-wrap items-center gap-2">
               <ArrowRightLeft className="w-4 h-4 text-[#B45309] shrink-0" />
               <select
                 value={migrateTargetId}
@@ -262,7 +262,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
                   setConfirmMigrate(false);
                 }}
                 aria-label="Portail cible pour migration de données"
-                className="flex-1 min-w-[200px] min-h-[38px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+                className="flex-1 min-w-[200px] min-h-[38px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
               >
                 <option value="">Sélectionner le portail recréé cible…</option>
                 {allOtherPortals.map((p) => (
@@ -286,14 +286,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
                     type="button"
                     disabled={migrating}
                     onClick={() => void handleMigrateData()}
-                    className="min-h-[38px] px-3.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-extrabold cursor-pointer"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white font-extrabold cursor-pointer"
                   >
                     {migrating ? 'Transfert…' : 'Confirmer la migration complète'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmMigrate(false)}
-                    className="px-2 py-1 text-[#5E6582] hover:text-[#08051B] cursor-pointer"
+                    className="px-2 py-1 text-[#5E6582] hover:text-[#120A2E] cursor-pointer"
                   >
                     Annuler
                   </button>
@@ -312,7 +312,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
             </h4>
             <div className="space-y-2">
               {strikes.map((s) => (
-                <div key={s.id} className="p-3 rounded-xl bg-[#EEF0F8] border border-[#FF4775]/40 space-y-1">
+                <div key={s.id} className="p-3 rounded-xl bg-[#F2EEFF] border border-[#FF4775]/40 space-y-1">
                   <div className="flex items-center justify-between gap-2 text-[10.5px]">
                     <span className="font-extrabold text-[#BE1847]">
                       {s.reasonCode} {s.triggeredAutoSuspension ? '• AUTO-SUSPENSION DÉCLENCHÉE' : ''}
@@ -336,7 +336,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
         {/* Journal Chronologique Horodaté */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+            <h4 className="font-extrabold text-[#4C22B8] flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
               <span>Historique Chronologique Horodaté</span>
             </h4>
@@ -345,14 +345,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               placeholder="Filtrer par action (PDF, LOGIN, COLLAB, ROSTER…)"
-              className="min-w-[220px] min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+              className="min-w-[220px] min-h-[36px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
             />
           </div>
 
           {loading ? (
             <ListRowsSkeleton rows={4} label="Chargement du dossier chronologique..." />
           ) : events.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center text-[#5E6582]">
+            <div className="p-8 rounded-2xl bg-white border border-dashed border-[#DBD2FA] text-center text-[#5E6582]">
               <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-[#64748B]" />
               Aucun événement enregistré pour ce filtre. Toutes les prochaines actions seront consignées ici avec horodatage et hash SHA-256.
             </div>
@@ -361,14 +361,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl bg-white border border-[#E2E5F1] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-3 rounded-xl bg-white border border-[#E6DFFF] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="px-2 py-0.5 rounded bg-[#ECFAFE] text-[#0369A1] font-mono text-[10px] font-bold">
                         {ev.actionCode}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#2E2A68] text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-[#F2EEFF] text-[#4C22B8] text-[10px] font-bold">
                         {ev.actorRole}
                       </span>
                       <span className="font-mono text-[10px] text-[#64748B]">

@@ -160,12 +160,12 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
       role="dialog"
       aria-modal="true"
       aria-label={`Statut de ${currentGroup.userName}`}
-      className="fixed inset-0 z-[140] bg-[#EEF0F8]/95 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[140] bg-[#F2EEFF]/95 backdrop-blur-xl flex items-center justify-center p-0 sm:p-4"
     >
       <div
         onPointerDown={() => setIsPaused(true)}
         onPointerUp={() => setIsPaused(false)}
-        className="relative h-full max-h-[100dvh] sm:max-h-[90dvh] aspect-[9/16] w-auto max-w-full bg-white sm:rounded-3xl border border-[#D5DAEE] overflow-hidden flex flex-col justify-between"
+        className="relative h-full max-h-[100dvh] sm:max-h-[90dvh] aspect-[9/16] w-auto max-w-full bg-white sm:rounded-3xl border border-[#DBD2FA] overflow-hidden flex flex-col justify-between"
       >
         {videoUrl ? (
           <video
@@ -180,7 +180,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
           </video>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 bg-white">
-            <div className="w-44 h-44 rounded-2xl overflow-hidden border border-[#D5DAEE] mb-5">
+            <div className="w-44 h-44 rounded-2xl overflow-hidden border border-[#DBD2FA] mb-5">
               <CoverArtwork
                 artworkType={activeStory.target.artworkType}
                 coverUrl={activeStory.target.cover}
@@ -237,7 +237,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                   type="button"
                   onClick={() => setIsMuted((m) => !m)}
                   aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-                  className="w-9 h-9 rounded-full bg-black/55 border border-[#D5DAEE] text-[#F4F5F7] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-black/55 border border-[#DBD2FA] text-[#F4F5F7] flex items-center justify-center cursor-pointer"
                 >
                   {isMuted ? <VolumeX className="w-4 h-4" strokeWidth={1.5} /> : <Volume2 className="w-4 h-4" strokeWidth={1.5} />}
                 </button>
@@ -247,7 +247,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                   type="button"
                   onClick={() => onDeleteStatus(activeStory.id)}
                   aria-label="Supprimer ce statut"
-                  className="w-9 h-9 rounded-full bg-[#E4E0FC] hover:bg-[#5448EE] border border-[#5448EE]/45 text-white flex items-center justify-center transition-colors duration-150 cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#E6DCFF] hover:bg-[#681BFF] border border-[#681BFF]/45 text-white flex items-center justify-center transition-colors duration-150 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                 </button>
@@ -261,7 +261,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                   }}
                   aria-label={`Signaler le statut de ${activeStory.userName}`}
                   title="Signaler ce statut"
-                  className="w-9 h-9 rounded-full bg-black/55 border border-[#D5DAEE] text-[#C9CED9] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-black/55 border border-[#DBD2FA] text-[#C9CED9] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
                 >
                   <Flag className="w-4 h-4" strokeWidth={1.6} />
                 </button>
@@ -270,7 +270,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                 type="button"
                 onClick={onClose}
                 aria-label="Fermer le statut"
-                className="w-9 h-9 rounded-full bg-black/55 border border-[#D5DAEE] text-[#F4F5F7] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full bg-black/55 border border-[#DBD2FA] text-[#F4F5F7] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.5} />
               </button>
@@ -284,7 +284,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
             type="button"
             onClick={goPrev}
             aria-label="Statut précédent"
-            className="w-11 h-24 flex items-center justify-start text-[#08051B]/60 hover:text-[#08051B] cursor-pointer"
+            className="w-11 h-24 flex items-center justify-start text-[#120A2E]/60 hover:text-[#120A2E] cursor-pointer"
           >
             <ChevronLeft className="w-6 h-6" strokeWidth={1.5} />
           </button>
@@ -292,7 +292,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
             type="button"
             onClick={goNext}
             aria-label="Statut suivant"
-            className="w-11 h-24 flex items-center justify-end text-[#08051B]/60 hover:text-[#08051B] cursor-pointer"
+            className="w-11 h-24 flex items-center justify-end text-[#120A2E]/60 hover:text-[#120A2E] cursor-pointer"
           >
             <ChevronRight className="w-6 h-6" strokeWidth={1.5} />
           </button>
@@ -307,7 +307,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
           <button
             type="button"
             onClick={() => { onClose(); onOpenTarget(activeStory.target); }}
-            className="w-full p-2.5 rounded-xl bg-[#EEF0F8]/90 border border-[#D5DAEE] flex items-center justify-between gap-2.5 text-left hover:border-[#5448EE]/45 transition-colors duration-150 cursor-pointer"
+            className="w-full p-2.5 rounded-xl bg-[#F2EEFF]/90 border border-[#DBD2FA] flex items-center justify-between gap-2.5 text-left hover:border-[#681BFF]/45 transition-colors duration-150 cursor-pointer"
           >
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#3F445C] truncate">{activeStory.target.title}</p>
@@ -324,8 +324,8 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
               aria-label={`J’aime (${activeStory.likedByUserIds.length})`}
               className={`min-h-[44px] flex-1 px-2.5 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 isLiked
-                  ? 'bg-[#5448EE] border-[#5448EE] text-white'
-                  : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#08051B]'
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white'
+                  : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#120A2E]'
               }`}
             >
               <ThumbsUp className={`w-3.5 h-3.5 shrink-0 ${isLiked ? 'fill-current' : ''}`} strokeWidth={1.5} />
@@ -340,8 +340,8 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                 aria-label={`Je n’aime pas (${activeStory.dislikedByUserIds.length})`}
                 className={`min-h-[44px] px-3 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                   isDisliked
-                    ? 'bg-[#E4E7F4] border-[#CBD0E4] text-[#08051B]'
-                    : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#5E6582]'
+                    ? 'bg-[#EAE2FF] border-[#CFC4F5] text-[#120A2E]'
+                    : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#5E6582]'
                 }`}
               >
                 <ThumbsDown className={`w-3.5 h-3.5 shrink-0 ${isDisliked ? 'fill-current' : ''}`} strokeWidth={1.5} />
@@ -357,7 +357,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
               className={`min-h-[44px] px-3 rounded-xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${
                 isReDropped
                   ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]'
-                  : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#5E6582]'
+                  : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#5E6582]'
               }`}
             >
               <Repeat2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
@@ -368,7 +368,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
               type="button"
               onClick={() => { onClose(); onReplyWithVideo('DROP_MUSIC_30S', activeStory.target); }}
               aria-label="Répondre en vidéo 30 secondes"
-              className="min-h-[44px] w-11 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#5448EE] flex items-center justify-center shrink-0 cursor-pointer"
+              className="min-h-[44px] w-11 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-[#681BFF] flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Video className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -378,7 +378,7 @@ export const StatusFullscreenViewerModal: React.FC<StatusFullscreenViewerModalPr
                 type="button"
                 onClick={handleDownload}
                 aria-label="Télécharger la vidéo"
-                className="min-h-[44px] w-11 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#5E6582] flex items-center justify-center shrink-0 cursor-pointer"
+                className="min-h-[44px] w-11 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-[#5E6582] flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <Download className="w-4 h-4" strokeWidth={1.5} />
               </button>

@@ -44,14 +44,14 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
 
   return (
     <div className="flex-1 w-full overflow-y-auto flex flex-col gap-3 pr-0.5">
-      <div className="w-full bg-white border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1]">
+      <div className="w-full bg-white border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center text-[#0D9488] shrink-0">
               <Shield className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-xs font-bold text-[#2E2A68] truncate">
+              <h3 className="text-xs font-bold text-[#4C22B8] truncate">
                 Coffre-fort DRM Sandbox (Exclusif Admin)
               </h3>
               <p className="text-[11px] text-[#3F445C] truncate">
@@ -65,7 +65,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
             <select
               value={targetTrack.id}
               onChange={(e) => setAdminDrmTargetTrackId(e.target.value)}
-              className="bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2.5 py-1.5 text-xs text-[#08051B] focus:outline-none"
+              className="bg-[#F7F4FF] border border-[#DBD2FA] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] focus:outline-none"
             >
               {allTracksFlat.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -85,13 +85,13 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
         </div>
 
         {adminDrmStatusMsg && (
-          <div className="px-3 py-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] text-[11px] font-mono text-[#B45309]">
+          <div className="px-3 py-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF] text-[11px] font-mono text-[#B45309]">
             {adminDrmStatusMsg}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
             <span className="text-[#5E6582] block">Statut Clé CryptoKey</span>
             <span
               className={!drmRec
@@ -107,7 +107,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
                   : 'Verrouillée RAM (extractable: false)'}
             </span>
           </div>
-          <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1]">
+          <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF]">
             <span className="text-[#5E6582] block">Conteneur Audio Local</span>
             <span
               className={!drmRec
@@ -125,14 +125,14 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-1.5">
+        <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
             <span className="text-[#5E6582] uppercase tracking-wider font-semibold">
               Inspecteur Binaire Stocké (Illisible par VLC / Fichiers)
             </span>
             <span className="text-[#0D9488] font-mono">IV: 96-bit GCM</span>
           </div>
-          <p className="font-mono text-[10px] leading-relaxed text-[#B45309]/90 break-all select-all bg-[#EEF0F8]/50 p-2 rounded-lg border border-[#E8EBF5]">
+          <p className="font-mono text-[10px] leading-relaxed text-[#B45309]/90 break-all select-all bg-[#F2EEFF]/50 p-2 rounded-lg border border-[#E8EBF5]">
             {!drmRec
               ? 'Aucun flux binaire chiffré pour ce titre. Cliquez sur "Chiffrer en Sandbox" pour générer les chunks AES-256-GCM.'
               : drmRec.corrupted
@@ -153,10 +153,10 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
         </div>
       </div>
 
-      <div className="w-full bg-white border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-3">
-        <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1]">
+      <div className="w-full bg-white border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-3">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF]">
           <div className="min-w-0">
-            <h3 className="text-xs font-bold text-[#2E2A68] truncate">
+            <h3 className="text-xs font-bold text-[#4C22B8] truncate">
               Synchronisation Offline-First (/api/sync-metrics)
             </h3>
             <p className="text-[11px] text-[#3F445C] truncate">
@@ -189,7 +189,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
               type="button"
               onClick={() => streamTracker.sync()}
               disabled={!syncSnapshot.isOnline || syncSnapshot.queue.length === 0}
-              className="px-2.5 py-1.5 rounded-lg bg-[#5448EE] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-lg bg-[#681BFF] text-white text-xs font-bold disabled:opacity-40 flex items-center gap-1"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${
@@ -202,7 +202,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-2">
             <span className="font-mono text-xs text-[#B45309] font-semibold">
               En attente ({syncSnapshot.queue.length})
             </span>
@@ -218,7 +218,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
                     className="flex items-center justify-between px-2 py-1.5 rounded bg-white border border-[#F59E0B]/40 font-mono text-[11px]"
                   >
                     <span className="text-[#B45309] uppercase">{evt.action}</span>
-                    <span className="text-[#08051B] truncate mx-2">
+                    <span className="text-[#120A2E] truncate mx-2">
                       {evt.trackId}
                     </span>
                     <span className="text-[#5E6582] text-[10px] shrink-0">
@@ -230,7 +230,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
             )}
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-2">
             <span className="font-mono text-xs text-[#0D9488] font-semibold">
               Synchronisés ({syncSnapshot.totalSyncedCount})
             </span>
@@ -246,7 +246,7 @@ export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
                     className="flex items-center justify-between px-2 py-1.5 rounded bg-white border border-emerald-500/20 font-mono text-[11px]"
                   >
                     <span className="text-[#0F766E] uppercase">{evt.action}</span>
-                    <span className="text-[#08051B] truncate mx-2">
+                    <span className="text-[#120A2E] truncate mx-2">
                       {evt.trackId}
                     </span>
                     <Check className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />

@@ -201,7 +201,7 @@ export const PartnerAssistedUploadWorkspace: React.FC<PartnerAssistedUploadWorks
           <button
             type="button"
             onClick={() => setStatusNotice(null)}
-            className="text-[11px] text-[#0369A1] hover:text-[#08051B] cursor-pointer shrink-0"
+            className="text-[11px] text-[#0369A1] hover:text-[#120A2E] cursor-pointer shrink-0"
           >
             Fermer
           </button>

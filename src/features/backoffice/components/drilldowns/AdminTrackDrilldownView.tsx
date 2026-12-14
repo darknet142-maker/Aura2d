@@ -34,12 +34,12 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
   onDeleteTrack,
 }) => {
   return (
-    <div className="w-full flex flex-col bg-white border border-[#E2E5F1] rounded-2xl p-4 gap-4">
-      <div className="w-full flex items-center justify-between gap-2 pb-3 border-b border-[#E2E5F1] shrink-0">
+    <div className="w-full flex flex-col bg-white border border-[#E6DFFF] rounded-2xl p-4 gap-4">
+      <div className="w-full flex items-center justify-between gap-2 pb-3 border-b border-[#E6DFFF] shrink-0">
           <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-medium text-[#08051B] flex items-center gap-1.5 shrink-0 cursor-pointer"
+          className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-medium text-[#120A2E] flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Retour</span>
@@ -57,7 +57,7 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto flex flex-col gap-4 pr-0.5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-4">
           <div className="flex items-center gap-3.5 min-w-0 w-full sm:w-auto">
             <div className="w-16 h-16 rounded-xl overflow-hidden cover-card-bevel cover-gloss-sheen shrink-0">
               <CoverArtwork
@@ -68,20 +68,20 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
               />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="px-2 py-0.5 rounded bg-[#EEECFD] text-[#5448EE] text-[10px] font-mono">
+              <span className="px-2 py-0.5 rounded bg-[#F1ECFF] text-[#681BFF] text-[10px] font-mono">
                 {selectedTrackDetail.track.category}
               </span>
-              <h2 className="text-base font-bold text-[#08051B] truncate mt-1">
+              <h2 className="text-base font-bold text-[#120A2E] truncate mt-1">
                 {selectedTrackDetail.track.title}
               </h2>
               <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                 <button
                   type="button"
                   onClick={() => onSelectArtist(selectedTrackDetail.track.artist)}
-                  className="text-xs text-[#5E6582] hover:text-[#08051B] flex items-center gap-1 truncate cursor-pointer"
+                  className="text-xs text-[#5E6582] hover:text-[#120A2E] flex items-center gap-1 truncate cursor-pointer"
                 >
                   <span className="truncate">{selectedTrackDetail.track.artist}</span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#5448EE]" />
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#681BFF]" />
                 </button>
                 {selectedTrackDetail.track.featuringArtists &&
                   selectedTrackDetail.track.featuringArtists.map((feat) => (
@@ -102,7 +102,7 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
             <button
               type="button"
               onClick={() => onPlayTrackInPlayer(selectedTrackDetail)}
-              className="px-3.5 py-2 rounded-xl bg-[#5448EE] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#681BFF] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Lire</span>
@@ -117,7 +117,7 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
                   featuringInput: (selectedTrackDetail.track.featuringArtists || []).join(', '),
                 })
               }
-              className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] cursor-pointer"
+              className="p-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-[#120A2E] cursor-pointer"
               title="Modifier"
             >
               <Edit3 className="w-4 h-4" />
@@ -136,29 +136,29 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex items-center justify-between">
-            <Play className="w-4 h-4 fill-current text-[#5448EE]" />
-            <span className="font-mono text-sm font-bold text-[#08051B]">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex items-center justify-between">
+            <Play className="w-4 h-4 fill-current text-[#681BFF]" />
+            <span className="font-mono text-sm font-bold text-[#120A2E]">
               {formatCompactCount(
                 selectedTrackDetail.track.realPlays,
                 selectedTrackDetail.track.displayPlaysFormatted
               )}
             </span>
           </div>
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex items-center justify-between">
             <Repeat className="w-4 h-4 text-[#B45309]" />
             <span className="font-mono text-sm font-bold text-[#B45309]">
               {selectedTrackDetail.track.loopPlaysCount}
             </span>
           </div>
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex items-center justify-between">
             <Heart className="w-4 h-4 fill-current text-[#E0285A]" />
             <span className="font-mono text-sm font-bold text-[#E0285A]">
               {selectedTrackDetail.track.likesCount} •{' '}
               {selectedTrackDetail.track.recommendationsCount} recos
             </span>
           </div>
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex items-center justify-between">
             <Zap className="w-4 h-4 text-[#0D9488]" />
             <span className="font-mono text-sm font-bold text-[#0D9488]">
               30s: {selectedTrackDetail.track.retention30sPct}% / Fin:{' '}
@@ -168,16 +168,16 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-4 flex flex-col gap-2.5">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Crédits Studio &amp; Plume
             </span>
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 text-[#5E6582]">
-                <Building2 className="w-3.5 h-3.5 text-[#5448EE]" />
+                <Building2 className="w-3.5 h-3.5 text-[#681BFF]" />
                 Label
               </span>
-              <span className="font-semibold text-[#08051B] truncate max-w-[160px]">
+              <span className="font-semibold text-[#120A2E] truncate max-w-[160px]">
                 {selectedTrackDetail.track.labelName}
               </span>
             </div>
@@ -186,7 +186,7 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
                 <Sliders className="w-3.5 h-3.5 text-[#0D9488]" />
                 Beatmaker
               </span>
-              <span className="font-semibold text-[#08051B] truncate max-w-[160px]">
+              <span className="font-semibold text-[#120A2E] truncate max-w-[160px]">
                 {selectedTrackDetail.track.beatmakerName}
               </span>
             </div>
@@ -195,7 +195,7 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
                 <Headphones className="w-3.5 h-3.5 text-[#B45309]" />
                 Ingé Son
               </span>
-              <span className="font-semibold text-[#08051B] truncate max-w-[160px]">
+              <span className="font-semibold text-[#120A2E] truncate max-w-[160px]">
                 {selectedTrackDetail.track.soundEngineerName}
               </span>
             </div>
@@ -210,13 +210,13 @@ export const AdminTrackDrilldownView: React.FC<AdminTrackDrilldownProps> = ({
             </div>
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-4 flex flex-col gap-2.5">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Paramètres Audio &amp; Impact Texte
             </span>
             <div className="flex items-center justify-between text-xs font-mono">
               <span className="text-[#5E6582]">Durée totale</span>
-              <span className="text-[#08051B] font-bold">
+              <span className="text-[#120A2E] font-bold">
                 {formatTime(selectedTrackDetail.track.duration)}
               </span>
             </div>

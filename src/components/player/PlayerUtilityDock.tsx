@@ -35,7 +35,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
   onNotifyProRequired,
 }) => {
   return (
-    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-1.5 mt-1 pt-1.5 border-t border-[#E2E5F1]">
+    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-1.5 mt-1 pt-1.5 border-t border-[#E6DFFF]">
       {/* 1. Ajouter à une sélection / Playlist */}
       <button
         type="button"
@@ -66,15 +66,15 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
       <button
         type="button"
         onClick={onOpenTrendStudio}
-        className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-[#5448EE] hover:bg-[#4336DF] text-white border border-[#D5DAEE] active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white shadow-[0_8px_18px_-4px_rgba(104,27,255,0.52)] active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#681BFF]"
         aria-label="Lancer l'enregistrement d'une vidéo Trend 30s"
         title="Créer une vidéo Trend de 30 secondes"
       >
         <span className="relative flex items-center justify-center">
           <DropVideoStudioIcon className="w-5 h-5" />
-          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-white" />
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#FFE09E]" />
         </span>
-        <span className="absolute -bottom-1 px-1.5 py-[1.5px] rounded-full bg-[#EEF0F8] text-[#B45309] text-[8.5px] font-mono font-bold leading-none border border-[#F59E0B]/40">
+        <span className="absolute -bottom-1.5 px-1.5 py-[2px] rounded-full bg-[linear-gradient(90deg,#FFD36E_0%,#FF9F1C_100%)] text-[#3B1800] text-[8.5px] font-mono font-extrabold leading-none shadow-sm">
           30s
         </span>
       </button>

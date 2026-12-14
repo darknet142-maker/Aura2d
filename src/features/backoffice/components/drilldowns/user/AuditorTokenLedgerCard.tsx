@@ -35,11 +35,11 @@ export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ 
   ];
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <Coins className="w-4 h-4 text-[#D97706]" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Grand Livre des Jetons &amp; Audit ({wallet.availableBalanceTokens} JTN Disponibles)
           </h3>
         </div>
@@ -49,19 +49,19 @@ export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ 
       </div>
 
       <div className="grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <span className="text-[9.5px] uppercase text-[#5E6582] block">Solde Courant</span>
           <span className="text-lg font-black text-[#D97706]">{wallet.availableBalanceTokens.toLocaleString('fr-FR')}</span>
           <span className="text-[9px] text-[#5E6582] block">Jetons Actifs</span>
         </div>
-        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <span className="text-[9.5px] uppercase text-[#5E6582] block">Total Gagné</span>
           <span className="text-lg font-black text-[#0D9488]">{wallet.lifetimeEarnedTokens.toLocaleString('fr-FR')}</span>
           <span className="text-[9px] text-[#5E6582] block">Missions Validées</span>
         </div>
-        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <span className="text-[9.5px] uppercase text-[#5E6582] block">Dépensé Pass</span>
-          <span className="text-lg font-black text-[#08051B]">{wallet.lifetimeSpentTokens.toLocaleString('fr-FR')}</span>
+          <span className="text-lg font-black text-[#120A2E]">{wallet.lifetimeSpentTokens.toLocaleString('fr-FR')}</span>
           <span className="text-[9px] text-[#5E6582] block">Abonnements Modèle A</span>
         </div>
       </div>
@@ -70,7 +70,7 @@ export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ 
         {fallbackEntries.map((tx) => (
           <div
             key={tx.transactionId}
-            className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-xs"
+            className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between text-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div className={`p-1.5 rounded-lg border shrink-0 ${
@@ -79,7 +79,7 @@ export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ 
                 {tx.reason === 'MISSION_REWARD' ? <ArrowDownRight className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
               </div>
               <div className="min-w-0">
-                <span className="font-bold text-[#08051B] block truncate">
+                <span className="font-bold text-[#120A2E] block truncate">
                   {tx.reason === 'MISSION_REWARD' ? 'Récompense Mission Sponsorisée' : 'Déblocage Pass Abonnement'}
                 </span>
                 <span className="text-[9.5px] text-[#5E6582] block truncate">

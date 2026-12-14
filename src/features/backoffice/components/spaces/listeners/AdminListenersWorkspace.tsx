@@ -109,8 +109,8 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
   return (
     <div className="flex flex-col gap-4 w-full font-mono text-xs">
       {/* 1. Métriques Broadcast Auditeurs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <div className="flex items-center justify-between gap-1.5 text-[#5E6582] text-[10px] uppercase">
             <span className="flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-[#0D9488]" />
@@ -118,7 +118,7 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
             </span>
             <PresenceIndicatorLed isOnline={onlineNowCount > 0} size="sm" />
           </div>
-          <span className="text-xl font-extrabold text-[#08051B] block mt-1 tabular-nums">
+          <span className="text-xl font-extrabold text-[#120A2E] block mt-1 tabular-nums">
             {onlineNowCount}{' '}
             <span className="text-xs font-normal text-[#5E6582]">/ {usersCount} inscrits</span>
           </span>
@@ -129,32 +129,32 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
           </span>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <div className="flex items-center gap-1.5 text-[#5E6582] text-[10px] uppercase">
             <Coins className="w-3.5 h-3.5 text-[#D97706]" />
             <span>Pass Débloqués</span>
           </div>
-          <span className="text-xl font-extrabold text-[#08051B] block mt-1">Modèle A</span>
+          <span className="text-xl font-extrabold text-[#120A2E] block mt-1">Modèle A</span>
           <span className="text-[9.5px] text-[#D97706]">100% Jetons Sponsors</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <div className="flex items-center gap-1.5 text-[#5E6582] text-[10px] uppercase">
             <Award className="w-3.5 h-3.5 text-[#0D9488]" />
             <span>Écoutes Cumulées</span>
           </div>
-          <span className="text-xl font-extrabold text-[#08051B] block mt-1 tabular-nums">
+          <span className="text-xl font-extrabold text-[#120A2E] block mt-1 tabular-nums">
             {totalPlays}
           </span>
           <span className="text-[9.5px] text-[#5E6582]">Streams validés</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
           <div className="flex items-center gap-1.5 text-[#5E6582] text-[10px] uppercase">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#5448EE]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#681BFF]" />
             <span>Protection ECG</span>
           </div>
-          <span className="text-xl font-extrabold text-[#08051B] block mt-1 tabular-nums">
+          <span className="text-xl font-extrabold text-[#120A2E] block mt-1 tabular-nums">
             Actif
           </span>
           <span className="text-[9.5px] text-[#0D9488]">Contrôle 30s &amp; volume</span>
@@ -162,12 +162,12 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
       </div>
 
       {/* 2. Sous-Navigation Calme */}
-      <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] w-fit">
+      <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] w-fit">
         <button
           type="button"
           onClick={() => setSubTab('DIRECTORY')}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
-            subTab === 'DIRECTORY' ? 'bg-[#EEF0F8] text-[#08051B] shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
+            subTab === 'DIRECTORY' ? 'bg-[#F2EEFF] text-[#120A2E] shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
@@ -179,8 +179,8 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
           onClick={() => setSubTab('SESSIONS_247')}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
             subTab === 'SESSIONS_247'
-              ? 'bg-[#EEF0F8] text-[#08051B] shadow-sm'
-              : 'text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#F2EEFF] text-[#120A2E] shadow-sm'
+              : 'text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <PresenceIndicatorLed isOnline={onlineNowCount > 0} size="sm" />
@@ -194,7 +194,7 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
             subTab === 'BLUE_BADGES'
               ? 'bg-[#ECFAFE] text-[#0369A1] border border-[#35CCF0]/55 shadow-sm'
-              : 'text-[#5E6582] hover:text-[#08051B]'
+              : 'text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <BadgeCheck className="w-3.5 h-3.5 text-[#0284C7]" />
@@ -211,8 +211,8 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
           onClick={() => setSubTab('SUBSCRIPTIONS')}
           className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
             subTab === 'SUBSCRIPTIONS'
-              ? 'bg-[#EEF0F8] text-[#08051B] shadow-sm'
-              : 'text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#F2EEFF] text-[#120A2E] shadow-sm'
+              : 'text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <CreditCard className="w-3.5 h-3.5" />
@@ -240,18 +240,18 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
           }}
         />
       ) : subTab === 'BLUE_BADGES' ? (
-        <section className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+        <section className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
             <div className="flex items-center gap-2">
               <BadgeCheck className="w-4 h-4 text-[#0284C7]" />
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
                 Demandes de Certification Badge Bleu ({badgeRequests.length})
               </h3>
             </div>
             <button
               type="button"
               onClick={() => void fetchBadgeRequests()}
-              className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs font-bold text-[#2E2A68] hover:text-[#08051B] flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-xs font-bold text-[#4C22B8] hover:text-[#120A2E] flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingBadges ? 'animate-spin' : ''}`} />
               <span>Actualiser</span>
@@ -269,15 +269,15 @@ export const AdminListenersWorkspace: React.FC<AdminListenersWorkspaceProps> = (
                 return (
                   <div
                     key={reqItem.userId}
-                    className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3"
+                    className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#08051B]">{reqItem.displayName}</span>
+                        <span className="font-bold text-[#120A2E]">{reqItem.displayName}</span>
                         {reqItem.username && (
                           <span className="text-[10px] text-[#5E6582]">@{reqItem.username}</span>
                         )}
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#F4F5FA] text-[#2E2A68] border border-[#E2E5F1]">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#F7F4FF] text-[#4C22B8] border border-[#E6DFFF]">
                           {reqItem.role}
                         </span>
                       </div>

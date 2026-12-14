@@ -11,11 +11,11 @@ export const StoresBreakdownCard: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
         <div className="flex items-center gap-2">
           <PieChart className="w-4 h-4 text-[#0284C7]" />
-          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#08051B]">
+          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#120A2E]">
             Répartition des Canaux de Paiement (12 Derniers Mois)
           </span>
         </div>

@@ -24,26 +24,26 @@ export const ReactBrandMark: React.FC<{ className?: string }> = ({
   >
     <defs>
       <linearGradient id="reactEditorialGrad" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" />
-        <stop offset="100%" stopColor="#D7DCE6" />
+        <stop offset="0%" stopColor="#8B3DFF" />
+        <stop offset="100%" stopColor="#681BFF" />
       </linearGradient>
     </defs>
-    {/* Triangle Play net blanc éditorial */}
+    {/* Triangle Play net violet électrique DROP */}
     <path
       d="M7.5 8.8C7.5 5.95 10.6 4.18 13.08 5.6L32.8 16.8C35.3 18.22 35.3 21.78 32.8 23.2L13.08 34.4C10.6 35.82 7.5 34.05 7.5 31.2V8.8Z"
       fill="url(#reactEditorialGrad)"
     />
-    {/* 3 barres d'onde vocale découpées en obsidienne */}
-    <rect x="13" y="15.5" width="2.5" height="9" rx="1.25" fill="#080A0F" />
-    <rect x="17.5" y="11.5" width="2.5" height="17" rx="1.25" fill="#080A0F" />
-    <rect x="22" y="15" width="2.5" height="10" rx="1.25" fill="#080A0F" />
-    {/* Point signature « . » carmin live DROP */}
-    <circle cx="33.5" cy="31.5" r="4.2" fill="#EF233C" />
+    {/* 3 barres d'onde vocale découpées en blanc pur */}
+    <rect x="13" y="15.5" width="2.5" height="9" rx="1.25" fill="#FFFFFF" />
+    <rect x="17.5" y="11.5" width="2.5" height="17" rx="1.25" fill="#FFFFFF" />
+    <rect x="22" y="15" width="2.5" height="10" rx="1.25" fill="#FFFFFF" />
+    {/* Point signature « . » rose-corail live DROP */}
+    <circle cx="33.5" cy="31.5" r="4.2" fill="#FF2D6B" />
   </svg>
 );
 
 /**
- * Mot-symbole officiel « React. » (toujours avec son point final, police Plus Jakarta Sans conservée).
+ * Mot-symbole officiel « React. » (toujours avec son point final, police unifiée DM Sans).
  */
 export const ReactBrandLogo: React.FC<ReactBrandLogoProps> = ({
   className = '',
@@ -65,18 +65,18 @@ export const ReactBrandLogo: React.FC<ReactBrandLogoProps> = ({
       <ReactBrandMark className={`${markSize} shrink-0`} />
       <div className="flex flex-col leading-none">
         <div className="inline-flex items-baseline gap-1.5">
-          <span className={`${textSize} font-black tracking-[-0.03em] text-[#08051B]`}>
-            React<span className="text-[#EF233C]">.</span>
+          <span className={`${textSize} font-black tracking-[-0.03em] text-[#120A2E]`}>
+            React<span className="text-[#FF2D6B]">.</span>
           </span>
           {showByDrop && (
-            <span className="text-[10px] font-bold tracking-wider uppercase text-[#5E6582]">
-              par <span className="text-[#B45309]">DROP</span>
+            <span className="text-[10px] font-bold tracking-wider uppercase text-[#6B6589]">
+              par <span className="text-[#681BFF]">DROP</span>
             </span>
           )}
         </div>
         {showTagline && (
-          <span className="text-[11px] font-medium text-[#5E6582] mt-1">
-            Réagis en direct sur le son. <span className="text-[#E5E8F0]">Enregistre. Partage.</span>
+          <span className="text-[11px] font-medium text-[#6B6589] mt-1">
+            Réagis en direct sur le son. <span className="text-[#4C22B8] font-bold">Enregistre. Partage.</span>
           </span>
         )}
       </div>

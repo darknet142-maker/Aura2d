@@ -42,11 +42,11 @@ export const UserContestationsCard: React.FC<UserContestationsCardProps> = ({ us
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <HelpCircle className="w-4 h-4 text-[#E0285A]" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Procédures de Contestation &amp; Litiges Auditeur ({items.length})
           </h3>
         </div>
@@ -57,11 +57,11 @@ export const UserContestationsCard: React.FC<UserContestationsCardProps> = ({ us
         {items.map((it) => (
           <div
             key={it.id}
-            className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-col gap-2.5 text-xs"
+            className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-col gap-2.5 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-[#08051B]">{it.reason}</span>
+                <span className="font-bold text-[#120A2E]">{it.reason}</span>
                 <span
                   className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${
                     it.status === 'PENDING'
@@ -80,7 +80,7 @@ export const UserContestationsCard: React.FC<UserContestationsCardProps> = ({ us
             <p className="text-[10.5px] text-[#3F445C] leading-relaxed">{it.details}</p>
 
             {it.status === 'PENDING' && (
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E5F1]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6DFFF]">
                 <button
                   type="button"
                   onClick={() => handleResolve(it.id, false)}

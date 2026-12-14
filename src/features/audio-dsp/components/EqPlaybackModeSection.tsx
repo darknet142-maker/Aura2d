@@ -30,13 +30,13 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2.5">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <InfinityIcon className="w-4 h-4 text-[#D97706] shrink-0" />
-            <span className="text-xs font-extrabold text-[#08051B] truncate">Mode de Lecture par Défaut du Lecteur DROP</span>
+            <span className="text-xs font-extrabold text-[#120A2E] truncate">Mode de Lecture par Défaut du Lecteur DROP</span>
           </div>
-          <span className="px-2 py-0.5 rounded-md bg-[#EEF0F8] text-[10px] font-mono text-[#0F766E] shrink-0">
+          <span className="px-2 py-0.5 rounded-md bg-[#F2EEFF] text-[10px] font-mono text-[#0F766E] shrink-0">
             Session : {isDropMode ? 'Démarrage Drop' : 'Lecture dès 0:00'}
           </span>
         </div>
@@ -61,8 +61,8 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
             }}
             className={`p-3 rounded-xl border text-left min-w-0 transition ${
               isFullNonStop
-                ? 'bg-[#E9FBF7] border-emerald-400/65 text-[#08051B]'
-                : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                ? 'bg-[#E9FBF7] border-emerald-400/65 text-[#120A2E]'
+                : 'bg-white border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             <div className="flex items-center justify-between gap-1.5">
@@ -92,7 +92,7 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
               onToast('Démarrage automatique sur le Drop activé');
             }}
             className={`p-3 rounded-xl border text-left min-w-0 transition ${
-              !isFullNonStop ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#08051B]' : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+              !isFullNonStop ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#120A2E]' : 'bg-white border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
             }`}
           >
             <div className="flex items-center justify-between gap-1.5">
@@ -106,8 +106,8 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
         </div>
       </div>
 
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2.5">
-        <span className="text-xs font-bold text-[#08051B] flex items-center gap-1.5">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2.5">
+        <span className="text-xs font-bold text-[#120A2E] flex items-center gap-1.5">
           <Disc3 className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
           <span className="truncate">Enchaînement Continu Personnalisé &amp; Crossfade</span>
         </span>
@@ -118,7 +118,7 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
               type="button"
               onClick={() => onChangePlaybackPrefs({ ...playbackPrefs, chainingMode: mode.id })}
               className={`p-2 rounded-xl border text-center min-w-0 ${
-                playbackPrefs.chainingMode === mode.id ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309]' : 'bg-white border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'
+                playbackPrefs.chainingMode === mode.id ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309]' : 'bg-white border-[#E6DFFF] text-[#120A2E] hover:border-[#681BFF]/45'
               }`}
             >
               <span className="text-[11px] font-bold block truncate">{mode.label}</span>
@@ -127,26 +127,26 @@ export const EqPlaybackModeSection: React.FC<EqPlaybackModeSectionProps> = ({
           ))}
         </div>
 
-        <div className="pt-2 border-t border-[#E2E5F1] space-y-2">
+        <div className="pt-2 border-t border-[#E6DFFF] space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#08051B]">Fondu Enchaîné (Crossfade)</span>
+            <span className="font-semibold text-[#120A2E]">Fondu Enchaîné (Crossfade)</span>
             <span className="font-mono text-[#B45309] font-bold">{playbackPrefs.crossfadeSec === 0 ? 'Gapless Pur (0s)' : `${playbackPrefs.crossfadeSec} secondes`}</span>
           </div>
           <div className="grid grid-cols-5 gap-1.5">
             {CROSSFADE_OPTIONS.map((sec) => (
-              <button key={sec} type="button" onClick={() => onChangePlaybackPrefs({ ...playbackPrefs, crossfadeSec: sec })} className={`py-1.5 rounded-lg text-[10.5px] font-mono font-bold border ${playbackPrefs.crossfadeSec === sec ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]' : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'}`}>
+              <button key={sec} type="button" onClick={() => onChangePlaybackPrefs({ ...playbackPrefs, crossfadeSec: sec })} className={`py-1.5 rounded-lg text-[10.5px] font-mono font-bold border ${playbackPrefs.crossfadeSec === sec ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]' : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'}`}>
                 {sec === 0 ? '0s Pur' : `${sec}s`}
               </button>
             ))}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-            <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-              <span className="text-[11px] text-[#08051B] font-medium truncate">Transition calée BPM</span>
+            <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+              <span className="text-[11px] text-[#120A2E] font-medium truncate">Transition calée BPM</span>
               <input type="checkbox" checked={playbackPrefs.bpmSyncCrossfade} onChange={(e) => onChangePlaybackPrefs({ ...playbackPrefs, bpmSyncCrossfade: e.target.checked })} className="w-4 h-4 accent-emerald-400 shrink-0" />
             </label>
-            <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-              <span className="text-[11px] text-[#08051B] font-medium truncate">Coupe silence intro/fin</span>
+            <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+              <span className="text-[11px] text-[#120A2E] font-medium truncate">Coupe silence intro/fin</span>
               <input type="checkbox" checked={playbackPrefs.autoTrimSilence} onChange={(e) => onChangePlaybackPrefs({ ...playbackPrefs, autoTrimSilence: e.target.checked })} className="w-4 h-4 accent-amber-400 shrink-0" />
             </label>
           </div>

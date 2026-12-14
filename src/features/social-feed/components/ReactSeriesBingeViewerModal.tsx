@@ -200,12 +200,12 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
       description="Lecteur enchaîné des épisodes Réact 30 secondes"
       overlayClassName="fixed inset-0 flex items-center justify-center p-2 sm:p-5 bg-black/88 backdrop-blur-md overflow-y-auto"
       zIndex={210}
-      contentClassName="w-full max-w-4xl max-h-[92dvh] rounded-[24px] bg-white border border-[#E5B857]/40 shadow-2xl flex flex-col overflow-hidden text-[#08051B] focus:outline-none my-auto"
+      contentClassName="w-full max-w-4xl max-h-[92dvh] rounded-[24px] bg-white border border-[#E5B857]/40 shadow-2xl flex flex-col overflow-hidden text-[#120A2E] focus:outline-none my-auto"
     >
       {series && activeEpisode && (
         <>
           {/* 1. En-tête + Barre de chapitres segmentée */}
-          <div className="relative z-20 px-4 pt-3.5 pb-3 border-b border-[#E2E5F1] bg-white space-y-2.5 shrink-0">
+          <div className="relative z-20 px-4 pt-3.5 pb-3 border-b border-[#E6DFFF] bg-white space-y-2.5 shrink-0">
             {/* Segments de progression par épisode */}
             <div className="flex items-center gap-1.5" aria-label="Progression des épisodes">
               {series.episodes.map((ep, idx) => {
@@ -222,7 +222,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                         ? 'bg-[#F5DA8D]'
                         : isDone
                           ? 'bg-[#D9A546]/75 hover:bg-[#F5DA8D]'
-                          : 'bg-[#E4E7F4] hover:bg-white/30'
+                          : 'bg-[#EAE2FF] hover:bg-white/30'
                     }`}
                   />
                 );
@@ -236,7 +236,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68] truncate">
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8] truncate">
                       {series.seriesTitle}
                     </h3>
                     <span className="px-2 py-0.5 rounded-full bg-[#E5B857] text-[#090A0E] text-[10px] font-black shrink-0">
@@ -269,7 +269,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                   className={`min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
                     series.isFollowed
                       ? 'bg-[#E5B857]/20 border-[#E5B857] text-[#B45309]'
-                      : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B]'
+                      : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E]'
                   }`}
                 >
                   {series.isFollowed ? (
@@ -289,7 +289,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                   type="button"
                   onClick={onClose}
                   aria-label="Fermer le lecteur de série"
-                  className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#4C22B8] hover:text-[#120A2E] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -300,8 +300,8 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
           {/* 2. Corps 2 colonnes : Lecteur carré 1:1 + Liste des épisodes chapitrés */}
           <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_310px]">
             {/* Colonne gauche : Vidéo 1080×1080 + Contrôles épisode */}
-            <div className="p-4 flex flex-col items-center gap-3 border-b md:border-b-0 md:border-r border-[#E2E5F1]">
-              <div className="relative w-full max-w-[440px] aspect-square rounded-[20px] overflow-hidden bg-[#EEF0F8] border border-[#E5B857]/35 shadow-xl">
+            <div className="p-4 flex flex-col items-center gap-3 border-b md:border-b-0 md:border-r border-[#E6DFFF]">
+              <div className="relative w-full max-w-[440px] aspect-square rounded-[20px] overflow-hidden bg-[#F2EEFF] border border-[#E5B857]/35 shadow-xl">
                 {videoSrc ? (
                   <video
                     ref={videoRef}
@@ -349,7 +349,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                       <button
                         type="button"
                         onClick={clearAutoNextTimer}
-                        className="px-3.5 py-2 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#08051B] cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-semibold text-[#120A2E] cursor-pointer"
                       >
                         Annuler
                       </button>
@@ -373,7 +373,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                         type="button"
                         onClick={togglePlayPause}
                         aria-label={isPlaying ? 'Mettre en pause' : 'Lire l’épisode'}
-                        className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-[#CBD0E4] text-white flex items-center justify-center cursor-pointer"
+                        className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-[#CFC4F5] text-white flex items-center justify-center cursor-pointer"
                       >
                         {isPlaying ? (
                           <Pause className="w-4 h-4 fill-current" />
@@ -385,13 +385,13 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                         type="button"
                         onClick={() => setIsMuted((m) => !m)}
                         aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-                        className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-[#CBD0E4] text-white flex items-center justify-center cursor-pointer"
+                        className="w-9 h-9 rounded-full bg-black/70 backdrop-blur-md border border-[#CFC4F5] text-white flex items-center justify-center cursor-pointer"
                       >
                         {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                       </button>
                     </div>
 
-                    <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-[#D5DAEE] text-[11px] font-mono font-bold text-[#B45309]">
+                    <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-[#DBD2FA] text-[11px] font-mono font-bold text-[#B45309]">
                       0:{String(activeEpisode.videoDurationSec || 30).padStart(2, '0')}
                     </span>
                   </div>
@@ -421,7 +421,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                       disabled={!hasPrev}
                       onClick={() => goToEpisode(episodeIdx - 1)}
                       aria-label="Épisode précédent"
-                      className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] disabled:opacity-35 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] disabled:opacity-35 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       <span>Préc.</span>
@@ -446,8 +446,8 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                       aria-pressed={isLiked}
                       className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                         isLiked
-                          ? 'bg-[#E4E0FC] border-[#5448EE] text-[#BE1847]'
-                          : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B]'
+                          ? 'bg-[#E6DCFF] border-[#681BFF] text-[#BE1847]'
+                          : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E]'
                       }`}
                     >
                       <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current' : ''}`} />
@@ -457,7 +457,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                     <button
                       type="button"
                       onClick={() => onOpenComments(activeEpisode.id)}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#2E2A68] hover:text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-bold text-[#4C22B8] hover:text-[#120A2E] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span className="tabular-nums">{activeEpisode.comments.length}</span>
@@ -468,7 +468,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                         type="button"
                         onClick={() => onReportEpisode(activeEpisode)}
                         aria-label="Signaler cet épisode"
-                        className="min-h-[40px] w-10 rounded-xl bg-[#EEF0F8] hover:bg-[#FFF0F4] border border-[#E2E5F1] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
+                        className="min-h-[40px] w-10 rounded-xl bg-[#F2EEFF] hover:bg-[#FFF0F4] border border-[#E6DFFF] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
                       >
                         <Flag className="w-3.5 h-3.5" />
                       </button>
@@ -492,7 +492,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                   className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer ${
                     autoAdvanceEnabled
                       ? 'bg-[#E9FBF7] border-emerald-400/45 text-[#0F766E]'
-                      : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
+                      : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582]'
                   }`}
                 >
                   Enchaîner : {autoAdvanceEnabled ? 'ON' : 'OFF'}
@@ -513,7 +513,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                       className={`w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 cursor-pointer ${
                         isCurrent
                           ? 'bg-[#E5B857]/15 border-[#E5B857]/60'
-                          : 'bg-white border-[#E2E5F1] hover:border-[#5448EE]/45'
+                          : 'bg-white border-[#E6DFFF] hover:border-[#681BFF]/45'
                       }`}
                     >
                       <span
@@ -522,7 +522,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                             ? 'bg-[#E5B857] text-[#090A0E]'
                             : isWatched
                               ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
-                              : 'bg-[#EEF0F8] text-[#08051B]'
+                              : 'bg-[#F2EEFF] text-[#120A2E]'
                         }`}
                       >
                         {isWatched && !isCurrent ? <Check className="w-3.5 h-3.5" /> : epNum}
@@ -530,7 +530,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="text-xs font-bold text-[#08051B] truncate">
+                          <span className="text-xs font-bold text-[#120A2E] truncate">
                             {ep.series?.episodeTitle || `Épisode ${epNum}`}
                           </span>
                           <span className="text-[10px] font-mono text-[#5E6582] shrink-0">

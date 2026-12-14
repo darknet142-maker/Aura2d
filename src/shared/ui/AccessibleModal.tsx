@@ -23,8 +23,8 @@ export const AccessibleModal: React.FC<AccessibleModalProps> = ({
   onClose,
   title,
   description,
-  overlayClassName = 'fixed inset-0 z-50 bg-[#08051B]/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4',
-  contentClassName = 'relative z-10 w-full max-w-lg bg-white border border-[#E2E5F1] text-[#08051B] rounded-t-3xl sm:rounded-3xl shadow-[0_24px_64px_rgba(8,5,27,0.22)] max-h-[90dvh] overflow-y-auto focus:outline-none',
+  overlayClassName = 'fixed inset-0 z-50 bg-[#120A2E]/55 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4',
+  contentClassName = 'relative z-10 w-full max-w-lg bg-white border border-[#E6DFFF] text-[#120A2E] rounded-t-3xl sm:rounded-3xl shadow-[0_24px_64px_rgba(8,5,27,0.22)] max-h-[90dvh] overflow-y-auto focus:outline-none',
   zIndex = 140,
   children,
 }) => {

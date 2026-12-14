@@ -16,11 +16,11 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
   onChangePrefs,
 }) => {
   return (
-    <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#D5DAEE] space-y-2.5">
+    <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#DBD2FA] space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <BellOff className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
-          <span className="text-xs font-extrabold text-[#08051B] truncate">
+          <span className="text-xs font-extrabold text-[#120A2E] truncate">
             Mode Ne Pas Déranger (Bloquer les popups)
           </span>
         </div>
@@ -33,9 +33,9 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 border-t border-[#E2E5F1]">
-        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-          <span className="text-[11px] text-[#08051B] truncate">Sorties musicales</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 border-t border-[#E6DFFF]">
+        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+          <span className="text-[11px] text-[#120A2E] truncate">Sorties musicales</span>
           <input
             type="checkbox"
             checked={prefs.enableReleases}
@@ -44,8 +44,8 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
           />
         </label>
 
-        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-          <span className="text-[11px] text-[#08051B] truncate">Communauté &amp; Recos</span>
+        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+          <span className="text-[11px] text-[#120A2E] truncate">Communauté &amp; Recos</span>
           <input
             type="checkbox"
             checked={prefs.enableCommunity}
@@ -54,8 +54,8 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
           />
         </label>
 
-        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-          <span className="text-[11px] text-[#08051B] truncate">Certifications &amp; Pass</span>
+        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+          <span className="text-[11px] text-[#120A2E] truncate">Certifications &amp; Pass</span>
           <input
             type="checkbox"
             checked={prefs.enableCertifications}
@@ -64,8 +64,8 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
           />
         </label>
 
-        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-          <span className="text-[11px] text-[#08051B] truncate">Sécurité &amp; Connexions</span>
+        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+          <span className="text-[11px] text-[#120A2E] truncate">Sécurité &amp; Connexions</span>
           <input
             type="checkbox"
             checked={prefs.enableSecurity}
@@ -74,8 +74,8 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
           />
         </label>
 
-        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
-          <span className="text-[11px] text-[#08051B] truncate">Téléchargements &amp; Hors-ligne</span>
+        <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E6DFFF] cursor-pointer">
+          <span className="text-[11px] text-[#120A2E] truncate">Téléchargements &amp; Hors-ligne</span>
           <input
             type="checkbox"
             checked={prefs.enableDownloads}
@@ -100,7 +100,7 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
         )}
       </div>
 
-      <div className="space-y-1 pt-1 border-t border-[#E2E5F1]">
+      <div className="space-y-1 pt-1 border-t border-[#E6DFFF]">
         <div className="flex items-center justify-between text-[10.5px] font-mono text-[#5E6582]">
           <span>Anti-Rafale Popups (Délai minimal)</span>
           <strong className="text-[#0F766E]">
@@ -116,7 +116,7 @@ export const NotificationPrefsPanel: React.FC<NotificationPrefsPanelProps> = ({
               className={`py-1 rounded-lg text-[10px] font-mono font-bold border ${
                 prefs.cooldownSec === sec
                   ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]'
-                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                  : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               {sec === 0 ? 'Direct' : `${sec}s`}

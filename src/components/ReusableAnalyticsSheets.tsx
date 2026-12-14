@@ -652,15 +652,15 @@ export const CertificationBadgeSvg: React.FC<{
                 setOpenPopup(false);
               }
             }}
-            className="fixed inset-0 z-[9999] bg-[#08051B]/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+            className="fixed inset-0 z-[9999] bg-[#120A2E]/55 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
           >
             <div
               role="dialog"
               aria-modal="true"
               aria-label={cert.label || styleMap.tierTitle}
-              className="w-full max-w-md rounded-3xl bg-white border border-[#D5DAEE] p-5 shadow-[0_24px_64px_rgba(8,5,27,0.22)] text-[#08051B] space-y-4"
+              className="w-full max-w-md rounded-3xl bg-white border border-[#DBD2FA] p-5 shadow-[0_24px_64px_rgba(8,5,27,0.22)] text-[#120A2E] space-y-4"
             >
-              <div className="flex items-start justify-between gap-3 border-b border-[#E2E5F1] pb-3.5">
+              <div className="flex items-start justify-between gap-3 border-b border-[#E6DFFF] pb-3.5">
                 <div className="flex items-center gap-3">
                   <div
                     className={`w-14 h-14 rounded-2xl border flex items-center justify-center shrink-0 p-1.5 ${styleMap.bg}`}
@@ -674,13 +674,13 @@ export const CertificationBadgeSvg: React.FC<{
                     <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                       Certification Nationale Officielle • Gabon
                     </span>
-                    <h3 className="text-base font-bold text-[#2E2A68]">
+                    <h3 className="text-base font-bold text-[#4C22B8]">
                       {cert.label || styleMap.tierTitle}
                     </h3>
                     {(entityTitle || entityArtist) && (
                       <p className="text-xs text-[#3F445C] mt-0.5">
                         {entityTitle ? (
-                          <strong className="text-[#08051B]">{entityTitle}</strong>
+                          <strong className="text-[#120A2E]">{entityTitle}</strong>
                         ) : null}
                         {entityTitle && entityArtist ? ' — ' : ''}
                         {entityArtist ? (
@@ -694,7 +694,7 @@ export const CertificationBadgeSvg: React.FC<{
                 <button
                   type="button"
                   onClick={() => setOpenPopup(false)}
-                  className="w-8 h-8 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] flex items-center justify-center text-[#3F445C] hover:text-[#08051B] transition"
+                  className="w-8 h-8 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] flex items-center justify-center text-[#3F445C] hover:text-[#120A2E] transition"
                   aria-label="Fermer"
                 >
                   <X className="w-4 h-4" />
@@ -707,15 +707,15 @@ export const CertificationBadgeSvg: React.FC<{
                   Données Publiques Certifiées
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[10px] text-[#5E6582] block">
                       Certifié depuis le
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-[#08051B] mt-0.5 block">
+                    <span className="text-xs sm:text-sm font-bold text-[#120A2E] mt-0.5 block">
                       {resolvedDate}
                     </span>
                   </div>
-                  <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[10px] text-[#5E6582] block">
                       Lectures certifiées
                     </span>
@@ -723,7 +723,7 @@ export const CertificationBadgeSvg: React.FC<{
                       {resolvedPlays.toLocaleString('fr-FR')} lectures
                     </span>
                   </div>
-                  <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[10px] text-[#5E6582] block">
                       Seuil officiel requis
                     </span>
@@ -731,7 +731,7 @@ export const CertificationBadgeSvg: React.FC<{
                       {resolvedThreshold.toLocaleString('fr-FR')} lectures
                     </span>
                   </div>
-                  <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[10px] text-[#5E6582] block">
                       Statut de vérification
                     </span>
@@ -747,10 +747,10 @@ export const CertificationBadgeSvg: React.FC<{
               <button
                 type="button"
                 onClick={() => setOpenDossier(true)}
-                className="w-full text-left p-3 rounded-2xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#F59E0B]/45 flex items-center justify-between gap-3 cursor-pointer group transition"
+                className="w-full text-left p-3 rounded-2xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#F59E0B]/45 flex items-center justify-between gap-3 cursor-pointer group transition"
               >
                 <div className="space-y-1 min-w-0">
-                  <span className="text-xs font-bold text-[#08051B] group-hover:text-[#B45309] transition flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[#120A2E] group-hover:text-[#B45309] transition flex items-center gap-1.5">
                     <span>Registre Public des Certifications</span>
                     <span className="text-[10px] text-[#B45309]">→</span>
                   </span>
@@ -787,7 +787,7 @@ export const CertificationBadgeSvg: React.FC<{
                     </div>
                     <div>
                       <span className="text-[#5E6582] block">Prochain palier</span>
-                      <strong className="text-[#08051B] font-mono">
+                      <strong className="text-[#120A2E] font-mono">
                         {cert.nextLevelLabel
                           ? `${cert.nextLevelLabel} (${formatCompactNumber(cert.nextThreshold || 250000)})`
                           : 'Palier Diamant Max atteint'}
@@ -804,7 +804,7 @@ export const CertificationBadgeSvg: React.FC<{
               <button
                 type="button"
                 onClick={() => setOpenPopup(false)}
-                className="w-full py-2.5 rounded-xl bg-[#5448EE] hover:bg-[#f02845] text-white font-bold text-xs transition"
+                className="w-full py-2.5 rounded-xl bg-[#681BFF] hover:bg-[#f02845] text-white font-bold text-xs transition"
               >
                 Fermer
               </button>
@@ -841,7 +841,7 @@ export const RankBadgeSvg: React.FC<{ rank: number; delta: number }> = ({
               ? 'bg-slate-300/20 text-slate-200 border border-slate-300/40'
               : rank === 3
                 ? 'bg-amber-700/25 text-[#D97706] border border-amber-600/40'
-                : 'bg-[#EEF0F8] text-[#08051B] border border-[#E2E5F1]'
+                : 'bg-[#F2EEFF] text-[#120A2E] border border-[#E6DFFF]'
         }`}
       >
         <span>#{rank}</span>
@@ -942,10 +942,10 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
           onExpandPlayer();
         }
       }}
-      className="relative overflow-hidden rounded-2xl bg-zinc-900/95 border border-[#D5DAEE] shadow-[0_12px_32px_rgba(0,0,0,0.75)] cursor-pointer hover:border-[#5448EE]/45 transition group"
+      className="relative overflow-hidden rounded-2xl bg-zinc-900/95 border border-[#DBD2FA] shadow-[0_12px_32px_rgba(0,0,0,0.75)] cursor-pointer hover:border-[#681BFF]/45 transition group"
     >
       {/* Barre de progression synchronisée en haut du Mini-Lecteur avec segment Drop */}
-      <div className="relative h-1 w-full bg-[#EEF0F8] overflow-hidden">
+      <div className="relative h-1 w-full bg-[#F2EEFF] overflow-hidden">
         <div
           style={{ left: `${dropStartPct}%`, width: `${dropWidthPct}%` }}
           className={`absolute top-0 bottom-0 ${
@@ -970,7 +970,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
             }}
             title="Inspecter la fiche analytique et les paramètres du titre"
             aria-label={`Ouvrir la fiche du titre ${currentTrack.title}`}
-            className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1] hover:ring-2 hover:ring-amber-400 transition cursor-pointer"
+            className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E6DFFF] hover:ring-2 hover:ring-amber-400 transition cursor-pointer"
           >
             <CoverArtwork
               artworkType={currentTrack.artworkType}
@@ -993,7 +993,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               >
                 <AutoMarqueeText
                   text={currentTrack.title}
-                  className="text-xs sm:text-sm font-bold text-[#08051B] flex-1"
+                  className="text-xs sm:text-sm font-bold text-[#120A2E] flex-1"
                 />
               </button>
               {isDropMode && (
@@ -1002,7 +1002,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
                 </span>
               )}
               {rankInfo && (
-                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#B45309] shrink-0">
+                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#F2EEFF] text-[#B45309] shrink-0">
                   #{rankInfo.rank}
                 </span>
               )}
@@ -1037,7 +1037,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               e.stopPropagation();
               onNavigateTrack(-1);
             }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#3F445C] hover:text-[#08051B] hover:bg-[#E4E7F4] active:scale-90 transition"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#3F445C] hover:text-[#120A2E] hover:bg-[#EAE2FF] active:scale-90 transition"
             aria-label="Titre précédent"
           >
             <SkipBack className="w-4 h-4 fill-current" />
@@ -1049,7 +1049,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               e.stopPropagation();
               onTogglePlay();
             }}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#e11d38] hover:bg-[#f02845] text-[#08051B] flex items-center justify-center shadow-[0_4px_14px_rgba(225,29,56,0.5)] active:scale-90 transition"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#e11d38] hover:bg-[#f02845] text-[#120A2E] flex items-center justify-center shadow-[0_4px_14px_rgba(225,29,56,0.5)] active:scale-90 transition"
             aria-label={
               isFullPlayActive
                 ? 'Mettre en pause'
@@ -1074,7 +1074,7 @@ export const SynchronizedMiniPlayer: React.FC<SynchronizedMiniPlayerProps> = ({
               e.stopPropagation();
               onNavigateTrack(1);
             }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#3F445C] hover:text-[#08051B] hover:bg-[#E4E7F4] active:scale-90 transition"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#3F445C] hover:text-[#120A2E] hover:bg-[#EAE2FF] active:scale-90 transition"
             aria-label="Titre suivant"
           >
             <SkipForward className="w-4 h-4 fill-current" />
@@ -1299,13 +1299,13 @@ export const ReusableTrackDetailSheet: React.FC<
   };
 
   return (
-    <div className="flex-1 w-full flex flex-col bg-white border border-[#D5DAEE] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
+    <div className="flex-1 w-full flex flex-col bg-white border border-[#DBD2FA] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
       {/* Top Bar */}
-      <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1] shrink-0">
+      <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF] shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] flex items-center gap-1.5 shrink-0 transition"
+          className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E] flex items-center gap-1.5 shrink-0 transition"
         >
           <svg
             className="w-4 h-4"
@@ -1351,7 +1351,7 @@ export const ReusableTrackDetailSheet: React.FC<
               <span className="px-2 py-0.5 rounded bg-[#FEF6E4] text-[#B45309] text-[10px] font-mono font-bold uppercase">
                 Registre des Certifications • Gabon
               </span>
-              <h3 className="text-sm sm:text-base font-bold text-[#2E2A68]">
+              <h3 className="text-sm sm:text-base font-bold text-[#4C22B8]">
                 {trackCert.level !== 'NONE'
                   ? `Certificat Officiel — ${trackCert.label}`
                   : `Suivi de Certification — ${track.title}`}
@@ -1362,7 +1362,7 @@ export const ReusableTrackDetailSheet: React.FC<
                   {trackCert.certificateHash}
                 </strong>{' '}
                 • Lectures validées :{' '}
-                <strong className="text-[#08051B]">
+                <strong className="text-[#120A2E]">
                   {track.realPlays.toLocaleString('fr-FR')}
                 </strong>
               </p>
@@ -1374,9 +1374,9 @@ export const ReusableTrackDetailSheet: React.FC<
         )}
 
         {/* Track Header Card */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 sm:p-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 sm:p-4">
           <div className="flex items-center gap-3.5 min-w-0 w-full sm:w-auto">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#D5DAEE] shrink-0 shadow-lg">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-[#DBD2FA] shrink-0 shadow-lg">
               <CoverArtwork
                 artworkType={track.artworkType}
                 coverUrl={track.cover}
@@ -1386,7 +1386,7 @@ export const ReusableTrackDetailSheet: React.FC<
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded bg-[#EEECFD] text-[#5448EE] text-[10px] font-mono font-semibold">
+                <span className="px-2 py-0.5 rounded bg-[#F1ECFF] text-[#681BFF] text-[10px] font-mono font-semibold">
                   {track.category}
                 </span>
                 {track.isInstrumental && (
@@ -1421,7 +1421,7 @@ export const ReusableTrackDetailSheet: React.FC<
                   playsCount={albumCert.weightedEcgCount}
                 />
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#08051B] truncate mt-1">
+              <h2 className="text-base sm:text-lg font-bold text-[#120A2E] truncate mt-1">
                 {track.title}
               </h2>
               <div className="flex flex-wrap items-center gap-2 mt-0.5">
@@ -1454,7 +1454,7 @@ export const ReusableTrackDetailSheet: React.FC<
                         key={feat}
                         type="button"
                         onClick={() => onOpenEntityProfile(feat, 'ARTIST')}
-                        className="px-1.5 py-0.5 rounded bg-[#EEF0F8] hover:bg-[#FEF6E4] text-[11px] font-semibold text-[#B45309] border border-[#E2E5F1] transition"
+                        className="px-1.5 py-0.5 rounded bg-[#F2EEFF] hover:bg-[#FEF6E4] text-[11px] font-semibold text-[#B45309] border border-[#E6DFFF] transition"
                       >
                         {feat}
                       </button>
@@ -1469,7 +1469,7 @@ export const ReusableTrackDetailSheet: React.FC<
                     className={`p-1.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] font-bold border transition flex items-center gap-1 ${
                       isArtistSubscribed
                         ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
-                        : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#CBD0E4] text-[#08051B]'
+                        : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#CFC4F5] text-[#120A2E]'
                     }`}
                     title={isArtistSubscribed ? 'Abonné' : 'S’abonner à l’artiste'}
                   >
@@ -1518,7 +1518,7 @@ export const ReusableTrackDetailSheet: React.FC<
             <button
               type="button"
               onClick={() => onPlayOrToggleTrack(albumIndex, trackIndex)}
-              className="px-4 py-2 rounded-xl bg-[#5448EE] hover:bg-[#f02845] text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(222,27,52,0.4)] transition"
+              className="px-4 py-2 rounded-xl bg-[#681BFF] hover:bg-[#f02845] text-white font-bold text-xs flex items-center gap-1.5 shadow-[0_4px_14px_rgba(222,27,52,0.4)] transition"
             >
               {isThisTrackPlaying ? (
                 <>
@@ -1554,7 +1554,7 @@ export const ReusableTrackDetailSheet: React.FC<
               className={`p-2 rounded-xl border transition ${
                 isLiked
                   ? 'bg-[#FFF0F4] border-[#FF4775]/40 text-[#E0285A]'
-                  : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#3F445C] hover:text-[#08051B]'
+                  : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#3F445C] hover:text-[#120A2E]'
               }`}
               title={isLiked ? 'Retirer des favoris' : 'Ajouter aux favoris'}
             >
@@ -1580,7 +1580,7 @@ export const ReusableTrackDetailSheet: React.FC<
                 className={`px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${
                   isRecommended
                     ? 'bg-[#FEF6E4] border-amber-400/50 text-[#B45309]'
-                    : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#3F445C]'
+                    : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#3F445C]'
                 }`}
                 title="Recommander ce titre"
               >
@@ -1605,7 +1605,7 @@ export const ReusableTrackDetailSheet: React.FC<
               <button
                 type="button"
                 onClick={onEditTrack}
-                className="p-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B]"
+                className="p-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#120A2E]"
                 title="Modifier"
               >
                 <svg
@@ -1645,24 +1645,24 @@ export const ReusableTrackDetailSheet: React.FC<
 
         {/* 4 Cartes Statistiques Claires (Sans Jargon Technique) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-1">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1">
             <span className="text-[10px] font-mono uppercase text-[#5E6582]">
               Écoutes Certifiées
             </span>
             <div className="flex items-center justify-between">
               <svg
-                className="w-4 h-4 text-[#5448EE] fill-current"
+                className="w-4 h-4 text-[#681BFF] fill-current"
                 viewBox="0 0 24 24"
               >
                 <path d="M8 5v14l11-7z" />
               </svg>
-              <span className="font-mono text-sm sm:text-base font-bold text-[#08051B]">
+              <span className="font-mono text-sm sm:text-base font-bold text-[#120A2E]">
                 {formatCompactNumber(track.realPlays)}
               </span>
             </div>
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-1">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1">
             <span className="text-[10px] font-mono uppercase text-[#5E6582]">
               Recommandations
             </span>
@@ -1682,7 +1682,7 @@ export const ReusableTrackDetailSheet: React.FC<
             </div>
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-1">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1">
             <span className="text-[10px] font-mono uppercase text-[#5E6582]">
               Favoris (Cœurs)
             </span>
@@ -1699,7 +1699,7 @@ export const ReusableTrackDetailSheet: React.FC<
             </div>
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-1">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1">
             <span className="text-[10px] font-mono uppercase text-[#5E6582]">
               Écoutes en boucle
             </span>
@@ -1725,7 +1725,7 @@ export const ReusableTrackDetailSheet: React.FC<
 
         {/* Crédits de l'œuvre & Progression des Certifications */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-4 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-4 flex flex-col gap-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Crédits Officiels de l&apos;Œuvre
             </span>
@@ -1733,7 +1733,7 @@ export const ReusableTrackDetailSheet: React.FC<
             <button
               type="button"
               onClick={() => onOpenEntityProfile(track.artist, 'ARTIST')}
-              className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs transition"
+              className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs transition"
             >
               <span className="text-[#5E6582]">Artiste Principal</span>
               <span className="font-semibold text-[#B45309] flex items-center gap-1 truncate max-w-[180px]">
@@ -1743,7 +1743,7 @@ export const ReusableTrackDetailSheet: React.FC<
             </button>
 
             {track.featuringArtists && track.featuringArtists.length > 0 && (
-              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E2E5F1] text-xs">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E6DFFF] text-xs">
                 <span className="text-[#5E6582]">Featuring</span>
                 <div className="flex items-center gap-1 flex-wrap justify-end">
                   {track.featuringArtists.map((feat) => (
@@ -1761,7 +1761,7 @@ export const ReusableTrackDetailSheet: React.FC<
             )}
 
             {!track.isInstrumental ? (
-              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E2E5F1] text-xs gap-2">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E6DFFF] text-xs gap-2">
                 <button
                   type="button"
                   onClick={() => onOpenEntityProfile(lyricistName, 'LYRICIST')}
@@ -1775,7 +1775,7 @@ export const ReusableTrackDetailSheet: React.FC<
                 {renderAdminHandshakeBadge(hs.lyricistStatus, 'lyricistStatus')}
               </div>
             ) : (
-              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E2E5F1] text-xs">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E6DFFF] text-xs">
                 <span className="text-[#5E6582]">Type d&apos;œuvre</span>
                 <span className="font-semibold text-[#B45309]">
                   Instrumental Pur (Sans voix)
@@ -1783,7 +1783,7 @@ export const ReusableTrackDetailSheet: React.FC<
               </div>
             )}
 
-            <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E2E5F1] text-xs gap-2">
+            <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E6DFFF] text-xs gap-2">
               <button
                 type="button"
                 onClick={() =>
@@ -1801,7 +1801,7 @@ export const ReusableTrackDetailSheet: React.FC<
               {renderAdminHandshakeBadge(hs.beatmakerStatus, 'beatmakerStatus')}
             </div>
 
-            <div className="p-2 rounded-lg bg-white border border-[#E2E5F1] text-xs space-y-1.5">
+            <div className="p-2 rounded-lg bg-white border border-[#E6DFFF] text-xs space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10.5px] font-mono text-[#0369A1]">
                   Ingénierie Sonore
@@ -1820,7 +1820,7 @@ export const ReusableTrackDetailSheet: React.FC<
                   <button
                     type="button"
                     onClick={() => onOpenEntityProfile(recEng, 'ENGINEER')}
-                    className="p-1.5 rounded bg-[#F4F5FA] hover:bg-[#ECFAFE] border border-[#E2E5F1] text-left transition"
+                    className="p-1.5 rounded bg-[#F7F4FF] hover:bg-[#ECFAFE] border border-[#E6DFFF] text-left transition"
                   >
                     <span className="text-[9.5px] font-mono text-[#5E6582] block">
                       Prise voix
@@ -1833,7 +1833,7 @@ export const ReusableTrackDetailSheet: React.FC<
                 <button
                   type="button"
                   onClick={() => onOpenEntityProfile(mixEng, 'ENGINEER')}
-                  className="p-1.5 rounded bg-[#F4F5FA] hover:bg-[#ECFAFE] border border-[#E2E5F1] text-left transition"
+                  className="p-1.5 rounded bg-[#F7F4FF] hover:bg-[#ECFAFE] border border-[#E6DFFF] text-left transition"
                 >
                   <span className="text-[9.5px] font-mono text-[#5E6582] block">
                     Mixage
@@ -1845,7 +1845,7 @@ export const ReusableTrackDetailSheet: React.FC<
                 <button
                   type="button"
                   onClick={() => onOpenEntityProfile(mastEng, 'ENGINEER')}
-                  className="p-1.5 rounded bg-[#F4F5FA] hover:bg-[#ECFAFE] border border-[#E2E5F1] text-left transition"
+                  className="p-1.5 rounded bg-[#F7F4FF] hover:bg-[#ECFAFE] border border-[#E6DFFF] text-left transition"
                 >
                   <span className="text-[9.5px] font-mono text-[#5E6582] block">
                     Mastering
@@ -1860,18 +1860,18 @@ export const ReusableTrackDetailSheet: React.FC<
             <button
               type="button"
               onClick={() => onOpenEntityProfile(track.labelName, 'LABEL')}
-              className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs transition"
+              className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs transition"
             >
               <span className="text-[#5E6582]">Label / Production</span>
-              <span className="font-semibold text-[#08051B] flex items-center gap-1 truncate max-w-[180px]">
+              <span className="font-semibold text-[#120A2E] flex items-center gap-1 truncate max-w-[180px]">
                 <span className="truncate">{track.labelName}</span>
-                <span className="text-[#5448EE]">→</span>
+                <span className="text-[#681BFF]">→</span>
               </span>
             </button>
 
             {/* Gestion des litiges réservée uniquement à l'Admin */}
             {isAdminView && (
-              <div className="pt-1 border-t border-[#E2E5F1] flex flex-col gap-2">
+              <div className="pt-1 border-t border-[#E6DFFF] flex flex-col gap-2">
                 {hasEscrow ? (
                   <div className="p-2.5 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-xs space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -1907,7 +1907,7 @@ export const ReusableTrackDetailSheet: React.FC<
                       type="text"
                       value={disputeReasonInput}
                       onChange={(e) => setDisputeReasonInput(e.target.value)}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
                       placeholder="Motif du litige"
                     />
                     <button
@@ -1926,21 +1926,21 @@ export const ReusableTrackDetailSheet: React.FC<
             )}
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-4 flex flex-col justify-between gap-2.5">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-4 flex flex-col justify-between gap-2.5">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Certifications &amp; Informations Audio
             </span>
 
-            <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] space-y-1.5">
+            <div className="p-2.5 rounded-xl bg-white border border-[#E6DFFF] space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#08051B]">
+                <span className="font-semibold text-[#120A2E]">
                   Progression Single : {trackCert.label}
                 </span>
                 <span className="font-mono text-[#B45309] font-bold">
                   {trackCert.progressPct}%
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-[#F2EEFF] overflow-hidden">
                 <div
                   style={{ width: `${trackCert.progressPct}%` }}
                   className="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-cyan-300"
@@ -1967,7 +1967,7 @@ export const ReusableTrackDetailSheet: React.FC<
               </div>
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-[#5E6582]">Tempo &amp; Tonalité</span>
-                <span className="text-[#08051B] font-bold">
+                <span className="text-[#120A2E] font-bold">
                   {track.bpm || 120} BPM {track.musicalKey ? `• ${track.musicalKey}` : ''}
                 </span>
               </div>
@@ -1987,7 +1987,7 @@ export const ReusableTrackDetailSheet: React.FC<
 
             {/* Raccourcis Paramètres Studio (Égaliseur audio & Studio Vidéo) */}
             {(onOpenEqModal || onOpenTrendStudio) && (
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2E5F1]">
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E6DFFF]">
                 {onOpenEqModal && (
                   <button
                     type="button"
@@ -2001,7 +2001,7 @@ export const ReusableTrackDetailSheet: React.FC<
                   <button
                     type="button"
                     onClick={onOpenTrendStudio}
-                    className="py-2 px-2.5 rounded-xl bg-[#E4E0FC] hover:bg-[#D8D2FA] border border-[#5448EE]/45 text-[#BE1847] text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
+                    className="py-2 px-2.5 rounded-xl bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/45 text-[#BE1847] text-[11px] font-bold flex items-center justify-center gap-1.5 transition"
                   >
                     <span>Créer une vidéo (30s)</span>
                   </button>
@@ -2021,7 +2021,7 @@ export const ReusableTrackDetailSheet: React.FC<
 
         {/* Pistes de l'Album & Navigation Croisée Intelligente */}
         {album.tracks.length > 1 && (
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 space-y-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
                 Projet / Album : {album.albumTitle} ({album.year})
@@ -2043,8 +2043,8 @@ export const ReusableTrackDetailSheet: React.FC<
                     }}
                     className={`w-full text-left flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer transition ${
                       isSelected
-                        ? 'bg-[#FEF6E4] border-amber-400/45 text-[#08051B]'
-                        : 'bg-white hover:bg-[#E4E7F4] border-[#E2E5F1] text-[#3F445C]'
+                        ? 'bg-[#FEF6E4] border-amber-400/45 text-[#120A2E]'
+                        : 'bg-white hover:bg-[#EAE2FF] border-[#E6DFFF] text-[#3F445C]'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -2203,13 +2203,13 @@ export const ReusableArtistDetailSheet: React.FC<
       : getAlbumCertification(analytics.tracks.map((x) => x.track));
 
   return (
-    <div className="flex-1 w-full flex flex-col bg-white border border-[#D5DAEE] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
+    <div className="flex-1 w-full flex flex-col bg-white border border-[#DBD2FA] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
       {/* Header */}
-      <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1] shrink-0">
+      <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF] shrink-0">
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] flex items-center gap-1.5 shrink-0 transition"
+          className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E] flex items-center gap-1.5 shrink-0 transition"
         >
           <svg
             className="w-4 h-4"
@@ -2244,9 +2244,9 @@ export const ReusableArtistDetailSheet: React.FC<
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto flex flex-col gap-3.5 pr-0.5">
         {/* Identity & Global KPIs + Subscribe Button for Artists */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#D5DAEE] shrink-0">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#DBD2FA] shrink-0">
               <CoverArtwork
                 artworkType={analytics.artworkType}
                 coverUrl={analytics.cover}
@@ -2256,7 +2256,7 @@ export const ReusableArtistDetailSheet: React.FC<
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-[#08051B] truncate">
+                <h2 className="text-base sm:text-lg font-bold text-[#120A2E] truncate">
                   {analytics.entityName}
                 </h2>
                 <CertificationBadgeSvg
@@ -2274,7 +2274,7 @@ export const ReusableArtistDetailSheet: React.FC<
                     className={`p-2 sm:px-3 sm:py-1 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                       analytics.isSubscribed
                         ? 'bg-[#E9FBF7] border-emerald-500/45 text-[#0F766E]'
-                        : 'bg-[#5448EE] hover:bg-[#f02845] border-[#5448EE] text-white'
+                        : 'bg-[#681BFF] hover:bg-[#f02845] border-[#681BFF] text-white'
                     }`}
                     title={
                       analytics.isSubscribed ? 'Abonné' : 'S’abonner à cet artiste'
@@ -2324,20 +2324,20 @@ export const ReusableArtistDetailSheet: React.FC<
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E2E5F1]">
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6DFFF]">
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-center">
               <span className="text-[10px] text-[#5E6582] block">Écoutes</span>
-              <span className="font-mono text-xs font-bold text-[#08051B] tabular-nums">
+              <span className="font-mono text-xs font-bold text-[#120A2E] tabular-nums">
                 {formatCompactNumber(analytics.totalPlays)}
               </span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-center">
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-center">
               <span className="text-[10px] text-[#5E6582] block">Favoris</span>
               <span className="font-mono text-xs font-bold text-[#BE1847] tabular-nums">
                 {formatCompactNumber(analytics.totalLikes)}
               </span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-center">
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-center">
               <span className="text-[10px] text-[#5E6582] block">Partages</span>
               <span className="font-mono text-xs font-bold text-[#B45309] tabular-nums">
                 {formatCompactNumber(
@@ -2345,7 +2345,7 @@ export const ReusableArtistDetailSheet: React.FC<
                 )}
               </span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-center">
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-center">
               <span className="text-[10px] text-[#5E6582] block">Abonnés</span>
               <span className="font-mono text-xs font-bold text-[#0F766E] tabular-nums">
                 {formatCompactNumber(analytics.subscribersCount ?? 0)}
@@ -2356,7 +2356,7 @@ export const ReusableArtistDetailSheet: React.FC<
 
         {/* Détails techniques réservés à l'Admin */}
         {isAdminView && dr && (
-          <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+          <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                 Diagnostic Admin — Score Métier ({dr.decoupledScore} pts)
@@ -2366,7 +2366,7 @@ export const ReusableArtistDetailSheet: React.FC<
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="p-2 rounded-xl bg-white border border-[#E2E5F1]">
+              <div className="p-2 rounded-xl bg-white border border-[#E6DFFF]">
                 <span className="text-[10px] font-mono text-[#5E6582] block">
                   {dr.primaryMetricLabel}
                 </span>
@@ -2374,7 +2374,7 @@ export const ReusableArtistDetailSheet: React.FC<
                   {dr.primaryMetricValue}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-white border border-[#E2E5F1]">
+              <div className="p-2 rounded-xl bg-white border border-[#E6DFFF]">
                 <span className="text-[10px] font-mono text-[#5E6582] block">
                   {dr.secondaryMetricLabel}
                 </span>
@@ -2382,7 +2382,7 @@ export const ReusableArtistDetailSheet: React.FC<
                   {dr.secondaryMetricValue}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-white border border-[#E2E5F1]">
+              <div className="p-2 rounded-xl bg-white border border-[#E6DFFF]">
                 <span className="text-[10px] font-mono text-[#5E6582] block">
                   {dr.tertiaryMetricLabel}
                 </span>
@@ -2404,7 +2404,7 @@ export const ReusableArtistDetailSheet: React.FC<
         />
 
         {/* Discography / Productions List */}
-        <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-2">
+        <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-2">
           <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
             Titres &amp; Collaborations ({analytics.tracks.length})
           </span>
@@ -2429,7 +2429,7 @@ export const ReusableArtistDetailSheet: React.FC<
                       onSelectTrackDetail(t.id);
                     }
                   }}
-                  className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E2E5F1] hover:border-[#F59E0B]/45 cursor-pointer transition"
+                  className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#F59E0B]/45 cursor-pointer transition"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <button
@@ -2447,7 +2447,7 @@ export const ReusableArtistDetailSheet: React.FC<
                         title={t.title}
                         artist={t.artist}
                       />
-                      <span className="absolute inset-0 bg-[#EEF0F8]/55 flex items-center justify-center text-[#08051B]">
+                      <span className="absolute inset-0 bg-[#F2EEFF]/55 flex items-center justify-center text-[#120A2E]">
                         {isThisPlaying ? (
                           <svg
                             className="w-4 h-4 fill-current text-[#B45309]"
@@ -2467,7 +2467,7 @@ export const ReusableArtistDetailSheet: React.FC<
                     </button>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#08051B] truncate">
+                        <span className="text-xs font-bold text-[#120A2E] truncate">
                           {t.title}
                         </span>
                         {isFeaturing && (
@@ -2518,7 +2518,7 @@ export const ReusableArtistDetailSheet: React.FC<
 
         {/* Studio Team & Top Listeners */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Collaborateurs &amp; Équipe Studio
             </span>
@@ -2532,7 +2532,7 @@ export const ReusableArtistDetailSheet: React.FC<
                   key={`${member.role}-${member.name}`}
                   type="button"
                   onClick={() => onOpenEntityProfile(member.name, member.role)}
-                  className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs transition text-left"
+                  className="flex items-center justify-between p-2 rounded-lg bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs transition text-left"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -2540,7 +2540,7 @@ export const ReusableArtistDetailSheet: React.FC<
                         member.role === 'ARTIST'
                           ? 'bg-[#FEF6E4] text-[#B45309]'
                           : member.role === 'LABEL'
-                            ? 'bg-[#E4E0FC] text-[#5448EE]'
+                            ? 'bg-[#E6DCFF] text-[#681BFF]'
                             : member.role === 'BEATMAKER'
                               ? 'bg-[#E9FBF7] text-[#0F766E]'
                               : member.role === 'LYRICIST'
@@ -2558,7 +2558,7 @@ export const ReusableArtistDetailSheet: React.FC<
                               ? 'AUTEUR'
                               : 'INGÉ SON'}
                     </span>
-                    <span className="font-semibold text-[#08051B] truncate">
+                    <span className="font-semibold text-[#120A2E] truncate">
                       {member.name}
                     </span>
                   </div>
@@ -2570,7 +2570,7 @@ export const ReusableArtistDetailSheet: React.FC<
             )}
           </div>
 
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-[#5E6582]">
               Meilleurs Auditeurs
             </span>
@@ -2589,11 +2589,11 @@ export const ReusableArtistDetailSheet: React.FC<
                       e.stopPropagation();
                       onOpenUserProfile(listener.user.id);
                     }}
-                    className="flex items-center justify-between p-2 rounded-lg bg-white hover:border-[#0D9488]/30 border border-[#E2E5F1] text-xs transition text-left"
+                    className="flex items-center justify-between p-2 rounded-lg bg-white hover:border-[#0D9488]/30 border border-[#E6DFFF] text-xs transition text-left"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <RankBadgeSvg rank={idx + 1} delta={0} />
-                      <span className="font-semibold text-[#08051B] truncate">
+                      <span className="font-semibold text-[#120A2E] truncate">
                         {listener.user.name}
                       </span>
                     </div>
@@ -2730,13 +2730,13 @@ export const ReusableUserProfileSheet: React.FC<
 
   if (!user) {
     return (
-      <div className="flex-1 w-full flex flex-col items-center justify-center bg-white border border-[#D5DAEE] rounded-2xl p-6 text-center gap-3">
+      <div className="flex-1 w-full flex flex-col items-center justify-center bg-white border border-[#DBD2FA] rounded-2xl p-6 text-center gap-3">
         <p className="text-sm text-[#3F445C]">Profil auditeur introuvable.</p>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[#EEF0F8] text-[#08051B] text-xs font-bold"
+            className="px-4 py-2 rounded-xl bg-[#F2EEFF] text-[#120A2E] text-xs font-bold"
           >
             Retour
           </button>
@@ -2824,13 +2824,13 @@ export const ReusableUserProfileSheet: React.FC<
   ];
 
   return (
-    <div className="flex-1 w-full flex flex-col bg-white border border-[#D5DAEE] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
+    <div className="flex-1 w-full flex flex-col bg-white border border-[#DBD2FA] rounded-2xl p-3.5 sm:p-4 overflow-hidden gap-3.5 animate-fade-in">
       {onClose && (
-        <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1] shrink-0">
+        <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF] shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] flex items-center gap-1.5 shrink-0 transition"
+            className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E] flex items-center gap-1.5 shrink-0 transition"
           >
             <svg
               className="w-4 h-4"
@@ -2853,7 +2853,7 @@ export const ReusableUserProfileSheet: React.FC<
 
       <div className="flex-1 overflow-y-auto flex flex-col gap-3.5 pr-0.5">
         {/* User Identity Card */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center font-bold text-sm text-[#0F766E] shrink-0">
               {user.avatar ||
@@ -2861,7 +2861,7 @@ export const ReusableUserProfileSheet: React.FC<
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold text-[#08051B] truncate">
+                <h2 className="text-base font-bold text-[#120A2E] truncate">
                   {user.name || 'Auditeur'}
                 </h2>
                 <RankBadgeSvg rank={userRank || 1} delta={0} />
@@ -2881,13 +2881,13 @@ export const ReusableUserProfileSheet: React.FC<
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                   userPlan === 'PRO'
                     ? 'bg-amber-400 text-black'
-                    : 'bg-[#EEF0F8] text-[#08051B] border border-[#CBD0E4] hover:bg-[#E4E7F4]'
+                    : 'bg-[#F2EEFF] text-[#120A2E] border border-[#CFC4F5] hover:bg-[#EAE2FF]'
                 }`}
               >
                 {userPlan === 'PRO' ? 'Compte PRO Actif' : 'Passer en PRO'}
               </button>
             )}
-            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E2E5F1] font-mono text-xs text-[#0D9488] font-bold">
+            <div className="px-3 py-1.5 rounded-xl bg-white border border-[#E6DFFF] font-mono text-xs text-[#0D9488] font-bold">
               {formatLongListenDuration(user.totalListenSeconds || 0)}
             </div>
           </div>
@@ -2908,7 +2908,7 @@ export const ReusableUserProfileSheet: React.FC<
 
         {/* Navigation interne de la Bibliothèque personnelle (si propre profil) */}
         {isOwnProfile && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
             {(
               [
                 {
@@ -2935,8 +2935,8 @@ export const ReusableUserProfileSheet: React.FC<
                 onClick={() => setProfileSectionTab(tab.id)}
                 className={`py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap truncate transition ${
                   profileSectionTab === tab.id
-                    ? 'bg-[#e11d38] text-[#08051B] shadow-[0_4px_14px_rgba(225,29,56,0.35)]'
-                    : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                    ? 'bg-[#e11d38] text-[#120A2E] shadow-[0_4px_14px_rgba(225,29,56,0.35)]'
+                    : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                 }`}
               >
                 {tab.label}
@@ -2952,9 +2952,9 @@ export const ReusableUserProfileSheet: React.FC<
           <div className="space-y-3.5 animate-fade-in">
             {/* Formulaire rapide de création de playlist */}
             {onCreatePlaylist && (
-              <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 space-y-2.5">
+              <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#08051B]">
+                  <span className="text-xs font-bold text-[#120A2E]">
                     Créer une nouvelle playlist personnelle
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -2990,7 +2990,7 @@ export const ReusableUserProfileSheet: React.FC<
                       }
                     }}
                     placeholder="Nom de votre playlist (ex: Sport, Soirée Libreville, Chill...)"
-                    className="flex-1 bg-white border border-[#D5DAEE] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#5448EE]"
+                    className="flex-1 bg-white border border-[#DBD2FA] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-[#681BFF]"
                   />
                   <button
                     type="button"
@@ -3046,7 +3046,7 @@ export const ReusableUserProfileSheet: React.FC<
                     className={`group relative aspect-square rounded-2xl overflow-hidden border cursor-pointer transition-transform active:scale-[0.98] ${
                       isExpanded
                         ? 'border-amber-400 ring-2 ring-amber-400/40'
-                        : 'border-[#D5DAEE] hover:border-[#5448EE]/45'
+                        : 'border-[#DBD2FA] hover:border-[#681BFF]/45'
                     }`}
                     style={{
                       background: `linear-gradient(135deg, ${
@@ -3075,7 +3075,7 @@ export const ReusableUserProfileSheet: React.FC<
 
                     {/* Bouton Lecture directe en haut à droite */}
                     <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-mono font-bold text-[#08051B]/90 drop-shadow">
+                      <span className="text-[10px] font-mono font-bold text-[#120A2E]/90 drop-shadow">
                         {plTracks.length} titre{plTracks.length > 1 ? 's' : ''}
                       </span>
                       {plTracks.length > 0 && (
@@ -3099,10 +3099,10 @@ export const ReusableUserProfileSheet: React.FC<
 
                     {/* Titre court directement sur la carte */}
                     <div className="absolute bottom-3 left-3 right-3">
-                      <h4 className="text-sm sm:text-base font-extrabold text-[#2E2A68] leading-tight line-clamp-2 drop-shadow">
+                      <h4 className="text-sm sm:text-base font-extrabold text-[#4C22B8] leading-tight line-clamp-2 drop-shadow">
                         {pl.name}
                       </h4>
-                      <span className="text-[10px] text-[#08051B]/75 mt-0.5 flex items-center gap-1">
+                      <span className="text-[10px] text-[#120A2E]/75 mt-0.5 flex items-center gap-1">
                         {isExpanded ? (
                           <>Masquer les titres <ChevronUp className="w-3 h-3" /></>
                         ) : (
@@ -3139,10 +3139,10 @@ export const ReusableUserProfileSheet: React.FC<
                   showAddTrackPickerForPlaylist === activePl.id;
 
                 return (
-                  <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-4 space-y-3 animate-fade-in">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1]">
+                  <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-2xl p-4 space-y-3 animate-fade-in">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFFF]">
                       <div>
-                        <h4 className="text-sm font-extrabold text-[#2E2A68]">
+                        <h4 className="text-sm font-extrabold text-[#4C22B8]">
                           {activePl.name}
                         </h4>
                         <p className="text-[11px] text-[#5E6582]">
@@ -3178,7 +3178,7 @@ export const ReusableUserProfileSheet: React.FC<
 
                     {/* Sélecteur rapide pour ajouter/retirer n'importe quel titre du catalogue */}
                     {isPickerOpen && onToggleTrackInPlaylist && (
-                      <div className="p-3 rounded-xl bg-white border border-[#E2E5F1] space-y-2 max-h-52 overflow-y-auto">
+                      <div className="p-3 rounded-xl bg-white border border-[#E6DFFF] space-y-2 max-h-52 overflow-y-auto">
                         <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                           Catalogue — Cochez pour ajouter ou retirer de « {activePl.name} »
                         </span>
@@ -3191,7 +3191,7 @@ export const ReusableUserProfileSheet: React.FC<
                               onClick={() =>
                                 onToggleTrackInPlaylist(activePl.id, t.id)
                               }
-                              className="w-full flex items-center justify-between gap-2 p-2 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-left transition"
+                              className="w-full flex items-center justify-between gap-2 p-2 rounded-lg bg-[#F7F4FF] hover:bg-[#EAE2FF] text-left transition"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0">
@@ -3215,7 +3215,7 @@ export const ReusableUserProfileSheet: React.FC<
                                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 flex items-center gap-1 ${
                                   inPlaylist
                                     ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
-                                    : 'bg-[#EEF0F8] text-[#08051B]'
+                                    : 'bg-[#F2EEFF] text-[#120A2E]'
                                 }`}
                               >
                                 {inPlaylist ? (
@@ -3260,7 +3260,7 @@ export const ReusableUserProfileSheet: React.FC<
                                   onPlayOrToggleTrack(albumIndex, trackIndex);
                                 }
                               }}
-                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition"
+                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition"
                             >
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                 <div className="relative w-9 h-9 rounded-lg overflow-hidden shrink-0">
@@ -3270,7 +3270,7 @@ export const ReusableUserProfileSheet: React.FC<
                                     title={t.title}
                                     artist={t.artist}
                                   />
-                                  <span className="absolute inset-0 bg-[#EEF0F8]/50 flex items-center justify-center text-[#08051B] text-xs">
+                                  <span className="absolute inset-0 bg-[#F2EEFF]/50 flex items-center justify-center text-[#120A2E] text-xs">
                                     {isThisPlaying ? (
                                       <Pause className="w-3.5 h-3.5 fill-current" />
                                     ) : (
@@ -3294,7 +3294,7 @@ export const ReusableUserProfileSheet: React.FC<
                                     e.stopPropagation();
                                     onToggleTrackInPlaylist(activePl.id, t.id);
                                   }}
-                                  className="px-2 py-1 rounded-lg bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] text-[10px] font-semibold transition"
+                                  className="px-2 py-1 rounded-lg bg-[#F7F4FF] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] text-[10px] font-semibold transition"
                                 >
                                   Retirer
                                 </button>
@@ -3316,8 +3316,8 @@ export const ReusableUserProfileSheet: React.FC<
         {isOwnProfile && profileSectionTab === 'FAVORIS' && (
           <div className="space-y-4 animate-fade-in">
             {/* Artistes suivis en Cartes Circulaires */}
-            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 space-y-3">
-              <span className="text-xs font-bold text-[#08051B] block">
+            <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 space-y-3">
+              <span className="text-xs font-bold text-[#120A2E] block">
                 Mes Artistes Favoris ({followedArtistNames.length})
               </span>
               {followedArtistNames.length === 0 ? (
@@ -3350,7 +3350,7 @@ export const ReusableUserProfileSheet: React.FC<
                             artist={artName}
                           />
                         </button>
-                        <span className="text-xs font-bold text-[#08051B] truncate max-w-full">
+                        <span className="text-xs font-bold text-[#120A2E] truncate max-w-full">
                           {artName}
                         </span>
                         {onToggleSubscribeArtist && (
@@ -3370,8 +3370,8 @@ export const ReusableUserProfileSheet: React.FC<
             </div>
 
             {/* Titres Likés */}
-            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 space-y-2.5">
-              <span className="text-xs font-bold text-[#08051B] block">
+            <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 space-y-2.5">
+              <span className="text-xs font-bold text-[#120A2E] block">
                 Mes Coups de Cœur &amp; Likes ({likedTracksList.length})
               </span>
               {likedTracksList.length === 0 ? (
@@ -3397,7 +3397,7 @@ export const ReusableUserProfileSheet: React.FC<
                             onPlayOrToggleTrack(albumIndex, trackIndex);
                           }
                         }}
-                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition"
+                        className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0">
@@ -3407,7 +3407,7 @@ export const ReusableUserProfileSheet: React.FC<
                               title={t.title}
                               artist={t.artist}
                             />
-                            <span className="absolute inset-0 bg-[#EEF0F8]/50 flex items-center justify-center text-[#08051B] text-xs">
+                            <span className="absolute inset-0 bg-[#F2EEFF]/50 flex items-center justify-center text-[#120A2E] text-xs">
                               {isThisPlaying ? (
                                 <Pause className="w-3.5 h-3.5 fill-current" />
                               ) : (
@@ -3445,7 +3445,7 @@ export const ReusableUserProfileSheet: React.FC<
                               e.stopPropagation();
                               onSelectTrackDetail(t.id);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] text-[#08051B] text-[10px] font-semibold"
+                            className="px-2.5 py-1 rounded-lg bg-[#F2EEFF] text-[#120A2E] text-[10px] font-semibold"
                           >
                             Fiche
                           </button>
@@ -3463,7 +3463,7 @@ export const ReusableUserProfileSheet: React.FC<
         {/* SOUS-VOLET 4 : MON PASS D'ÉCOUTE MOBILE MONEY */}
         {/* ================================================================= */}
         {isOwnProfile && profileSectionTab === 'PASS' && (
-          <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3 animate-fade-in">
+          <div className="bg-[#F7F4FF] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3 animate-fade-in">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#0D9488] block">
@@ -3471,7 +3471,7 @@ export const ReusableUserProfileSheet: React.FC<
                 </span>
                 <p className="text-xs text-[#3F445C] mt-0.5">
                   Forfait actif :{' '}
-                  <strong className="text-[#08051B]">
+                  <strong className="text-[#120A2E]">
                     {activePassSpec.shortLabel}
                   </strong>
                 </p>
@@ -3498,8 +3498,8 @@ export const ReusableUserProfileSheet: React.FC<
                       }
                       className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1 ${
                         isSelected
-                          ? 'bg-[#E9FBF7] border-emerald-400 text-[#08051B]'
-                          : 'bg-white border-[#E2E5F1] text-[#3F445C] hover:border-[#5448EE]/45'
+                          ? 'bg-[#E9FBF7] border-emerald-400 text-[#120A2E]'
+                          : 'bg-white border-[#E6DFFF] text-[#3F445C] hover:border-[#681BFF]/45'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -3522,7 +3522,7 @@ export const ReusableUserProfileSheet: React.FC<
             </div>
 
             {onChangeNetworkOperator && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E2E5F1] text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E6DFFF] text-[11px] font-mono">
                 <span className="text-[#5E6582]">Opérateur :</span>
                 {(
                   [
@@ -3538,7 +3538,7 @@ export const ReusableUserProfileSheet: React.FC<
                     className={`px-2 py-0.5 rounded border text-[10px] transition ${
                       networkOperator === op.id
                         ? 'bg-[#FEF6E4] border-amber-400 text-[#B45309] font-bold'
-                        : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                        : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                     }`}
                   >
                     {op.label}
@@ -3587,7 +3587,7 @@ export const ReusableUserProfileSheet: React.FC<
           <div className="space-y-3.5 animate-fade-in">
             {/* Top Looped Track & Favorite Genres */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-xl p-3.5 flex flex-col gap-2.5">
+              <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-xl p-3.5 flex flex-col gap-2.5">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309]">
                   Titre le plus écouté en boucle
                 </span>
@@ -3604,7 +3604,7 @@ export const ReusableUserProfileSheet: React.FC<
                         onSelectTrackDetail(topLoopedItem.track.id);
                       }
                     }}
-                    className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white border border-[#E2E5F1] hover:border-[#F59E0B]/45 cursor-pointer transition"
+                    className="flex items-center justify-between gap-3 p-2 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#F59E0B]/45 cursor-pointer transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0">
@@ -3616,7 +3616,7 @@ export const ReusableUserProfileSheet: React.FC<
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#08051B] truncate">
+                        <div className="text-xs font-bold text-[#120A2E] truncate">
                           {topLoopedItem.track.title}
                         </div>
                         <div className="text-[11px] text-[#5E6582] truncate">
@@ -3636,7 +3636,7 @@ export const ReusableUserProfileSheet: React.FC<
                           topLoopedItem.trackIndex
                         );
                       }}
-                      className="w-8 h-8 rounded-full bg-[#5448EE] text-white flex items-center justify-center shrink-0"
+                      className="w-8 h-8 rounded-full bg-[#681BFF] text-white flex items-center justify-center shrink-0"
                     >
                       {currentTrackId === topLoopedItem.track.id &&
                       isPlaying ? (
@@ -3663,8 +3663,8 @@ export const ReusableUserProfileSheet: React.FC<
                 )}
               </div>
 
-              <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#5448EE]">
+              <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#681BFF]">
                   Genres Favoris
                 </span>
                 {favoriteGenres.length === 0 ? (
@@ -3677,7 +3677,7 @@ export const ReusableUserProfileSheet: React.FC<
                       key={g.category}
                       className="flex items-center justify-between text-xs font-mono p-1.5 rounded-lg bg-white"
                     >
-                      <span className="text-[#08051B] truncate">
+                      <span className="text-[#120A2E] truncate">
                         #{i + 1} {g.category}
                       </span>
                       <span className="text-[#B45309]">
@@ -3690,7 +3690,7 @@ export const ReusableUserProfileSheet: React.FC<
             </div>
 
             {/* Per-Track Listening History */}
-            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-2">
+            <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-2">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#5E6582]">
                 Historique des titres écoutés ({byListenTime.length})
               </span>
@@ -3719,7 +3719,7 @@ export const ReusableUserProfileSheet: React.FC<
                             onSelectTrackDetail(track.id);
                           }
                         }}
-                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E2E5F1] hover:border-[#5448EE]/45 cursor-pointer transition"
+                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#681BFF]/45 cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <button
@@ -3736,7 +3736,7 @@ export const ReusableUserProfileSheet: React.FC<
                               title={track.title}
                               artist={track.artist}
                             />
-                            <span className="absolute inset-0 bg-[#EEF0F8]/55 flex items-center justify-center text-[#08051B]">
+                            <span className="absolute inset-0 bg-[#F2EEFF]/55 flex items-center justify-center text-[#120A2E]">
                               {isThisPlaying ? (
                                 <svg
                                   className="w-3.5 h-3.5 fill-current text-[#B45309]"
@@ -3755,7 +3755,7 @@ export const ReusableUserProfileSheet: React.FC<
                             </span>
                           </button>
                           <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-[#08051B] truncate">
+                            <div className="text-xs font-bold text-[#120A2E] truncate">
                               {track.title}
                             </div>
                             <div className="text-[11px] font-mono text-[#5E6582] truncate">

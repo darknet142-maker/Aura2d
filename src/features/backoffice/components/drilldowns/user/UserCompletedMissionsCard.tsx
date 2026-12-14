@@ -50,11 +50,11 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
   const totalMissionsTokens = missions.reduce((sum, m) => sum + m.tokensEarned, 0);
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <Award className="w-4 h-4 text-[#D97706]" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Missions Partenaires Réalisées ({missions.length})
           </h3>
         </div>
@@ -68,7 +68,7 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
         {missions.map((m) => (
           <div
             key={m.id}
-            className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3 text-xs"
+            className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-3 text-xs"
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 rounded-lg bg-[#FEF6E4] border border-amber-500/20 text-[#D97706] shrink-0">
@@ -76,8 +76,8 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[#08051B] truncate">{m.title}</span>
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#F4F5FA] border border-[#E2E5F1] text-[#0D9488]">
+                  <span className="font-bold text-[#120A2E] truncate">{m.title}</span>
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#F7F4FF] border border-[#E6DFFF] text-[#0D9488]">
                     Complétée
                   </span>
                 </div>

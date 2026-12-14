@@ -43,9 +43,9 @@ export const EqPreampMasterCard: React.FC<EqPreampMasterCardProps> = ({
   return (
     <div className="space-y-2.5">
       {/* 1. Pré-Ampli Mastering (10^(dB/20)) + Auto-Headroom Anti-Clip + Polarité Ø 180° */}
-      <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2">
+      <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-[#08051B] flex items-center gap-1.5 min-w-0">
+          <span className="font-bold text-[#120A2E] flex items-center gap-1.5 min-w-0">
             <Sliders className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
             <span className="truncate">Pré-Ampli Mastering (0.1 dB)</span>
           </span>
@@ -56,7 +56,7 @@ export const EqPreampMasterCard: React.FC<EqPreampMasterCardProps> = ({
               className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border ${
                 autoHeadroom
                   ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]'
-                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]'
+                  : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582]'
               }`}
             >
               Auto-Headroom {autoHeadroom ? 'ON' : 'OFF'}
@@ -67,7 +67,7 @@ export const EqPreampMasterCard: React.FC<EqPreampMasterCardProps> = ({
               className={`px-2 py-1 rounded-lg text-[10px] font-mono font-bold border ${
                 phaseInvert
                   ? 'bg-[#FEF6E4] border-amber-400/50 text-[#B45309]'
-                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]'
+                  : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582]'
               }`}
               aria-label="Inverser la polarité de 180 degrés"
             >
@@ -114,7 +114,7 @@ export const EqPreampMasterCard: React.FC<EqPreampMasterCardProps> = ({
                 className={`px-2 py-2 rounded-xl border text-center min-w-0 ${
                   active
                     ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309] font-bold'
-                    : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45 font-medium'
+                    : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#120A2E] hover:border-[#681BFF]/45 font-medium'
                 }`}
               >
                 <span className="text-[10.5px] block truncate">{preset.name}</span>
@@ -125,7 +125,7 @@ export const EqPreampMasterCard: React.FC<EqPreampMasterCardProps> = ({
       </div>
 
       {/* 3. Volume Master Temps Réel */}
-      <div className="p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col items-center">
+      <div className="p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex flex-col items-center">
         <StudioLevelSlider
           value={masterVolume}
           min={0}

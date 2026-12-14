@@ -91,15 +91,15 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
     return (
       <section
         aria-label="Prendre la parole sur React."
-        className="rounded-2xl bg-white border border-[#E2E5F1] p-3 flex items-center gap-2.5"
+        className="rounded-2xl bg-white border border-[#E6DFFF] p-3 flex items-center gap-2.5"
       >
-        <div className="rounded-full p-[1px] border border-[#D5DAEE] shrink-0">
+        <div className="rounded-full p-[1px] border border-[#DBD2FA] shrink-0">
           <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
         </div>
         <button
           type="button"
           onClick={openExpanded}
-          className="flex-1 min-w-0 min-h-[42px] px-3.5 rounded-full bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-left text-xs sm:text-sm text-[#5E6582] hover:text-[#08051B] truncate transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+          className="flex-1 min-w-0 min-h-[42px] px-3.5 rounded-full bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-left text-xs sm:text-sm text-[#5E6582] hover:text-[#120A2E] truncate transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
         >
           Réagis à « {defaultTrackTarget.title} » sur React.…
         </button>
@@ -116,7 +116,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
           type="button"
           onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', defaultTrackTarget)}
           aria-label={`Enregistrer un React. micro sur ${defaultTrackTarget.title}`}
-          className="w-10 h-10 shrink-0 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#B45309] flex items-center justify-center transition active:scale-95 cursor-pointer"
+          className="w-10 h-10 shrink-0 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#B45309] flex items-center justify-center transition active:scale-95 cursor-pointer"
         >
           <Mic className="w-4 h-4" strokeWidth={1.8} />
         </button>
@@ -128,18 +128,18 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
     <form
       onSubmit={handlePublish}
       aria-label="Rédiger un avis musical"
-      className="rounded-2xl bg-white border border-[#D5DAEE] p-4 space-y-3"
+      className="rounded-2xl bg-white border border-[#DBD2FA] p-4 space-y-3"
     >
       <div className="flex items-start gap-3">
         <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
         <div className="flex-1 min-w-0 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#08051B] truncate">{currentUserName}</span>
+            <span className="text-xs font-semibold text-[#120A2E] truncate">{currentUserName}</span>
             <button
               type="button"
               onClick={() => { setExpanded(false); setPickerOpen(false); }}
               aria-label="Fermer la zone de publication"
-              className="w-8 h-8 -mr-1 rounded-lg text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 -mr-1 rounded-lg text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -155,7 +155,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
               if (policyConfirmedForText) setPolicyConfirmedForText(null);
             }}
             placeholder={`Qu’avez-vous pensé de « ${activeTarget.title} » ? Lancez la discussion…`}
-            className="w-full rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] px-3.5 py-2.5 text-sm text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-[#5448EE] resize-none leading-relaxed"
+            className="w-full rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] px-3.5 py-2.5 text-sm text-[#120A2E] placeholder-[#6B7285] focus:outline-none focus:border-[#681BFF] resize-none leading-relaxed"
           />
 
           {policyCheck.hasViolation && (
@@ -189,10 +189,10 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
           )}
 
           {/* Œuvre liée sélectionnée */}
-          <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-2.5 space-y-2.5">
+          <div className="rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] p-2.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-[#E2E5F1]">
+                <div className="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-[#E6DFFF]">
                   <CoverArtwork
                     artworkType={activeTarget.artworkType}
                     coverUrl={activeTarget.cover}
@@ -208,7 +208,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
               <button
                 type="button"
                 onClick={() => setPickerOpen((o) => !o)}
-                className="min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[34px] px-2.5 rounded-lg text-xs font-medium text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] inline-flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <span>Changer</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-150 ${pickerOpen ? 'rotate-180' : ''}`} strokeWidth={1.5} />
@@ -216,8 +216,8 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
             </div>
 
             {pickerOpen && (
-              <div className="space-y-2 pt-2 border-t border-[#E2E5F1]">
-                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white border border-[#E2E5F1]">
+              <div className="space-y-2 pt-2 border-t border-[#E6DFFF]">
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white border border-[#E6DFFF]">
                   {([
                     { id: 'TRACK', label: 'Chanson' },
                     { id: 'ALBUM', label: 'Projet' },
@@ -228,7 +228,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
                       type="button"
                       onClick={() => { setTargetKind(tab.id); setSelectedKey(''); }}
                       className={`py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                        targetKind === tab.id ? 'bg-[#F4F5F7] text-[#0B0D12]' : 'text-[#5E6582] hover:text-[#08051B]'
+                        targetKind === tab.id ? 'bg-[#F4F5F7] text-[#0B0D12]' : 'text-[#5E6582] hover:text-[#120A2E]'
                       }`}
                     >
                       {tab.label}
@@ -255,20 +255,20 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
       </div>
 
       {/* Barre d'actions publication */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E2E5F1]">
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E6DFFF]">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', activeTarget)}
-            className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-medium text-[#2E2A68] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-medium text-[#4C22B8] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Video className="w-3.5 h-3.5 text-[#5448EE]" strokeWidth={1.5} />
+            <Video className="w-3.5 h-3.5 text-[#681BFF]" strokeWidth={1.5} />
             <span>Réact 30 s</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', activeTarget)}
-            className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-medium text-[#2E2A68] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-medium text-[#4C22B8] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Mic className="w-3.5 h-3.5 text-[#5E6582]" strokeWidth={1.5} />
             <span className="hidden sm:inline">Avis micro</span>

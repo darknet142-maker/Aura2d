@@ -117,7 +117,7 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
   if (variant === 'hero') {
     return (
       <div
-        className={`relative w-full h-full overflow-hidden flex items-center justify-center bg-[#08051B] text-white select-none ${className}`}
+        className={`relative w-full h-full overflow-hidden flex items-center justify-center bg-[#120A2E] text-white select-none ${className}`}
         style={{ transformStyle: 'preserve-3d' }}
         role="img"
         aria-label={`Pochette Studio : ${title}${artist ? ` — ${artist}` : ''}`}
@@ -214,21 +214,21 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
       </svg>
 
       <div className="relative z-10 w-full flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#5E6582]">
-        <span className="truncate px-1.5 py-0.5 rounded bg-[#EEF0F8]/85 border border-[#E2E5F1] text-[#B45309] font-bold">
+        <span className="truncate px-1.5 py-0.5 rounded bg-[#F2EEFF]/85 border border-[#E6DFFF] text-[#B45309] font-bold">
           MASTER BROADCAST
         </span>
         <span className="shrink-0 text-[#5E6582]">HD</span>
       </div>
 
       <div className="relative z-10 my-auto flex flex-col items-center justify-center">
-        <div className="w-10 h-10 rounded-full bg-[#EEF0F8]/90 border border-[#F59E0B]/40 flex items-center justify-center shadow-[0_4px_14px_rgba(222,27,52,0.28)]">
+        <div className="w-10 h-10 rounded-full bg-[#F2EEFF]/90 border border-[#F59E0B]/40 flex items-center justify-center shadow-[0_4px_14px_rgba(222,27,52,0.28)]">
           <span className="text-xs font-black tracking-tight text-[#B45309]">
             {monogram}
           </span>
         </div>
       </div>
 
-      <div className="relative z-10 w-full min-w-0 bg-[#EEF0F8]/85 border border-[#E2E5F1] rounded-lg px-2 py-1 text-center">
+      <div className="relative z-10 w-full min-w-0 bg-[#F2EEFF]/85 border border-[#E6DFFF] rounded-lg px-2 py-1 text-center">
         <p className="text-xs font-bold text-[#3F445C] truncate leading-tight">
           {title || 'Piste Studio Sans Titre'}
         </p>

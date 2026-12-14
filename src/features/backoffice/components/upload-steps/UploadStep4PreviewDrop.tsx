@@ -101,7 +101,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
   return (
 <div className="flex flex-col gap-3.5">
             <div className="p-4 rounded-2xl bg-gradient-to-br from-[#121622] to-[#07080C] border border-[#0D9488]/30 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="px-2.5 py-0.5 rounded-md bg-[#E9FBF7] border border-[#0D9488]/30 text-[10px] font-mono font-bold text-[#0F766E] uppercase">
                     Récapitulatif Intégral (Sans Limitation)
@@ -109,7 +109,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                   <span className="px-2 py-0.5 rounded-md bg-[#ECFAFE] border border-cyan-400/35 text-[10px] font-mono font-bold text-[#0284C7]">
                     {newDropContentId || 'DROP-CID-241-VERIFIED'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#EEF0F8] text-[10px] font-mono text-[#08051B]">
+                  <span className="px-2 py-0.5 rounded-md bg-[#F2EEFF] text-[10px] font-mono text-[#120A2E]">
                     {newAudioCodec} • {newMeasuredLufs.toFixed(1)} LUFS → -14.0 LUFS
                   </span>
                   {newIsInstrumental && (
@@ -125,7 +125,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
 
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-20 h-20 rounded-xl overflow-hidden cover-card-bevel cover-gloss-sheen shrink-0 bg-[#EEF0F8]">
+                  <div className="w-20 h-20 rounded-xl overflow-hidden cover-card-bevel cover-gloss-sheen shrink-0 bg-[#F2EEFF]">
                     <CoverArtwork
                       artworkType="creative_yellow"
                       coverUrl={newCoverFileUrl}
@@ -134,7 +134,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                     />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <h4 className="text-base sm:text-lg font-bold text-[#2E2A68] break-words">
+                    <h4 className="text-base sm:text-lg font-bold text-[#4C22B8] break-words">
                       {newTitle || 'Titre sans nom'}
                     </h4>
                     <p className="text-xs sm:text-sm text-[#B45309] font-semibold break-words">
@@ -142,17 +142,17 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newFeaturingInput.trim() ? ` feat. ${newFeaturingInput.trim()}` : ''}
                     </p>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5E6582]">
-                      <span className="text-[#5448EE] font-semibold">{newCategory}</span>
+                      <span className="text-[#681BFF] font-semibold">{newCategory}</span>
                       <span>•</span>
                       <span>
                         Projet :{' '}
-                        <strong className="text-[#08051B]">
+                        <strong className="text-[#120A2E]">
                           {newAlbum.trim() || `${newArtist.trim()} — Studio Session`}
                         </strong>
                       </span>
                       <span>•</span>
                       <span>
-                        Label : <strong className="text-[#08051B]">{newLabelName}</strong>
+                        Label : <strong className="text-[#120A2E]">{newLabelName}</strong>
                       </span>
                     </div>
                   </div>
@@ -164,7 +164,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                   className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition shrink-0 ${
                     isPreviewingUploadDrop
                       ? 'bg-[#F59E0B] text-[#07080C]'
-                      : 'bg-[#5448EE] hover:bg-[#f0223d] text-white'
+                      : 'bg-[#681BFF] hover:bg-[#f0223d] text-white'
                   }`}
                 >
                   {isPreviewingUploadDrop ? (
@@ -182,22 +182,22 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
               </div>
 
               {/* SECTION 1 */}
-              <div className="rounded-xl bg-[#EEF0F8]/45 border border-[#E2E5F1] p-3 space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#0284C7] font-bold border-b border-[#E2E5F1] pb-1.5">
+              <div className="rounded-xl bg-[#F2EEFF]/45 border border-[#E6DFFF] p-3 space-y-2">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#0284C7] font-bold border-b border-[#E6DFFF] pb-1.5">
                   1. Source Audio, Empreinte d’Onde, Content ID &amp; Cover (Étape 1)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Type de Source &amp; Fichier Audio
                     </span>
-                    <span className="font-mono font-semibold text-[#08051B] break-all block mt-0.5">
+                    <span className="font-mono font-semibold text-[#120A2E] break-all block mt-0.5">
                       {uploadSourceType === 'FILE'
                         ? newAudioFileName || 'Master Studio Opus'
                         : `Flux Externe : ${newExternalUrl}`}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Identifiant Acoustique Unique (DROP Content ID)
                     </span>
@@ -205,7 +205,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newDropContentId || 'DROP-CID-241-AUTO'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Vérification Concordance Forme d’Onde (64 bandes)
                     </span>
@@ -217,16 +217,16 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       </span>
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Codec &amp; Normalisation Broadcast
                     </span>
-                    <span className="font-mono font-semibold text-[#08051B] block mt-0.5">
+                    <span className="font-mono font-semibold text-[#120A2E] block mt-0.5">
                       Conteneur {newAudioCodec} • Mesuré {newMeasuredLufs.toFixed(1)} LUFS → Aligné
                       -14.0 LUFS
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Pochette / Cover Officielle
                     </span>
@@ -238,7 +238,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                           : 'Visuel Studio DROP par défaut'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Fenêtre Officielle du Drop (30s max en Trend)
                     </span>
@@ -252,20 +252,20 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
               </div>
 
               {/* SECTION 2 */}
-              <div className="rounded-xl bg-[#EEF0F8]/45 border border-[#E2E5F1] p-3 space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] font-bold border-b border-[#E2E5F1] pb-1.5">
+              <div className="rounded-xl bg-[#F2EEFF]/45 border border-[#E6DFFF] p-3 space-y-2">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] font-bold border-b border-[#E6DFFF] pb-1.5">
                   2. Identité Artistique, Featurings, Genre &amp; Paramètres Musicaux (Étape 2)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Titre Complet de l’Œuvre
                     </span>
-                    <span className="font-semibold text-[#08051B] break-words block mt-0.5">
+                    <span className="font-semibold text-[#120A2E] break-words block mt-0.5">
                       {newTitle}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Nature de la Publication
                     </span>
@@ -275,15 +275,15 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                         : 'Chanson Vocale Officielle'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Artiste Principal (Lead)
                     </span>
-                    <span className="font-semibold text-[#08051B] break-words block mt-0.5">
+                    <span className="font-semibold text-[#120A2E] break-words block mt-0.5">
                       {newArtist}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Artistes en Featuring (Intégral)
                     </span>
@@ -291,7 +291,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newFeaturingInput.trim() || 'Aucun featuring (Titre Solo)'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Contrat de Répartition Featuring
                     </span>
@@ -301,23 +301,23 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                         : '70% Lead / 30% Featuring (Classique)'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Projet / Album de rattachement
                     </span>
-                    <span className="font-semibold text-[#08051B] break-words block mt-0.5">
+                    <span className="font-semibold text-[#120A2E] break-words block mt-0.5">
                       {newAlbum.trim() || `${newArtist.trim()} — Studio Session`}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Genre / Catégorie Musicale
                     </span>
-                    <span className="font-semibold text-[#5448EE] block mt-0.5">
+                    <span className="font-semibold text-[#681BFF] block mt-0.5">
                       {newCategory}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Tempo (BPM) &amp; Tonalité Musicale
                     </span>
@@ -325,7 +325,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newBpm} BPM • {newMusicalKey || 'Do Mineur (Cm)'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Quota Écoutes Territoire
                     </span>
@@ -354,18 +354,18 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
               />
 
               {/* SECTION 3 */}
-              <div className="rounded-xl bg-[#EEF0F8]/45 border border-[#E2E5F1] p-3 space-y-2">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-bold border-b border-[#E2E5F1] pb-1.5">
+              <div className="rounded-xl bg-[#F2EEFF]/45 border border-[#E6DFFF] p-3 space-y-2">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#0F766E] font-bold border-b border-[#E6DFFF] pb-1.5">
                   3. Crédits Studio Intégraux, Ingénierie du Son, Plume &amp; Droits (Étape 3)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">Label Producteur</span>
-                    <span className="font-semibold text-[#08051B] break-words block mt-0.5">
+                    <span className="font-semibold text-[#120A2E] break-words block mt-0.5">
                       {newLabelName}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Beatmaker / Compositeur (100% Prod)
                     </span>
@@ -373,11 +373,11 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newBeatmakerName}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Ingénieur Prise de Voix (20% Son)
                     </span>
-                    <span className="font-semibold text-[#08051B] break-words block mt-0.5">
+                    <span className="font-semibold text-[#120A2E] break-words block mt-0.5">
                       {newIsInstrumental
                         ? 'Instrumental (Sans prise de voix)'
                         : newRecordingEngineerName.trim() ||
@@ -385,7 +385,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                           newSoundEngineerName.trim()}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Ingénieur Mixage (50% Son)
                     </span>
@@ -393,7 +393,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newMixingEngineerName.trim() || newSoundEngineerName.trim()}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Ingénieur Mastering -14.0 LUFS (30% Son)
                     </span>
@@ -403,7 +403,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                         newSoundEngineerName.trim()}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Parolier / Auteur de l’Œuvre (Plume)
                     </span>
@@ -411,7 +411,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                       {newIsInstrumental || newCategory === 'Beats & Instrumentales' ? 'Instrumental (Sans paroles)' : newLyricistName}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">Statut Plume Externe</span>
                     <span className="font-mono font-semibold text-[#0369A1] block mt-0.5">
                       {newIsInstrumental || newCategory === 'Beats & Instrumentales'
@@ -421,7 +421,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                           : 'Non (Auteur-Interprète)'}
                     </span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] sm:col-span-2">
+                  <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF] sm:col-span-2">
                     <span className="text-[#5E6582] block text-[10px]">
                       Mention Légale Copyright &amp; Registre Handshake
                     </span>
@@ -435,7 +435,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
             </div>
 
             {/* Ajustement de la Zone Drop */}
-            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3.5 flex flex-col gap-3">
+            <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3.5 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#F59E0B] truncate">
                   Calibrage de la Zone Drop : {formatTime(newDropStart)} →{' '}
@@ -446,7 +446,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                 </span>
               </div>
 
-              <div className="relative h-12 w-full rounded-lg bg-white border border-[#E2E5F1] overflow-hidden flex items-end px-1 gap-[2px]">
+              <div className="relative h-12 w-full rounded-lg bg-white border border-[#E6DFFF] overflow-hidden flex items-end px-1 gap-[2px]">
                 {(waveformPeaks.length > 0
                   ? waveformPeaks
                   : Array.from({ length: 48 }, (_, idx) => 0.25 + ((idx * 7) % 10) * 0.06)
@@ -458,7 +458,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                     <div
                       key={i}
                       style={{ height: `${Math.round(peak * 88)}%` }}
-                      className={`flex-1 rounded-t ${inDrop ? 'bg-[#F59E0B]' : 'bg-[#E4E7F4]'}`}
+                      className={`flex-1 rounded-t ${inDrop ? 'bg-[#F59E0B]' : 'bg-[#EAE2FF]'}`}
                     />
                   );
                 })}
@@ -468,7 +468,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                 <div>
                   <div className="flex justify-between text-[11px] text-[#5E6582] mb-1">
                     <span>Début du Drop</span>
-                    <span className="font-mono text-[#08051B]">{formatTime(newDropStart)}</span>
+                    <span className="font-mono text-[#120A2E]">{formatTime(newDropStart)}</span>
                   </div>
                   <input
                     type="range"
@@ -482,7 +482,7 @@ export const UploadStep4PreviewDrop: React.FC<AdminUploadWizardProps> = ({
                 <div>
                   <div className="flex justify-between text-[11px] text-[#5E6582] mb-1">
                     <span>Durée du Drop</span>
-                    <span className="font-mono text-[#08051B]">{formatTime(newDropDuration)}</span>
+                    <span className="font-mono text-[#120A2E]">{formatTime(newDropDuration)}</span>
                   </div>
                   <input
                     type="range"

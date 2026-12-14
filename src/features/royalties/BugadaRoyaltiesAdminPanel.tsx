@@ -105,7 +105,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
               Ordonnance n°0011/PR/2024 • Décret n°0282/PR/MCJSA
             </span>
           </div>
-          <h2 className="text-xs sm:text-sm font-bold text-[#08051B] mt-1">
+          <h2 className="text-xs sm:text-sm font-bold text-[#120A2E] mt-1">
             Chambre de Compensation User-Centric (60% Ayants Droit : 48% Master Direct / 12% BUGADA)
           </h2>
         </div>
@@ -132,7 +132,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
           <button
             type="button"
             onClick={onResetSettings}
-            className="px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10.5px] text-[#3F445C] font-mono text-center transition"
+            className="px-3 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[10.5px] text-[#3F445C] font-mono text-center transition"
           >
             Réinitialiser taux
           </button>
@@ -150,7 +150,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
       <div
         role="tablist"
         aria-label="Sections Royalties et Modèle Financier"
-        className="w-full grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 bg-white p-2 rounded-2xl border border-[#E2E5F1]"
+        className="w-full grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 bg-white p-2 rounded-2xl border border-[#E6DFFF]"
       >
         {(
           [
@@ -169,14 +169,14 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
             onClick={() => setSubTab(tab.id)}
             className={`p-2.5 rounded-xl text-left transition border flex flex-col justify-between ${
               subTab === tab.id
-                ? 'bg-[#5448EE] border-[#5448EE] text-white shadow-md shadow-[#DE1B34]/25'
-                : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#3F445C] hover:text-[#08051B] hover:border-[#5448EE]/45'
+                ? 'bg-[#681BFF] border-[#681BFF] text-white shadow-md shadow-[#DE1B34]/25'
+                : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#3F445C] hover:text-[#120A2E] hover:border-[#681BFF]/45'
             }`}
           >
             <span className="text-[11px] font-extrabold leading-tight block">{tab.short}</span>
             <span
               className={`text-[9.5px] font-mono mt-0.5 block ${
-                subTab === tab.id ? 'text-[#08051B]/90' : 'text-[#5E6582]'
+                subTab === tab.id ? 'text-[#120A2E]/90' : 'text-[#5E6582]'
               }`}
             >
               {tab.sub}
@@ -194,7 +194,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="text-[#0F766E] hover:text-[#08051B] font-bold"
+            className="text-[#0F766E] hover:text-[#120A2E] font-bold"
           >
             ✕
           </button>
@@ -207,9 +207,9 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
           <>
             {/* SYNTHÈSE DU CIRCUIT DE CANTONNEMENT EN 5 ÉTAPES */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
-              <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3">
+              <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#5E6582] block">1. Encaissements TTC</span>
-                <span className="font-mono text-xs sm:text-sm font-bold text-[#08051B] block mt-1">
+                <span className="font-mono text-xs sm:text-sm font-bold text-[#120A2E] block mt-1">
                   {formatFcfaPrecise(ledger.total.grossTtc)}
                 </span>
                 <span className="text-[10px] text-[#5E6582] block mt-0.5">
@@ -217,7 +217,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 </span>
               </div>
 
-              <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3">
+              <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#5E6582] block">2. TVA (18%), CSS (1%) &amp; API</span>
                 <span className="font-mono text-xs sm:text-sm font-bold text-[#BE1847] block mt-1">
                   -{formatFcfaPrecise(ledger.total.indirectTaxes + ledger.total.paymentFees)}
@@ -227,7 +227,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 </span>
               </div>
 
-              <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-xl p-3">
+              <div className="bg-[#F7F4FF] border border-[#0D9488]/30 rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#0D9488] block">3. Séquestre Royalties (60%)</span>
                 <span className="font-mono text-xs sm:text-sm font-bold text-[#0F766E] block mt-1">
                   {formatFcfaPrecise(ledger.total.rightsHoldersPool)}
@@ -237,7 +237,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 </span>
               </div>
 
-              <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-xl p-3">
+              <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-xl p-3">
                 <span className="text-[10px] font-mono text-[#B45309] block">4. Boucliers User-Centric</span>
                 <span className="font-mono text-xs sm:text-sm font-bold text-[#B45309] block mt-1">
                   Cap {settings.capPerStream} FCFA / stream
@@ -248,9 +248,9 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 </span>
               </div>
 
-              <div className="bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl p-3 col-span-2 lg:col-span-1">
+              <div className="bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl p-3 col-span-2 lg:col-span-1">
                 <span className="text-[10px] font-mono text-[#0369A1] block">5. Scission 48% / 12%</span>
-                <span className="font-mono text-xs sm:text-sm font-bold text-[#08051B] block mt-1">
+                <span className="font-mono text-xs sm:text-sm font-bold text-[#120A2E] block mt-1">
                   Master : {formatFcfaPrecise(ledger.total.rightsHoldersPool * 0.8)}
                 </span>
                 <span className="text-[10px] text-[#B45309] font-mono block mt-0.5">
@@ -260,7 +260,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
             </div>
 
             {/* VENTILATION USER-CENTRIC PAR TITRE */}
-            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 space-y-2">
+            <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#5E6582]">
                   Allocation User-Centric par Piste ({ledger.userCentric.allocations.length} titres actifs)
@@ -274,11 +274,11 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 {ledger.userCentric.allocations.map((alloc) => (
                   <div
                     key={alloc.trackId}
-                    className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E2E5F1] text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E6DFFF] text-xs"
                   >
                     <div className="min-w-0">
                       <span className="font-mono text-[10.5px] text-[#5E6582] mr-2">{alloc.trackId}</span>
-                      <span className="font-bold text-[#08051B]">{alloc.validStreams} écoutes certifiées</span>
+                      <span className="font-bold text-[#120A2E]">{alloc.validStreams} écoutes certifiées</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
                       <span className="text-[#3F445C]">Abos: {formatFcfaPrecise(alloc.fromSubscriptions)}</span>
@@ -298,13 +298,13 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
         )}
 
         {subTab === 'PAIE_DGI' && (
-          <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#0D9488] block">
                   Droits Voisins &amp; Master (48 % du Net Streaming) • Seuil {formatFcfa(settings.payoutThreshold)}
                 </span>
-                <h3 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
+                <h3 className="text-xs sm:text-sm font-bold text-[#4C22B8]">
                   Paie Directe Mobile Money &amp; Précompte BNC DGI ({formatFcfaPrecise(ledger.withholdingDue)} retenus)
                 </h3>
               </div>
@@ -319,7 +319,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                 <button
                   type="button"
                   onClick={handleExportPayoutCsv}
-                  className="px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] transition"
+                  className="px-3 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] transition"
                 >
                   Exporter Journal Paie &amp; DGI (.CSV)
                 </button>
@@ -337,15 +337,15 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
               {ledger.statements.map((st) => (
                 <div
                   key={st.holderName}
-                  className="p-3 rounded-xl bg-white border border-[#E2E5F1] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs"
+                  className="p-3 rounded-xl bg-white border border-[#E6DFFF] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 text-xs"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-[#08051B] text-sm">{st.holderName}</span>
+                      <span className="font-bold text-[#120A2E] text-sm">{st.holderName}</span>
                       {st.roles.map((r) => (
                         <span
                           key={r}
-                          className="px-2 py-0.5 rounded bg-[#EEF0F8] text-[#3F445C] font-mono text-[10px]"
+                          className="px-2 py-0.5 rounded bg-[#F2EEFF] text-[#3F445C] font-mono text-[10px]"
                         >
                           {RIGHTS_ROLE_LABELS[r]}
                         </span>
@@ -366,7 +366,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
                         onChange={(e) =>
                           onChangeHolderTaxStatus(st.holderName, e.target.value as RightsHolderTaxStatus)
                         }
-                        className="bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2 py-1 text-[10.5px] text-[#3F445C] font-mono"
+                        className="bg-[#F7F4FF] border border-[#DBD2FA] rounded-lg px-2 py-1 text-[10.5px] text-[#3F445C] font-mono"
                       >
                         {(Object.keys(TAX_STATUS_LABELS) as RightsHolderTaxStatus[]).map((statusKey) => (
                           <option key={statusKey} value={statusKey}>
@@ -379,7 +379,7 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
 
                   <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
                     <span className="text-[#5E6582]">
-                      Brut : <strong className="text-[#08051B]">{formatFcfaPrecise(st.totalGross)}</strong>
+                      Brut : <strong className="text-[#120A2E]">{formatFcfaPrecise(st.totalGross)}</strong>
                     </span>
                     <span className="text-[#BE1847]">
                       BNC/RAS : -{formatFcfaPrecise(st.withholding)}
@@ -398,13 +398,13 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
         )}
 
         {subTab === 'BUGADA_CRD' && (
-          <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                   Droits d&apos;Auteur &amp; Édition Musicale (12 % du Net Streaming = 20 % des Royalties)
                 </span>
-                <h3 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
+                <h3 className="text-xs sm:text-sm font-bold text-[#4C22B8]">
                   Bordereau Officiel BUGADA (Auteurs / Paroliers &amp; Compositeurs / Beatmakers) —{' '}
                   {formatFcfaPrecise(ledger.bugada.totalAuthorship)}
                 </h3>
@@ -422,10 +422,10 @@ export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps>
               {ledger.bugada.beneficiaries.map((b) => (
                 <div
                   key={b.holderName}
-                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E2E5F1] text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E6DFFF] text-xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#08051B]">{b.holderName}</span>
+                    <span className="font-bold text-[#120A2E]">{b.holderName}</span>
                     {b.roles.map((r) => (
                       <span
                         key={r}

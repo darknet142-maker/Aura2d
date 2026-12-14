@@ -24,7 +24,7 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
 
   return (
     <div className="flex-1 w-full overflow-y-auto flex flex-col gap-3 pr-0.5">
-      <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-2 bg-white border border-[#E2E5F1] rounded-2xl p-2 shrink-0">
+      <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-2 bg-white border border-[#E6DFFF] rounded-2xl p-2 shrink-0">
         {(
           [
             { step: 1, title: '1. Master Audio & Cover', valid: isWizardStep1Valid },
@@ -44,12 +44,12 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
               }}
               className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-semibold text-center leading-tight transition-all flex items-center justify-center gap-1.5 border ${
                 wizardStep === s.step
-                  ? 'bg-[#5448EE] border-[#5448EE] text-white font-extrabold shadow-md shadow-[#DE1B34]/20'
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white font-extrabold shadow-md shadow-[#DE1B34]/20'
                   : unlocked && s.valid && s.step < 4
                     ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0D9488]'
                     : unlocked
-                      ? 'bg-[#F4F5FA] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'
-                      : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]/40 cursor-not-allowed'
+                      ? 'bg-[#F7F4FF] border-[#E6DFFF] text-[#120A2E] hover:border-[#681BFF]/45'
+                      : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582]/40 cursor-not-allowed'
               }`}
             >
               {unlocked && s.valid && s.step < 4 && (
@@ -68,20 +68,20 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
         </div>
       )}
 
-      <div className="flex-1 w-full bg-white border border-[#E2E5F1] rounded-xl p-4 flex flex-col justify-between gap-4">
+      <div className="flex-1 w-full bg-white border border-[#E6DFFF] rounded-xl p-4 flex flex-col justify-between gap-4">
         {wizardStep === 1 && <UploadStep1AudioCover {...props} />}
         {wizardStep === 2 && <UploadStep2ArtistMetadata {...props} />}
         {wizardStep === 3 && <UploadStep3StudioCredits {...props} />}
         {wizardStep === 4 && <UploadStep4PreviewDrop {...props} />}
 
-        <div className="flex items-center justify-between pt-2 border-t border-[#E2E5F1]">
+        <div className="flex items-center justify-between pt-2 border-t border-[#E6DFFF]">
           <button
             type="button"
             onClick={() =>
               setWizardStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : prev))
             }
             disabled={wizardStep === 1}
-            className="px-3.5 py-2 rounded-xl bg-[#EEF0F8] text-xs text-[#08051B] disabled:opacity-30 flex items-center gap-1"
+            className="px-3.5 py-2 rounded-xl bg-[#F2EEFF] text-xs text-[#120A2E] disabled:opacity-30 flex items-center gap-1"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Précédent</span>
@@ -101,7 +101,7 @@ export const AdminUploadWizard: React.FC<AdminUploadWizardProps> = (props) => {
                   setWizardStep(nextStep);
                 }
               }}
-              className="px-4 py-2 rounded-xl bg-[#5448EE] text-white font-bold text-xs flex items-center gap-1 disabled:opacity-35 disabled:cursor-not-allowed"
+              className="px-4 py-2 rounded-xl bg-[#681BFF] text-white font-bold text-xs flex items-center gap-1 disabled:opacity-35 disabled:cursor-not-allowed"
             >
               <span>
                 {wizardStep === 3 ? 'Prévisualiser le résumé complet' : 'Étape suivante'}

@@ -1077,11 +1077,11 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
           // Titre morceau ou sujet centré
           ctx.save();
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+          ctx.font = '800 44px "DM Sans", sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(activeTargetRef.current.title.slice(0, 28), CANVAS_W / 2, 590);
           ctx.fillStyle = '#22E545';
-          ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
+          ctx.font = '700 28px "DM Sans", sans-serif';
           ctx.fillText(activeTargetRef.current.entityName.slice(0, 32), CANVAS_W / 2, 636);
 
           // Barres d'onde réactives au micro

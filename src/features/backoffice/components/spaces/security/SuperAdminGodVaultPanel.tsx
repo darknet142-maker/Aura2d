@@ -308,14 +308,14 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
       className="rounded-3xl bg-white border border-[#F59E0B]/40 p-5 space-y-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
     >
       {/* En-tête Super Admin God */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFFF] pb-4">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#FEF6E4] border border-amber-400/45 flex items-center justify-center text-[#B45309] shrink-0">
             <Crown className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-extrabold text-[#08051B]">
+              <h2 className="text-base font-extrabold text-[#120A2E]">
                 Super Admin God — Coffre 4-Clés &amp; Sentinelle
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-bold">
@@ -323,7 +323,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-[#3F445C]">
-              Compte fondateur protégé : <strong className="text-[#08051B]">{vault?.godEmail || authUser?.email}</strong>
+              Compte fondateur protégé : <strong className="text-[#120A2E]">{vault?.godEmail || authUser?.email}</strong>
               {vault ? ` • Clé v${vault.keyVersion} • Escalade : ${vault.lockoutScheduleLabels.join(' → ')}` : ''}
             </p>
           </div>
@@ -333,7 +333,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
           type="button"
           onClick={() => void loadVault()}
           disabled={loading}
-          className="min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-semibold text-[#08051B] flex items-center gap-1.5 cursor-pointer"
+          className="min-h-[40px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-semibold text-[#120A2E] flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>Actualiser</span>
@@ -376,10 +376,10 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
         {/* 1. Distribution 4 sous-comptes gardiens */}
         <form
           onSubmit={handleConfigureAndRotate}
-          className="p-4 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-3"
+          className="p-4 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+            <h3 className="text-xs font-extrabold text-[#4C22B8] flex items-center gap-1.5">
               <Users className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
               <span>1. Les 4 Sous-Comptes Gardiens (Clé 32 car. = 4 × 8)</span>
             </h3>
@@ -427,10 +427,10 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
         </form>
 
         {/* 2. Double Authentification 2FA (TOTP) */}
-        <div className="p-4 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-3 flex flex-col justify-between">
+        <div className="p-4 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-3 flex flex-col justify-between">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+              <h3 className="text-xs font-extrabold text-[#4C22B8] flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
                 <span>2. Double Authentification (2FA TOTP)</span>
               </h3>
@@ -449,7 +449,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
             </p>
 
             {totpSetup ? (
-              <div className="p-3 rounded-xl bg-white border border-[#E2E5F1] space-y-2.5">
+              <div className="p-3 rounded-xl bg-white border border-[#E6DFFF] space-y-2.5">
                 <div className="flex items-center gap-3">
                   <canvas ref={totpCanvasRef} className="rounded-lg shrink-0" />
                   <div className="min-w-0 space-y-1">
@@ -484,7 +484,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleStartTotpSetup()}
-                className="min-h-[42px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] flex items-center gap-2 cursor-pointer"
+                className="min-h-[42px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs font-bold text-[#120A2E] flex items-center gap-2 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
                 <span>
@@ -494,9 +494,9 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
             )}
           </div>
 
-          <div className="pt-2 border-t border-[#E2E5F1] text-[11px] text-[#5E6582] flex items-center justify-between">
+          <div className="pt-2 border-t border-[#E6DFFF] text-[11px] text-[#5E6582] flex items-center justify-between">
             <span>Tentatives ratées dans la fenêtre</span>
-            <strong className="font-mono text-[#08051B]">
+            <strong className="font-mono text-[#120A2E]">
               {vault?.failedAttempts ?? 0} / {vault?.maxAttempts ?? 3}
             </strong>
           </div>
@@ -506,11 +506,11 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
       {/* 3. Promouvoir un nouvel Administrateur (2FA + 32 chars manuels) */}
       <form
         onSubmit={handleConfirmPromoteAdmin}
-        className="p-4 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-3"
+        className="p-4 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-extrabold text-[#2E2A68] flex items-center gap-1.5">
-            <UserPlus className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
+          <h3 className="text-xs font-extrabold text-[#4C22B8] flex items-center gap-1.5">
+            <UserPlus className="w-4 h-4 text-[#681BFF]" aria-hidden="true" />
             <span>3. Ajouter un Nouvel Administrateur (2FA + 4 Fragments = 32 Caractères)</span>
           </h3>
           <span className="text-[11px] font-mono text-[#B45309]">
@@ -531,7 +531,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
             type="button"
             disabled={isLocked || !targetAdminEmail.trim()}
             onClick={() => void handleRequestPromotionChallenge()}
-            className="min-h-[44px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] shrink-0 cursor-pointer disabled:opacity-45"
+            className="min-h-[44px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] shrink-0 cursor-pointer disabled:opacity-45"
           >
             1. Lancer Défi 2FA
           </button>
@@ -588,7 +588,7 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
         <button
           type="submit"
           disabled={isLocked || isPromoting || assembledKey32.length !== 32 || twoFactorCode.length !== 6}
-          className="w-full min-h-[44px] rounded-xl bg-[#5448EE] hover:bg-[#c0172c] text-white font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40"
+          className="w-full min-h-[44px] rounded-xl bg-[#681BFF] hover:bg-[#c0172c] text-white font-extrabold text-xs flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40"
         >
           {isPromoting ? (
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -600,8 +600,8 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
       </form>
 
       {/* 4. Journal des Pièges Honeypot & Bans Automatiques */}
-      <div className="p-4 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2.5">
-        <h3 className="text-xs font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+      <div className="p-4 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2.5">
+        <h3 className="text-xs font-extrabold text-[#4C22B8] flex items-center gap-1.5">
           <ShieldAlert className="w-4 h-4 text-[#E0285A]" aria-hidden="true" />
           <span>4. Sentinelle Anti-Détournement &amp; Attaquants Auto-Bannis ({vault?.recentIncidents.length ?? 0})</span>
         </h3>

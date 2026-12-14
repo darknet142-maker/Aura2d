@@ -42,7 +42,7 @@ export const PresenceIndicatorLed: React.FC<PresenceIndicatorLedProps> = ({
           className={`relative rounded-full transition-colors duration-200 ${dotSize} ${
             isOnline
               ? 'bg-emerald-400 drop-live-blink'
-              : 'bg-zinc-700/90 border border-[#D5DAEE]'
+              : 'bg-zinc-700/90 border border-[#DBD2FA]'
           }`}
         />
       </span>

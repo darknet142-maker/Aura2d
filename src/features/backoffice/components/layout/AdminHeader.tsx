@@ -58,7 +58,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   }, [canGoBack, onGoBack]);
 
   return (
-    <header className="h-14 px-3 sm:px-4 bg-white border-b border-[#E2E5F1] flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+    <header className="h-14 px-3 sm:px-4 bg-white border-b border-[#E6DFFF] flex items-center justify-between gap-2 sm:gap-3 shrink-0">
       <div className="flex items-center gap-2 min-w-0">
         {onToggleMobileSidebar && (
           <button
@@ -69,11 +69,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                 ? `Ouvrir le menu latéral (${totalPending} éléments en attente)`
                 : 'Ouvrir le menu latéral'
             }
-            className="relative w-10 h-10 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center md:hidden cursor-pointer shrink-0"
+            className="relative w-10 h-10 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] text-[#120A2E] flex items-center justify-center md:hidden cursor-pointer shrink-0"
           >
             <Menu className="w-4 h-4" />
             {totalPending > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#5448EE] text-white text-[9px] font-mono font-extrabold tabular-nums flex items-center justify-center border border-white">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#681BFF] text-white text-[9px] font-mono font-extrabold tabular-nums flex items-center justify-center border border-white">
                 {totalPending > 9 ? '9+' : totalPending}
               </span>
             )}
@@ -87,7 +87,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             whileTap={{ scale: 0.96 }}
             transition={SPRING_SNAPPY}
             onClick={onGoBack}
-            className="px-2.5 py-1.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B] text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+            className="px-2.5 py-1.5 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E] text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
             title={`Revenir sur vos pas : ${previousLabel} (Raccourci: Alt + ←)`}
           >
             <ChevronLeft className="w-4 h-4 text-[#5E6582]" />
@@ -105,17 +105,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             onClick={onOpenCommandPalette}
             aria-label="Recherche globale Admin (Ctrl+K)"
             title="Recherche rapide Admin (Ctrl+K)"
-            className="min-h-[36px] px-2.5 py-1 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs text-[#5E6582] hover:text-[#08051B] flex items-center gap-2 cursor-pointer transition"
+            className="min-h-[36px] px-2.5 py-1 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs text-[#5E6582] hover:text-[#120A2E] flex items-center gap-2 cursor-pointer transition"
           >
             <Search className="w-3.5 h-3.5 text-[#B45309]" />
             <span className="hidden lg:inline">Rechercher…</span>
-            <kbd className="hidden md:inline px-1.5 py-0.5 rounded bg-[#EEF0F8] border border-[#E2E5F1] text-[9.5px] font-mono text-[#2E2A68]">
+            <kbd className="hidden md:inline px-1.5 py-0.5 rounded bg-[#F2EEFF] border border-[#E6DFFF] text-[9.5px] font-mono text-[#4C22B8]">
               Ctrl K
             </kbd>
           </button>
         )}
 
-        <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1] text-[10px] font-mono">
+        <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F2EEFF] border border-[#E6DFFF] text-[10px] font-mono">
           <Radio
             className={`w-3 h-3 ${isRealtimeConnected ? 'text-[#0D9488]' : 'text-[#D97706]'}`}
           />
@@ -144,7 +144,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           transition={SPRING_SNAPPY}
           onClick={() => onSaveAndSyncAll(currentSpace.name)}
           disabled={isSavingAdmin}
-          className="px-3 py-1.5 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition"
+          className="px-3 py-1.5 rounded-xl bg-[#681BFF] hover:bg-[#FF4D64] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm transition"
         >
           {isSavingAdmin ? (
             <CheckCircle2 className="w-3.5 h-3.5 animate-spin" />
@@ -162,7 +162,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           whileTap={{ scale: 0.96 }}
           transition={SPRING_SNAPPY}
           onClick={onExitToPlayer}
-          className="px-2.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs text-[#2E2A68] hover:text-[#08051B] flex items-center gap-1.5 cursor-pointer transition"
+          className="px-2.5 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-xs text-[#4C22B8] hover:text-[#120A2E] flex items-center gap-1.5 cursor-pointer transition"
           title="Retourner au lecteur audio"
         >
           <ArrowLeft className="w-3.5 h-3.5" />

@@ -71,14 +71,14 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
 
       {!isRecording ? (
         <>
-          <div className="inline-flex items-center p-1 rounded-full bg-white/85 backdrop-blur-xl border border-[#D5DAEE]">
+          <div className="inline-flex items-center p-1 rounded-full bg-white/85 backdrop-blur-xl border border-[#DBD2FA]">
             <button
               type="button"
               onClick={() => onChangeCaptureMode('DROP_MUSIC_30S')}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                 captureMode === 'DROP_MUSIC_30S'
                   ? 'bg-[#22E545] text-[#051808]'
-                  : 'text-[#5E6582] hover:text-[#08051B]'
+                  : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               <Music2 className="w-3 h-3 shrink-0" />
@@ -90,7 +90,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                 captureMode === 'VOICE_OPINION_NO_MUSIC'
                   ? 'bg-white text-[#0A0C10]'
-                  : 'text-[#5E6582] hover:text-[#08051B]'
+                  : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               <Mic className="w-3 h-3 shrink-0" />
@@ -110,7 +110,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
               catalogueLookup={catalogueLookup}
             />
           ) : (
-            <span className="max-w-[90%] px-3 py-1 rounded-full bg-white/75 border border-[#D5DAEE] text-[11px] font-medium text-[#08051B] truncate">
+            <span className="max-w-[90%] px-3 py-1 rounded-full bg-white/75 border border-[#DBD2FA] text-[11px] font-medium text-[#120A2E] truncate">
               {activeTarget.title}
             </span>
           )}
@@ -120,7 +120,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-[#22E545]/45">
             <Mic className="w-3.5 h-3.5 text-[#22E545] shrink-0" />
             <span className="text-[10px] font-mono font-bold text-[#6BF27E]">MICRO ACTIF</span>
-            <div className="w-20 h-2 rounded-full bg-[#E4E7F4] overflow-hidden">
+            <div className="w-20 h-2 rounded-full bg-[#EAE2FF] overflow-hidden">
               <div
                 className="h-full bg-[#22E545] transition-all duration-75"
                 style={{ width: `${Math.max(8, Math.round(micLevel01 * 100))}%` }}
@@ -330,7 +330,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
   ];
 
   return (
-    <div className="rounded-2xl bg-white border border-[#D5DAEE] p-3.5 space-y-2.5">
+    <div className="rounded-2xl bg-white border border-[#DBD2FA] p-3.5 space-y-2.5">
       {/* 1. Destination de publication (inclut "React. uniquement") */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
@@ -351,7 +351,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition cursor-pointer ${
               seriesEnabled
                 ? 'bg-[#E5B857]/18 border-[#E5B857] text-[#B45309]'
-                : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B]'
+                : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E]'
             }`}
           >
             <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -386,7 +386,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 className={`min-h-[36px] px-2 rounded-xl text-[10.5px] font-extrabold border inline-flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                   active
                     ? 'bg-white border-white text-[#080A0F]'
-                    : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                    : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 {choice.icon}
@@ -401,10 +401,10 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
       {seriesEnabled && previewSeriesMeta && (
         <div
           data-testid="studio-series-config-panel"
-          className="rounded-xl bg-[#F4F5FA] border border-[#E5B857]/35 p-2.5 space-y-2"
+          className="rounded-xl bg-[#F7F4FF] border border-[#E5B857]/35 p-2.5 space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold text-[#08051B] truncate">
+            <span className="text-[11px] font-extrabold text-[#120A2E] truncate">
               Configuration Série React.
             </span>
             <span
@@ -417,14 +417,14 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
           </div>
 
           {canAppendExisting && (
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1]">
+            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
               <button
                 type="button"
                 onClick={() => setSeriesMode('NEW')}
                 className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
                   seriesMode === 'NEW'
                     ? 'bg-white text-[#080A0F]'
-                    : 'text-[#5E6582] hover:text-[#08051B]'
+                    : 'text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 Nouvelle série
@@ -442,7 +442,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
                   seriesMode === 'APPEND'
                     ? 'bg-white text-[#080A0F]'
-                    : 'text-[#5E6582] hover:text-[#08051B]'
+                    : 'text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 Suite d’une série
@@ -455,7 +455,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               aria-label="Choisir la série à poursuivre"
               value={selectedExistingSeriesId}
               onChange={(e) => setSelectedExistingSeriesId(e.target.value)}
-              className="w-full bg-[#EEF0F8] border border-[#E2E5F1] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#08051B] focus:outline-none focus:border-[#E5B857]"
+              className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#120A2E] focus:outline-none focus:border-[#E5B857]"
             >
               {activeSeriesContext &&
                 !existingCreatorSeries.some(
@@ -486,7 +486,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 onChange={(e) => setNewSeriesTitle(e.target.value)}
                 placeholder="Titre de votre série (ex: Mon avis sur AKALEZE)"
                 aria-label="Titre de la série"
-                className="w-full bg-[#EEF0F8] border border-[#E2E5F1] rounded-lg px-2.5 py-1.5 text-xs text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
+                className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10.5px] text-[#5E6582] shrink-0">
@@ -501,7 +501,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                       className={`w-7 h-7 rounded-lg text-[11px] font-black cursor-pointer transition ${
                         plannedTotal === n
                           ? 'bg-[#E5B857] text-[#080A0F]'
-                          : 'bg-[#EEF0F8] text-[#2E2A68] hover:text-[#08051B]'
+                          : 'bg-[#F2EEFF] text-[#4C22B8] hover:text-[#120A2E]'
                       }`}
                     >
                       {n}
@@ -519,7 +519,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             onChange={(e) => setEpisodeTitle(e.target.value)}
             placeholder={`Titre de l’épisode ${previewSeriesMeta.episodeNumber} (optionnel)`}
             aria-label="Titre court de l'épisode"
-            className="w-full bg-[#EEF0F8] border border-[#E2E5F1] rounded-lg px-2.5 py-1.5 text-xs text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
+            className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
           />
         </div>
       )}
@@ -536,7 +536,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               ? `Ton avis sur ${activeTarget.title}...`
               : `Ajoute une légende ou un #hashtag à ton React....`
         }
-        className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-3 py-2 text-xs text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-white/40"
+        className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-3 py-2 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-white/40"
       />
 
       {/* 4. Boutons d'action de publication (Blanc pur éditorial + Or DROP) */}
@@ -563,7 +563,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             onClick={() => void triggerPublish(undefined, false)}
             className={`min-h-[44px] py-2 px-3 rounded-full ${
               canRecordNextEpisode
-                ? 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B]'
+                ? 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#120A2E]'
                 : 'sm:col-span-2 bg-white hover:bg-[#ECEFF5] text-[#080A0F]'
             } disabled:opacity-60 text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer`}
           >

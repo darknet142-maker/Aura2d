@@ -35,12 +35,12 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-3">
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <Headphones className="w-4 h-4 text-[#0D9488] shrink-0" />
             <div className="min-w-0">
-              <div className="text-xs font-extrabold text-[#08051B] truncate">
+              <div className="text-xs font-extrabold text-[#120A2E] truncate">
                 Matrice Stéréo Mid/Side &amp; Acoustique Studio
               </div>
               <div className="text-[10px] font-mono text-[#5E6582] truncate">
@@ -54,7 +54,7 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
             className={`px-2.5 py-1.5 rounded-xl border text-[10.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${
               spatialConfig.enabled
                 ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]'
-                : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
+                : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582]'
             }`}
           >
             <Power className="w-3 h-3" />
@@ -64,7 +64,7 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#08051B]">Largeur Scène Stéréo (Mid/Side)</span>
+            <span className="font-semibold text-[#120A2E]">Largeur Scène Stéréo (Mid/Side)</span>
             <span className="font-mono font-bold text-[#B45309]">
               {spatialConfig.stereoWidthPct}% <span className="text-[10px] text-[#5E6582]">{widthLabel}</span>
             </span>
@@ -88,9 +88,9 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
           </div>
         </div>
 
-        <div className="space-y-1 pt-1 border-t border-[#E2E5F1]">
+        <div className="space-y-1 pt-1 border-t border-[#E6DFFF]">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#08051B]">Profondeur &amp; Réflexions Acoustiques</span>
+            <span className="font-semibold text-[#120A2E]">Profondeur &amp; Réflexions Acoustiques</span>
             <span className="font-mono font-bold text-[#0F766E]">{spatialConfig.roomAmbiencePct}%</span>
           </div>
           <input
@@ -123,8 +123,8 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
                 onClick={() => applyPreset(preset)}
                 className={`p-2.5 rounded-xl border text-left min-w-0 ${
                   active
-                    ? 'bg-[#E9FBF7] border-emerald-400/60 text-[#08051B]'
-                    : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'
+                    ? 'bg-[#E9FBF7] border-emerald-400/60 text-[#120A2E]'
+                    : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#120A2E] hover:border-[#681BFF]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

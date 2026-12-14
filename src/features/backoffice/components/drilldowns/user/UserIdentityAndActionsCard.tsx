@@ -142,16 +142,16 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-3 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFFF] pb-3">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-center text-sm font-bold text-[#08051B] shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-center text-sm font-bold text-[#120A2E] shrink-0">
             {user.avatar || user.name.slice(0, 2).toUpperCase()}
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <PresenceIndicatorLed isOnline={isOnlineNow} showLabel />
-              <h3 className="text-sm font-black text-[#2E2A68]">{user.name}</h3>
+              <h3 className="text-sm font-black text-[#4C22B8]">{user.name}</h3>
               {hasDropBlueBadge({ role: user.role, blueBadgeVerified: blueBadgeActive }) && (
                 <DropVerifiedBlueBadge
                   className="w-4 h-4"
@@ -193,7 +193,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
               className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 ${
                 blueBadgeActive
                   ? 'bg-[#ECFAFE] hover:bg-[#D5F3FC] border-[#35CCF0]/55 text-[#0369A1]'
-                  : 'bg-[#F4F5FA] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#2E2A68]'
+                  : 'bg-[#F7F4FF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#4C22B8]'
               }`}
             >
               {togglingBadge ? (
@@ -249,7 +249,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
                 setConfirmingSuspend(false);
                 setConfirmingDelete(true);
               }}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#E4E0FC] hover:bg-[#D8D2FA] border border-[#5448EE]/60 text-[#BE1847] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/60 text-[#BE1847] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Supprimer (Super Admin)</span>
@@ -263,14 +263,14 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
           role="alertdialog"
           aria-label="Confirmer la suppression définitive de l'utilisateur"
           data-testid="superadmin-delete-user-confirm-box"
-          className="p-3.5 rounded-xl bg-[#FFF0F4] border border-[#5448EE]/65 space-y-2.5 text-xs"
+          className="p-3.5 rounded-xl bg-[#FFF0F4] border border-[#681BFF]/65 space-y-2.5 text-xs"
         >
           <div className="space-y-1">
             <p className="text-[#BE1847] font-extrabold">
               Suppression définitive (Super Administrateur uniquement)
             </p>
             <p className="text-[#BE1847] leading-relaxed">
-              Le compte <strong className="text-[#08051B]">{user.name}</strong> ({user.email}) sera définitivement supprimé et toutes ses sessions seront révoquées. Son historique d&apos;audit reste archivé pour la conformité Admin.
+              Le compte <strong className="text-[#120A2E]">{user.name}</strong> ({user.email}) sera définitivement supprimé et toutes ses sessions seront révoquées. Son historique d&apos;audit reste archivé pour la conformité Admin.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -281,7 +281,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
               onChange={(e) => setDeleteConfirmText(e.target.value)}
               placeholder="Tapez SUPPRIMER pour confirmer"
               aria-label="Tapez SUPPRIMER pour confirmer la suppression définitive"
-              className="flex-1 min-w-[210px] min-h-[38px] px-3 rounded-lg bg-[#F4F5FA] border border-[#D5DAEE] text-[#08051B] text-xs placeholder-[#7A829E] focus:outline-none focus:border-[#5448EE]"
+              className="flex-1 min-w-[210px] min-h-[38px] px-3 rounded-lg bg-[#F7F4FF] border border-[#DBD2FA] text-[#120A2E] text-xs placeholder-[#7A829E] focus:outline-none focus:border-[#681BFF]"
             />
             <button
               type="button"
@@ -289,7 +289,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
                 setConfirmingDelete(false);
                 setDeleteConfirmText('');
               }}
-              className="min-h-[38px] px-3 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
+              className="min-h-[38px] px-3 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] font-bold cursor-pointer"
             >
               Annuler
             </button>
@@ -298,7 +298,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
               data-testid="superadmin-delete-confirm-submit"
               disabled={deletingUser || deleteConfirmText.trim().toUpperCase() !== 'SUPPRIMER'}
               onClick={() => void handleSuperAdminDeleteUser()}
-              className="min-h-[38px] px-3.5 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-40 text-white font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-lg bg-[#681BFF] hover:bg-[#5510E0] disabled:opacity-40 text-white font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {deletingUser ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
               <span>Confirmer la suppression</span>
@@ -319,7 +319,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
             <button
               type="button"
               onClick={() => setConfirmingSuspend(false)}
-              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#EEF0F8] text-[#08051B] font-bold"
+              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#F2EEFF] text-[#120A2E] font-bold"
             >
               Annuler
             </button>
@@ -327,7 +327,7 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
               type="button"
               disabled={submitting}
               onClick={() => void handleServerStatusAction('SUSPENDED')}
-              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#5448EE] text-white font-bold"
+              className="min-h-[36px] px-3 py-1 rounded-lg bg-[#681BFF] text-white font-bold"
             >
               Confirmer la suspension
             </button>
@@ -336,25 +336,25 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-        <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center gap-2.5">
+        <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center gap-2.5">
           <MapPin className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-xs text-[#5E6582] uppercase block">Rôle Compte</span>
-            <span className="font-bold text-[#08051B] truncate block">{user.role}</span>
+            <span className="font-bold text-[#120A2E] truncate block">{user.role}</span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center gap-2.5">
+        <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center gap-2.5">
           <Calendar className="w-4 h-4 text-[#0D9488] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-xs text-[#5E6582] uppercase block">Inscription</span>
-            <span className="font-bold text-[#08051B] truncate block">
+            <span className="font-bold text-[#120A2E] truncate block">
               {user.joinedAt || 'Non renseignée'}
             </span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center gap-2.5">
+        <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-xs text-[#5E6582] uppercase block">Écoutes Validées</span>

@@ -57,21 +57,21 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
       isOpen={isOpen}
       onClose={onClose}
       title="Profil d’écoute et goûts musicaux DROP"
-      contentClassName="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white border border-[#D5DAEE] p-5 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto focus:outline-none"
+      contentClassName="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white border border-[#DBD2FA] p-5 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto focus:outline-none"
     >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 pr-2 space-y-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[11px] font-medium text-[#0F766E]">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Calibrage studio • -14.0 LUFS
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-[#08051B] tracking-tight leading-snug">
+            <h2 className="text-lg sm:text-xl font-bold text-[#120A2E] tracking-tight leading-snug">
               Qu&apos;aimerais-tu écouter sur DROP ?
             </h2>
             <p className="text-xs text-[#3F445C]">
               Ajustez vos styles de prédilection et votre signature acoustique.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fermer" className="w-8 h-8 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer transition">
+          <button type="button" onClick={onClose} aria-label="Fermer" className="w-8 h-8 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] flex items-center justify-center shrink-0 cursor-pointer transition">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -85,7 +85,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
                 <button
                   key={id} type="button" onClick={() => toggleStyle(id)}
                   className={`p-2.5 rounded-2xl border text-left text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
-                    sel ? 'bg-[#EEF0F8] border-amber-400 text-[#08051B]' : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                    sel ? 'bg-[#F2EEFF] border-amber-400 text-[#120A2E]' : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
@@ -101,11 +101,11 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
 
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#3F445C]">Énergie Acoustique Préférée</p>
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
             {([{ id: 'CALM', label: 'Calme' }, { id: 'BALANCED', label: 'Équilibré' }, { id: 'EXPLOSIVE', label: 'Club / Drop' }] as const).map((e) => (
               <button
                 key={e.id} type="button" onClick={() => setProfile((p) => ({ ...p, acousticEnergy: e.id }))}
-                className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${profile.acousticEnergy === e.id ? 'bg-[#5448EE] text-white shadow-md' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+                className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${profile.acousticEnergy === e.id ? 'bg-[#681BFF] text-white shadow-md' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
               >
                 {e.label}
               </button>
@@ -113,7 +113,7 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between gap-3">
+        <div className="p-3 rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-bold text-[#3F445C] truncate">Pépites Émergentes (-14.0 LUFS)</p>
             <p className="text-[11px] text-[#3F445C] truncate">Booster les découvertes à l&apos;aveugle sans effet de notoriété</p>
@@ -127,11 +127,11 @@ export const TasteOnboardingVibesModal: React.FC<TasteOnboardingVibesModalProps>
           </button>
         </div>
 
-        <div className="space-y-2 pt-1 border-t border-[#E2E5F1]">
+        <div className="space-y-2 pt-1 border-t border-[#E6DFFF]">
           <button
             type="button" disabled={!canContinue} onClick={handleConfirm}
             className={`w-full py-3 rounded-2xl font-extrabold text-xs transition cursor-pointer ${
-              canContinue ? 'bg-amber-400 hover:bg-amber-300 text-[#080A0F] shadow-lg' : 'bg-[#EEF0F8] text-[#08051B]/40 cursor-not-allowed'
+              canContinue ? 'bg-amber-400 hover:bg-amber-300 text-[#080A0F] shadow-lg' : 'bg-[#F2EEFF] text-[#120A2E]/40 cursor-not-allowed'
             }`}
           >
             {canContinue ? `Appliquer mon profil d'écoute (${selectedIds.length})` : `Sélectionnez au moins 3 univers (${selectedIds.length}/3)`}

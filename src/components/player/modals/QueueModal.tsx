@@ -37,7 +37,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
       onClose={onClose}
       title="File de lecture DROP"
       description="Sélectionnez un titre dans la file de lecture"
-      contentClassName="w-full max-w-lg bg-white border border-[#D5DAEE] rounded-t-3xl sm:rounded-2xl p-5 space-y-4 focus:outline-none"
+      contentClassName="w-full max-w-lg bg-white border border-[#DBD2FA] rounded-t-3xl sm:rounded-2xl p-5 space-y-4 focus:outline-none"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -47,7 +47,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="w-11 h-11 -mr-1.5 rounded-xl text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          className="w-11 h-11 -mr-1.5 rounded-xl text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
           aria-label="Fermer la file de lecture"
         >
           <X className="w-4 h-4" strokeWidth={1.5} />
@@ -63,8 +63,8 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                 key={t.id}
                 className={`w-full flex items-center gap-2.5 p-2 rounded-2xl border transition-colors duration-150 ${
                   isCurrent
-                    ? 'bg-[#E4E7F4] border-[#5448EE]/45'
-                    : 'bg-[#EEF0F8]/75 border-[#E2E5F1] hover:bg-[#EEF0F8]'
+                    ? 'bg-[#EAE2FF] border-[#681BFF]/45'
+                    : 'bg-[#F2EEFF]/75 border-[#E6DFFF] hover:bg-[#F2EEFF]'
                 }`}
               >
                 <button
@@ -76,7 +76,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                   aria-label={`Écouter ${t.title} par ${t.artist}`}
                   className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34] rounded-xl"
                 >
-                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1]">
+                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E6DFFF]">
                     <CoverArtwork
                       artworkType={t.artworkType}
                       coverUrl={t.cover}
@@ -105,7 +105,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                         onOpenArtistProfile(t.artist);
                       }}
                       aria-label={`Voir le profil de ${t.artist}`}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-medium text-[#5E6582] cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[11px] font-medium text-[#5E6582] cursor-pointer"
                     >
                       Artiste
                     </button>
@@ -118,12 +118,12 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                         onOpenTrackSheet(t.id);
                       }}
                       aria-label={`Ouvrir la fiche de ${t.title}`}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-medium text-[#5E6582] cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[11px] font-medium text-[#5E6582] cursor-pointer"
                     >
                       Fiche
                     </button>
                   )}
-                  <span className="text-xs font-medium text-[#5448EE] tabular-nums pl-1">
+                  <span className="text-xs font-medium text-[#681BFF] tabular-nums pl-1">
                     {isCurrent
                       ? isPlaying
                         ? 'En écoute'

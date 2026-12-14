@@ -206,16 +206,16 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
       />
 
       {/* Pastille haut-gauche : Format 1080×1080 vérifié */}
-      <div className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/65 backdrop-blur-md border border-[#D5DAEE] px-2 py-0.5 text-[10px] font-mono font-bold text-[#B45309]">
+      <div className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-black/70 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] font-mono font-bold text-[#FFE09E]">
         <span>1080×1080</span>
       </div>
 
       {/* Pastille durée haut-droite */}
-      <div className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md border border-[#D5DAEE] px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
+      <div className="absolute right-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 px-2.5 py-1 text-[11px] font-bold text-white tabular-nums">
         {isVoice ? (
-          <Mic className="w-3 h-3 text-[#B45309]" strokeWidth={2} aria-hidden="true" />
+          <Mic className="w-3 h-3 text-[#FFE09E]" strokeWidth={2} aria-hidden="true" />
         ) : (
-          <Video className="w-3 h-3 text-[#08051B]" strokeWidth={2} aria-hidden="true" />
+          <Video className="w-3 h-3 text-white" strokeWidth={2} aria-hidden="true" />
         )}
         <span>{formatTime(isPlaying ? currentTimeSec : realDurationSec)}</span>
       </div>
@@ -240,8 +240,8 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
           aria-label="Réglages vidéo"
           className="absolute right-2.5 bottom-14 z-30 w-56 rounded-2xl bg-white/95 backdrop-blur-xl border border-[#E5B857]/35 p-3 shadow-2xl space-y-2.5 text-xs"
         >
-          <div className="flex items-center justify-between pb-1.5 border-b border-[#E2E5F1]">
-            <span className="font-extrabold text-[#08051B]">Réglages vidéo</span>
+          <div className="flex items-center justify-between pb-1.5 border-b border-[#E6DFFF]">
+            <span className="font-extrabold text-[#120A2E]">Réglages vidéo</span>
             <span className="text-[10px] font-mono text-[#B45309]">1:1 • 1080p</span>
           </div>
 
@@ -256,7 +256,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
                   className={`py-1 rounded-lg text-[11px] font-mono font-bold transition cursor-pointer ${
                     playbackRate === rate
                       ? 'bg-[#F2C45A] text-[#141008]'
-                      : 'bg-[#EEF0F8] text-[#5E6582] hover:bg-[#E4E7F4]'
+                      : 'bg-[#F2EEFF] text-[#5E6582] hover:bg-[#EAE2FF]'
                   }`}
                 >
                   {rate}×
@@ -268,7 +268,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
           <button
             type="button"
             onClick={() => setIsLooping((v) => !v)}
-            className="w-full px-2.5 py-2 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] flex items-center justify-between text-[#2E2A68] cursor-pointer"
+            className="w-full px-2.5 py-2 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] flex items-center justify-between text-[#4C22B8] cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 font-semibold">
               <Repeat className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
@@ -286,7 +286,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
                 setSettingsOpen(false);
                 onReportVideo();
               }}
-              className="w-full px-2.5 py-2 rounded-xl bg-[#EEECFD] hover:bg-[#E4E0FC] border border-[#5448EE]/35 text-[#FCA5A5] font-bold flex items-center gap-2 cursor-pointer"
+              className="w-full px-2.5 py-2 rounded-xl bg-[#FFF0F5] hover:bg-[#FFE0EB] border border-[#FF4775]/35 text-[#BE123C] font-bold flex items-center gap-2 cursor-pointer"
             >
               <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Signaler cette vidéo</span>
@@ -299,7 +299,10 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
       <div className="absolute inset-x-2.5 bottom-2.5 z-20 space-y-2">
         <div className="flex items-center justify-between gap-2">
           {/* Logo officiel DROP bas-gauche */}
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E5B857]/60 px-2.5 py-1">
+          <div
+            data-dark-surface="true"
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#E5B857]/60 px-2.5 py-1"
+          >
             <DropOfficialLogo className="h-[13px] w-auto max-w-[68px]" />
           </div>
 
@@ -310,7 +313,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
                 type="button"
                 onClick={toggle}
                 aria-label={isPlaying ? 'Mettre en pause la vidéo' : 'Lire la vidéo'}
-                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#D5DAEE] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#DBD2FA] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
               >
                 {isPlaying ? (
                   <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -324,7 +327,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
                 type="button"
                 onClick={() => setIsMuted((m) => !m)}
                 aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
-                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#D5DAEE] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#DBD2FA] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
               >
                 {isMuted ? (
                   <VolumeX className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -341,7 +344,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
               className={`w-8 h-8 rounded-full backdrop-blur-md border flex items-center justify-center transition cursor-pointer ${
                 settingsOpen
                   ? 'bg-[#F2C45A] border-[#FFE8A3] text-[#141008]'
-                  : 'bg-black/70 border-[#D5DAEE] hover:border-[#E5B857]/60 text-white'
+                  : 'bg-black/70 border-[#DBD2FA] hover:border-[#E5B857]/60 text-white'
               }`}
             >
               <Settings className="w-3.5 h-3.5" strokeWidth={1.9} aria-hidden="true" />
@@ -351,7 +354,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Quitter le plein écran' : 'Afficher en plein écran'}
-                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#D5DAEE] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
+                className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-[#DBD2FA] hover:border-[#E5B857]/60 text-white flex items-center justify-center transition cursor-pointer"
               >
                 {isFullscreen ? (
                   <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.8} aria-hidden="true" />

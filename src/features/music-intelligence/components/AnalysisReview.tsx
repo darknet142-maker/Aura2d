@@ -43,7 +43,7 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Sliders className="w-4 h-4 text-[#D97706] shrink-0" />
-          <span className="text-xs font-extrabold text-[#08051B] truncate">
+          <span className="text-xs font-extrabold text-[#120A2E] truncate">
             Validation Humaine &amp; Arbitrage Demi-Temps / Double-Temps
           </span>
         </div>
@@ -69,7 +69,7 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
                   transition={SPRING_SNAPPY}
                   onClick={() => onConfirmBpm(cand.bpm)}
                   className={`px-2.5 py-1.5 rounded-xl text-[11px] font-mono font-bold border flex items-center gap-1.5 ${
-                    isSelected ? 'bg-amber-400 text-[#080A0F] border-amber-300 shadow-sm' : 'bg-[#EEF0F8] text-[#08051B] border-[#E2E5F1] hover:border-amber-400/50'
+                    isSelected ? 'bg-amber-400 text-[#080A0F] border-amber-300 shadow-sm' : 'bg-[#F2EEFF] text-[#120A2E] border-[#E6DFFF] hover:border-amber-400/50'
                   }`}
                 >
                   {isSelected && <Check className="w-3 h-3 stroke-[2.5]" />}
@@ -98,10 +98,10 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
                 const val = Number(e.target.value);
                 if (val >= 40 && val <= 240) onConfirmBpm(val);
               }}
-              className="flex-1 min-w-0 bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#B45309]"
+              className="flex-1 min-w-0 bg-[#F2EEFF] border border-[#DBD2FA] rounded-xl px-3 py-2 text-xs font-mono font-bold text-[#B45309]"
             />
-            <button type="button" onClick={() => onConfirmBpm(Math.max(45, stepBase - 1))} className="px-2.5 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs font-mono text-[#08051B] hover:border-[#5448EE]/45 shrink-0">-1</button>
-            <button type="button" onClick={() => onConfirmBpm(Math.min(240, stepBase + 1))} className="px-2.5 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs font-mono text-[#08051B] hover:border-[#5448EE]/45 shrink-0">+1</button>
+            <button type="button" onClick={() => onConfirmBpm(Math.max(45, stepBase - 1))} className="px-2.5 py-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-xs font-mono text-[#120A2E] hover:border-[#681BFF]/45 shrink-0">-1</button>
+            <button type="button" onClick={() => onConfirmBpm(Math.min(240, stepBase + 1))} className="px-2.5 py-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-xs font-mono text-[#120A2E] hover:border-[#681BFF]/45 shrink-0">+1</button>
           </div>
         </div>
 
@@ -115,12 +115,12 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
               value={currentKey}
               onChange={(e) => onConfirmKey(e.target.value)}
               placeholder="Ex: A minor (8A)"
-              className="w-1/2 min-w-0 bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl px-2.5 py-2 text-xs font-mono text-[#0284C7]"
+              className="w-1/2 min-w-0 bg-[#F2EEFF] border border-[#DBD2FA] rounded-xl px-2.5 py-2 text-xs font-mono text-[#0284C7]"
             />
             <select
               value=""
               onChange={(e) => { if (e.target.value) onConfirmKey(e.target.value); }}
-              className="w-1/2 min-w-0 bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl px-2 py-2 text-[11px] text-[#08051B]"
+              className="w-1/2 min-w-0 bg-[#F2EEFF] border border-[#DBD2FA] rounded-xl px-2 py-2 text-[11px] text-[#120A2E]"
             >
               <option value="">Choisir...</option>
               {STUDIO_KEYS_LIST.map((k) => <option key={k} value={k}>{k}</option>)}

@@ -149,7 +149,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             type="button"
             onClick={onOpenTrackSheet}
             title="Inspecter la fiche analytique, les crédits studio et les paramètres du titre"
-            className="min-w-0 flex-1 text-left text-[18px] sm:text-[20px] leading-tight font-extrabold text-[#08051B] hover:text-[#5448EE] tracking-[-0.02em] transition-colors cursor-pointer"
+            className="min-w-0 flex-1 text-left text-[18px] sm:text-[20px] leading-tight font-extrabold text-[#120A2E] hover:text-[#681BFF] tracking-[-0.025em] transition-colors cursor-pointer"
           >
             <AutoMarqueeText text={currentTrack.title} />
           </button>
@@ -173,7 +173,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             onClick={onOpenTrackSheet}
             aria-label="Fiche, crédits et analyse du titre"
             title="Fiche, crédits studio, BPM et split royalties"
-            className="relative w-9 h-9 rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] text-[#2E2A68] hover:text-[#B45309] flex items-center justify-center shrink-0 transition cursor-pointer after:content-[''] after:absolute after:-inset-1"
+            className="relative w-9 h-9 rounded-full bg-white/95 hover:bg-[#F1ECFF] border border-[#E6DFFF] text-[#4C22B8] hover:text-[#681BFF] flex items-center justify-center shrink-0 transition cursor-pointer shadow-xs after:content-[''] after:absolute after:-inset-1"
           >
             <Info className="w-4 h-4 stroke-[2]" aria-hidden="true" />
           </motion.button>
@@ -184,15 +184,15 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenRecommendModal}
-            className={`h-9 px-2.5 sm:px-3 rounded-full border flex items-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer ${
+            className={`h-9 px-2.5 sm:px-3 rounded-full border flex items-center gap-1.5 shadow-xs cursor-pointer ${
               isCurrentRecommended
-                ? 'bg-[#FEF6E4] border-amber-400/50 text-[#B45309]'
-                : 'bg-white/90 hover:bg-[#EEF0F8] border-[#D5DAEE] text-[#08051B]'
+                ? 'bg-[#FFF1D6] border-[#F6B94E]/65 text-[#9A4200]'
+                : 'bg-white/95 hover:bg-[#F1ECFF] border-[#E6DFFF] text-[#120A2E]'
             }`}
             aria-label="Partager ou recommander ce titre"
             title="Créer un React 30s ou partager dans React"
           >
-            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.1]" aria-hidden="true" />
+            <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 stroke-[2.1] text-[#681BFF]" aria-hidden="true" />
             <span
               data-testid="player-shares-counter"
               className="text-xs font-mono font-bold tabular-nums"
@@ -214,7 +214,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
                 !isCurrentLiked ? 'bg-rose-500' : 'bg-zinc-400'
               );
             }}
-            className="min-w-[44px] min-h-[44px] px-2.5 rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center gap-1.5 relative shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer"
+            className="min-w-[44px] min-h-[44px] px-2.5 rounded-full bg-white/95 hover:bg-[#FFF0F5] border border-[#E6DFFF] flex items-center justify-center gap-1.5 relative shrink-0 shadow-xs cursor-pointer"
             aria-label={isCurrentLiked ? 'Retirer des favoris' : 'Ajouter aux favoris'}
             aria-pressed={isCurrentLiked}
           >
@@ -224,13 +224,13 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
                 heartAnimKey > 0 ? 'heart-animate' : ''
               } ${
                 isCurrentLiked
-                  ? 'text-[#5448EE] fill-[#DE1B34]'
-                  : 'text-[#2E2A68] stroke-[2]'
+                  ? 'text-[#FF2D6B] fill-[#FF2D6B]'
+                  : 'text-[#4C22B8] stroke-[2]'
               }`}
             />
             <span
               data-testid="player-likes-counter"
-              className="text-xs font-mono font-bold text-[#08051B] tabular-nums"
+              className="text-xs font-mono font-bold text-[#120A2E] tabular-nums"
             >
               {formatCompactPlays(currentTrack.likesCount ?? 0)}
             </span>
@@ -244,7 +244,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
           type="button"
           onClick={onOpenArtistProfile}
           title={`Ouvrir le profil artiste de ${currentTrack.artist}`}
-          className="text-[13px] sm:text-[14px] leading-snug font-bold text-[#2E2A68] hover:text-[#B45309] transition-colors cursor-pointer truncate max-w-[160px] sm:max-w-[200px] shrink-0"
+          className="text-[13px] sm:text-[14px] leading-snug font-bold text-[#4C22B8] hover:text-[#681BFF] transition-colors cursor-pointer truncate max-w-[160px] sm:max-w-[200px] shrink-0"
         >
           {currentTrack.artist}
         </button>
@@ -265,8 +265,8 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
           }}
           className={`relative w-6 h-6 rounded-full text-[10px] font-bold border shrink-0 flex items-center justify-center cursor-pointer after:content-[''] after:absolute after:-inset-2 ${
             currentArtistSubscribed
-              ? 'bg-[#E9FBF7] border-emerald-500/45 text-[#0F766E]'
-              : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#D5DAEE] text-[#08051B]'
+              ? 'bg-[#E8FBF3] border-[#10B981]/50 text-[#047857]'
+              : 'bg-[#681BFF] hover:bg-[#5510E0] border-[#681BFF] text-white shadow-xs'
           }`}
           aria-label={
             currentArtistSubscribed
@@ -345,7 +345,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
                   type="button"
                   onClick={() => onOpenEntityProfile?.(currentTrack.labelName, 'LABEL')}
                   title={`Ouvrir le profil Label de ${currentTrack.labelName}`}
-                  className="font-medium text-[#5E6582] hover:text-[#08051B] hover:underline transition cursor-pointer truncate"
+                  className="font-medium text-[#5E6582] hover:text-[#120A2E] hover:underline transition cursor-pointer truncate"
                 >
                   {currentTrack.labelName}
                 </button>
@@ -358,7 +358,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
       {/* 3. Ligne Classement, Bouton Tactile [CUE DROP] & Lectures Certifiées */}
       <div className="flex items-center justify-between mt-1.5 text-[12px] tabular-nums gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-bold text-[#08051B] tracking-tight inline-flex items-center gap-1 shrink-0">
+          <span className="font-bold text-[#120A2E] tracking-tight inline-flex items-center gap-1 shrink-0">
             <span>#{safeRankInfo.rank}</span>
             <RankMedalSvg rank={safeRankInfo.rank} className="w-3.5 h-3.5" />
           </span>
@@ -380,7 +380,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             </span>
           )}
 
-          {/* Bouton CUE DROP : Saut instantané vers le refrain / Drop ambré */}
+          {/* Bouton CUE DROP : Saut instantané vers le refrain / Drop solaire ambré */}
           <motion.button
             type="button"
             whileHover={{ scale: 1.03 }}
@@ -390,14 +390,14 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
               onSeek(currentTrack.dropStart);
               onToast(`Saut direct au Drop (${formatTime(currentTrack.dropStart)})`, 'bg-amber-400');
             }}
-            className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center gap-1 border shrink-0 cursor-pointer ${
+            className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-extrabold inline-flex items-center gap-1 border shrink-0 cursor-pointer ${
               isDropMode || isInsideDropZone
-                ? 'bg-amber-400 text-[#080A0F] border-amber-300'
-                : 'bg-amber-400/12 hover:bg-amber-400/22 border-[#F59E0B]/45 text-[#B45309]'
+                ? 'bg-gradient-to-r from-[#FFCC4D] to-[#FFA21A] text-[#3B1800] border-[#FFA21A] shadow-xs'
+                : 'bg-gradient-to-r from-[#FFF2D4] to-[#FFE2A6] hover:from-[#FFE6B0] hover:to-[#FFD278] border-[#F6B94E]/60 text-[#8A3B00]'
             }`}
             title="Aller directement au segment Drop de ce titre"
           >
-            <Flame className="w-2.5 h-2.5 fill-current shrink-0" />
+            <Flame className="w-2.5 h-2.5 fill-current text-[#EA580C] shrink-0" />
             <span>DROP {formatTime(currentTrack.dropStart)}</span>
           </motion.button>
 
@@ -406,8 +406,8 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold inline-flex items-center gap-1 border shrink-0 transition ${
                 activeMission.isCompleted || currentTime >= 30
-                  ? 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30 shadow-sm'
-                  : 'bg-[#FEF6E4] text-[#B45309] border-[#F59E0B]/40'
+                  ? 'bg-[#E8FBF3] text-[#047857] border-[#10B981]/35 shadow-sm'
+                  : 'bg-[#FFF2D4] text-[#8A3B00] border-[#F6B94E]/50'
               }`}
               title={`Contenu sponsorisé : Écoutez 30s complètes pour remporter +${activeMission.rewardPerMission} Jetons`}
             >
@@ -424,13 +424,13 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
         <div
           data-testid="player-plays-counter"
           title={`${Math.max(0, Math.floor(currentTrack.realPlays || 0)).toLocaleString('fr-FR')} écoutes réelles validées`}
-          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-[#2E2A68] shrink-0"
+          className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F3EEFF] border border-[#E4DBFF] text-[#2A1864] shrink-0"
         >
-          <Play className="w-3 h-3 text-[#08051B] fill-current shrink-0" aria-hidden="true" />
-          <span className="font-bold text-[#08051B] font-mono text-xs tabular-nums">
+          <Play className="w-3 h-3 text-[#681BFF] fill-current shrink-0" aria-hidden="true" />
+          <span className="font-bold text-[#120A2E] font-mono text-xs tabular-nums">
             {formatCompactPlays(currentTrack.realPlays)}
           </span>
-          <span className="text-[11px] text-[#5E6582] font-medium">
+          <span className="text-[11px] text-[#5B4F85] font-semibold">
             {Math.floor(currentTrack.realPlays || 0) === 1 ? 'écoute' : 'écoutes'}
           </span>
         </div>
@@ -446,7 +446,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
           onPointerMove={handleScrubberPointerMove}
           onPointerUp={handleScrubberPointerUp}
           onPointerCancel={handleScrubberPointerUp}
-          className={`scrubber-container ${isScrubbing ? 'dragging' : ''} focus-visible:outline-2 focus-visible:outline-[#DE1B34] focus-visible:outline-offset-2 rounded-full`}
+          className={`scrubber-container ${isScrubbing ? 'dragging' : ''} focus-visible:outline-2 focus-visible:outline-[#681BFF] focus-visible:outline-offset-2 rounded-full`}
           role="slider"
           aria-label="Progression du titre et zone de Drop"
           aria-valuenow={Math.round(effectiveCurrentTime)}
@@ -459,7 +459,7 @@ export const PlayerMetadataBar: React.FC<PlayerMetadataBarProps> = React.memo(({
             {bufferedPct > progressPct && (
               <div
                 style={{ width: `${bufferedPct}%` }}
-                className="absolute inset-y-0 left-0 rounded-full bg-[#E4E7F4] pointer-events-none transition-[width] duration-300"
+                className="absolute inset-y-0 left-0 rounded-full bg-[#EAE2FF] pointer-events-none transition-[width] duration-300"
               />
             )}
 

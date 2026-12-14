@@ -17,11 +17,11 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
     : Array.from({ length: 48 }, (_, i) => Math.sin(i * 0.25) * 0.4 + 0.5);
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
         <div className="flex items-center gap-2">
-          <AudioWaveform className="w-4 h-4 text-[#5448EE]" />
-          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#08051B]">
+          <AudioWaveform className="w-4 h-4 text-[#681BFF]" />
+          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#120A2E]">
             Forme d&apos;Onde &amp; Spectre Fréquentiel
           </span>
         </div>
@@ -30,7 +30,7 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5 bg-[#EEF0F8] p-3 rounded-xl border border-[#E2E5F1]">
+      <div className="flex flex-col gap-1.5 bg-[#F2EEFF] p-3 rounded-xl border border-[#E6DFFF]">
         <div className="flex items-center justify-between text-[9.5px] font-mono text-[#5E6582]">
           <span>WAVEFORM PEAKS</span>
           <span className="text-[#0D9488]">Normalisation -14.0 LUFS</span>
@@ -51,7 +51,7 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 bg-[#EEF0F8] p-3 rounded-xl border border-[#E2E5F1]">
+      <div className="flex flex-col gap-1.5 bg-[#F2EEFF] p-3 rounded-xl border border-[#E6DFFF]">
         <div className="flex items-center justify-between text-[9.5px] font-mono text-[#5E6582]">
           <span className="flex items-center gap-1.5">
             <BarChart3 className="w-3 h-3 text-[#0284C7]" />

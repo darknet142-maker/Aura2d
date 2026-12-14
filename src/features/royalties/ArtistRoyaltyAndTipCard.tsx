@@ -98,7 +98,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
       {/* VOLET 1 : COMPTE SÉQUESTRE ROYALTIES (48 % MASTER DIRECT / 12 % BUGADA) */}
-      <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+      <div className="bg-[#F7F4FF] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#0D9488]">
@@ -118,7 +118,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-            <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1]">
+            <div className="p-2.5 rounded-xl bg-white border border-[#E6DFFF]">
               <span className="text-[10px] text-[#5E6582] block">Droits Voisins / Master (48%)</span>
               <span className="font-mono text-xs sm:text-sm font-bold text-[#0F766E]">
                 {formatFcfaPrecise(masterDirectTotal + receivedTipsTotal)}
@@ -126,7 +126,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
               <span className="text-[9.5px] text-[#5E6582] block mt-0.5">Paiement direct DROP</span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1]">
+            <div className="p-2.5 rounded-xl bg-white border border-[#E6DFFF]">
               <span className="text-[10px] text-[#5E6582] block">Droits d&apos;Auteur (12%)</span>
               <span className="font-mono text-xs sm:text-sm font-bold text-[#B45309]">
                 {formatFcfaPrecise(bugadaAuthorshipTotal)}
@@ -134,9 +134,9 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
               <span className="text-[9.5px] text-[#5E6582] block mt-0.5">Gestion collective BUGADA</span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] col-span-2 sm:col-span-1">
+            <div className="p-2.5 rounded-xl bg-white border border-[#E6DFFF] col-span-2 sm:col-span-1">
               <span className="text-[10px] text-[#5E6582] block">Net Mobile Money estimé</span>
-              <span className="font-mono text-xs sm:text-sm font-bold text-[#08051B]">
+              <span className="font-mono text-xs sm:text-sm font-bold text-[#120A2E]">
                 {formatFcfaPrecise(
                   (statement?.netPayable ?? masterDirectTotal * 0.89595) + receivedTipsTotal
                 )}
@@ -152,7 +152,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
               {entityLines.slice(0, 5).map((line, idx) => (
                 <div
                   key={`${line.trackId}-${line.role}-${idx}`}
-                  className="flex items-center justify-between text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#E2E5F1]"
+                  className="flex items-center justify-between text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#E6DFFF]"
                 >
                   <span className="text-[#3F445C] truncate">
                     <strong>{line.trackTitle}</strong> • {RIGHTS_ROLE_LABELS[line.role]}
@@ -170,7 +170,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
           )}
         </div>
 
-        <div className="space-y-1.5 pt-2 border-t border-[#E2E5F1]">
+        <div className="space-y-1.5 pt-2 border-t border-[#E6DFFF]">
           <div className="w-full h-1.5 bg-white rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300"
@@ -190,14 +190,14 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
       </div>
 
       {/* VOLET 2 : SOUTIEN DIRECT DES FANS (TIPPING MOBILE MONEY +241) */}
-      <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3">
+      <div className="bg-[#F7F4FF] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-3">
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                 Soutien Direct des Fans
               </span>
-              <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
+              <h4 className="text-xs sm:text-sm font-bold text-[#4C22B8]">
                 Envoyer un don Mobile Money à {entityName}
               </h4>
             </div>
@@ -214,8 +214,8 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
                 onClick={() => setSelectedTip(amt)}
                 className={`py-2 px-2 rounded-xl font-mono text-xs font-bold border transition ${
                   selectedTip === amt
-                    ? 'bg-[#5448EE] border-[#5448EE] text-white'
-                    : 'bg-white border-[#E2E5F1] text-[#3F445C] hover:border-[#5448EE]/45'
+                    ? 'bg-[#681BFF] border-[#681BFF] text-white'
+                    : 'bg-white border-[#E6DFFF] text-[#3F445C] hover:border-[#681BFF]/45'
                 }`}
               >
                 {formatFcfa(amt)}
@@ -231,7 +231,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
                 className={`px-2.5 py-1 rounded-lg border text-[10.5px] font-mono transition ${
                   tipOperator === 'AIRTEL_MONEY'
                     ? 'bg-[#FFF0F4] border-rose-400 text-[#BE1847] font-bold'
-                    : 'bg-white border-[#E2E5F1] text-[#5E6582]'
+                    : 'bg-white border-[#E6DFFF] text-[#5E6582]'
                 }`}
               >
                 Airtel Money (*150#)
@@ -242,7 +242,7 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
                 className={`px-2.5 py-1 rounded-lg border text-[10.5px] font-mono transition ${
                   tipOperator === 'MOOV_MONEY'
                     ? 'bg-[#ECFAFE] border-sky-400 text-[#0369A1] font-bold'
-                    : 'bg-white border-[#E2E5F1] text-[#5E6582]'
+                    : 'bg-white border-[#E6DFFF] text-[#5E6582]'
                 }`}
               >
                 Moov Money (*555#)
@@ -261,10 +261,10 @@ export const ArtistRoyaltyAndTipCard: React.FC<ArtistRoyaltyAndTipCardProps> = (
           </div>
         </div>
 
-        <div className="space-y-2 pt-2 border-t border-[#E2E5F1]">
+        <div className="space-y-2 pt-2 border-t border-[#E6DFFF]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <span className="text-[#5E6582]">
-              Débité : <strong className="text-[#08051B]">{formatFcfa(chargedToFan)}</strong> • Net artiste :{' '}
+              Débité : <strong className="text-[#120A2E]">{formatFcfa(chargedToFan)}</strong> • Net artiste :{' '}
               <strong className="text-[#0F766E]">{formatFcfa(artistNetTip)}</strong>
             </span>
             <button

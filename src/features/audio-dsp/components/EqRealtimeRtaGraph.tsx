@@ -103,7 +103,7 @@ export const EqRealtimeRtaGraph: React.FC<EqRealtimeRtaGraphProps> = ({
   const activeQ = eqQFactors[selectedBandIdx] ?? activeSpec.defaultQ;
 
   return (
-    <div onWheel={handleWheel} className="relative h-32 sm:h-36 w-full rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] overflow-hidden select-none touch-none">
+    <div onWheel={handleWheel} className="relative h-32 sm:h-36 w-full rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] overflow-hidden select-none touch-none">
       <canvas ref={canvasRef} width={448} height={140} className="absolute inset-0 w-full h-full pointer-events-none" />
       <div className="absolute inset-x-2.5 top-1 flex items-center justify-between gap-2 text-[8.5px] font-mono text-[#5E6582] pointer-events-none">
         <span>+15 dB • FFT 4096</span>

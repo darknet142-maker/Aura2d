@@ -58,12 +58,12 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
   });
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3">
-      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3">
+      <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2.5">
         <div>
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-[#0D9488]" />
-            <h3 className="text-xs font-mono font-bold tracking-wider uppercase text-[#2E2A68]">
+            <h3 className="text-xs font-mono font-bold tracking-wider uppercase text-[#4C22B8]">
               Activité Récente
             </h3>
           </div>
@@ -78,7 +78,7 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
 
       <div className="space-y-2">
         {events.length === 0 ? (
-          <div className="p-4 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[#5E6582] text-xs font-mono">
+          <div className="p-4 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-center text-[#5E6582] text-xs font-mono">
             Aucune opération récente enregistrée • Télémétrie en direct active
           </div>
         ) : (
@@ -87,16 +87,16 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
               key={ev.id}
               type="button"
               onClick={() => onNavigateToSpace(ev.space)}
-              className="w-full p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Ouvrir le module : ${ev.space}`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] shrink-0">
+                <div className="p-2 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF] shrink-0">
                   {ev.icon}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#08051B] truncate">{ev.title}</span>
+                    <span className="font-bold text-xs text-[#120A2E] truncate">{ev.title}</span>
                     <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold border ${ev.badgeColor}`}>
                       {ev.badge}
                     </span>
@@ -109,7 +109,7 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
 
               <div className="flex items-center gap-2 shrink-0 text-right">
                 <span className="text-[9.5px] font-mono text-[#5E6582]">{ev.time}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#08051B]" />
+                <ArrowRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#120A2E]" />
               </div>
             </button>
           ))

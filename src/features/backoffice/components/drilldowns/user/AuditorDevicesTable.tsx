@@ -141,21 +141,21 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-3 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
         <div className="flex items-center gap-2">
           <DropDeviceLaptopIcon className="w-4 h-4 shrink-0" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
             Appareils Réels Détectés &amp; Sessions ({devices.length})
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1]">
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F2EEFF] border border-[#E6DFFF]">
             <button
               type="button"
               onClick={() => setScope('USER')}
               className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
-                scope === 'USER' ? 'bg-[#5448EE] text-white' : 'text-[#5E6582] hover:text-[#08051B]'
+                scope === 'USER' ? 'bg-[#681BFF] text-white' : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               Ce compte ({userDevices.length})
@@ -164,7 +164,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
               type="button"
               onClick={() => setScope('ALL')}
               className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
-                scope === 'ALL' ? 'bg-sky-500 text-[#080A0F]' : 'text-[#5E6582] hover:text-[#08051B]'
+                scope === 'ALL' ? 'bg-sky-500 text-[#080A0F]' : 'text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               Tous comptes ({allPlatformDevices.length})
@@ -178,7 +178,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             type="button"
             onClick={() => void loadRealDevices()}
             aria-label="Actualiser la liste des appareils"
-            className="min-h-[32px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[10px] text-[#2E2A68] inline-flex items-center gap-1 cursor-pointer transition"
+            className="min-h-[32px] px-2.5 rounded-lg bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[10px] text-[#4C22B8] inline-flex items-center gap-1 cursor-pointer transition"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span className="hidden sm:inline">Actualiser</span>
@@ -198,7 +198,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
       {loading ? (
         <ListRowsSkeleton rows={3} label="Chargement des empreintes matérielles réelles..." />
       ) : devices.length === 0 ? (
-        <div className="p-5 rounded-xl bg-[#EEF0F8] border border-dashed border-[#D5DAEE] text-center space-y-1">
+        <div className="p-5 rounded-xl bg-[#F2EEFF] border border-dashed border-[#DBD2FA] text-center space-y-1">
           <p className="text-xs font-bold text-[#3F445C]">
             Aucun appareil encore enregistré pour cet utilisateur
           </p>
@@ -230,10 +230,10 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             return (
               <div
                 key={dev.id}
-                className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-start justify-between gap-3 text-xs"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] shrink-0">
+                  <div className="p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] shrink-0">
                     {dev.deviceType === 'MOBILE' || dev.deviceType === 'TABLET' ? (
                       <DropDevicePhoneIcon className="w-5 h-5" />
                     ) : (
@@ -242,7 +242,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-[#08051B] break-words">
+                      <span className="font-bold text-[#120A2E] break-words">
                         {dev.deviceLabel}
                       </span>
                       <span

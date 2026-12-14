@@ -81,12 +81,12 @@ export class FeatureErrorBoundary extends React.Component<
     return (
       <div
         role="alert"
-        className="w-full p-6 rounded-2xl bg-white border border-[#5448EE]/40 text-[#08051B] flex flex-col items-center justify-center gap-3 text-center my-4"
+        className="w-full p-6 rounded-2xl bg-white border border-[#681BFF]/40 text-[#120A2E] flex flex-col items-center justify-center gap-3 text-center my-4"
       >
-        <div className="w-11 h-11 rounded-xl bg-[#EEECFD] border border-[#5448EE]/40 flex items-center justify-center text-[#5448EE]">
+        <div className="w-11 h-11 rounded-xl bg-[#F1ECFF] border border-[#681BFF]/40 flex items-center justify-center text-[#681BFF]">
           <AlertTriangle className="w-5 h-5" aria-hidden="true" />
         </div>
-        <h2 className="text-base font-bold text-[#08051B]">
+        <h2 className="text-base font-bold text-[#120A2E]">
           Module temporairement indisponible
           {this.props.scopeLabel ? ` — ${this.props.scopeLabel}` : ''}
         </h2>
@@ -97,7 +97,7 @@ export class FeatureErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={this.handleRetry}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-sm font-semibold inline-flex items-center gap-2 transition"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white text-sm font-semibold inline-flex items-center gap-2 transition"
           >
             <RefreshCw className="w-4 h-4" aria-hidden="true" />
             <span>Réessayer</span>
@@ -105,7 +105,7 @@ export class FeatureErrorBoundary extends React.Component<
           <button
             type="button"
             onClick={this.handleSafeRefresh}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B] text-sm font-semibold inline-flex items-center gap-2 transition"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#120A2E] text-sm font-semibold inline-flex items-center gap-2 transition"
           >
             <span>Actualiser sans perdre la session</span>
           </button>

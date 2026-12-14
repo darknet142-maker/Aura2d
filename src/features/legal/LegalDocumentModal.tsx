@@ -44,17 +44,17 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={doc.fullTitle}
-      overlayClassName="fixed inset-0 z-[165] bg-[#08051B]/55 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
-      contentClassName="w-full max-w-2xl max-h-[88dvh] bg-white border border-[#D5DAEE] rounded-3xl flex flex-col overflow-hidden shadow-[0_24px_64px_-12px_rgba(6,8,14,0.95)] focus:outline-none"
+      overlayClassName="fixed inset-0 z-[165] bg-[#120A2E]/55 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
+      contentClassName="w-full max-w-2xl max-h-[88dvh] bg-white border border-[#DBD2FA] rounded-3xl flex flex-col overflow-hidden shadow-[0_24px_64px_-12px_rgba(6,8,14,0.95)] focus:outline-none"
     >
       {/* En-tête */}
-      <div className="px-5 py-4 border-b border-[#E2E5F1] flex items-center justify-between gap-3 shrink-0">
+      <div className="px-5 py-4 border-b border-[#E6DFFF] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] flex items-center justify-center shrink-0">
             <ActiveIcon className="w-4 h-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-extrabold text-[#08051B] truncate">
+            <h2 className="text-sm sm:text-base font-extrabold text-[#120A2E] truncate">
               {doc.fullTitle}
             </h2>
             <p className="text-[11px] text-[#5E6582]">
@@ -66,7 +66,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fermer le document légal"
-          className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer transition"
+          className="w-9 h-9 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] flex items-center justify-center shrink-0 cursor-pointer transition"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -76,7 +76,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
       <div
         role="tablist"
         aria-label="Choisir un document légal"
-        className="px-5 py-2.5 border-b border-[#E2E5F1] bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
+        className="px-5 py-2.5 border-b border-[#E6DFFF] bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
       >
         {LEGAL_DOCUMENTS_LIST.map((item) => {
           const active = item.id === activeDocId;
@@ -90,8 +90,8 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
               onClick={() => setActiveDocId(item.id)}
               className={`min-h-[36px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border transition cursor-pointer ${
                 active
-                  ? 'bg-[#5448EE] border-[#5448EE] text-white'
-                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white'
+                  : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
               }`}
             >
               <TabIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -103,13 +103,13 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
 
       {/* Corps scrollable */}
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-        <p className="text-xs text-[#3F445C] bg-[#EEF0F8] border border-[#E2E5F1] rounded-xl p-3 leading-relaxed">
+        <p className="text-xs text-[#3F445C] bg-[#F2EEFF] border border-[#E6DFFF] rounded-xl p-3 leading-relaxed">
           {doc.subtitle}
         </p>
 
         {doc.sections.map((section) => (
           <section key={section.heading} className="space-y-1.5">
-            <h3 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
+            <h3 className="text-xs sm:text-sm font-bold text-[#4C22B8]">
               {section.heading}
             </h3>
             {section.paragraphs.map((p, idx) => (
@@ -122,14 +122,14 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
             ))}
           </section>
         ))}
-        <div className="pt-2 border-t border-[#E2E5F1] text-[11px] text-[#5E6582] flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-2 border-t border-[#E6DFFF] text-[11px] text-[#5E6582] flex flex-wrap items-center justify-between gap-2">
           <DropEntitySignature className="text-[9.5px] text-[#5E6582]" logoClassName="h-[8.5px] w-auto" />
           <span>Développée à {DROP_ORIGIN_SHORT}</span>
         </div>
       </div>
 
       {/* Pied de modale — 100 % interne avec accès direct support WhatsApp */}
-      <div className="px-5 py-3 border-t border-[#E2E5F1] bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-5 py-3 border-t border-[#E6DFFF] bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
         <a
           href={DROP_WHATSAPP_SUPPORT_URL}
           target="_blank"
@@ -142,7 +142,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[38px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-bold text-[#08051B] cursor-pointer transition"
+          className="min-h-[38px] px-4 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-bold text-[#120A2E] cursor-pointer transition"
         >
           Fermer
         </button>

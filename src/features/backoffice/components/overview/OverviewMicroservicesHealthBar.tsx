@@ -73,7 +73,7 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
   const allCriticalOk = apiReachable && securityAlertsCount === 0;
 
   return (
-    <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
+    <div className="p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
       <button
         type="button"
         onClick={() => onNavigateToSpace('07_INFRASTRUCTURE')}
@@ -129,7 +129,7 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
               key={s.id}
               type="button"
               onClick={() => onNavigateToSpace(s.space)}
-              className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 cursor-pointer transition flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="p-2 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 cursor-pointer transition flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Inspecter ${s.name}`}
             >
               <div className="flex items-center justify-between gap-1 w-full">
@@ -137,7 +137,7 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-1 w-full">
-                <span className="text-[11px] font-extrabold text-[#08051B] truncate">{s.status}</span>
+                <span className="text-[11px] font-extrabold text-[#120A2E] truncate">{s.status}</span>
                 <span className={`text-[9px] font-bold shrink-0 ${metaColor}`}>{s.meta}</span>
               </div>
             </button>

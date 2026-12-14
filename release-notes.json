@@ -1,8 +1,8 @@
 {
   "changelog": [
-    "Refonte complète du thème lumineux inspiré de Truth Social (Indigo #5448EE, surfaces blanches nettes et accents Coral/Bleu/Vert)",
-    "Nouvelle hiérarchie typographique par couleur distinguant clairement titres, sous-titres, paragraphes et métadonnées",
-    "Harmonisation complète du lecteur, de React., du profil, de Drop Business, du portail BUGADA et de l'espace Admin",
-    "Correctifs de sécurité et amélioration globale de la lisibilité et du contraste WCAG 2.2 AA"
+    "Nouvelle palette vibrante et lumineuse inspirée de la maquette DROP : soie violet électrique (#681BFF), consoles blanches givrées, pillules ambre solaire et 5 cartes joyaux colorées",
+    "Nouvelle police musicale géométrique DM Sans à taille optique variable (style Spotify, Deezer & Tidal) déployée sur toute l'application",
+    "Amélioration du contraste sur toutes les pochettes, cartes albums, playlists, lecteurs vidéo React. et vues de recherche",
+    "Correctifs de sécurité et optimisation de la lisibilité et du contraste WCAG 2.2 AA"
   ]
 }

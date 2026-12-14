@@ -40,8 +40,8 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                   {hubTab === 'RANGS' && (
                     <div className="space-y-3.5 animate-fade-in">
                       {/* Sélecteur de Période (7j / 30j / Annuel) */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#EEF0F8]/85 border border-[#E2E5F1] rounded-2xl p-2.5">
-                        <span className="text-xs font-bold text-[#08051B] px-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F2EEFF]/85 border border-[#E6DFFF] rounded-2xl p-2.5">
+                        <span className="text-xs font-bold text-[#120A2E] px-1">
                           Classements Officiels
                         </span>
                         <div className="flex items-center gap-1">
@@ -58,8 +58,8 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                               onClick={() => setChartTimeframe(tf.id)}
                               className={`px-3 py-1 rounded-xl text-[11px] font-bold transition ${
                                 chartTimeframe === tf.id
-                                  ? 'bg-[#e11d38] text-[#08051B]'
-                                  : 'bg-[#F4F5FA] text-[#5E6582] hover:text-[#08051B]'
+                                  ? 'bg-[#e11d38] text-[#120A2E]'
+                                  : 'bg-[#F7F4FF] text-[#5E6582] hover:text-[#120A2E]'
                               }`}
                             >
                               {tf.label}
@@ -89,7 +89,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition ${
                               hubRankDimension === dim.id
                                 ? 'bg-amber-400 text-black font-bold'
-                                : 'bg-[#EEF0F8] text-[#3F445C] hover:bg-[#E4E7F4]'
+                                : 'bg-[#F2EEFF] text-[#3F445C] hover:bg-[#EAE2FF]'
                             }`}
                           >
                             {dim.label}
@@ -162,7 +162,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         );
                                       }
                                     }}
-                                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/95 hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition"
+                                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/95 hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition"
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                       <RankBadgeSvg
@@ -176,7 +176,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           title={t.title}
                                           artist={t.artist}
                                         />
-                                        <span className="absolute inset-0 bg-[#EEF0F8]/45 flex items-center justify-center text-[#08051B] text-xs">
+                                        <span className="absolute inset-0 bg-[#F2EEFF]/45 flex items-center justify-center text-[#120A2E] text-xs">
                                           {isThisPlaying ? (
                                             <Pause className="w-3.5 h-3.5 fill-current" />
                                           ) : (
@@ -192,7 +192,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                               e.stopPropagation();
                                               openUserTrackSheet(t.id);
                                             }}
-                                            className="text-xs font-bold text-[#08051B] hover:text-[#B45309] truncate text-left transition-colors"
+                                            className="text-xs font-bold text-[#120A2E] hover:text-[#B45309] truncate text-left transition-colors"
                                           >
                                             {t.title}
                                           </button>
@@ -230,7 +230,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           e.stopPropagation();
                                           openUserTrackSheet(t.id);
                                         }}
-                                        className="w-7 h-7 rounded-lg text-[#5E6582] hover:text-[#B45309] hover:bg-[#E4E7F4] flex items-center justify-center transition"
+                                        className="w-7 h-7 rounded-lg text-[#5E6582] hover:text-[#B45309] hover:bg-[#EAE2FF] flex items-center justify-center transition"
                                         title="Ouvrir la fiche analytique"
                                         aria-label={`Ouvrir la fiche analytique de ${t.title}`}
                                       >
@@ -260,7 +260,7 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                   setHubGenreFilter(genre);
                                   setHubTab('EXPLORER');
                                 }}
-                                className="w-full text-left flex items-center justify-between p-3 rounded-2xl bg-white/95 hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition"
+                                className="w-full text-left flex items-center justify-between p-3 rounded-2xl bg-white/95 hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition"
                               >
                                 <div className="flex items-center gap-3">
                                   <RankBadgeSvg rank={idx + 1} delta={0} />
@@ -292,11 +292,11 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                 onClick={() =>
                                   openUserEntitySheet(ent.name, ent.role)
                                 }
-                                className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/95 hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition"
+                                className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/95 hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition"
                               >
                                 <div className="flex items-center gap-3 min-w-0">
                                   <RankBadgeSvg rank={idx + 1} delta={0} />
-                                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1]">
+                                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E6DFFF]">
                                     <CoverArtwork
                                       artworkType={ent.artworkType}
                                       coverUrl={ent.cover}
@@ -351,8 +351,8 @@ export const CentralRankingsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#E2E5F1]">
-                                  <span className="text-xs text-[#08051B] font-semibold">
+                                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#E6DFFF]">
+                                  <span className="text-xs text-[#120A2E] font-semibold">
                                     Détails →
                                   </span>
                                 </div>

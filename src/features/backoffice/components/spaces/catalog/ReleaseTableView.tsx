@@ -13,10 +13,10 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
   tracks, trackRankMap, onSelectTrack, onEditTrack,
 }) => {
   return (
-    <div className="w-full overflow-x-auto bg-white rounded-2xl border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+    <div className="w-full overflow-x-auto bg-white rounded-2xl border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-[#E2E5F1] text-[11px] font-mono uppercase text-[#5E6582] bg-[#EEF0F8]/60">
+          <tr className="border-b border-[#E6DFFF] text-[11px] font-mono uppercase text-[#5E6582] bg-[#F2EEFF]/60">
             <th className="py-3 px-4 w-12 text-center">Rang</th>
             <th className="py-3 px-4">Titre &amp; Artiste</th>
             <th className="py-3 px-4 hidden md:table-cell">Album / Projet</th>
@@ -38,24 +38,24 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
             return (
               <tr
                 key={track.id}
-                className="hover:bg-[#F4F5FA] transition group"
+                className="hover:bg-[#F7F4FF] transition group"
               >
                 <td className="py-2.5 px-4 text-center font-mono text-[11px] text-[#5E6582]">
                   {rank !== undefined ? `#${rank}` : '—'}
                 </td>
                 <td className="py-2.5 px-4 min-w-[180px]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#EEF0F8] shrink-0 border border-[#E2E5F1] flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#F2EEFF] shrink-0 border border-[#E6DFFF] flex items-center justify-center">
                       {track.cover ? (
                         <img src={track.cover} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <Disc3 className="w-4 h-4 text-[#5448EE]" />
+                        <Disc3 className="w-4 h-4 text-[#681BFF]" />
                       )}
                     </div>
                     <div className="min-w-0">
                       <p
                         onClick={() => onSelectTrack(track.id)}
-                        className="font-extrabold text-[#08051B] truncate hover:text-[#5448EE] cursor-pointer"
+                        className="font-extrabold text-[#120A2E] truncate hover:text-[#681BFF] cursor-pointer"
                       >
                         {track.title}
                       </p>
@@ -86,14 +86,14 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                       </span>
                     )}
                     {track.isSponsoredAnnouncement && (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#E4E0FC] text-[#BE1847] border border-[#5448EE]/40">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#E6DCFF] text-[#BE1847] border border-[#681BFF]/40">
                         ✦ Sponso
                       </span>
                     )}
                     <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
                       track.isInstrumental
                         ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/40'
-                        : 'bg-[#EEF0F8] text-[#08051B]/80'
+                        : 'bg-[#F2EEFF] text-[#120A2E]/80'
                     }`}>
                       {track.isInstrumental ? 'Beat' : 'Vocal'}
                     </span>
@@ -107,7 +107,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                 <td className="py-2.5 px-4 hidden lg:table-cell font-mono text-[10.5px] text-[#5E6582]">
                   {track.id.slice(0, 8)}
                 </td>
-                <td className="py-2.5 px-4 text-right font-mono text-[#08051B]">
+                <td className="py-2.5 px-4 text-right font-mono text-[#120A2E]">
                   {formattedDuration}
                 </td>
                 <td className="py-2.5 px-4 text-center">
@@ -115,7 +115,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onEditTrack(track)}
-                      className="p-1.5 rounded-lg bg-[#EEF0F8] hover:bg-[#5448EE] text-white border border-[#E2E5F1] cursor-pointer transition"
+                      className="p-1.5 rounded-lg bg-[#F2EEFF] hover:bg-[#681BFF] text-white border border-[#E6DFFF] cursor-pointer transition"
                       title="Éditer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectTrack(track.id)}
-                      className="p-1.5 rounded-lg bg-[#5448EE] hover:bg-[#FF4D64] text-white cursor-pointer transition"
+                      className="p-1.5 rounded-lg bg-[#681BFF] hover:bg-[#FF4D64] text-white cursor-pointer transition"
                       title="Inspecter le master"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />

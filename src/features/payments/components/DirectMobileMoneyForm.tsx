@@ -124,11 +124,11 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
           onClick={() => setOperator('AIRTEL')}
           className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition ${
             operator === 'AIRTEL'
-              ? 'bg-[#EEECFD] border-[#5448EE] text-[#08051B] font-bold'
-              : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#F1ECFF] border-[#681BFF] text-[#120A2E] font-bold'
+              : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
-          <span className="w-2.5 h-2.5 rounded-full bg-[#5448EE]" aria-hidden="true" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#681BFF]" aria-hidden="true" />
           <span>Airtel</span>
         </button>
 
@@ -139,8 +139,8 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
           onClick={() => setOperator('MOOV')}
           className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition ${
             operator === 'MOOV'
-              ? 'bg-[#ECFAFE] border-cyan-400 text-[#08051B] font-bold'
-              : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#ECFAFE] border-cyan-400 text-[#120A2E] font-bold'
+              : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" aria-hidden="true" />
@@ -154,8 +154,8 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
           onClick={() => setOperator('CARD')}
           className={`min-h-[44px] p-2.5 rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition ${
             operator === 'CARD'
-              ? 'bg-[#E9FBF7] border-emerald-400 text-[#08051B] font-bold'
-              : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+              ? 'bg-[#E9FBF7] border-emerald-400 text-[#120A2E] font-bold'
+              : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
           }`}
         >
           <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
@@ -163,7 +163,7 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
         </button>
       </div>
 
-      <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2">
+      <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2">
         <label htmlFor={phoneInputId} className="text-xs text-[#5E6582] block">
           {operator === 'CARD'
             ? 'Référence titulaire (redirection PSP)'
@@ -171,7 +171,7 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
         </label>
         <div className="flex items-center gap-2">
           {operator !== 'CARD' && (
-            <span className="px-2.5 py-2.5 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] text-[#08051B] font-bold text-xs shrink-0">
+            <span className="px-2.5 py-2.5 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF] text-[#120A2E] font-bold text-xs shrink-0">
               +241
             </span>
           )}
@@ -187,7 +187,7 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
                   ? '062 12 34 56'
                   : 'Nom du titulaire'
             }
-            className="w-full min-h-[44px] px-3 py-2 rounded-lg bg-white border border-[#D5DAEE] text-[#08051B] placeholder:text-[#5E6582]/60 text-sm font-mono"
+            className="w-full min-h-[44px] px-3 py-2 rounded-lg bg-white border border-[#DBD2FA] text-[#120A2E] placeholder:text-[#5E6582]/60 text-sm font-mono"
             required
           />
         </div>
@@ -212,7 +212,7 @@ export const DirectMobileMoneyForm: React.FC<DirectMobileMoneyFormProps> = ({
       <button
         type="submit"
         disabled={status === 'PROCESSING'}
-        className="w-full min-h-[48px] py-3 rounded-xl bg-[#5448EE] hover:bg-[#c0172c] text-white font-extrabold flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
+        className="w-full min-h-[48px] py-3 rounded-xl bg-[#681BFF] hover:bg-[#c0172c] text-white font-extrabold flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-50"
       >
         {status === 'PROCESSING' ? (
           <>

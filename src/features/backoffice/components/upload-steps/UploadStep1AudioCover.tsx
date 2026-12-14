@@ -106,16 +106,16 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#5448EE]">
+                  <span className="text-xs font-bold text-[#681BFF]">
                     1. Source Master Lossless (FLAC / WAV recommandé — -14.0 LUFS) *
                   </span>
-                  <div className="flex bg-[#F4F5FA] p-0.5 rounded-lg border border-[#E2E5F1] text-[11px]">
+                  <div className="flex bg-[#F7F4FF] p-0.5 rounded-lg border border-[#E6DFFF] text-[11px]">
                     <button
                       type="button"
                       onClick={() => setUploadSourceType('FILE')}
                       className={`px-2 py-0.5 rounded ${
                         uploadSourceType === 'FILE'
-                          ? 'bg-[#5448EE] text-white font-semibold'
+                          ? 'bg-[#681BFF] text-white font-semibold'
                           : 'text-[#5E6582]'
                       }`}
                     >
@@ -126,7 +126,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                       onClick={() => setUploadSourceType('STREAM')}
                       className={`px-2 py-0.5 rounded ${
                         uploadSourceType === 'STREAM'
-                          ? 'bg-[#5448EE] text-white font-semibold'
+                          ? 'bg-[#681BFF] text-white font-semibold'
                           : 'text-[#5E6582]'
                       }`}
                     >
@@ -137,9 +137,9 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
 
                 {uploadSourceType === 'FILE' ? (
                   <div className="flex flex-col gap-2">
-                    <label className="flex flex-col items-center justify-center border border-dashed border-[#D5DAEE] rounded-xl p-5 cursor-pointer hover:border-[#5448EE]/60 bg-[#F4F5FA]/60 text-center">
-                      <Upload className="w-5 h-5 text-[#5448EE] mb-1.5" />
-                      <span className="text-xs font-medium text-[#08051B] truncate max-w-full px-2">
+                    <label className="flex flex-col items-center justify-center border border-dashed border-[#DBD2FA] rounded-xl p-5 cursor-pointer hover:border-[#681BFF]/60 bg-[#F7F4FF]/60 text-center">
+                      <Upload className="w-5 h-5 text-[#681BFF] mb-1.5" />
+                      <span className="text-xs font-medium text-[#120A2E] truncate max-w-full px-2">
                         {newAudioFileName ||
                           'Importer le Master Audio (FLAC / WAV recommandé, ou OPUS, MP3, AAC)'}
                       </span>
@@ -165,19 +165,19 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                     value={newExternalUrl}
                     onChange={(e) => setNewExternalUrl(e.target.value)}
                     placeholder="Lien ou ID du flux audio externe..."
-                    className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-3 py-2.5 text-xs text-[#08051B]"
+                    className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-3 py-2.5 text-xs text-[#120A2E]"
                   />
                 )}
 
                 {(isUploadingFile || uploadProgress > 0) && (
-                  <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-2.5">
+                  <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-2.5">
                     <div className="flex justify-between text-[11px] font-mono mb-1">
                       <span className="text-[#0D9488]">
                         Encodage OPUS, Empreinte d’Onde &amp; Content ID DROP
                       </span>
-                      <span className="text-[#5448EE]">{uploadProgress}%</span>
+                      <span className="text-[#681BFF]">{uploadProgress}%</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#F2EEFF] overflow-hidden">
                       <div
                         style={{ width: `${uploadProgress}%` }}
                         className="h-full bg-emerald-400"
@@ -204,8 +204,8 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                   )}
                 </div>
 
-                <div className="flex items-center gap-3 bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3">
-                  <div className="w-16 h-16 rounded-xl overflow-hidden cover-card-bevel cover-gloss-sheen bg-[#EEF0F8] shrink-0 flex items-center justify-center">
+                <div className="flex items-center gap-3 bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden cover-card-bevel cover-gloss-sheen bg-[#F2EEFF] shrink-0 flex items-center justify-center">
                     {newCoverFileUrl ? (
                       <img
                         src={newCoverFileUrl}
@@ -217,7 +217,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                     )}
                   </div>
 
-                  <label className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] cursor-pointer text-center truncate">
+                  <label className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs font-semibold text-[#120A2E] cursor-pointer text-center truncate">
                     {newCoverFileName || 'Importer Cover'}
                     <input
                       type="file"
@@ -270,10 +270,10 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                 className={`rounded-2xl p-3.5 border flex flex-col gap-3 ${
                   waveformVerificationReport.isBlocked
                     ? 'bg-rose-950/35 border-rose-500/60'
-                    : 'bg-[#F4F5FA] border-cyan-500/35'
+                    : 'bg-[#F7F4FF] border-cyan-500/35'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
                   <div className="flex items-center gap-2">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
@@ -311,7 +311,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
 
                 {/* Détails de l'analyse spectrale et de forme d'onde 64 bandes */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                  <div className="p-2 rounded-xl bg-[#EEF0F8]/40 border border-[#E2E5F1]">
+                  <div className="p-2 rounded-xl bg-[#F2EEFF]/40 border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Concordance Globale d’Onde
                     </span>
@@ -326,15 +326,15 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                       </span>
                     </span>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#EEF0F8]/40 border border-[#E2E5F1]">
+                  <div className="p-2 rounded-xl bg-[#F2EEFF]/40 border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Similarité Cosinus (64 bandes)
                     </span>
-                    <span className="font-mono text-sm font-bold text-[#08051B]">
+                    <span className="font-mono text-sm font-bold text-[#120A2E]">
                       {waveformVerificationReport.concordance.cosineSimilarityPct}%
                     </span>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#EEF0F8]/40 border border-[#E2E5F1]">
+                  <div className="p-2 rounded-xl bg-[#F2EEFF]/40 border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">
                       Corrélation d’Enveloppe RMS
                     </span>
@@ -342,7 +342,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                       {waveformVerificationReport.concordance.envelopeCorrelationPct}%
                     </span>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#EEF0F8]/40 border border-[#E2E5F1]">
+                  <div className="p-2 rounded-xl bg-[#F2EEFF]/40 border border-[#E6DFFF]">
                     <span className="text-[#5E6582] block text-[10px]">Proximité Temporelle</span>
                     <span className="font-mono text-sm font-bold text-[#0284C7]">
                       {waveformVerificationReport.concordance.durationProximityPct}%
@@ -351,7 +351,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                 </div>
 
                 {/* Superposition visuelle des 64 bandes d'onde */}
-                <div className="bg-[#EEF0F8]/50 border border-[#E2E5F1] rounded-xl p-2.5 flex flex-col gap-1.5">
+                <div className="bg-[#F2EEFF]/50 border border-[#E6DFFF] rounded-xl p-2.5 flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
                     <span className="text-[#0284C7]">
                       ■ Onde Téléversée ({waveformVerificationReport.candidateCid})
@@ -411,7 +411,7 @@ export const UploadStep1AudioCover: React.FC<AdminUploadWizardProps> = ({
                         L’empreinte acoustique de ce fichier concorde à{' '}
                         <strong>{waveformVerificationReport.concordance.similarityPct}%</strong> avec
                         le titre déjà présent sur la plateforme :{' '}
-                        <strong className="text-[#08051B]">
+                        <strong className="text-[#120A2E]">
                           « {waveformVerificationReport.matchedTrack.title} »
                         </strong>{' '}
                         de{' '}

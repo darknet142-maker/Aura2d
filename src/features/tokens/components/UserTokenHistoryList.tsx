@@ -9,7 +9,7 @@ export interface UserTokenHistoryListProps {
 export const UserTokenHistoryList: React.FC<UserTokenHistoryListProps> = ({ history }) => {
   if (history.length === 0) {
     return (
-      <div className="p-8 text-center rounded-2xl bg-[#F4F5FA] border border-[#E8EBF5] space-y-2">
+      <div className="p-8 text-center rounded-2xl bg-[#F7F4FF] border border-[#E8EBF5] space-y-2">
         <History className="w-6 h-6 text-[#5E6582] mx-auto opacity-50" />
         <p className="text-xs text-[#3F445C] font-semibold">Aucune transaction pour le moment</p>
         <p className="text-[11px] text-[#3F445C]">Accomplissez des missions d’écoute sponsorisées pour gagner vos premiers jetons.</p>
@@ -28,7 +28,7 @@ export const UserTokenHistoryList: React.FC<UserTokenHistoryListProps> = ({ hist
         return (
           <div
             key={tx.transactionId}
-            className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E8EBF5] flex items-center justify-between gap-3 text-xs"
+            className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E8EBF5] flex items-center justify-between gap-3 text-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <div
@@ -39,7 +39,7 @@ export const UserTokenHistoryList: React.FC<UserTokenHistoryListProps> = ({ hist
                 {isCredit ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
-                <div className="text-[#08051B] font-bold truncate">
+                <div className="text-[#120A2E] font-bold truncate">
                   {tx.referenceNote || (isCredit ? 'Récompense mission' : 'Déblocage abonnement')}
                 </div>
                 <div className="text-[10px] text-[#5E6582] font-mono">{dateStr}</div>

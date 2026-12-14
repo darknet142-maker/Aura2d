@@ -66,19 +66,19 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10.5px] font-mono text-[#5E6582] block">Tempo Moyen Catalogue</span>
           <strong className="text-base font-mono font-extrabold text-[#B45309] mt-0.5 block">{stats.avgBpm} BPM</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10.5px] font-mono text-[#5E6582] block">Confiance Moyenne DSP</span>
           <strong className="text-base font-mono font-extrabold text-[#0F766E] mt-0.5 block">{stats.avgConfidencePct}%</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10.5px] font-mono text-[#5E6582] block">Énergie Broadcast Moy.</span>
-          <strong className="text-base font-mono font-extrabold text-[#08051B] mt-0.5 block">{stats.avgEnergyPct}% (-14 LUFS)</strong>
+          <strong className="text-base font-mono font-extrabold text-[#120A2E] mt-0.5 block">{stats.avgEnergyPct}% (-14 LUFS)</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+        <div className="p-3 rounded-2xl bg-white border border-[#E6DFFF]">
           <span className="text-[10.5px] font-mono text-[#5E6582] block">À Vérifier Humainement</span>
           <strong className="text-base font-mono font-extrabold text-[#BE1847] mt-0.5 block">{stats.reviewCount} piste(s)</strong>
         </div>
@@ -86,11 +86,11 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
 
       <RhythmBenchmarkMatrixCard />
 
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Disc className="w-4 h-4 text-[#5448EE] shrink-0" />
-            <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68] truncate">
+            <Disc className="w-4 h-4 text-[#681BFF] shrink-0" />
+            <h3 className="text-xs sm:text-sm font-extrabold text-[#4C22B8] truncate">
               Cartographie BPM, Camelot, Intro/Outro &amp; Confiance ({filteredRows.length})
             </h3>
           </div>
@@ -101,7 +101,7 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
                 type="button"
                 onClick={() => setTempoBucketFilter(f.id)}
                 className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold border cursor-pointer ${
-                  tempoBucketFilter === f.id ? 'bg-[#5448EE] border-[#5448EE] text-white' : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
+                  tempoBucketFilter === f.id ? 'bg-[#681BFF] border-[#681BFF] text-white' : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
                 }`}
               >
                 {f.label}
@@ -111,20 +111,20 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
         </div>
 
         {filteredRows.length === 0 ? (
-          <div className="p-5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-center space-y-2">
+          <div className="p-5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-center space-y-2">
             <p className="text-xs font-bold text-[#3F445C]">Aucune piste dans ce segment de tempo ou de statut.</p>
-            <button type="button" onClick={() => setTempoBucketFilter('ALL')} className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] text-xs font-bold text-[#08051B] cursor-pointer">
+            <button type="button" onClick={() => setTempoBucketFilter('ALL')} className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] text-xs font-bold text-[#120A2E] cursor-pointer">
               Réinitialiser le filtre
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {filteredRows.map(({ track, analysis }) => (
-              <div key={track.id} onClick={() => onSelectTrack(track.id)} className="p-2.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] flex items-center justify-between gap-2.5 cursor-pointer min-w-0">
+              <div key={track.id} onClick={() => onSelectTrack(track.id)} className="p-2.5 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] flex items-center justify-between gap-2.5 cursor-pointer min-w-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-bold text-[#08051B] truncate">{track.title}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[9.5px] font-mono text-[#5E6582] shrink-0">{track.category}</span>
+                    <span className="text-xs font-bold text-[#120A2E] truncate">{track.title}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#F2EEFF] text-[9.5px] font-mono text-[#5E6582] shrink-0">{track.category}</span>
                   </div>
                   <button type="button" onClick={(e) => { e.stopPropagation(); onSelectArtist(track.artist); }} className="text-[11px] text-[#B45309] hover:underline truncate block max-w-full">
                     {track.artist}

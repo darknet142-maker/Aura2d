@@ -241,7 +241,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
         {/* 0. En-tête éditorial épuré React. + Onglets à soulignement net (style X / TikTok) */}
         <header
           data-testid="react-hub-brand-header"
-          className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden"
+          className="rounded-2xl bg-white border border-[#E6DFFF] overflow-hidden"
         >
           <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-3">
             <ReactBrandLogo size="md" showByDrop />
@@ -253,7 +253,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 onClick={() => setIsPublicationsManagerOpen(true)}
                 aria-label="Gérer mes React., séries et signalements"
                 title="Gérer mes React. & séries"
-                className="min-h-[36px] px-2.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#D7DCE6] hover:text-[#08051B] text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[36px] px-2.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#D7DCE6] hover:text-[#120A2E] text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
                 <span className="hidden sm:inline">Gérer</span>
@@ -264,7 +264,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   onClick={onOpenScoutsRankings}
                   aria-label="Classement des éclaireurs"
                   title="Top Éclaireurs"
-                  className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#B45309] hover:bg-[#E4E7F4] flex items-center justify-center transition cursor-pointer"
+                  className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#B45309] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
                 >
                   <Trophy className="w-4 h-4" strokeWidth={1.8} />
                 </button>
@@ -274,7 +274,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 onClick={() => setIsTasteModalOpen(true)}
                 aria-label="Personnaliser mes goûts musicaux"
                 title="Mes goûts"
-                className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center transition cursor-pointer"
+                className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
               >
                 <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
               </button>
@@ -297,7 +297,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
           <div
             role="tablist"
             aria-label="Filtrer React."
-            className="flex items-center border-t border-[#E2E5F1] px-2 overflow-x-auto no-scrollbar"
+            className="flex items-center border-t border-[#E6DFFF] px-2 overflow-x-auto no-scrollbar"
           >
             {LENS_TABS.map(({ id, label }) => {
               const active = feedCtrl.activeLens === id;
@@ -312,7 +312,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                     if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
                   }}
                   className={`relative min-h-[42px] px-3.5 text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
-                    active ? 'text-[#08051B]' : 'text-[#5E6582] hover:text-[#D7DCE6]'
+                    active ? 'text-[#120A2E]' : 'text-[#5E6582] hover:text-[#D7DCE6]'
                   }`}
                 >
                   <span>{label}</span>
@@ -375,7 +375,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   className={`min-h-[32px] px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
                     active
                       ? 'bg-white text-[#080A0F]'
-                      : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
+                      : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                   }`}
                 >
                   {m.icon}
@@ -393,14 +393,14 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
               onChange={(e) => setFilQuery(e.target.value)}
               placeholder="Rechercher dans React.…"
               aria-label="Rechercher dans React."
-              className="w-full pl-8 pr-7 py-1.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-white/35"
+              className="w-full pl-8 pr-7 py-1.5 rounded-full bg-[#F2EEFF] border border-[#E6DFFF] text-xs text-[#120A2E] placeholder-[#6B7285] focus:outline-none focus:border-white/35"
             />
             {filQuery && (
               <button
                 type="button"
                 onClick={() => setFilQuery('')}
                 aria-label="Effacer le filtre texte"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5E6582] hover:text-[#08051B] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5E6582] hover:text-[#120A2E] cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -419,14 +419,14 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   type="button"
                   onClick={() => setActiveHashtag(null)}
                   aria-label="Retirer le filtre hashtag"
-                  className="hover:text-[#08051B] cursor-pointer"
+                  className="hover:text-[#120A2E] cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </span>
             )}
             {activeTrackFilterTitle && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF0F8] border border-[#D5DAEE] text-[11px] font-bold text-[#08051B]">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F2EEFF] border border-[#DBD2FA] text-[11px] font-bold text-[#120A2E]">
                 <Flame className="w-3 h-3 text-[#EF233C]" />
                 <span>{activeTrackFilterTitle}</span>
                 <button
@@ -444,7 +444,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
 
         {/* 4. Flux des publications React. */}
         {visiblePosts.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-3.5">
+          <div className="rounded-2xl bg-white border border-[#E6DFFF] p-8 text-center space-y-3.5">
             <p className="text-base font-extrabold text-[#3F445C]">
               {hasActiveFilter
                 ? 'Aucun contenu React. pour ce filtre'
@@ -467,7 +467,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                     setFilQuery('');
                     feedCtrl.setActiveLens('FOR_YOU_VIRAL');
                   }}
-                  className="min-h-[40px] px-4 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-bold text-[#120A2E] cursor-pointer"
                 >
                   Voir tout React.
                 </button>

@@ -328,7 +328,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
   return (
     <main
       aria-label="Étape de bienvenue DROP"
-      className="relative z-30 flex-1 w-full h-[100dvh] overflow-y-auto bg-[#EEF0F8] text-[#08051B]"
+      className="relative z-30 flex-1 w-full h-[100dvh] overflow-y-auto bg-[#F2EEFF] text-[#120A2E]"
     >
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
@@ -340,7 +340,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
         <header className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-3 min-w-0">
             <DropOfficialLogo className="h-[22px] sm:h-[26px] w-auto max-w-[120px] shrink-0" />
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EEF0F8] border border-[#D5DAEE] text-[11px] font-semibold text-[#B45309]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2EEFF] border border-[#DBD2FA] text-[11px] font-semibold text-[#B45309]">
               <DropFlameIcon className="w-3.5 h-3.5" />
               <span>Bon retour sur Drop</span>
             </span>
@@ -349,7 +349,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
           <button
             type="button"
             onClick={() => handleProceed('ENTER_PLAYER')}
-            className="min-h-[40px] px-3.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-semibold text-[#2E2A68] hover:text-[#08051B] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            className="min-h-[40px] px-3.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-xs font-semibold text-[#4C22B8] hover:text-[#120A2E] inline-flex items-center gap-1.5 transition cursor-pointer shrink-0"
           >
             <span>Accéder au lecteur</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -383,7 +383,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                     <span className="text-xs font-mono text-[#5E6582]">@{user.username}</span>
                   )}
                 </div>
-                <h1 className="text-xl sm:text-3xl font-black tracking-tight text-[#08051B] leading-tight flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-3xl font-black tracking-tight text-[#120A2E] leading-tight flex items-center gap-2 flex-wrap">
                   <span>{greeting} {firstName}.</span>
                   {isCertifiedBlue && (
                     <DropVerifiedBlueBadge
@@ -406,8 +406,8 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
             <div
               className={`rounded-2xl p-4 sm:p-5 border space-y-4 ${
                 hasInactivityLoss
-                  ? 'bg-[#EEECFD] border-[#5448EE]/35'
-                  : 'bg-[#EEF0F8] border-[#E2E5F1]'
+                  ? 'bg-[#F1ECFF] border-[#681BFF]/35'
+                  : 'bg-[#F2EEFF] border-[#E6DFFF]'
               }`}
             >
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -415,7 +415,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                   <div
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                       hasInactivityLoss
-                        ? 'bg-[#E4E0FC] border-[#5448EE]/45 text-[#FF8A9A]'
+                        ? 'bg-[#E6DCFF] border-[#681BFF]/45 text-[#FF8A9A]'
                         : 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
                     }`}
                   >
@@ -437,7 +437,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                           {briefing.inactivityPenaltyPoints} points
                         </strong>{' '}
                         car vous n’avez plus interagi depuis{' '}
-                        <strong className="text-[#08051B] tabular-nums">
+                        <strong className="text-[#120A2E] tabular-nums">
                           {briefing.daysSinceLastVisit} jours
                         </strong>
                         .
@@ -462,7 +462,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
-                  <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E5F1] text-left sm:text-right">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E6DFFF] text-left sm:text-right">
                     <span className="block text-[10px] uppercase tracking-wider text-[#5E6582]">
                       Votre Rang
                     </span>
@@ -470,11 +470,11 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                       #{briefing.currentRank}
                     </span>
                   </div>
-                  <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E2E5F1] text-left sm:text-right">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E6DFFF] text-left sm:text-right">
                     <span className="block text-[10px] uppercase tracking-wider text-[#5E6582]">
                       Points Acteur
                     </span>
-                    <span className="text-lg font-black text-[#08051B] tabular-nums">
+                    <span className="text-lg font-black text-[#120A2E] tabular-nums">
                       {isLoaded ? briefing.currentInfluencePoints : '…'}
                     </span>
                   </div>
@@ -483,7 +483,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
 
               {/* Jauge vers le palier d'influence suivant */}
               <div className="space-y-1.5 pt-1">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#2E2A68]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#4C22B8]">
                   <span>Palier actuel : {briefing.tierLabel}</span>
                   <span className="text-[#B45309] font-semibold">
                     {briefing.pointsToNextTier > 0
@@ -491,7 +491,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                       : briefing.nextTierLabel}
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-[#F2EEFF] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F59E0B] to-[#FEF08A] transition-all duration-500"
                     style={{ width: `${tierProgressPct}%` }}
@@ -507,13 +507,13 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
           {/* Top 10 des Meilleurs Artistes de la plateforme */}
           <section
             aria-label="Top 10 des meilleurs artistes"
-            className="lg:col-span-7 rounded-[24px] bg-white/95 border border-[#E2E5F1] p-5 space-y-4"
+            className="lg:col-span-7 rounded-[24px] bg-white/95 border border-[#E6DFFF] p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <DropTrophyCrestIcon className="w-5 h-5 shrink-0" />
                 <div>
-                  <h2 className="text-base font-extrabold text-[#08051B]">
+                  <h2 className="text-base font-extrabold text-[#120A2E]">
                     Top 10 des meilleurs artistes Drop
                   </h2>
                   <p className="text-xs text-[#3F445C]">
@@ -542,7 +542,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                         className={`group w-full p-2.5 rounded-2xl border text-left flex items-center justify-between gap-2.5 transition cursor-pointer ${
                           isPodium
                             ? 'bg-gradient-to-r from-[#171422] to-[#111520] border-[#F59E0B]/30 hover:border-[#F59E0B]/60'
-                            : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
+                            : 'bg-[#F2EEFF] border-[#E6DFFF] hover:border-[#681BFF]/45'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -573,7 +573,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                           </div>
                         </div>
 
-                        <span className="w-8 h-8 rounded-full bg-[#EEF0F8] group-hover:bg-[#5448EE] text-white flex items-center justify-center shrink-0 transition">
+                        <span className="w-8 h-8 rounded-full bg-[#F2EEFF] group-hover:bg-[#681BFF] text-white flex items-center justify-center shrink-0 transition">
                           <DropPlayIcon className="w-4 h-4 ml-0.5" />
                         </span>
                       </button>
@@ -587,10 +587,10 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
           {/* Comment remonter au classement & influencer les carrières */}
           <section
             aria-label="Comment remonter au classement"
-            className="lg:col-span-5 rounded-[24px] bg-white/95 border border-[#E2E5F1] p-5 space-y-4"
+            className="lg:col-span-5 rounded-[24px] bg-white/95 border border-[#E6DFFF] p-5 space-y-4"
           >
             <div className="space-y-1">
-              <h2 className="text-base font-extrabold text-[#08051B]">
+              <h2 className="text-base font-extrabold text-[#120A2E]">
                 Comment remonter &amp; peser sur les carrières
               </h2>
               <p className="text-xs text-[#3F445C] leading-relaxed">
@@ -608,12 +608,12 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
                   onClick={() => handleProceed(mission.id)}
                   className={`w-full p-3.5 rounded-2xl bg-gradient-to-r ${mission.accentClass} border text-left flex items-start gap-3 hover:brightness-110 transition cursor-pointer`}
                 >
-                  <span className="w-10 h-10 rounded-xl bg-[#F4F5FA]/85 border border-[#E2E5F1] flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-10 h-10 rounded-xl bg-[#F7F4FF]/85 border border-[#E6DFFF] flex items-center justify-center shrink-0 mt-0.5">
                     {mission.icon}
                   </span>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs sm:text-[13px] font-bold text-[#08051B]">
+                      <span className="text-xs sm:text-[13px] font-bold text-[#120A2E]">
                         {mission.title}
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-white/85 border border-[#F59E0B]/40 text-[10px] font-extrabold text-[#B45309] shrink-0 tabular-nums">
@@ -636,7 +636,7 @@ export const WelcomeBriefingStage: React.FC<WelcomeBriefingStageProps> = ({
             whileTap={{ scale: 0.98 }}
             transition={SPRING_SNAPPY}
             onClick={() => handleProceed('ENTER_PLAYER')}
-            className="w-full sm:w-auto sm:min-w-[280px] min-h-[52px] px-7 py-3 rounded-full bg-[#5448EE] hover:bg-[#4336DF] text-white text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2.5 transition cursor-pointer"
+            className="w-full sm:w-auto sm:min-w-[280px] min-h-[52px] px-7 py-3 rounded-full bg-[#681BFF] hover:bg-[#5510E0] text-white text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-2.5 transition cursor-pointer"
           >
             <span>Entrer sur la scène Drop</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

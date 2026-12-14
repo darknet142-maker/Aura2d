@@ -488,7 +488,7 @@ export const DropAvatar: React.FC<DropAvatarProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#231424] to-[#0B0E17] border border-[#5448EE]/50 text-white font-bold shadow-[0_6px_16px_rgba(4,6,12,0.5)] shrink-0 select-none ${sizeClass} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full bg-gradient-to-br from-[#231424] to-[#0B0E17] border border-[#681BFF]/50 text-white font-bold shadow-[0_6px_16px_rgba(4,6,12,0.5)] shrink-0 select-none ${sizeClass} ${className}`}
       aria-label={displayName ? `Avatar de ${displayName}` : 'Avatar auditeur DROP'}
     >
       {getInitials(displayName)}

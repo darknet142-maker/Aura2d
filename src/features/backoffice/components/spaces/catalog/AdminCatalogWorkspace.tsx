@@ -132,18 +132,18 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <div className="flex flex-wrap items-center gap-2 p-1 rounded-xl bg-white border border-[#E2E5F1] w-fit text-xs">
+      <div className="flex flex-wrap items-center gap-2 p-1 rounded-xl bg-white border border-[#E6DFFF] w-fit text-xs">
         <button
           type="button"
           onClick={() => setSubTab('RELEASES')}
-          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'RELEASES' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'RELEASES' ? 'bg-[#681BFF] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
         >
           Releases &amp; Catalogue ({ctrl.allTracksFlat.length})
         </button>
         <button
           type="button"
           onClick={() => setSubTab('AUDIT')}
-          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1.5 ${subTab === 'AUDIT' ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/45' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1.5 ${subTab === 'AUDIT' ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/45' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
         >
           <span>Audit Qualité &amp; OPUS</span>
           {launchAudit && launchAudit.summary.issuesCount > 0 && (
@@ -155,14 +155,14 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
         <button
           type="button"
           onClick={() => setSubTab('ALGO')}
-          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'ALGO' ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'ALGO' ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
         >
           Rangs Anti-Halo &amp; Awards
         </button>
         <button
           type="button"
           onClick={() => setSubTab('INTEL')}
-          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'INTEL' ? 'bg-[#ECFAFE] text-[#0284C7] border border-cyan-500/40' : 'text-[#5E6582] hover:text-[#08051B]'}`}
+          className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${subTab === 'INTEL' ? 'bg-[#ECFAFE] text-[#0284C7] border border-cyan-500/40' : 'text-[#5E6582] hover:text-[#120A2E]'}`}
         >
           Intelligence &amp; Benchmark
         </button>
@@ -208,10 +208,10 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
       )}
 
       {subTab === 'AUDIT' && (
-        <section className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-4 font-mono">
+        <section className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-4 font-mono">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
                 Audit Serveur du Catalogue &amp; Transcodage OPUS (192 / 128 / 64)
               </h3>
               <p className="text-[11px] text-[#3F445C]">
@@ -221,7 +221,7 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => void fetchLaunchAudit()}
-              className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs font-bold text-[#2E2A68] hover:text-[#08051B] flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] text-xs font-bold text-[#4C22B8] hover:text-[#120A2E] flex items-center gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingAudit ? 'animate-spin' : ''}`} />
               <span>Relancer l&apos;audit</span>
@@ -231,25 +231,25 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
           {launchAudit ? (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
                   <span className="text-[10px] text-[#5E6582] uppercase">Titres serveur</span>
-                  <div className="text-lg font-black text-[#08051B] tabular-nums">
+                  <div className="text-lg font-black text-[#120A2E] tabular-nums">
                     {launchAudit.summary.totalTracks}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
                   <span className="text-[10px] text-[#5E6582] uppercase">Avec pochette</span>
                   <div className="text-lg font-black text-[#0D9488] tabular-nums">
                     {launchAudit.summary.withCover} / {launchAudit.summary.totalTracks}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
                   <span className="text-[10px] text-[#5E6582] uppercase">Variantes OPUS OK</span>
                   <div className="text-lg font-black text-[#0284C7] tabular-nums">
                     {launchAudit.summary.withTranscodedVariants} / {launchAudit.summary.totalTracks}
                   </div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF]">
                   <span className="text-[10px] text-[#5E6582] uppercase">Anomalies</span>
                   <div
                     className={`text-lg font-black tabular-nums ${
@@ -275,12 +275,12 @@ export const AdminCatalogWorkspace: React.FC<AdminCatalogWorkspaceProps> = ({
                       onClick={() =>
                         onSelectTrack ? onSelectTrack(issue.trackId) : ctrl.setSelectedTrackId(issue.trackId)
                       }
-                      className="w-full p-3 rounded-xl bg-[#EEF0F8] border border-amber-500/20 hover:border-amber-400/50 flex flex-wrap items-center justify-between gap-2 text-left transition"
+                      className="w-full p-3 rounded-xl bg-[#F2EEFF] border border-amber-500/20 hover:border-amber-400/50 flex flex-wrap items-center justify-between gap-2 text-left transition"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-[#08051B] truncate">{issue.title}</div>
+                          <div className="text-xs font-bold text-[#120A2E] truncate">{issue.title}</div>
                           <div className="text-[10px] text-[#5E6582] truncate">{issue.artist}</div>
                         </div>
                       </div>

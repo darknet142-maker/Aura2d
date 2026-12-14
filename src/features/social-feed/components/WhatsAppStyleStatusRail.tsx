@@ -35,7 +35,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-xs font-semibold text-[#5E6582] truncate">Statuts · 4 h</h2>
           {totalUnseen > 0 && (
-            <span className="text-[11px] font-medium text-[#5448EE] tabular-nums">
+            <span className="text-[11px] font-medium text-[#681BFF] tabular-nums">
               {totalUnseen} nouveau{totalUnseen > 1 ? 'x' : ''}
             </span>
           )}
@@ -44,7 +44,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
           <button
             type="button"
             onClick={() => onOpenStudioCapture('VOICE_OPINION_NO_MUSIC')}
-            className="min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+            className="min-h-[32px] px-2.5 rounded-lg text-xs font-medium text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
           >
             <Mic className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>Avis micro</span>
@@ -55,7 +55,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
       <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 no-scrollbar">
         {/* Carte création / Mon statut */}
         {ownRing ? (
-          <div className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#EEF0F8] border border-[#D5DAEE]">
+          <div className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#F2EEFF] border border-[#DBD2FA]">
             <button
               type="button"
               onClick={() => onOpenViewerForUser(currentUserId)}
@@ -69,7 +69,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
                 artist={ownRing.statuses[ownRing.statuses.length - 1].target.entityName}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-[#07090F]/20" />
-              <div className="absolute top-2 left-2 rounded-full p-0.5 ring-2 ring-[#5448EE] bg-white">
+              <div className="absolute top-2 left-2 rounded-full p-0.5 ring-2 ring-[#681BFF] bg-white">
                 <FeedAvatar initials={currentUserAvatar || 'DR'} size="sm" />
               </div>
               <div className="absolute inset-x-2 bottom-2">
@@ -81,7 +81,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
               type="button"
               onClick={() => onOpenStudioCapture('DROP_MUSIC_30S')}
               aria-label="Ajouter un nouveau statut vidéo 30 secondes"
-              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#5448EE] text-white flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer"
+              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#681BFF] text-white flex items-center justify-center transition-transform duration-150 active:scale-95 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={2} />
             </button>
@@ -90,11 +90,11 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
           <button
             type="button"
             onClick={() => onOpenStudioCapture('DROP_MUSIC_30S')}
-            className="w-[92px] h-[128px] shrink-0 rounded-2xl bg-white hover:bg-[#EEF0F8] border border-dashed border-[#D5DAEE] hover:border-[#5448EE]/60 p-2.5 flex flex-col items-center justify-between text-center transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+            className="w-[92px] h-[128px] shrink-0 rounded-2xl bg-white hover:bg-[#F2EEFF] border border-dashed border-[#DBD2FA] hover:border-[#681BFF]/60 p-2.5 flex flex-col items-center justify-between text-center transition-colors duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
           >
             <div className="relative mt-1">
               <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
-              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#5448EE] text-white flex items-center justify-center border-2 border-[#0D1018]">
+              <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#681BFF] text-white flex items-center justify-center border-2 border-[#0D1018]">
                 <Plus className="w-3 h-3" strokeWidth={2.2} />
               </span>
             </div>
@@ -120,7 +120,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
               type="button"
               onClick={() => onOpenViewerForUser(ring.userId)}
               aria-label={`Voir le statut de ${ring.userName} sur ${latest.target.title}`}
-              className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#EEF0F8] border border-[#E2E5F1] text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+              className="relative w-[92px] h-[128px] shrink-0 rounded-2xl overflow-hidden bg-[#F2EEFF] border border-[#E6DFFF] text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
             >
               <CoverArtwork
                 artworkType={latest.target.artworkType}
@@ -131,7 +131,7 @@ export const WhatsAppStyleStatusRail: React.FC<WhatsAppStyleStatusRailProps> = (
               <div className="absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/35 to-[#07090F]/15" />
 
               <div className="absolute top-2 inset-x-2 flex items-center justify-between">
-                <span className={`rounded-full p-0.5 bg-white ${hasUnseen ? 'ring-2 ring-[#5448EE]' : 'ring-1 ring-white/25'}`}>
+                <span className={`rounded-full p-0.5 bg-white ${hasUnseen ? 'ring-2 ring-[#681BFF]' : 'ring-1 ring-white/25'}`}>
                   <FeedAvatar initials={ring.userAvatar} size="sm" />
                 </span>
                 <span className="w-6 h-6 rounded-full bg-black/60 text-[#F4F5F7] flex items-center justify-center">

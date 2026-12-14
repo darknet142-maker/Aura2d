@@ -10,9 +10,9 @@ export interface AdminAdsWorkspaceProps {
 export const AdminAdsWorkspace: React.FC<AdminAdsWorkspaceProps> = ({ ctrl }) => {
   return (
     <div className="flex flex-col gap-4 w-full">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EEECFD] border border-[#5448EE]/30 flex items-center justify-center text-[#5448EE] shrink-0">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-white border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#F1ECFF] border border-[#681BFF]/30 flex items-center justify-center text-[#681BFF] shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -23,7 +23,7 @@ export const AdminAdsWorkspace: React.FC<AdminAdsWorkspaceProps> = ({ ctrl }) =>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center gap-3">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#ECFAFE] border border-cyan-500/30 flex items-center justify-center text-[#0284C7] shrink-0">
             <Eye className="w-5 h-5" />
           </div>
@@ -35,7 +35,7 @@ export const AdminAdsWorkspace: React.FC<AdminAdsWorkspaceProps> = ({ ctrl }) =>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center gap-3">
+        <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center text-[#0D9488] shrink-0">
             <MousePointerClick className="w-5 h-5" />
           </div>

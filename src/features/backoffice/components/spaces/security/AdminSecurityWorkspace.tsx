@@ -61,13 +61,13 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
       <SuperAdminGodVaultPanel />
 
       {/* Journal d'Audit Serveur connecté à GET /api/admin/audit-logs */}
-      <section className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3 font-mono">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
+      <section className="p-4 rounded-2xl bg-white border border-[#E6DFFF] space-y-3 font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-2.5">
           <div className="flex items-center gap-2">
             <ShieldAlert
               className={`w-4 h-4 ${alertCount > 0 ? 'text-[#E0285A]' : 'text-[#0D9488]'}`}
             />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4C22B8]">
               Journal d&apos;Audit Sécurité &amp; Intrusions (Serveur)
             </h3>
             <span
@@ -87,8 +87,8 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               onClick={() => setFilterMode('ALL')}
               className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
                 filterMode === 'ALL'
-                  ? 'bg-[#E4E7F4] text-[#08051B]'
-                  : 'bg-[#EEF0F8] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
+                  ? 'bg-[#EAE2FF] text-[#120A2E]'
+                  : 'bg-[#F2EEFF] text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF]'
               }`}
             >
               Tous ({auditLogs.length})
@@ -99,7 +99,7 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
                 filterMode === 'ALERT'
                   ? 'bg-[#FFF0F4] text-[#BE1847] border border-[#FF4775]/40'
-                  : 'bg-[#EEF0F8] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
+                  : 'bg-[#F2EEFF] text-[#5E6582] hover:text-[#120A2E] border border-[#E6DFFF]'
               }`}
             >
               Alertes ({alertCount})
@@ -107,7 +107,7 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
             <button
               type="button"
               onClick={() => void fetchAuditLogs()}
-              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#EEF0F8] border border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B] flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#F2EEFF] border border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E] flex items-center gap-1"
             >
               <RefreshCw className={`w-3 h-3 ${loadingLogs ? 'animate-spin' : ''}`} />
               <span>Actualiser</span>
@@ -130,7 +130,7 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               return (
                 <div
                   key={entry.id}
-                  className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                  className="p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-2 text-[11px]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -142,7 +142,7 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
                     >
                       {entry.outcome}
                     </span>
-                    <span className="font-bold text-[#08051B] truncate">{entry.action}</span>
+                    <span className="font-bold text-[#120A2E] truncate">{entry.action}</span>
                     {entry.targetResource && (
                       <span className="text-[#5E6582] truncate hidden sm:inline">
                         · {entry.targetResource}

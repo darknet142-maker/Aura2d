@@ -34,10 +34,10 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
   const [dbNewItemValue, setDbNewItemValue] = useState<string>('');
 
   return (
-    <div className="flex-1 w-full bg-white border border-[#E2E5F1] rounded-2xl p-4 overflow-y-auto flex flex-col gap-4">
+    <div className="flex-1 w-full bg-white border border-[#E6DFFF] rounded-2xl p-4 overflow-y-auto flex flex-col gap-4">
       <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-[#07080C] to-amber-500/10 border border-[#0D9488]/30 flex flex-col gap-3">
         {supabaseHealthMsg && (
-          <div className="px-3 py-2 rounded-xl bg-[#EEF0F8]/50 border border-[#0D9488]/30 text-[11px] text-[#0F766E] font-medium">
+          <div className="px-3 py-2 rounded-xl bg-[#F2EEFF]/50 border border-[#0D9488]/30 text-[11px] text-[#0F766E] font-medium">
             {supabaseHealthMsg}
           </div>
         )}
@@ -48,7 +48,7 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68]">
+                <h3 className="text-xs sm:text-sm font-extrabold text-[#4C22B8]">
                   Architecture Supabase — Pistes Opus (-14 LUFS) &amp; Storage
                 </h3>
                 <span
@@ -77,9 +77,9 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DFFF] pb-3">
         <div>
-          <h3 className="text-sm font-bold text-[#2E2A68] flex items-center gap-2">
+          <h3 className="text-sm font-bold text-[#4C22B8] flex items-center gap-2">
             <Database className="w-4 h-4 text-[#0D9488]" />
             <span>Base de Données Réutilisable (Listes Déroulantes)</span>
           </h3>
@@ -101,13 +101,13 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
         </button>
       </div>
 
-      <div className="p-3.5 rounded-xl bg-[#F4F5FA] border border-[#0D9488]/30 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+      <div className="p-3.5 rounded-xl bg-[#F7F4FF] border border-[#0D9488]/30 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <select
           value={dbNewItemRole}
           onChange={(e) =>
             setDbNewItemRole(e.target.value as keyof EntityDatabase)
           }
-          className="bg-white border border-[#D5DAEE] rounded-xl px-3 py-2 text-xs font-semibold text-[#08051B]"
+          className="bg-white border border-[#DBD2FA] rounded-xl px-3 py-2 text-xs font-semibold text-[#120A2E]"
         >
           <option value="artists">Artiste / Interprète</option>
           <option value="labels">Label Producteur</option>
@@ -120,7 +120,7 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
           value={dbNewItemValue}
           onChange={(e) => setDbNewItemValue(e.target.value)}
           placeholder="Saisir un ou plusieurs noms (séparés par une virgule)..."
-          className="flex-1 bg-white border border-[#E2E5F1] rounded-xl px-3 py-2 text-xs text-[#08051B]"
+          className="flex-1 bg-white border border-[#E6DFFF] rounded-xl px-3 py-2 text-xs text-[#120A2E]"
         />
         <button
           type="button"
@@ -169,9 +169,9 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
         ).map((group) => (
           <div
             key={group.key}
-            className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-2"
+            className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-2"
           >
-            <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-1.5">
+            <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-1.5">
               <span className={`text-xs font-bold ${group.color}`}>
                 {group.title}
               </span>
@@ -183,7 +183,7 @@ export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
               {entityDb[group.key].map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E2E5F1] text-xs text-[#08051B]"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-[#E6DFFF] text-xs text-[#120A2E]"
                 >
                   <span className="truncate max-w-[150px]">{item}</span>
                   <button

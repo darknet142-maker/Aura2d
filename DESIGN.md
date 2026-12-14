@@ -1,27 +1,34 @@
-# DESIGN.md — Système de Design DROP × Truth Social Editorial
+# DESIGN.md — Système de Design DROP Radiant Silk & Music Typography
 
 ## 1. Direction Artistique
-> **Direction artistique « Truth Social Luminous Indigo & Crisp White »** : Une interface lumineuse, vivante, contrastée et immédiatement lisible qui bannit toute atmosphère morose ou sombre. Elle associe un fond porcelaine-indigo clair (`#F4F5FA`), des cartes blanc pur (`#FFFFFF`) nettes, l'accent principal **Truth Primary Indigo (`#5448EE`)**, les accents énergiques **Truth Coral (`#FF4775`)**, **Truth Blue (`#35CCF0`)** et **Truth Green (`#2FEECC` / `#0D9488`)**, et une hiérarchie typographique rigoureuse qui distingue immédiatement titres, sous-titres, paragraphes, labels et métadonnées.
+> **Direction artistique « Radiant Electric Violet Silk & Vivid Jewel Pop »** : Une interface musicale éclatante, joyeuse, spontanée et immédiatement lisible inspirée directement de la maquette de référence DROP. Elle marie une toile ambiante soyeuse violet électrique & lavande nacrée (`#681BFF` / `#8B3DFF` / `#EAE2FF` / `#FFFFFF`), des consoles blanches givrées (`rgba(255, 255, 255, 0.92)` avec `backdrop-filter: blur(22px)`), des accents **Violet Électrique (`#681BFF`)**, **Ambre Solaire (`#FFC15E` / `#FFE6A8`)**, **Émeraude Tropicale (`#10B981`)**, **Bleu Royal (`#1466FF`)**, **Cyan Océan (`#0099CC`)** et **Magenta Baie (`#EC186B`)**, et une typographie géométrique musicale (`DM Sans`).
 
-## 2. Palette Officielle & Contraste WCAG 2.2 AA
+## 2. Typographie Musicale Unifiée (`DM Sans`)
+- **Police unique globale** : **`DM Sans`** (`ital,opsz,wght@0,9..40,400..900`) — néo-grotesque géométrique à taille optique variable très proche de **Spotify Mix / Circular**, **Deezer Sans** et **Tidal**, avec prise en charge complète des diacritiques français.
+- **Hiérarchie Typographique par Couleur (Contraste WCAG 2.2 AA/AAA)** :
+  - **Titres principaux (`h1`, `h2`, titres de morceaux, titres de sections)** : `#120A2E` (Encre Prune Profonde — contraste **18.2:1** sur blanc, tracking `-0.025em`)
+  - **Sous-titres (`h3`, `h4`, noms d'artistes, intertitres)** : `#4C22B8` (Violet Royal Soutenu — contraste **8.4:1** sur blanc)
+  - **Paragraphes & corps de texte (`p`, descriptions, paroles)** : `#3A3556` (Ardoise Violette — contraste **10.6:1** sur blanc)
+  - **Métadonnées, horodatages, @pseudos, compteurs** : `#6B6589` (Lavande-Ardoise — contraste **5.2:1** WCAG AA)
+  - **Labels de section / badges actifs** : `#681BFF` (Violet Électrique) ou `#5510E0` (Hover)
+
+## 3. Palette Officielle & Cartes Joyaux
 - **Surfaces Lumineuses** :
-  - Fond racine (Canvas) : `#F4F5FA` (Porcelaine Indigo clair)
-  - Cartes, posts, modales, barre latérale (Surface 1) : `#FFFFFF` (Truth White)
-  - Puits secondaires, champs, filtres (Surface 2) : `#EEF0F8` (Brume Indigo douce)
-  - États survolés / puces actives douces (Surface 3) : `#E4E7F4`
-  - Bordures fines : `#E2E5F1` (subtle) / `#CBD0E4` (strong)
-- **Accents Officiels Truth Social** :
-  - Primaire & CTA (`--color-brand-500`) : `#5448EE` (Truth Primary) · Hover `#4336DF` · Fond doux `#EEECFD`
-  - Coral / Likes / Live / Alerte (`--color-coral-500`) : `#FF4775` (Truth Coral) · Hover `#E0285A` · Fond doux `#FFF0F4`
-  - Bleu / Vérification / Info (`--color-truth-blue`) : `#35CCF0` (Truth Blue) · Texte accessible `#0284C7`
-  - Vert / En ligne / Succès / ECG (`--color-truth-green`) : `#2FEECC` (Truth Green) · Texte accessible `#0D9488`
-  - Or VIP / Jetons (`--color-gold-500`) : `#D97706` / `#F59E0B` · Fond doux `#FEF6E4`
-- **Hiérarchie Typographique par Couleur (Plus Jakarta Sans unique)** :
-  - **Titres principaux (`h1`, `h2`)** : `#08051B` (Truth Black — contraste **19.1:1** sur blanc)
-  - **Sous-titres (`h3`, `h4`, noms d'artistes, intertitres)** : `#2E2A68` (Indigo Royal profond — contraste **11.5:1** sur blanc)
-  - **Paragraphes & corps de texte (`p`, descriptions, paroles)** : `#3F445C` (Ardoise éditoriale — contraste **9.1:1** sur blanc)
-  - **Métadonnées, horodatages, @pseudos, compteurs** : `#5E6582` (Indigo-Gris maîtrisé — contraste **5.4:1** WCAG AA)
-  - **Labels de section / badges actifs** : `#5448EE` (Truth Primary) ou `#4D5470` (neutre)
+  - Toile ambiante : Soie violet électrique & lavande lumineuse (`#F4F0FF` + vagues `#8B3DFF` / `#681BFF`)
+  - Consoles & cartes principales (Surface 1) : `#FFFFFF` / `rgba(255, 255, 255, 0.92)` givré
+  - Puits secondaires, champs, filtres, pills lavande (Surface 2) : `#F2EEFF` / `#F1ECFF`
+  - États survolés (Surface 3) : `#EAE2FF`
+  - Bordures fines : `#E6DFFF` (subtle) / `#CFC4F5` (strong)
+- **Accents Éclatants** :
+  - Primaire & CTA (`--color-brand-500`) : `#681BFF` → `#8B3DFF` · Hover `#5510E0` · Pill douce `#F1ECFF`
+  - Ambre Solaire (`Drop Quotidien`, Couronne, `CUE DROP`, `30s`) : `#FFE6A8` → `#FFC15E` · Texte `#5C2D00` / `#8A3B00`
+  - Rose Corail (`Likes`, `React.` point focal, alertes) : `#FF2D6B` · Hover `#E0185A`
+  - Cartes Joyaux `Catégories & Métiers` :
+    1. Artistes & Talents — **Or Ambré** (`#F59E0B` → `#B45309`)
+    2. Beatmakers — **Émeraude Tropicale** (`#10B981` → `#047857`)
+    3. Paroliers — **Bleu Royal Électrique** (`#2563EB` → `#1E3A8A`)
+    4. Ingés du Son — **Cyan Océan** (`#06B6D4` → `#0E7490`)
+    5. Labels — **Magenta Baie** (`#EC186B` → `#9D174D`)
 
-## 3. Logo Officiel & Scènes Média Sombres
-- Le logo officiel DROP (`/drop-logo.webp` / `/drop-logo.png`) est rendu en **Truth Black `#08051B`** sur toutes les surfaces claires, et conservé en blanc pur sur les scènes photographiques/vidéo sombres marquées `data-dark-surface="true"`.
+## 4. Logo Officiel & Scènes Média Sombres
+- Le logo officiel DROP (`/drop-logo.webp` / `/drop-logo.png`) est rendu en **encre sombre `#120A2E`** sur toutes les surfaces claires, et conservé en blanc pur sur les cartes photographiques/vidéo sombres marquées `data-dark-surface="true"`.

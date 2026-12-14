@@ -64,14 +64,14 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
         <button
           type="button"
           onClick={() => setHubSearchQuery('')}
-          className="text-[11px] font-semibold text-[#5E6582] hover:text-[#08051B]"
+          className="text-[11px] font-semibold text-[#5E6582] hover:text-[#120A2E]"
         >
           Réinitialiser
         </button>
       </div>
 
       {totalWithPlaylists === 0 && (
-        <div className="p-6 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] text-center space-y-2">
+        <div className="p-6 rounded-2xl bg-[#F2EEFF] border border-[#E6DFFF] text-center space-y-2">
           <p className="text-xs font-bold text-[#3F445C]">
             Aucune correspondance pour « {hubSearchQuery} »
           </p>
@@ -81,7 +81,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
           <button
             type="button"
             onClick={() => setHubSearchQuery('')}
-            className="mt-1 px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-bold text-[#08051B]"
+            className="mt-1 px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-bold text-[#120A2E]"
           >
             Afficher tout le catalogue
           </button>
@@ -103,7 +103,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 whileTap={{ scale: 0.99 }}
                 transition={SPRING_SNAPPY}
                 onClick={() => executeUniversalAction(action.id)}
-                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white hover:bg-[#E4E7F4] border border-[#F59E0B]/45 hover:border-amber-400/55 text-left transition cursor-pointer"
+                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white hover:bg-[#EAE2FF] border border-[#F59E0B]/45 hover:border-amber-400/55 text-left transition cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div className="w-9 h-9 rounded-xl bg-amber-400/12 border border-[#F59E0B]/40 text-[#B45309] flex items-center justify-center shrink-0">
@@ -111,11 +111,11 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-xs sm:text-sm font-bold text-[#08051B] truncate">
+                      <span className="text-xs sm:text-sm font-bold text-[#120A2E] truncate">
                         {highlightMatchedText(action.title, hubSearchQuery)}
                       </span>
                       {action.badge && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-[#EEF0F8] text-[9.5px] font-mono font-bold text-[#B45309] shrink-0">
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#F2EEFF] text-[9.5px] font-mono font-bold text-[#B45309] shrink-0">
                           {action.badge}
                         </span>
                       )}
@@ -143,7 +143,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 key={pl.id}
                 type="button"
                 onClick={() => navigateToProfileSection('BIBLIOTHEQUE', 'PLAYLISTS')}
-                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#EEF0F8] hover:bg-[#EEF0F8] border border-[#E2E5F1] text-left transition cursor-pointer"
+                className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#F2EEFF] hover:bg-[#F2EEFF] border border-[#E6DFFF] text-left transition cursor-pointer"
               >
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-[#3F445C] truncate">
@@ -184,7 +184,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                     accentColor: '#f59e0b',
                   });
                 }}
-                className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-amber-400 text-[#B45309] hover:text-[#080A0F] border border-[#F59E0B]/45 text-xs font-bold whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-[#F2EEFF] hover:bg-amber-400 text-[#B45309] hover:text-[#080A0F] border border-[#F59E0B]/45 text-xs font-bold whitespace-nowrap shrink-0"
               >
                 {highlightMatchedText(g, hubSearchQuery)} →
               </motion.button>
@@ -210,8 +210,8 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 onClick={() => handlePlayOrToggleSpecificTrack(albumIndex, trackIndex)}
                 className={`flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border cursor-pointer ${
                   currentTrack.id === t.id
-                    ? 'bg-[#EEF0F8] border-amber-400/50'
-                    : 'bg-white/95 border-[#E2E5F1] hover:border-[#5448EE]/45'
+                    ? 'bg-[#F2EEFF] border-amber-400/50'
+                    : 'bg-white/95 border-[#E6DFFF] hover:border-[#681BFF]/45'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -222,7 +222,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                       title={t.title}
                       artist={t.artist}
                     />
-                    <span className="absolute inset-0 bg-[#EEF0F8]/45 flex items-center justify-center text-[#08051B]">
+                    <span className="absolute inset-0 bg-[#F2EEFF]/45 flex items-center justify-center text-[#120A2E]">
                       {isThisPlaying ? (
                         <Pause className="w-4 h-4 fill-current" />
                       ) : (
@@ -237,7 +237,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                         e.stopPropagation();
                         openUserTrackSheet(t.id);
                       }}
-                      className="text-xs sm:text-sm font-bold text-[#08051B] hover:text-[#B45309] truncate block max-w-full text-left transition-colors"
+                      className="text-xs sm:text-sm font-bold text-[#120A2E] hover:text-[#B45309] truncate block max-w-full text-left transition-colors"
                     >
                       {highlightMatchedText(t.title, hubSearchQuery)}
                     </button>
@@ -267,7 +267,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                       e.stopPropagation();
                       openUserTrackSheet(t.id);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold border bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#E2E5F1] text-[#08051B]"
+                    className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold border bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#E6DFFF] text-[#120A2E]"
                   >
                     Fiche
                   </button>
@@ -297,8 +297,8 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 onClick={() => handlePlayOrToggleSpecificTrack(albumIndex, trackIndex)}
                 className={`flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border cursor-pointer ${
                   currentTrack.id === t.id
-                    ? 'bg-[#EEF0F8] border-[#5448EE]/55'
-                    : 'bg-white/95 border-[#E2E5F1] hover:border-[#5448EE]/45'
+                    ? 'bg-[#F2EEFF] border-[#681BFF]/55'
+                    : 'bg-white/95 border-[#E6DFFF] hover:border-[#681BFF]/45'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -309,7 +309,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                       title={t.title}
                       artist={t.artist}
                     />
-                    <span className="absolute inset-0 bg-[#EEF0F8]/45 flex items-center justify-center text-[#08051B]">
+                    <span className="absolute inset-0 bg-[#F2EEFF]/45 flex items-center justify-center text-[#120A2E]">
                       {isThisPlaying ? (
                         <Pause className="w-4 h-4 fill-current" />
                       ) : (
@@ -325,7 +325,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                           e.stopPropagation();
                           openUserTrackSheet(t.id);
                         }}
-                        className="text-xs sm:text-sm font-bold text-[#08051B] hover:text-[#B45309] truncate text-left transition-colors"
+                        className="text-xs sm:text-sm font-bold text-[#120A2E] hover:text-[#B45309] truncate text-left transition-colors"
                       >
                         {highlightMatchedText(t.title, hubSearchQuery)}
                       </button>
@@ -363,7 +363,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                       e.stopPropagation();
                       openUserTrackSheet(t.id);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold border bg-[#EEF0F8] hover:bg-[#E4E7F4] border-[#E2E5F1] text-[#08051B]"
+                    className="px-2.5 py-1.5 rounded-xl text-[10px] font-bold border bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#E6DFFF] text-[#120A2E]"
                   >
                     Fiche
                   </button>
@@ -389,7 +389,7 @@ export const CentralInstantSearchView: React.FC<{ state: ReturnTypeUseImmersiveP
                 whileTap={{ scale: 0.97 }}
                 transition={SPRING_SNAPPY}
                 onClick={() => openUserEntitySheet(ent.name, ent.role)}
-                className="group relative aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] hover:border-amber-400 text-left"
+                className="group relative aspect-square rounded-2xl overflow-hidden border border-[#DBD2FA] hover:border-amber-400 text-left"
               >
                 <CoverArtwork
                   artworkType={ent.artworkType}

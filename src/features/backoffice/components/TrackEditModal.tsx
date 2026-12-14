@@ -43,13 +43,13 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
   if (!editingTrack) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#EEF0F8]/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-[#F2EEFF]/75 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={onSaveEditedTrack}
-        className="w-full max-w-md bg-white border border-[#D5DAEE] rounded-2xl p-4 flex flex-col gap-3 max-h-[90dvh] overflow-y-auto"
+        className="w-full max-w-md bg-white border border-[#DBD2FA] rounded-2xl p-4 flex flex-col gap-3 max-h-[90dvh] overflow-y-auto"
       >
-        <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
-          <h3 className="text-sm font-bold text-[#2E2A68] truncate">
+        <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-2">
+          <h3 className="text-sm font-bold text-[#4C22B8] truncate">
             Modifier — {editingTrack.track.title}
           </h3>
           <button
@@ -82,8 +82,8 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
         </label>
 
         {/* Cycle de Vie & Statut de Publication */}
-        <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-2.5">
-          <label className="block text-[11px] font-bold text-[#08051B]">
+        <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2.5">
+          <label className="block text-[11px] font-bold text-[#120A2E]">
             Statut de Publication &amp; Diffusion
           </label>
           <div className="grid grid-cols-4 gap-1.5 text-[11px]">
@@ -115,7 +115,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                         : st.id === 'PENDING'
                         ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/45'
                         : 'bg-zinc-700/60 text-[#3F445C] border border-zinc-600/40'
-                      : 'bg-[#F4F5FA] text-[#5E6582] hover:text-[#08051B] border border-[#E8EBF5]'
+                      : 'bg-[#F7F4FF] text-[#5E6582] hover:text-[#120A2E] border border-[#E8EBF5]'
                   }`}
                 >
                   {st.label}
@@ -145,13 +145,13 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     },
                   })
                 }
-                className="w-full bg-white border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+                className="w-full bg-white border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
               />
             </div>
           )}
 
           <label className="flex items-center justify-between pt-1 cursor-pointer">
-            <span className="text-[11px] text-[#2E2A68]">Master Audio Immersif 3D / Spatial</span>
+            <span className="text-[11px] text-[#4C22B8]">Master Audio Immersif 3D / Spatial</span>
             <input
               type="checkbox"
               checked={Boolean(editingTrack.track.isSpatialAudio || editingTrack.track.category === 'Immersif 3D')}
@@ -170,7 +170,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
         </div>
 
         {/* Annonce Sponsorisée sur le Lecteur (Cover Flow) */}
-        <div className="p-3 rounded-xl bg-[#EEECFD] border border-[#5448EE]/30 space-y-2">
+        <div className="p-3 rounded-xl bg-[#F1ECFF] border border-[#681BFF]/30 space-y-2">
           <label className="flex items-center justify-between cursor-pointer">
             <div>
               <span className="text-xs font-bold text-[#BE1847] block">
@@ -205,7 +205,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
           </label>
 
           {editingTrack.track.isSponsoredAnnouncement && (
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#5448EE]/20 text-[11px]">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#681BFF]/20 text-[11px]">
               <div>
                 <label className="block text-[10px] text-[#5E6582] mb-1">Nom de la marque / Annonceur</label>
                 <input
@@ -226,7 +226,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     })
                   }
                   placeholder="Ex: Airtel Gabon, Canal+, Gloss"
-                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-xs text-[#08051B]"
+                  className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-xs text-[#120A2E]"
                 />
               </div>
 
@@ -250,7 +250,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     })
                   }
                   placeholder="Ex: Activer le Pass, Découvrir"
-                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-xs text-[#08051B]"
+                  className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-xs text-[#120A2E]"
                 />
               </div>
 
@@ -274,7 +274,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     })
                   }
                   placeholder="Ex: Forfait Nuit Illimité 500F • Écoutez sans modération"
-                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-xs text-[#08051B]"
+                  className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-xs text-[#120A2E]"
                 />
               </div>
             </div>
@@ -295,7 +295,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   track: { ...editingTrack.track, title: e.target.value },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           <div>
@@ -316,7 +316,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   });
                 }
               }}
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-[11px] text-[#08051B] mb-1"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-[11px] text-[#120A2E] mb-1"
             >
               <option value="">Sélectionner dans la BDD</option>
               {entityDb.artists.map((a) => (
@@ -334,7 +334,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   track: { ...editingTrack.track, artist: e.target.value },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           <div>
@@ -355,7 +355,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                 })
               }
               placeholder="Ex: Eboloko, Ng Bling"
-              className="w-full bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           <div>
@@ -373,7 +373,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             >
               <option value="70_30">70% Lead / 30% Feat</option>
               <option value="50_50">50% / 50% Co-Lead</option>
@@ -391,7 +391,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   track: { ...editingTrack.track, category: e.target.value },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -413,7 +413,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   durationFormatted: e.target.value,
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -432,7 +432,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     track: { ...editingTrack.track, dropStart: val },
                   });
                 }}
-                className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
+                className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
               />
             </div>
             <div>
@@ -451,7 +451,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     track: { ...editingTrack.track, dropDuration: val },
                   });
                 }}
-                className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
+                className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs font-mono text-[#F59E0B]"
               />
             </div>
           </div>
@@ -473,7 +473,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   });
                 }
               }}
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-[11px] text-[#08051B] mb-1"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-[11px] text-[#120A2E] mb-1"
             >
               <option value="">Sélectionner dans la BDD</option>
               {entityDb.labels.map((l) => (
@@ -491,7 +491,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   track: { ...editingTrack.track, labelName: e.target.value },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           <div>
@@ -515,7 +515,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   });
                 }
               }}
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2 py-1 text-[11px] text-[#08051B] mb-1"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2 py-1 text-[11px] text-[#120A2E] mb-1"
             >
               <option value="">Sélectionner dans la BDD</option>
               {entityDb.beatmakers.map((b) => (
@@ -536,7 +536,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           <div>
@@ -561,7 +561,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   });
                 }
               }}
-              className="w-full bg-[#F4F5FA] border border-[#F59E0B]/45 rounded-xl px-2 py-1 text-[11px] text-[#08051B] mb-1"
+              className="w-full bg-[#F7F4FF] border border-[#F59E0B]/45 rounded-xl px-2 py-1 text-[11px] text-[#120A2E] mb-1"
             >
               <option value="">Sélectionner dans la BDD</option>
               {entityDb.engineers.map((eng) => (
@@ -583,7 +583,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                   },
                 })
               }
-              className="w-full bg-[#F4F5FA] border border-[#F59E0B]/45 rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+              className="w-full bg-[#F7F4FF] border border-[#F59E0B]/45 rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
             />
           </div>
           {!editingTrack.track.isInstrumental && editingTrack.track.category !== 'Beats & Instrumentales' && (
@@ -608,7 +608,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     });
                   }
                 }}
-                className="w-full bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl px-2 py-1 text-[11px] text-[#08051B] mb-1"
+                className="w-full bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl px-2 py-1 text-[11px] text-[#120A2E] mb-1"
               >
                 <option value="">Sélectionner dans la BDD</option>
                 {entityDb.lyricists.map((lyr) => (
@@ -629,7 +629,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                     },
                   })
                 }
-                className="w-full bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]"
+                className="w-full bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl px-2.5 py-1.5 text-xs text-[#120A2E]"
               />
             </div>
           )}
@@ -637,7 +637,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
 
         {/* Éditeur de Paroles du morceau publié (Synchronisées ou Texte Libre) */}
         {!editingTrack.track.isInstrumental && editingTrack.track.category !== 'Beats & Instrumentales' && (
-          <div className="bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl p-3 flex flex-col gap-2">
+          <div className="bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl p-3 flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#0369A1]">
                 Paroles du Morceau (Synchronisées [MM:SS] ou Texte Libre)
@@ -679,7 +679,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
                 });
               }}
               placeholder="[00:15] Premier couplet...\n[00:45] [DROP] Refrain...\nOu collez le texte brut des paroles..."
-              className="w-full bg-white border border-[#E2E5F1] rounded-xl p-2.5 text-xs text-[#08051B] font-mono placeholder-[#7A829E]/50 focus:outline-none focus:border-sky-400"
+              className="w-full bg-white border border-[#E6DFFF] rounded-xl p-2.5 text-xs text-[#120A2E] font-mono placeholder-[#7A829E]/50 focus:outline-none focus:border-sky-400"
             />
             <div className="flex items-center justify-between text-[10px] text-[#5E6582]">
               <span>Modifiez ou ajoutez les vers. Prise en compte immédiate au lecteur.</span>
@@ -734,8 +734,8 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
           }}
         />
 
-        <div className="flex items-center justify-between gap-2 bg-[#F4F5FA] p-2.5 rounded-xl border border-[#E2E5F1]">
-          <label className="px-3 py-1.5 rounded-lg bg-[#EEF0F8] text-xs font-medium text-[#08051B] cursor-pointer">
+        <div className="flex items-center justify-between gap-2 bg-[#F7F4FF] p-2.5 rounded-xl border border-[#E6DFFF]">
+          <label className="px-3 py-1.5 rounded-lg bg-[#F2EEFF] text-xs font-medium text-[#120A2E] cursor-pointer">
             Changer le cover
             <input
               type="file"
@@ -788,13 +788,13 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
           <button
             type="button"
             onClick={() => setEditingTrack(null)}
-            className="px-3.5 py-1.5 rounded-xl bg-[#EEF0F8] text-xs text-[#5E6582]"
+            className="px-3.5 py-1.5 rounded-xl bg-[#F2EEFF] text-xs text-[#5E6582]"
           >
             Annuler
           </button>
           <button
             type="submit"
-            className="px-4 py-1.5 rounded-xl bg-[#5448EE] text-white font-bold text-xs"
+            className="px-4 py-1.5 rounded-xl bg-[#681BFF] text-white font-bold text-xs"
           >
             Enregistrer
           </button>

@@ -83,17 +83,17 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
           whileHover={{ y: -2 }}
           transition={SPRING_SNAPPY}
           onClick={() => onNavigateToSpace(kpi.spaceId)}
-          className="p-4 rounded-2xl bg-white border border-[#E2E5F1] hover:border-[#5448EE]/45 shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between cursor-pointer group transition-colors"
+          className="p-4 rounded-2xl bg-white border border-[#E6DFFF] hover:border-[#681BFF]/45 shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between cursor-pointer group transition-colors"
           title={`Accéder à l'espace : ${kpi.spaceId}`}
         >
           <div className="flex items-center justify-between text-[#5E6582]">
             <span className="text-[11px] font-mono uppercase tracking-wider">{kpi.label}</span>
-            <div className="p-1.5 rounded-lg border border-[#E2E5F1] bg-[#F4F5FA]">
+            <div className="p-1.5 rounded-lg border border-[#E6DFFF] bg-[#F7F4FF]">
               {kpi.icon}
             </div>
           </div>
           <div className="my-2.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-mono font-black text-[#08051B] tabular-nums">
+            <span className="text-2xl font-mono font-black text-[#120A2E] tabular-nums">
               {kpi.value}
             </span>
             <span className={`text-[11px] font-mono font-bold flex items-center tabular-nums ${kpi.deltaColor}`}>
@@ -101,11 +101,11 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
               {kpi.delta}
             </span>
           </div>
-          <div className="pt-2 border-t border-[#E2E5F1] flex items-center justify-between text-[10.5px] font-mono">
+          <div className="pt-2 border-t border-[#E6DFFF] flex items-center justify-between text-[10.5px] font-mono">
             <span className="text-[#5E6582] truncate">{kpi.footerLabel}</span>
             <div className="flex items-center gap-1">
-              <span className="text-[#08051B]/80 font-semibold truncate">{kpi.footerHighlight}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#08051B] shrink-0" />
+              <span className="text-[#120A2E]/80 font-semibold truncate">{kpi.footerHighlight}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#120A2E] shrink-0" />
             </div>
           </div>
         </motion.div>

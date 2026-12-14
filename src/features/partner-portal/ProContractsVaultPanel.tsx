@@ -169,13 +169,13 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
 
   return (
     <section className="space-y-5" aria-label="Coffre Contrats & Documents PDF Pro">
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] p-5 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
           <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F766E]">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             <span>Coffre Contrats &amp; Conditions PDF — Analyse Anti-Scripts Active</span>
           </div>
-          <h2 className="text-lg font-black text-[#08051B]">
+          <h2 className="text-lg font-black text-[#120A2E]">
             Déposez vos contrats d’exploitation, licences et conditions en PDF
           </h2>
           <p className="text-xs text-[#3F445C] leading-relaxed">
@@ -205,9 +205,9 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
 
       <form
         onSubmit={handleUploadPdf}
-        className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4"
+        className="rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-4"
       >
-        <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+        <h3 className="text-sm font-extrabold text-[#4C22B8] flex items-center gap-2">
           <UploadCloud className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
           <span>Charger un nouveau document PDF (5 Mo max)</span>
         </h3>
@@ -224,7 +224,7 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label htmlFor={fileId} className="block text-xs font-bold text-[#2E2A68]">
+            <label htmlFor={fileId} className="block text-xs font-bold text-[#4C22B8]">
               Fichier PDF uniquement
             </label>
             <input
@@ -238,12 +238,12 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
                   setTitle(picked.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').slice(0, 90));
                 }
               }}
-              className="w-full text-xs text-[#2E2A68] file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#EEF0F8] file:text-[#08051B] cursor-pointer"
+              className="w-full text-xs text-[#4C22B8] file:mr-2.5 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#F2EEFF] file:text-[#120A2E] cursor-pointer"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={titleId} className="block text-xs font-bold text-[#2E2A68]">
+            <label htmlFor={titleId} className="block text-xs font-bold text-[#4C22B8]">
               Intitulé du document
             </label>
             <input
@@ -253,19 +253,19 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex : Contrat d’exploitation Clip 2026"
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
             />
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={kindId} className="block text-xs font-bold text-[#2E2A68]">
+            <label htmlFor={kindId} className="block text-xs font-bold text-[#4C22B8]">
               Catégorie juridique
             </label>
             <select
               id={kindId}
               value={docKind}
               onChange={(e) => setDocKind(e.target.value as ProPdfDocItem['documentKind'])}
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
             >
               {Object.entries(DOC_KIND_LABELS).map(([k, label]) => (
                 <option key={k} value={k}>
@@ -277,7 +277,7 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
         </div>
 
         <div className="space-y-1">
-          <label htmlFor={summaryId} className="block text-xs font-bold text-[#2E2A68]">
+          <label htmlFor={summaryId} className="block text-xs font-bold text-[#4C22B8]">
             Résumé rapide des clauses (visible avant ouverture)
           </label>
           <input
@@ -286,14 +286,14 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             placeholder="Ex : Cession droits vidéo, délais de livraison, modalités d’acompte 40/60"
-            className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
+            className="w-full min-h-[42px] px-3 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-xs text-[#120A2E]"
           />
         </div>
 
         <button
           type="submit"
           disabled={uploading || !file}
-          className="min-h-[44px] px-5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
+          className="min-h-[44px] px-5 rounded-xl bg-[#681BFF] hover:bg-[#5510E0] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
         >
           {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
           <span>Analyser anti-scripts &amp; publier le PDF</span>
@@ -301,8 +301,8 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
       </form>
 
       {/* Liste des contrats PDF vérifiés */}
-      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-3">
-        <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+      <div className="rounded-2xl bg-white border border-[#E6DFFF] p-5 space-y-3">
+        <h3 className="text-sm font-extrabold text-[#4C22B8] flex items-center gap-2">
           <FileText className="w-4 h-4 text-[#0284C7]" />
           <span>Mes documents PDF vérifiés ({docs.length})</span>
         </h3>
@@ -318,11 +318,11 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
             {docs.map((d) => (
               <div
                 key={d.id}
-                className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3"
+                className="p-3.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-extrabold text-[#08051B]">{d.title}</span>
+                    <span className="text-xs font-extrabold text-[#120A2E]">{d.title}</span>
                     <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                       {DOC_KIND_LABELS[d.documentKind]}
                     </span>
@@ -343,7 +343,7 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleOpenSecurePdf(d)}
-                    className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] text-[#120A2E] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Consulter PDF</span>
@@ -353,7 +353,7 @@ export const ProContractsVaultPanel: React.FC<ProContractsVaultPanelProps> = ({
                     disabled={deletingId === d.id}
                     onClick={() => void handleDelete(d.id)}
                     aria-label={`Supprimer ${d.title}`}
-                    className="min-w-[36px] min-h-[36px] rounded-xl bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] rounded-xl bg-[#F7F4FF] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
                   >
                     {deletingId === d.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

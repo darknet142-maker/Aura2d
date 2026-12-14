@@ -54,7 +54,7 @@ export const UserPassRedemptionList: React.FC<UserPassRedemptionListProps> = ({
 }) => {
   return (
     <div className="space-y-3">
-      <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#F59E0B]/40 flex items-center justify-between text-xs">
+      <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#F59E0B]/40 flex items-center justify-between text-xs">
         <span className="text-[#5E6582]">Modèle 100 % financé par les campagnes labels</span>
         <span className="font-mono font-bold text-[#D97706]">
           {userBalance.toLocaleString('fr-FR')} jetons dispo
@@ -74,12 +74,12 @@ export const UserPassRedemptionList: React.FC<UserPassRedemptionListProps> = ({
               className={`p-3.5 rounded-2xl border transition flex flex-col justify-between gap-3 ${
                 isActive
                   ? 'bg-[#E9FBF7] border-emerald-400'
-                  : 'bg-white border-[#E2E5F1]'
+                  : 'bg-white border-[#E6DFFF]'
               }`}
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-1">
-                  <h4 className="font-extrabold text-[#2E2A68] text-xs">{p.title}</h4>
+                  <h4 className="font-extrabold text-[#4C22B8] text-xs">{p.title}</h4>
                   {isActive && (
                     <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] text-[#0F766E] text-xs font-bold flex items-center gap-1">
                       <Check className="w-3 h-3" aria-hidden="true" /> Actif
@@ -90,7 +90,7 @@ export const UserPassRedemptionList: React.FC<UserPassRedemptionListProps> = ({
                   {p.tokensCost.toLocaleString('fr-FR')} jetons
                 </div>
                 <p className="text-xs text-[#3F445C]">{p.duration}</p>
-                <ul className="text-xs text-[#5E6582] space-y-1 pt-1.5 border-t border-[#E2E5F1]">
+                <ul className="text-xs text-[#5E6582] space-y-1 pt-1.5 border-t border-[#E6DFFF]">
                   {p.features.map((feat, i) => (
                     <li key={i} className="flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488] shrink-0" aria-hidden="true" />
@@ -108,8 +108,8 @@ export const UserPassRedemptionList: React.FC<UserPassRedemptionListProps> = ({
                   isActive
                     ? 'bg-[#E9FBF7] text-[#0F766E] opacity-70 cursor-default'
                     : canAfford
-                      ? 'bg-[#5448EE] hover:bg-[#c0172c] text-white cursor-pointer'
-                      : 'bg-[#F4F5FA] text-[#5E6582] opacity-60 cursor-not-allowed'
+                      ? 'bg-[#681BFF] hover:bg-[#c0172c] text-white cursor-pointer'
+                      : 'bg-[#F7F4FF] text-[#5E6582] opacity-60 cursor-not-allowed'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
