@@ -123,7 +123,7 @@ export const LegalDocumentModal: React.FC<LegalDocumentModalProps> = ({
           </section>
         ))}
         <div className="pt-2 border-t border-white/[0.06] text-[11px] text-[#8A93A8] flex flex-wrap items-center justify-between gap-2">
-          <DropEntitySignature className="text-[11px] text-[#CBD5E1]" logoClassName="h-[11px] w-auto" />
+          <DropEntitySignature className="text-[9.5px] text-[#9CA3B8]" logoClassName="h-[8.5px] w-auto" />
           <span>Développée à {DROP_ORIGIN_SHORT}</span>
         </div>
       </div>

@@ -1793,8 +1793,8 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
           {/* Signature officielle de l'application */}
           <footer className="rounded-2xl bg-[#0A0D14] border border-white/[0.06] px-4 py-3 text-center flex items-center justify-center">
             <DropEntitySignature
-              className="text-xs font-semibold text-[#CBD5E1]"
-              logoClassName="h-[12px] w-auto"
+              className="text-[10px] font-medium text-[#9CA3B8]"
+              logoClassName="h-[9px] w-auto"
             />
           </footer>
         </div>

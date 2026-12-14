@@ -208,6 +208,32 @@ describe('Admin Historique Utilisateur 24/7 + Nouveautés Aléatoires Sécurité
         weekdayDistribution7d: [2, 0, 0, 0, 0, 0, 0],
         topScreens: [{ screenName: 'React.', visits: 1 }],
         topFeatures: [{ eventType: 'REACT_PUBLISHED', label: 'Publication React. sur AKALEZE', count: 1 }],
+        topTracksPlayed: [
+          {
+            trackId: 'trk-1',
+            trackTitle: 'AKALEZE',
+            artistName: 'ChoRéA',
+            playCount: 3,
+            validatedStreamsCount: 2,
+            totalListenedSeconds: 360,
+            firstPlayedAtIso: '2026-12-14T01:10:00.000Z',
+            lastPlayedAtIso: '2026-12-14T01:15:00.000Z',
+          },
+        ],
+        actionCountsTable: [
+          {
+            eventType: 'TRACK_PLAY',
+            category: 'AUDIO',
+            label: 'Lecture streaming FLAC',
+            count: 3,
+            firstAtIso: '2026-12-14T01:10:00.000Z',
+            lastAtIso: '2026-12-14T01:15:00.000Z',
+          },
+        ],
+        totalTracksListenedCount: 3,
+        uniqueTracksListenedCount: 1,
+        totalConnectionsCount: 1,
+        totalDisconnectionsCount: 0,
         peakHourLabel: '01h–02h',
         mostActiveDayLabel: 'Lundi',
         primaryUsageProfile: 'Créateur & Animateur React.',
@@ -231,6 +257,12 @@ describe('Admin Historique Utilisateur 24/7 + Nouveautés Aléatoires Sécurité
     expect(screen.queryByText(/Publication React\. sur AKALEZE/)).toBeNull();
     expect(screen.getByText(/Lecture streaming FLAC/)).toBeTruthy();
 
+    // Bascule vers Titres & Compteurs (×N)
+    fireEvent.click(screen.getByTestId('admin-history-subtab-tracks_and_counts'));
+    expect(screen.getByTestId('admin-history-tracks-counts-view')).toBeTruthy();
+    expect(screen.getAllByText('×3').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('ChoRéA')).toBeTruthy();
+
     // Bascule vers tableau Connexions / Déconnexions
     fireEvent.click(screen.getByTestId('admin-history-subtab-sessions'));
     expect(screen.getByText(/Libreville, GA/)).toBeTruthy();
@@ -238,6 +270,98 @@ describe('Admin Historique Utilisateur 24/7 + Nouveautés Aléatoires Sécurité
     // Bascule vers Analyse d'usage & Heatmaps
     fireEvent.click(screen.getByTestId('admin-history-subtab-behavior'));
     expect(screen.getByText(/Activité par heure/i)).toBeTruthy();
+  });
+
+  it('conserve intégralement les traces horodatées (écoutes ×N, actions, connexion & déconnexion) même après déconnexion complète', async () => {
+    const app = createDropApiApp();
+
+    const regUser = await request(app).post('/api/auth/register').send({
+      email: 'permanent.trace@drop.test',
+      password: 'Password123!',
+      displayName: 'Trace Permanente',
+    });
+    expect(regUser.status).toBe(201);
+    const userToken = regUser.body.accessToken as string;
+    const userId = regUser.body.user.id as string;
+
+    await request(app)
+      .post('/api/sessions/connect')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        sessionId: 'sess-perm-001',
+        deviceId: 'dev-perm-01',
+        deviceLabel: 'MacBook Pro',
+        deviceType: 'DESKTOP',
+        osName: 'macOS',
+        browserName: 'Chrome',
+      });
+
+    // Simule 2 écoutes d'une même chanson + 1 écoute d'une autre
+    await request(app)
+      .post('/api/activity/events')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        events: [
+          {
+            sessionId: 'sess-perm-001',
+            category: 'AUDIO',
+            eventType: 'TRACK_PLAY_START',
+            label: 'Écoute de « AKALEZE » — ChoRéA',
+            screenName: 'Lecteur',
+            targetId: 'trk-akaleze',
+            targetLabel: 'AKALEZE — ChoRéA',
+            metadata: { trackTitle: 'AKALEZE', artistName: 'ChoRéA' },
+          },
+          {
+            sessionId: 'sess-perm-001',
+            category: 'AUDIO',
+            eventType: 'TRACK_PLAY_START',
+            label: 'Écoute de « AKALEZE » — ChoRéA',
+            screenName: 'Lecteur',
+            targetId: 'trk-akaleze',
+            targetLabel: 'AKALEZE — ChoRéA',
+            metadata: { trackTitle: 'AKALEZE', artistName: 'ChoRéA' },
+          },
+          {
+            sessionId: 'sess-perm-001',
+            category: 'AUDIO',
+            eventType: 'TRACK_PLAY_START',
+            label: 'Écoute de « Libreville Night » — Creol',
+            screenName: 'Lecteur',
+            targetId: 'trk-lbv',
+            targetLabel: 'Libreville Night — Creol',
+            metadata: { trackTitle: 'Libreville Night', artistName: 'Creol' },
+          },
+        ],
+      });
+
+    // Déconnexion explicite de l'utilisateur
+    const discRes = await request(app)
+      .post('/api/sessions/disconnect')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ sessionId: 'sess-perm-001', reason: 'LOGOUT' });
+    expect(discRes.status).toBe(200);
+
+    const logoutRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({});
+    expect(logoutRes.status).toBe(200);
+
+    // L'Admin consulte le dossier APRÈS déconnexion et retrouve 100 % des traces + compteurs ×N
+    const { getAdminUserFullActivityHistory } = await import(
+      '../server/services/userActivityHistory.service'
+    );
+    const dossier = await getAdminUserFullActivityHistory(userId);
+
+    expect(dossier.events.some((e) => e.eventType === 'SESSION_CONNECT')).toBe(true);
+    expect(dossier.events.some((e) => e.eventType === 'SESSION_DISCONNECT')).toBe(true);
+    expect(dossier.events.some((e) => e.eventType === 'USER_LOGOUT')).toBe(true);
+    expect(dossier.analytics.topTracksPlayed[0].trackTitle).toBe('AKALEZE');
+    expect(dossier.analytics.topTracksPlayed[0].playCount).toBe(2);
+    expect(dossier.analytics.uniqueTracksListenedCount).toBe(2);
+    expect(dossier.analytics.totalTracksListenedCount).toBe(3);
+    expect(dossier.analytics.actionCountsTable.some((a) => a.eventType === 'TRACK_PLAY_START' && a.count === 3)).toBe(true);
   });
 
   it('injecte systématiquement « Correctifs de sécurité » et mélange aléatoirement l’ordre des nouveautés dans la carte de mise à jour', () => {
@@ -258,7 +382,7 @@ describe('Admin Historique Utilisateur 24/7 + Nouveautés Aléatoires Sécurité
     expect(orderB.some((n) => /correctifs de sécurité/i.test(n))).toBe(true);
     expect(orderA).not.toEqual(orderB);
 
-    // 3. Affichage concret dans MandatoryAppUpdateModal
+    // 3. Affichage concret dans MandatoryAppUpdateModal : logo + pilule sur le bloc casque + bouton déroulant sans animation
     render(
       <MandatoryAppUpdateModal
         isOpen={true}
@@ -267,6 +391,14 @@ describe('Admin Historique Utilisateur 24/7 + Nouveautés Aléatoires Sécurité
         onConfirmUpdate={vi.fn()}
       />
     );
+
+    const heroBlock = screen.getByTestId('drop-update-headphones-hero');
+    expect(heroBlock.querySelector('img[alt="DROP"]')).toBeTruthy();
+    expect(heroBlock.querySelector('[data-testid="drop-update-pill"]')?.textContent).toBe('Mise à jour');
+
+    // Replié par défaut, puis déplié au clic sur le bouton déroulant
+    expect(screen.queryByTestId('drop-update-changelog-list')).toBeNull();
+    fireEvent.click(screen.getByTestId('drop-update-changelog-toggle'));
 
     const listEl = screen.getByTestId('drop-update-changelog-list');
     expect(listEl.querySelectorAll('li').length).toBe(4);

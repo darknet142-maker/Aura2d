@@ -564,8 +564,8 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
             <div className="mt-3.5 pt-2.5 border-t border-white/[0.07] space-y-2 text-center">
               <div className="flex justify-center">
                 <DropEntitySignature
-                  className="text-[10.5px] text-[#E6E0EE]/85"
-                  logoClassName="h-[10px] w-auto"
+                  className="text-[9.5px] text-[#D8D2E4]/80"
+                  logoClassName="h-[8.5px] w-auto"
                 />
               </div>
               <nav

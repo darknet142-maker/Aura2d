@@ -1,8 +1,8 @@
 {
   "changelog": [
-    "Réduction de 95 % des requêtes réseau en veille pour une écoute plus fluide et économe en données",
-    "Pagination rapide par curseur sur le fil React. pour un défilement instantané à grande échelle",
-    "Fiabilisation des transactions, récompenses et sessions sur l'infrastructure serveur",
-    "Correctifs de sécurité, durcissement anti-abus distribué et protection renforcée des comptes"
+    "Nouvelle présentation luxe de la carte de mise à jour avec volet déroulant des nouveautés",
+    "Suivi permanent et horodaté de l'historique utilisateur (écoutes par titre, actions et connexions/déconnexions)",
+    "Affinage de la signature officielle DROP sur l'ensemble des écrans",
+    "Correctifs de sécurité et renforcement de la fiabilité des sessions"
   ]
 }

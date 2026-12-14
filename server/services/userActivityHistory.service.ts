@@ -41,6 +41,26 @@ export interface UserActivityEventRecord {
   createdAtIso: string;
 }
 
+export interface UserPlayedTrackSummary {
+  trackId: string;
+  trackTitle: string;
+  artistName: string;
+  playCount: number;
+  validatedStreamsCount: number;
+  totalListenedSeconds: number;
+  firstPlayedAtIso: string;
+  lastPlayedAtIso: string;
+}
+
+export interface UserActionCountSummary {
+  eventType: string;
+  category: ActivityEventCategory;
+  label: string;
+  count: number;
+  firstAtIso: string;
+  lastAtIso: string;
+}
+
 export interface UserUsageBehaviorAnalytics {
   totalEventsCount: number;
   eventsLast24hCount: number;
@@ -50,6 +70,12 @@ export interface UserUsageBehaviorAnalytics {
   weekdayDistribution7d: number[]; // 7 buckets (Lun=0 .. Dim=6)
   topScreens: Array<{ screenName: string; visits: number }>;
   topFeatures: Array<{ eventType: string; label: string; count: number }>;
+  topTracksPlayed: UserPlayedTrackSummary[];
+  actionCountsTable: UserActionCountSummary[];
+  totalTracksListenedCount: number;
+  uniqueTracksListenedCount: number;
+  totalConnectionsCount: number;
+  totalDisconnectionsCount: number;
   peakHourLabel: string;
   mostActiveDayLabel: string;
   primaryUsageProfile: string;
@@ -73,7 +99,7 @@ const VALID_CATEGORIES = new Set<ActivityEventCategory>([
   'SECURITY',
 ]);
 
-const MAX_MEMORY_EVENTS = 4000;
+const MAX_MEMORY_EVENTS = 10_000;
 const memoryEvents: UserActivityEventRecord[] = [];
 
 export function resetUserActivityHistoryForTests(): void {
@@ -233,9 +259,14 @@ function buildUsageAnalytics(
   const weekdayDistribution7d = Array.from({ length: 7 }, () => 0);
   const screenCounts = new Map<string, number>();
   const featureCounts = new Map<string, { label: string; count: number }>();
+  const actionSummaryMap = new Map<string, UserActionCountSummary>();
+  const trackSummaryMap = new Map<string, UserPlayedTrackSummary>();
 
   let eventsLast24hCount = 0;
   let eventsLast7dCount = 0;
+  let totalTracksListenedCount = 0;
+  let totalConnectionsCount = 0;
+  let totalDisconnectionsCount = 0;
 
   for (const ev of events) {
     categoryCounts[ev.category] += 1;
@@ -256,6 +287,80 @@ function buildUsageAnalytics(
       label: prevFeat?.label || ev.label,
       count: (prevFeat?.count || 0) + 1,
     });
+
+    // Compteur détaillé par type d'action ("a fait Z chose, tant de fois, première/dernière fois")
+    const prevAct = actionSummaryMap.get(ev.eventType);
+    if (!prevAct) {
+      actionSummaryMap.set(ev.eventType, {
+        eventType: ev.eventType,
+        category: ev.category,
+        label: ev.label,
+        count: 1,
+        firstAtIso: ev.createdAtIso,
+        lastAtIso: ev.createdAtIso,
+      });
+    } else {
+      prevAct.count += 1;
+      if (ev.createdAtIso < prevAct.firstAtIso) prevAct.firstAtIso = ev.createdAtIso;
+      if (ev.createdAtIso > prevAct.lastAtIso) prevAct.lastAtIso = ev.createdAtIso;
+    }
+
+    if (ev.eventType === 'SESSION_CONNECT') totalConnectionsCount += 1;
+    if (ev.eventType === 'SESSION_DISCONNECT' || ev.eventType === 'USER_LOGOUT') {
+      totalDisconnectionsCount += 1;
+    }
+
+    // Compteur détaillé par chanson écoutée ("a écouté X ou Y chanson, à telle heure, tant de fois")
+    const isTrackListenEvent =
+      ev.category === 'AUDIO' &&
+      (ev.eventType === 'TRACK_PLAY_START' ||
+        ev.eventType === 'TRACK_STREAM_VALIDATED' ||
+        ev.eventType === 'TRACK_REPLAY' ||
+        ev.eventType === 'TRACK_PLAY');
+    if (isTrackListenEvent) {
+      const metaTitle = typeof ev.metadata.trackTitle === 'string' ? ev.metadata.trackTitle : null;
+      const metaArtist = typeof ev.metadata.artistName === 'string' ? ev.metadata.artistName : null;
+      const fallbackParts = (ev.targetLabel || ev.label).split('—').map((s) => s.trim());
+      const trackTitle = metaTitle || fallbackParts[0] || ev.targetId || 'Titre inconnu';
+      const artistName = metaArtist || fallbackParts[1] || 'Artiste DROP';
+      const trackKey = ev.targetId || `${trackTitle.toLowerCase()}::${artistName.toLowerCase()}`;
+      const listenedSec =
+        typeof ev.metadata.listenedSeconds === 'number' && Number.isFinite(ev.metadata.listenedSeconds)
+          ? Math.max(0, Math.round(ev.metadata.listenedSeconds))
+          : 0;
+      const isValidated =
+        ev.eventType === 'TRACK_STREAM_VALIDATED' || ev.eventType === 'TRACK_REPLAY';
+      const isPlayIncrement = ev.eventType !== 'TRACK_STREAM_VALIDATED';
+
+      const prevTrack = trackSummaryMap.get(trackKey);
+      if (!prevTrack) {
+        trackSummaryMap.set(trackKey, {
+          trackId: trackKey,
+          trackTitle,
+          artistName,
+          playCount: isPlayIncrement ? 1 : 1,
+          validatedStreamsCount: isValidated ? 1 : 0,
+          totalListenedSeconds: listenedSec,
+          firstPlayedAtIso: ev.createdAtIso,
+          lastPlayedAtIso: ev.createdAtIso,
+        });
+        totalTracksListenedCount += 1;
+      } else {
+        if (isPlayIncrement) {
+          prevTrack.playCount += 1;
+          totalTracksListenedCount += 1;
+        }
+        if (isValidated) {
+          prevTrack.validatedStreamsCount += 1;
+          if (prevTrack.validatedStreamsCount > prevTrack.playCount) {
+            prevTrack.playCount = prevTrack.validatedStreamsCount;
+          }
+        }
+        prevTrack.totalListenedSeconds += listenedSec;
+        if (ev.createdAtIso < prevTrack.firstPlayedAtIso) prevTrack.firstPlayedAtIso = ev.createdAtIso;
+        if (ev.createdAtIso > prevTrack.lastPlayedAtIso) prevTrack.lastPlayedAtIso = ev.createdAtIso;
+      }
+    }
   }
 
   // Complète la heatmap horaire avec les heures de connexion si peu d'événements granulaires
@@ -298,6 +403,14 @@ function buildUsageAnalytics(
     .slice(0, 6)
     .map(([eventType, info]) => ({ eventType, label: info.label, count: info.count }));
 
+  const topTracksPlayed = Array.from(trackSummaryMap.values())
+    .sort((a, b) => b.playCount - a.playCount || Date.parse(b.lastPlayedAtIso) - Date.parse(a.lastPlayedAtIso))
+    .slice(0, 40);
+
+  const actionCountsTable = Array.from(actionSummaryMap.values())
+    .sort((a, b) => b.count - a.count || Date.parse(b.lastAtIso) - Date.parse(a.lastAtIso))
+    .slice(0, 40);
+
   let primaryUsageProfile = 'Explorateur DROP';
   if (categoryCounts.REACT >= categoryCounts.AUDIO && categoryCounts.REACT >= 3) {
     primaryUsageProfile = 'Créateur & Animateur React.';
@@ -318,6 +431,15 @@ function buildUsageAnalytics(
     weekdayDistribution7d,
     topScreens,
     topFeatures,
+    topTracksPlayed,
+    actionCountsTable,
+    totalTracksListenedCount,
+    uniqueTracksListenedCount: trackSummaryMap.size,
+    totalConnectionsCount: Math.max(totalConnectionsCount, sessions.length),
+    totalDisconnectionsCount: Math.max(
+      totalDisconnectionsCount,
+      sessions.filter((s) => Boolean(s.disconnectedAtIso && !s.isOnlineNow)).length
+    ),
     peakHourLabel: peakHourMax > 0 ? `${String(peakHour).padStart(2, '0')}h–${String((peakHour + 1) % 24).padStart(2, '0')}h` : '—',
     mostActiveDayLabel: peakDayMax > 0 ? WEEKDAY_LABELS[peakDayIdx] : '—',
     primaryUsageProfile,
@@ -328,7 +450,7 @@ export async function getAdminUserFullActivityHistory(
   userId: string,
   options?: { limit?: number }
 ): Promise<AdminUserFullHistoryDossier> {
-  const limit = Math.min(400, Math.max(20, options?.limit ?? 200));
+  const limit = Math.min(2000, Math.max(20, options?.limit ?? 500));
   const auditOverview = await getAdminSessionAudit24x7Overview({ userId, limit });
   const sessions = auditOverview.recentSessions.filter((s) => s.userId === userId);
   const sessionSummary =
@@ -361,10 +483,16 @@ export async function getAdminUserFullActivityHistory(
     }
   }
 
-  // Synthèse automatique des connexions/déconnexions dans la chronologie unifiée
+  // Synthèse automatique des connexions/déconnexions manquantes dans la chronologie unifiée (zéro doublon)
+  const existingConnectSessions = new Set<string>();
+  const existingDisconnectSessions = new Set<string>();
+  for (const ev of byId.values()) {
+    if (ev.sessionId && ev.eventType === 'SESSION_CONNECT') existingConnectSessions.add(ev.sessionId);
+    if (ev.sessionId && ev.eventType === 'SESSION_DISCONNECT') existingDisconnectSessions.add(ev.sessionId);
+  }
   for (const s of sessions) {
     const loginEvId = `sess-in-${s.id}`;
-    if (!byId.has(loginEvId)) {
+    if (!byId.has(loginEvId) && !existingConnectSessions.has(s.id)) {
       byId.set(loginEvId, {
         id: loginEvId,
         userId: s.userId,
@@ -389,7 +517,7 @@ export async function getAdminUserFullActivityHistory(
     }
     if (s.disconnectedAtIso && !s.isOnlineNow) {
       const logoutEvId = `sess-out-${s.id}`;
-      if (!byId.has(logoutEvId)) {
+      if (!byId.has(logoutEvId) && !existingDisconnectSessions.has(s.id)) {
         byId.set(logoutEvId, {
           id: logoutEvId,
           userId: s.userId,

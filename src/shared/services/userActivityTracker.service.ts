@@ -3,7 +3,6 @@
  * Alimente le journal temps réel `POST /api/activity/events` (Supabase + Admin 24/7)
  * sans jamais bloquer l'UI ni émettre de données sensibles.
  */
-import { useAuthStore } from '../../features/auth/stores/useAuthStore';
 import { collectCurrentDeviceProfile } from './deviceTelemetry.service';
 
 export type ClientActivityCategory =
@@ -33,8 +32,20 @@ interface QueuedEvent extends ClientActivityEventInput {
 const pendingQueue: QueuedEvent[] = [];
 let flushTimer: number | null = null;
 let cachedDeviceLabel: string | null = null;
+let activeAccessToken: string | null = null;
 const FLUSH_DELAY_MS = 2500;
 const MAX_BATCH = 20;
+
+export function setUserActivityAccessToken(token: string | null): void {
+  activeAccessToken = token && token.trim().length > 0 ? token.trim() : null;
+}
+
+function getEffectiveAccessToken(explicitAccessToken?: string | null): string | null {
+  if (explicitAccessToken && explicitAccessToken.trim().length > 0) {
+    return explicitAccessToken.trim();
+  }
+  return activeAccessToken;
+}
 
 async function resolveDeviceLabelOnce(): Promise<string> {
   if (cachedDeviceLabel) return cachedDeviceLabel;
@@ -67,22 +78,21 @@ export function setCurrentAuditSessionId(sessionId: string | null): void {
   }
 }
 
-async function flushActivityQueue(): Promise<void> {
+async function flushActivityQueue(explicitAccessToken?: string | null): Promise<void> {
   if (typeof window === 'undefined' || pendingQueue.length === 0) return;
-  const accessToken = useAuthStore.getState().accessToken;
+  const accessToken = getEffectiveAccessToken(explicitAccessToken);
   if (!accessToken) {
-    pendingQueue.length = 0;
     return;
   }
 
-  const deviceLabel = await resolveDeviceLabelOnce();
+  const deviceLabel = cachedDeviceLabel || (await resolveDeviceLabelOnce());
   const batch = pendingQueue.splice(0, MAX_BATCH).map((ev) => ({
     ...ev,
     deviceLabel: ev.deviceLabel || deviceLabel,
   }));
 
   try {
-    await fetch('/api/activity/events', {
+    const res = await fetch('/api/activity/events', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -91,14 +101,20 @@ async function flushActivityQueue(): Promise<void> {
       body: JSON.stringify({ events: batch }),
       keepalive: true,
     });
+    if (!res.ok && res.status >= 500 && pendingQueue.length < 100) {
+      pendingQueue.unshift(...batch);
+    }
   } catch {
-    // Hors-ligne ou réseau transitoire : ne jamais perturber l'expérience
+    // Hors-ligne ou réseau transitoire : remet en file (bornée) pour envoi dès reconnexion
+    if (pendingQueue.length < 100) {
+      pendingQueue.unshift(...batch);
+    }
   }
 }
 
 export function trackUserAppActivity(input: ClientActivityEventInput): void {
   if (typeof window === 'undefined') return;
-  const accessToken = useAuthStore.getState().accessToken;
+  const accessToken = getEffectiveAccessToken();
   if (!accessToken) return;
 
   pendingQueue.push({
@@ -125,10 +141,10 @@ export function trackUserAppActivity(input: ClientActivityEventInput): void {
   }
 }
 
-export function flushUserAppActivityNow(): void {
+export function flushUserAppActivityNow(explicitAccessToken?: string | null): void {
   if (flushTimer) {
     window.clearTimeout(flushTimer);
     flushTimer = null;
   }
-  void flushActivityQueue();
+  void flushActivityQueue(explicitAccessToken);
 }

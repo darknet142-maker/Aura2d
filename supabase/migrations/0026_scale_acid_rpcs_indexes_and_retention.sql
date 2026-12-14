@@ -160,11 +160,20 @@ BEGIN
     CREATE INDEX IF NOT EXISTS idx_user_session_logs_user_connected
       ON public.user_session_logs (user_id, connected_at DESC);
   END IF;
+
+  IF to_regclass('public.user_activity_events') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_user_activity_events_user_type_created
+      ON public.user_activity_events (user_id, event_type, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_user_activity_events_user_target_created
+      ON public.user_activity_events (user_id, target_id, created_at DESC);
+  END IF;
 END
 $$;
 
 -- ============================================================================
--- 4. RÉTENTION AUTOMATIQUE RGPD / APDPVP (PURGE DES LOGS > N JOURS)
+-- 4. NETTOYAGE TECHNIQUE SÛR (CONSERVATION PERMANENTE DE L'HISTORIQUE UTILISATEUR)
+-- Les tables public.user_activity_events et public.user_session_logs ne sont
+-- JAMAIS purgées afin de garantir une traçabilité intégrale et permanente côté Admin.
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION public.drop_purge_expired_telemetry(p_retention_days INTEGER DEFAULT 180)
@@ -175,33 +184,27 @@ SET search_path = public
 AS $$
 DECLARE
   v_cutoff TIMESTAMPTZ;
-  v_deleted_events INTEGER := 0;
-  v_deleted_sessions INTEGER := 0;
   v_deleted_bans INTEGER := 0;
+  v_deleted_idempotency INTEGER := 0;
 BEGIN
   v_cutoff := NOW() - make_interval(days => GREATEST(30, LEAST(730, COALESCE(p_retention_days, 180))));
 
-  IF to_regclass('public.user_activity_events') IS NOT NULL THEN
-    DELETE FROM public.user_activity_events WHERE created_at < v_cutoff;
-    GET DIAGNOSTICS v_deleted_events = ROW_COUNT;
-  END IF;
-
-  IF to_regclass('public.user_session_logs') IS NOT NULL THEN
-    DELETE FROM public.user_session_logs
-    WHERE disconnected_at IS NOT NULL AND disconnected_at < v_cutoff;
-    GET DIAGNOSTICS v_deleted_sessions = ROW_COUNT;
-  END IF;
-
+  -- Seuls les bans IP déjà expirés et les clés techniques d'idempotence anciennes sont nettoyés.
   IF to_regclass('public.security_ip_bans') IS NOT NULL THEN
     DELETE FROM public.security_ip_bans WHERE banned_until < NOW();
     GET DIAGNOSTICS v_deleted_bans = ROW_COUNT;
   END IF;
 
+  IF to_regclass('public.token_atomic_idempotency') IS NOT NULL THEN
+    DELETE FROM public.token_atomic_idempotency WHERE created_at < v_cutoff;
+    GET DIAGNOSTICS v_deleted_idempotency = ROW_COUNT;
+  END IF;
+
   RETURN jsonb_build_object(
     'cutoffIso', v_cutoff,
-    'deletedActivityEvents', v_deleted_events,
-    'deletedSessionLogs', v_deleted_sessions,
-    'deletedExpiredIpBans', v_deleted_bans
+    'preservedUserHistory', TRUE,
+    'deletedExpiredIpBans', v_deleted_bans,
+    'deletedExpiredIdempotency', v_deleted_idempotency
   );
 END;
 $$;

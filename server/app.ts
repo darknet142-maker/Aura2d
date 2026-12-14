@@ -1857,6 +1857,19 @@ export function createDropApiApp(): express.Express {
       logoutUserGlobally(req.authUser!.id);
     }
     await releaseSingleDeviceSession(req.authUser!.id, deviceFp);
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'AUTH',
+          eventType: 'USER_LOGOUT',
+          label: isLocalOnly ? 'Déconnexion de cet appareil' : 'Déconnexion globale du compte',
+          screenName: 'Compte',
+        },
+      ],
+    });
     recordSecurityAudit({
       actorId: req.authUser!.id,
       actorRole: req.authUser!.role,
@@ -2187,6 +2200,37 @@ export function createDropApiApp(): express.Express {
       },
     });
     broadcastFeedSse('POST_CREATED', created);
+    const createdTrackTitle =
+      typeof created.target?.title === 'string'
+        ? created.target.title
+        : typeof created.target?.trackTitle === 'string'
+          ? created.target.trackTitle
+          : null;
+    const createdArtistName =
+      typeof created.target?.artist === 'string'
+        ? created.target.artist
+        : typeof created.target?.artistName === 'string'
+          ? created.target.artistName
+          : null;
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'REACT',
+          eventType: 'REACT_POST_PUBLISHED',
+          label: createdTrackTitle
+            ? `Publication React. sur « ${createdTrackTitle} »`
+            : 'Publication d’un React.',
+          screenName: 'React.',
+          targetId: created.id,
+          targetLabel: createdTrackTitle
+            ? `${createdTrackTitle}${createdArtistName ? ` — ${createdArtistName}` : ''}`
+            : created.caption?.slice(0, 80) || 'React.',
+        },
+      ],
+    });
     res.status(201).json({ status: 'ok', post: created });
   });
 
@@ -2238,6 +2282,37 @@ export function createDropApiApp(): express.Express {
       return;
     }
     broadcastFeedSse('POST_UPDATED', result.post);
+    const hasVoice = Boolean(req.body?.voiceNoteUrl);
+    const reactActionLabel =
+      action === 'COMMENT'
+        ? hasVoice
+          ? 'Commentaire vocal publié sur React.'
+          : 'Commentaire publié sur React.'
+        : action === 'LIKE'
+          ? 'J’aime sur une publication React.'
+          : action === 'DISLIKE'
+            ? 'Je n’aime pas sur une publication React.'
+            : action === 'REDROP'
+              ? 'ReDrop / partage d’une publication React.'
+              : 'J’aime sur un commentaire React.';
+    await recordUserActivityEvents({
+      userId: u.id,
+      userEmail: u.email ?? null,
+      userName: u.displayName ?? null,
+      events: [
+        {
+          category: 'REACT',
+          eventType: action === 'COMMENT' && hasVoice ? 'REACT_VOICE_COMMENT' : `REACT_${action}`,
+          label: reactActionLabel,
+          screenName: 'React.',
+          targetId: result.post.id,
+          targetLabel:
+            (typeof result.post.target?.title === 'string' ? result.post.target.title : null) ||
+            result.post.caption?.slice(0, 80) ||
+            result.post.id,
+        },
+      ],
+    });
     res.status(200).json({ status: 'ok', post: result.post });
   });
 
@@ -2259,6 +2334,24 @@ export function createDropApiApp(): express.Express {
       return;
     }
     broadcastFeedSse('POST_UPDATED', result.post);
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'REACT',
+          eventType: 'REACT_POST_EDITED',
+          label: 'Modification d’une publication React.',
+          screenName: 'React.',
+          targetId: result.post.id,
+          targetLabel:
+            (typeof result.post.target?.title === 'string' ? result.post.target.title : null) ||
+            result.post.caption?.slice(0, 80) ||
+            result.post.id,
+        },
+      ],
+    });
     res.status(200).json({ status: 'ok', post: result.post });
   });
 
@@ -2355,6 +2448,21 @@ export function createDropApiApp(): express.Express {
         typeof req.body?.reporterExplanation === 'string' ? req.body.reporterExplanation : null,
       reportScope: req.body?.reportScope === 'SERIES' ? 'SERIES' : 'POST',
       seriesId: typeof req.body?.seriesId === 'string' ? req.body.seriesId : null,
+    });
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'SECURITY',
+          eventType: 'CONTENT_REPORTED',
+          label: `Signalement envoyé (${typeof req.body?.reasonId === 'string' ? req.body.reasonId : 'OTHER'})`,
+          screenName: 'React.',
+          targetId: String(req.params.postId || ''),
+          targetLabel: report.id,
+        },
+      ],
     });
     res.status(201).json({ status: 'ok', report });
   });
@@ -2754,6 +2862,29 @@ export function createDropApiApp(): express.Express {
       },
     });
     broadcastFeedSse('STATUS_CREATED', created);
+    const statusTrackTitle =
+      typeof created.target?.title === 'string'
+        ? created.target.title
+        : typeof created.target?.trackTitle === 'string'
+          ? created.target.trackTitle
+          : null;
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'REACT',
+          eventType: 'STATUS_PUBLISHED',
+          label: statusTrackTitle
+            ? `Statut 4h publié sur « ${statusTrackTitle} »`
+            : 'Statut 4h publié',
+          screenName: 'React.',
+          targetId: created.id,
+          targetLabel: statusTrackTitle || 'Statut 4h',
+        },
+      ],
+    });
     res.status(201).json({ status: 'ok', statusItem: created });
   });
 
@@ -3253,6 +3384,34 @@ export function createDropApiApp(): express.Express {
         campaignId: req.body.campaignId,
       });
       await flushPlaybackSessionPersistence(session.sessionId);
+      const startedTrack = catalogCache
+        .flatMap((alb) => alb.tracks)
+        .find((t) => t.id === req.body.trackId);
+      await recordUserActivityEvents({
+        userId,
+        userEmail: req.authUser!.email ?? null,
+        userName: req.authUser!.displayName ?? null,
+        events: [
+          {
+            category: 'AUDIO',
+            eventType: 'TRACK_PLAY_START',
+            label: startedTrack
+              ? `Écoute lancée : « ${startedTrack.title} » — ${startedTrack.artist}`
+              : `Écoute lancée (titre ${req.body.trackId})`,
+            screenName: 'Lecteur',
+            targetId: req.body.trackId,
+            targetLabel: startedTrack
+              ? `${startedTrack.title} — ${startedTrack.artist}`
+              : req.body.trackId,
+            metadata: {
+              trackTitle: startedTrack?.title || req.body.trackId,
+              artistName: startedTrack?.artist || 'Artiste DROP',
+              album: startedTrack?.album || 'Single',
+              streamCategory: session.streamCategory,
+            },
+          },
+        ],
+      });
       res.status(201).json({
         status: 'ok',
         sessionId: session.sessionId,
@@ -3313,6 +3472,33 @@ export function createDropApiApp(): express.Express {
         return;
       }
       await flushPlaybackSessionPersistence(sessionId);
+      const validatedTrack = result.trackId
+        ? catalogCache.flatMap((alb) => alb.tracks).find((t) => t.id === result.trackId)
+        : undefined;
+      await recordUserActivityEvents({
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email ?? null,
+        userName: req.authUser!.displayName ?? null,
+        events: [
+          {
+            category: 'AUDIO',
+            eventType: 'TRACK_STREAM_VALIDATED',
+            label: validatedTrack
+              ? `Écoute validée (${Math.round(req.body.reportedSeconds)}s) : « ${validatedTrack.title} » — ${validatedTrack.artist}`
+              : `Écoute validée (${Math.round(req.body.reportedSeconds)}s)`,
+            screenName: 'Lecteur',
+            targetId: result.trackId || sessionId,
+            targetLabel: validatedTrack
+              ? `${validatedTrack.title} — ${validatedTrack.artist}`
+              : result.trackId || sessionId,
+            metadata: {
+              trackTitle: validatedTrack?.title || result.trackId || 'Titre',
+              artistName: validatedTrack?.artist || 'Artiste DROP',
+              listenedSeconds: Math.round(req.body.reportedSeconds),
+            },
+          },
+        ],
+      });
       res.status(200).json({ status: 'ok', ...result });
     }
   );
@@ -3380,6 +3566,66 @@ export function createDropApiApp(): express.Express {
         },
       });
 
+      const syncActivityEvents: Array<{
+        category: ActivityEventCategory;
+        eventType: string;
+        label: string;
+        screenName: string;
+        targetId: string;
+        targetLabel: string;
+        metadata: Record<string, unknown>;
+      }> = [];
+      for (const ev of req.body.events.slice(0, 20)) {
+        const matchedTrack = catalogCache.flatMap((alb) => alb.tracks).find((t) => t.id === ev.trackId);
+        const trackTitle = matchedTrack?.title || ev.trackId;
+        const artistName = matchedTrack?.artist || 'Artiste DROP';
+        const targetLabel = `${trackTitle} — ${artistName}`;
+        if (ev.type === 'PLAY_VALIDATED' || ev.type === 'PLAY_COMPLETE' || ev.type === 'LOOP') {
+          syncActivityEvents.push({
+            category: 'AUDIO',
+            eventType: ev.type === 'LOOP' ? 'TRACK_REPLAY' : 'TRACK_STREAM_VALIDATED',
+            label: `Écoute ${ev.isOffline ? 'hors-ligne synchronisée' : 'validée'} : « ${trackTitle} » — ${artistName}`,
+            screenName: 'Lecteur',
+            targetId: ev.trackId,
+            targetLabel,
+            metadata: {
+              trackTitle,
+              artistName,
+              listenedSeconds: Math.round(ev.listenSeconds || 30),
+              offline: Boolean(ev.isOffline),
+            },
+          });
+        } else if (ev.type === 'LIKE') {
+          syncActivityEvents.push({
+            category: 'AUDIO',
+            eventType: 'TRACK_LIKED',
+            label: `Titre aimé : « ${trackTitle} » — ${artistName}`,
+            screenName: 'Lecteur',
+            targetId: ev.trackId,
+            targetLabel,
+            metadata: { trackTitle, artistName },
+          });
+        } else if (ev.type === 'SHARE') {
+          syncActivityEvents.push({
+            category: 'AUDIO',
+            eventType: 'TRACK_SHARED',
+            label: `Titre partagé : « ${trackTitle} » — ${artistName}`,
+            screenName: 'Lecteur',
+            targetId: ev.trackId,
+            targetLabel,
+            metadata: { trackTitle, artistName },
+          });
+        }
+      }
+      if (syncActivityEvents.length > 0) {
+        await recordUserActivityEvents({
+          userId: req.authUser!.id,
+          userEmail: req.authUser!.email ?? null,
+          userName: req.authUser!.displayName ?? null,
+          events: syncActivityEvents,
+        });
+      }
+
       res.status(200).json({
         status: 'ok',
         ...summary,
@@ -3427,6 +3673,20 @@ export function createDropApiApp(): express.Express {
         res.status(result.alreadyClaimed ? 409 : 400).json({ status: 'error', message: result.error });
         return;
       }
+      await recordUserActivityEvents({
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email ?? null,
+        userName: req.authUser!.displayName ?? null,
+        events: [
+          {
+            category: 'ECONOMY',
+            eventType: 'DAILY_REWARD_CLAIMED',
+            label: `Voucher quotidien récupéré (+${result.rewardTokens} jetons, jour ${result.streakDay})`,
+            screenName: 'Récompenses',
+            metadata: { rewardTokens: result.rewardTokens, streakDay: result.streakDay },
+          },
+        ],
+      });
       res.status(200).json({ status: 'ok', ...result });
     }
   );
@@ -3451,6 +3711,21 @@ export function createDropApiApp(): express.Express {
         });
         return;
       }
+      await recordUserActivityEvents({
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email ?? null,
+        userName: req.authUser!.displayName ?? null,
+        events: [
+          {
+            category: 'ECONOMY',
+            eventType: 'SPONSORED_MISSION_COMPLETED',
+            label: `Mission sponsorisée validée (+${result.rewardTokens} jetons)`,
+            screenName: 'Missions',
+            targetId: req.body.campaignId,
+            metadata: { rewardTokens: result.rewardTokens },
+          },
+        ],
+      });
       res.status(200).json({ status: 'ok', ...result });
     }
   );
@@ -3569,6 +3844,21 @@ export function createDropApiApp(): express.Express {
       res.status(result.statusCode).json({ status: 'error', message: result.error });
       return;
     }
+    await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: [
+        {
+          category: 'AUDIO',
+          eventType: 'OFFLINE_DOWNLOAD',
+          label: `Téléchargement hors-ligne confirmé (${result.ticket.trackId})`,
+          screenName: 'Hors-ligne',
+          targetId: result.ticket.trackId,
+          targetLabel: result.ticket.trackId,
+        },
+      ],
+    });
     res.status(200).json({
       status: 'ok',
       downloadAuthToken: result.downloadAuthToken,
@@ -6136,6 +6426,28 @@ export function createDropApiApp(): express.Express {
         targetId: new Date().toISOString().slice(0, 10),
         isPremiumSubscriber: isPrem,
       }).catch(() => null);
+      await recordUserActivityEvents({
+        userId: req.authUser!.id,
+        userEmail: req.authUser!.email ?? null,
+        userName: req.authUser!.displayName ?? null,
+        events: [
+          {
+            sessionId: session.id,
+            category: 'AUTH',
+            eventType: 'SESSION_CONNECT',
+            label: `Connexion sur ${session.deviceLabel} (${session.browserName})`,
+            screenName: 'Session',
+            targetId: session.deviceId,
+            targetLabel: session.geoLabel,
+            deviceLabel: session.deviceLabel,
+            metadata: {
+              os: session.osName,
+              network: session.networkType || 'web',
+              ipMasked: session.ipMasked,
+            },
+          },
+        ],
+      });
       res.status(200).json({
         status: 'ok',
         session,
@@ -6183,11 +6495,29 @@ export function createDropApiApp(): express.Express {
     validateBody(sessionDisconnectSchema),
     async (req, res) => {
       clearRealtimeListeningPulse(req.body.sessionId);
+      const disconnectedUserId = req.authUser?.id ?? req.body.userId;
       await recordSessionDisconnect({
         sessionId: req.body.sessionId,
-        userId: req.authUser?.id ?? req.body.userId,
+        userId: disconnectedUserId,
         reason: req.body.reason || 'LOGOUT',
       });
+      if (disconnectedUserId) {
+        await recordUserActivityEvents({
+          userId: disconnectedUserId,
+          userEmail: req.authUser?.email ?? null,
+          userName: req.authUser?.displayName ?? null,
+          events: [
+            {
+              sessionId: req.body.sessionId,
+              category: 'AUTH',
+              eventType: 'SESSION_DISCONNECT',
+              label: `Déconnexion (${req.body.reason || 'LOGOUT'})`,
+              screenName: 'Session',
+              metadata: { reason: req.body.reason || 'LOGOUT' },
+            },
+          ],
+        });
+      }
       res.status(200).json({ status: 'ok' });
     }
   );
@@ -6241,7 +6571,7 @@ export function createDropApiApp(): express.Express {
       return;
     }
     const rawLimit = Number(req.query.limit);
-    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(400, Math.floor(rawLimit)) : 200;
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, Math.floor(rawLimit)) : 500;
     const dossier = await getAdminUserFullActivityHistory(userId, { limit });
     res.status(200).json({ status: 'ok', dossier });
   });

@@ -40,6 +40,11 @@ import {
   startSessionAudit24x7,
 } from './shared/services/sessionAuditClient.service';
 import {
+  flushUserAppActivityNow,
+  setUserActivityAccessToken,
+  trackUserAppActivity,
+} from './shared/services/userActivityTracker.service';
+import {
   startLivePresenceClient,
   stopLivePresenceClient,
 } from './shared/services/realtimePresence.service';
@@ -832,6 +837,7 @@ export function App() {
     };
 
     const onPageExit = () => {
+      flushUserAppActivityNow(accessToken);
       stopLivePresenceClient({
         userId: activeUid,
         userEmail: activeEmail,
@@ -864,9 +870,42 @@ export function App() {
     };
   }, [isAccessGranted, accessToken, authUser?.id, authUser?.email, authUser?.displayName, clientSessionId]);
 
-  // Impulsion temps réel immédiate (anonymisée côté serveur) dès lecture / changement de titre / pause
+  // Synchronise le token d'accès vers le tracker d'activité léger (zéro import croisé shared -> features)
+  useEffect(() => {
+    setUserActivityAccessToken(accessToken ?? null);
+    if (accessToken) {
+      flushUserAppActivityNow(accessToken);
+    }
+  }, [accessToken]);
+
+  const lastLoggedTrackPlayRef = useRef<{ trackId: string; atMs: number } | null>(null);
+
+  // Impulsion temps réel immédiate (anonymisée côté serveur) + journal permanent d'écoute par titre
   useEffect(() => {
     if (!isAccessGranted || !accessToken || !authUser || partnerStudioSlug || isBugadaPortalRoute) return;
+    if (ctrl.isPlaying && ctrl.currentTrack?.id) {
+      const nowMs = Date.now();
+      const prev = lastLoggedTrackPlayRef.current;
+      const isNewPlayEvent =
+        !prev || prev.trackId !== ctrl.currentTrack.id || nowMs - prev.atMs > 25_000;
+      if (isNewPlayEvent) {
+        lastLoggedTrackPlayRef.current = { trackId: ctrl.currentTrack.id, atMs: nowMs };
+        trackUserAppActivity({
+          category: 'AUDIO',
+          eventType: 'TRACK_PLAY_START',
+          label: `Écoute de « ${ctrl.currentTrack.title} » — ${ctrl.currentTrack.artist}`,
+          screenName: 'Lecteur',
+          targetId: ctrl.currentTrack.id,
+          targetLabel: `${ctrl.currentTrack.title} — ${ctrl.currentTrack.artist}`,
+          metadata: {
+            trackTitle: ctrl.currentTrack.title,
+            artistName: ctrl.currentTrack.artist,
+            album: ctrl.currentTrack.album || 'Single',
+            audioQuality: livePlaybackRef.current.audioQuality || 'OPUS_128',
+          },
+        });
+      }
+    }
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     const pb = livePlaybackRef.current;
     void sendSessionAuditHeartbeat({
@@ -1123,6 +1162,7 @@ export function App() {
     }
     claimedForUserIdRef.current = null;
     setDeviceLockStatus('IDLE');
+    flushUserAppActivityNow(accessToken);
     stopLivePresenceClient({
       userId: authUser?.id,
       userEmail: authUser?.email,

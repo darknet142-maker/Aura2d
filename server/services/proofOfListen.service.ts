@@ -196,6 +196,7 @@ export function validatePlaybackSession(params: {
   valid: boolean;
   countedForBugadaAndCharts: boolean;
   ecgEarned: number;
+  trackId?: string;
   streamCategory?: StreamCategory;
   rejectionReason?: string;
 } {
@@ -308,6 +309,7 @@ export function validatePlaybackSession(params: {
       valid: true,
       countedForBugadaAndCharts: false,
       ecgEarned: 0,
+      trackId: session.trackId,
       streamCategory: 'SPONSORED_STREAM',
     };
   }
@@ -333,6 +335,7 @@ export function validatePlaybackSession(params: {
     valid: true,
     countedForBugadaAndCharts: true,
     ecgEarned: planSpec.ecgWeight,
+    trackId: session.trackId,
     streamCategory: 'ORGANIC_STREAM',
   };
 }

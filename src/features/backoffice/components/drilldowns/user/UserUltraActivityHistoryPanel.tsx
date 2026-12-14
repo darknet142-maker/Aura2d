@@ -147,7 +147,9 @@ export const UserUltraActivityHistoryPanel: React.FC<UserUltraActivityHistoryPan
   const [dossier, setDossier] = useState<AdminUserFullHistoryDossier | null>(initialDossier);
   const [loading, setLoading] = useState(!initialDossier);
   const [refreshing, setRefreshing] = useState(false);
-  const [activeSubView, setActiveSubView] = useState<'TIMELINE' | 'SESSIONS' | 'BEHAVIOR'>('TIMELINE');
+  const [activeSubView, setActiveSubView] = useState<
+    'TIMELINE' | 'TRACKS_AND_COUNTS' | 'SESSIONS' | 'BEHAVIOR'
+  >('TIMELINE');
   const [groupByDay, setGroupByDay] = useState<boolean>(true);
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ActivityEventCategory>('ALL');
   const [periodFilter, setPeriodFilter] = useState<'24H' | '7D' | '30D' | 'ALL'>('ALL');
@@ -162,7 +164,7 @@ export const UserUltraActivityHistoryPanel: React.FC<UserUltraActivityHistoryPan
     setRefreshing(true);
     try {
       const res = await fetch(
-        `/api/admin/users/${encodeURIComponent(userId)}/activity-history?limit=250`,
+        `/api/admin/users/${encodeURIComponent(userId)}/activity-history?limit=500`,
         {
           headers: { Authorization: `Bearer ${accessToken}` },
         }
@@ -296,9 +298,12 @@ export const UserUltraActivityHistoryPanel: React.FC<UserUltraActivityHistoryPan
                 {analytics.primaryUsageProfile}
               </span>
             )}
+            <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-200">
+              Archive permanente · zéro perte
+            </span>
           </div>
           <p className="text-[11px] text-[#9CA3B8]">
-            Traçabilité horodatée à la seconde : connexions/déconnexions, écrans visités, écoutes, créations React., missions et événements sécurité.
+            Traçabilité horodatée permanente (conservée même après déconnexion) : connexions/déconnexions, chansons écoutées (×N), actions détaillées, créations React. et sécurité.
           </p>
         </div>
 
@@ -397,6 +402,10 @@ export const UserUltraActivityHistoryPanel: React.FC<UserUltraActivityHistoryPan
         <div className="flex items-center gap-1 flex-wrap">
           {([
             { id: 'TIMELINE', label: `Chronologie complète (${filteredEvents.length})` },
+            {
+              id: 'TRACKS_AND_COUNTS',
+              label: `Titres & Compteurs (${analytics?.topTracksPlayed?.length ?? 0} titres)`,
+            },
             { id: 'SESSIONS', label: `Connexions / Déconnexions (${sessions.length})` },
             { id: 'BEHAVIOR', label: 'Analyse d’usage & Heatmaps' },
           ] as const).map((sub) => (
@@ -648,6 +657,128 @@ export const UserUltraActivityHistoryPanel: React.FC<UserUltraActivityHistoryPan
               </tbody>
             </table>
           )}
+        </div>
+      )}
+
+      {/* VUE 2B : TITRES ÉCOUTÉS (×N) & RÉCAPITULATIF EXHAUSTIF DES ACTIONS */}
+      {activeSubView === 'TRACKS_AND_COUNTS' && analytics && (
+        <div data-testid="admin-history-tracks-counts-view" className="space-y-4">
+          {/* Tableau 1 : Chansons écoutées par cet utilisateur (titre, artiste, nombre d'écoutes, première & dernière écoute) */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/[0.02]">
+              <h4 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+                <Headphones className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Chansons écoutées par {userName}</span>
+              </h4>
+              <span className="text-[10.5px] text-emerald-300 font-bold tabular-nums">
+                {analytics.totalTracksListenedCount ?? 0} écoute(s) · {analytics.uniqueTracksListenedCount ?? 0} titre(s) distinct(s)
+              </span>
+            </div>
+            {(analytics.topTracksPlayed?.length ?? 0) === 0 ? (
+              <div className="p-6 text-center text-xs text-[#8E95A8]">
+                Aucune écoute audio détaillée encore enregistrée pour cet utilisateur.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[680px]">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] text-[10px] uppercase text-[#8E95A8] bg-white/[0.015]">
+                      <th className="py-2.5 px-3">Chanson &amp; Artiste</th>
+                      <th className="py-2.5 px-3 text-right">Nb d&apos;écoutes</th>
+                      <th className="py-2.5 px-3 text-right">Validées (30s+)</th>
+                      <th className="py-2.5 px-3 text-right">Temps cumulé</th>
+                      <th className="py-2.5 px-3">Première écoute</th>
+                      <th className="py-2.5 px-3">Dernière écoute</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {analytics.topTracksPlayed.map((tr) => (
+                      <tr key={tr.trackId} className="hover:bg-white/[0.02]">
+                        <td className="py-2.5 px-3">
+                          <span className="block text-white font-bold">{tr.trackTitle}</span>
+                          <span className="block text-[10px] text-[#8E95A8]">{tr.artistName}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-black text-amber-300 tabular-nums">
+                          ×{tr.playCount}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-bold text-emerald-300 tabular-nums">
+                          {tr.validatedStreamsCount}
+                        </td>
+                        <td className="py-2.5 px-3 text-right text-[#CBD5E1] tabular-nums">
+                          {tr.totalListenedSeconds > 0 ? fmtDuration(tr.totalListenedSeconds) : '—'}
+                        </td>
+                        <td className="py-2.5 px-3 text-[#9CA3B8] tabular-nums">
+                          {fmtExact(tr.firstPlayedAtIso)}
+                        </td>
+                        <td className="py-2.5 px-3 text-white font-semibold tabular-nums">
+                          {fmtExact(tr.lastPlayedAtIso)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Tableau 2 : Toutes les actions effectuées ("a fait Z chose, tant de fois, à telle heure") */}
+          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
+            <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/[0.02]">
+              <h4 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-amber-300" />
+                <span>Compteur complet de toutes les actions réalisées</span>
+              </h4>
+              <span className="text-[10.5px] text-amber-300 font-bold tabular-nums">
+                {analytics.actionCountsTable?.length ?? 0} type(s) d&apos;action
+              </span>
+            </div>
+            {(analytics.actionCountsTable?.length ?? 0) === 0 ? (
+              <div className="p-6 text-center text-xs text-[#8E95A8]">
+                Aucune action cumulée pour le moment.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[680px]">
+                  <thead>
+                    <tr className="border-b border-white/[0.08] text-[10px] uppercase text-[#8E95A8] bg-white/[0.015]">
+                      <th className="py-2.5 px-3">Catégorie</th>
+                      <th className="py-2.5 px-3">Action / Type</th>
+                      <th className="py-2.5 px-3 text-right">Occurrences</th>
+                      <th className="py-2.5 px-3">Première fois</th>
+                      <th className="py-2.5 px-3">Dernière fois</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {analytics.actionCountsTable.map((act) => (
+                      <tr key={act.eventType} className="hover:bg-white/[0.02]">
+                        <td className="py-2.5 px-3">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${CATEGORY_META[act.category].badgeCls}`}
+                          >
+                            {CATEGORY_META[act.category].icon}
+                            <span>{CATEGORY_META[act.category].label}</span>
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className="block text-white font-semibold">{act.label}</span>
+                          <span className="block text-[10px] text-[#7C8496]">{act.eventType}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-black text-amber-300 tabular-nums">
+                          ×{act.count}
+                        </td>
+                        <td className="py-2.5 px-3 text-[#9CA3B8] tabular-nums">
+                          {fmtExact(act.firstAtIso)}
+                        </td>
+                        <td className="py-2.5 px-3 text-white font-semibold tabular-nums">
+                          {fmtExact(act.lastAtIso)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

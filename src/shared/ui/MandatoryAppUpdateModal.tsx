@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_DRAWER } from './springMotion';
 import { DropEntitySignature } from './DropEntitySignature';
@@ -26,9 +26,11 @@ const RIGHT_EQ_COLUMNS = [5, 8, 11, 7, 10, 6, 4];
 
 /**
  * Carte modale de mise à jour OBLIGATOIRE centrée à l'écran (D.A. luxe obsidienne, or & carmin) :
- * - Rendue dans un portail `document.body` avec `pointer-events-auto` et `z-[9999]`
- * - Casque studio 3D noir & or sur socle en PNG 100 % transparent (`/drop-update-headphones.png`)
- * - Logo officiel DROP uniquement, police unique Plus Jakarta Sans
+ * - Logo officiel DROP (haut gauche) + pilule « Mise à jour » (haut droite, sans icône) intégrés
+ *   directement sur le bloc visuel du casque studio 3D (`/drop-update-headphones.png`)
+ * - Liste aléatoire des nouveautés (incluant toujours « Correctifs de sécurité ») accessible via
+ *   un bouton déroulant dédié, SANS animation sur les textes pour une lecture immédiate
+ * - Signature discrète DROP, une entité de Mmedia Universe en pied de carte
  * - Zéro bouton fermer / Plus tard, clic extérieur et Escape neutralisés
  */
 export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = ({
@@ -39,14 +41,19 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
   onConfirmUpdate,
 }) => {
   const [progressPct, setProgressPct] = useState(0);
+  const [isChangelogExpanded, setIsChangelogExpanded] = useState(false);
   const uid = useId().replace(/:/g, '');
+
   const randomizedReleaseNotes = useMemo(
     () => (isOpen ? buildRandomizedUpdateChangelog(changelog) : []),
     [isOpen, changelog]
   );
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setIsChangelogExpanded(false);
+      return;
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -62,7 +69,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
       setProgressPct(0);
       return;
     }
-
+    setIsChangelogExpanded(false);
     setProgressPct(16);
     const t1 = window.setTimeout(() => setProgressPct(44), 320);
     const t2 = window.setTimeout(() => setProgressPct(76), 720);
@@ -103,136 +110,132 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_DRAWER}
-        className="relative w-full max-w-[398px] pt-2 pointer-events-auto text-[#F5F2EB] my-auto"
+        className="relative w-full max-w-[392px] pointer-events-auto text-[#F5F2EB] my-auto"
       >
-        {/* ENSEMBLE MULTI-COQUES SCULPTÉES : LOGO & TEXTES TOUJOURS AU PREMIER PLAN */}
-        <div className="relative w-full">
-          {/* COUCHE 1 (z-40) : EN-TÊTE LOGO OFFICIEL DROP + BADGE MISE À JOUR (JAMAIS DERRIÈRE UNE CARTE) */}
-          <div className="drop-luxury-sheen relative z-40 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-4">
-            <div className="relative z-50 flex items-center justify-between gap-2">
-              <picture className="inline-flex items-center">
-                <source srcSet="/drop-logo.webp" type="image/webp" />
+        {/* COQUE LUXE UNIFIÉE : BORDURE MÉTALLIQUE OR / CARMIN + ÉPURES SCULPTÉES */}
+        <div className="relative w-full rounded-[30px] p-[1.5px] bg-[linear-gradient(155deg,#FFF4BE_0%,#E4B03C_24%,#4B2714_48%,#C91D37_72%,#E6B240_92%,#FFF0B2_100%)] shadow-[0_28px_80px_rgba(0,0,0,0.85)]">
+          <div className="relative w-full rounded-[28.5px] bg-[#08090E] overflow-hidden">
+            {/* BLOC SUPÉRIEUR HERO CASQUE : LOGO DROP (GAUCHE) + PILULE « MISE À JOUR » (DROITE) SUR LA MÊME SECTION */}
+            <div
+              data-testid="drop-update-headphones-hero"
+              className="drop-luxury-sheen relative px-4 sm:px-5 pt-4 pb-5 bg-[linear-gradient(180deg,#161116_0%,#0B0A10_62%,#07080D_100%)] overflow-hidden"
+            >
+              {/* Éclairage ambiant studio : or chaleureux gauche, carmin subtil droite */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_22%,rgba(235,178,52,0.20)_0%,transparent_52%),radial-gradient(ellipse_at_88%_38%,rgba(222,27,52,0.32)_0%,transparent_54%),radial-gradient(ellipse_at_50%_92%,rgba(235,178,52,0.14)_0%,transparent_48%)]"
+              />
+
+              {/* Arches sculptées métalliques en arrière-plan du bloc casque */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-3 top-14 bottom-0 rounded-t-[26px] border-t border-x border-[#E5B84B]/22 bg-gradient-to-b from-white/[0.025] to-transparent"
+              />
+
+              {/* En-tête intégré directement sur le bloc casque (toujours au premier plan z-30) */}
+              <div className="relative z-30 flex items-center justify-between gap-3">
+                <picture className="inline-flex items-center">
+                  <source srcSet="/drop-logo.webp" type="image/webp" />
+                  <img
+                    src="/drop-logo.png"
+                    alt="DROP"
+                    draggable={false}
+                    decoding="async"
+                    className="h-[21px] sm:h-[23px] w-auto object-contain select-none"
+                  />
+                </picture>
+                <span
+                  data-testid="drop-update-pill"
+                  className="px-3.5 py-1 rounded-full bg-[#090A10]/92 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F6E8C6] shadow-[inset_0_1px_0_rgba(255,244,190,0.25)]"
+                >
+                  Mise à jour
+                </span>
+              </div>
+
+              {/* Scène Casque Studio 3D sur socle + Égaliseur LED carmin flanqué à gauche et à droite */}
+              <div className="relative z-20 mt-1.5 flex items-center justify-center min-h-[168px] sm:min-h-[184px]">
+                {/* Barres LED rouge carmin gauche & droite */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-3 flex items-end justify-between gap-4 h-[60px] z-10"
+                >
+                  <div className="flex items-end gap-[3.5px]">
+                    {LEFT_EQ_COLUMNS.map((segs, colIdx) => (
+                      <div key={`l-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
+                        {Array.from({ length: segs }).map((_, segIdx) => (
+                          <span
+                            key={segIdx}
+                            className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
+                              isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
+                            }`}
+                            style={{
+                              opacity: 0.3 + (segIdx / Math.max(1, segs)) * 0.65,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-end gap-[3.5px]">
+                    {RIGHT_EQ_COLUMNS.map((segs, colIdx) => (
+                      <div key={`r-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
+                        {Array.from({ length: segs }).map((_, segIdx) => (
+                          <span
+                            key={segIdx}
+                            className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
+                              isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
+                            }`}
+                            style={{
+                              opacity: 0.3 + (segIdx / Math.max(1, segs)) * 0.65,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Casque Studio 3D noir & or */}
                 <img
-                  src="/drop-logo.png"
-                  alt="DROP"
+                  src="/drop-update-headphones.png"
+                  alt="Nouvelle mise à jour Drop"
+                  width={420}
+                  height={386}
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
                   draggable={false}
-                  decoding="async"
-                  className="h-[22px] sm:h-[24px] w-auto object-contain select-none"
+                  className={`relative z-20 pointer-events-none select-none w-[184px] sm:w-[206px] h-auto transition-transform duration-500 ${
+                    isApplying ? 'scale-[1.03]' : 'scale-100'
+                  }`}
                 />
-              </picture>
-              <span className="px-3 py-1 rounded-full bg-[#090A0F]/95 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4]">
-                Mise à jour
-              </span>
-            </div>
-          </div>
-
-          {/* COUCHE 2 (z-20) : SCÈNE VISUELLE CASQUE STUDIO + ÉGALISEUR LED ROUGE (SANS CHEVAUCHER LE LOGO NI LE TITRE) */}
-          <div className="relative z-20 -mt-2 rounded-t-[24px] border-t border-x border-[#E5B84B]/60 bg-gradient-to-b from-[#110D12] via-[#0A0A0F] to-[#08090D] pt-3 pb-4 px-4 overflow-hidden shadow-[0_-8px_28px_rgba(0,0,0,0.65)]">
-            {/* Halos latéraux or à gauche et carmin à droite */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_12%_35%,rgba(235,178,52,0.16)_0%,transparent_48%),radial-gradient(ellipse_at_88%_42%,rgba(222,27,52,0.28)_0%,transparent_52%)]"
-            />
-
-            {/* Casque studio 3D centré dans sa propre zone visuelle */}
-            <div className="relative z-20 flex items-center justify-center py-1">
-              <img
-                src="/drop-update-headphones.png"
-                alt="Nouvelle mise à jour Drop"
-                width={420}
-                height={386}
-                loading="eager"
-                decoding="sync"
-                fetchPriority="high"
-                draggable={false}
-                className={`pointer-events-none select-none w-[176px] sm:w-[196px] h-auto transition-transform duration-700 ${
-                  isApplying ? 'scale-[1.03]' : 'scale-100'
-                }`}
-              />
-            </div>
-
-            {/* Barres LED rouge carmin gauche & droite */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 bottom-5 flex items-end justify-between gap-6 h-[52px] z-10"
-            >
-              <div className="flex items-end gap-[3.5px]">
-                {LEFT_EQ_COLUMNS.map((segs, colIdx) => (
-                  <div key={`l-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
-                    {Array.from({ length: segs }).map((_, segIdx) => (
-                      <span
-                        key={segIdx}
-                        className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
-                          isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
-                        }`}
-                        style={{
-                          opacity: 0.28 + (segIdx / Math.max(1, segs)) * 0.65,
-                        }}
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-end gap-[3.5px]">
-                {RIGHT_EQ_COLUMNS.map((segs, colIdx) => (
-                  <div key={`r-${colIdx}`} className="flex flex-col-reverse gap-[2px]">
-                    {Array.from({ length: segs }).map((_, segIdx) => (
-                      <span
-                        key={segIdx}
-                        className={`w-[4px] h-[2.5px] rounded-[1px] bg-[#DE1B34] ${
-                          isApplying ? 'animate-pulse motion-reduce:animate-none' : ''
-                        }`}
-                        style={{
-                          opacity: 0.28 + (segIdx / Math.max(1, segs)) * 0.65,
-                        }}
-                      />
-                    ))}
-                  </div>
-                ))}
               </div>
             </div>
-          </div>
 
-          {/* COUCHE 3 (z-30) : COQUE PRINCIPALE SCULPTÉE INFÉRIEURE (TITRE + CTA CARMIN/OR + SIGNATURE) */}
-          <div className="relative z-30 -mt-2 rounded-[28px] overflow-hidden">
-            {/* Cadre vectoriel net à dégradé champagne-or gauche & carmin-or droite */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 398 290"
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 w-full h-full"
-            >
-              <defs>
-                <linearGradient id={`upd-bg-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#141318" />
-                  <stop offset="48%" stopColor="#090A0F" />
-                  <stop offset="100%" stopColor="#12090D" />
-                </linearGradient>
-                <linearGradient id={`upd-rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#FFF5C4" />
-                  <stop offset="28%" stopColor="#EBB946" />
-                  <stop offset="56%" stopColor="#C81E37" />
-                  <stop offset="80%" stopColor="#E6B240" />
-                  <stop offset="100%" stopColor="#FFF0B2" />
-                </linearGradient>
-              </defs>
-              <rect
-                x="1.5"
-                y="1.5"
-                width="395"
-                height="287"
-                rx="27"
-                fill={`url(#upd-bg-${uid})`}
-                stroke={`url(#upd-rim-${uid})`}
-                strokeWidth="2"
-              />
-            </svg>
+            {/* BLOC INFÉRIEUR SCULPTÉ : TITRE BICOLORE, BOUTON DÉROULANT NOUVEAUTÉS (SANS ANIMATION), CTA CARMIN-OR & PETITE SIGNATURE */}
+            <div className="relative z-30 -mt-3 rounded-t-[26px] border-t border-[#E5B84B]/60 bg-[linear-gradient(180deg,#121017_0%,#0A0A10_45%,#0D080C_100%)] px-5 sm:px-6 pt-5 pb-4 text-center space-y-3.5 shadow-[0_-12px_32px_rgba(0,0,0,0.82)]">
+              {/* Liseré supérieur champagne-or subtil */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 4"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute top-0 inset-x-6 h-[2px] w-[calc(100%-3rem)]"
+              >
+                <defs>
+                  <linearGradient id={`upd-top-rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="rgba(245,202,92,0)" />
+                    <stop offset="35%" stopColor="rgba(255,244,190,0.85)" />
+                    <stop offset="65%" stopColor="rgba(222,27,52,0.65)" />
+                    <stop offset="100%" stopColor="rgba(245,202,92,0)" />
+                  </linearGradient>
+                </defs>
+                <rect x="0" y="0" width="360" height="2" fill={`url(#upd-top-rim-${uid})`} />
+              </svg>
 
-            <div className="relative z-10 px-5 sm:px-6 pt-5 pb-5 text-center space-y-3.5">
-              {/* Titre bicolore fidèle à la maquette (Blanc pur + Or métallisé) */}
+              {/* Titre bicolore fidèle à la maquette */}
               <h2
                 id="drop-mandatory-update-title"
-                className="text-[22px] sm:text-[24px] font-extrabold tracking-tight leading-[1.12]"
+                className="text-[23px] sm:text-[25px] font-extrabold tracking-tight leading-[1.12]"
               >
                 {isApplying ? (
                   <span className="block bg-gradient-to-b from-[#FFF3BC] via-[#F5C245] to-[#D4921A] bg-clip-text text-transparent">
@@ -251,13 +254,13 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
               {/* Filet lumineux horizontal champagne-or */}
               <div
                 aria-hidden="true"
-                className="mx-auto h-[1px] w-full bg-gradient-to-r from-transparent via-[#F5CA5C]/75 to-transparent"
+                className="mx-auto h-[1px] w-full bg-gradient-to-r from-transparent via-[#F5CA5C]/70 to-transparent"
               />
 
-              {/* Description courte et nette */}
+              {/* Description courte */}
               <p
                 id="drop-mandatory-update-desc"
-                className="text-[12px] sm:text-[12.5px] text-[#C5CBD8] leading-relaxed px-1"
+                className="text-[12px] sm:text-[12.5px] text-[#C8CEDB] leading-relaxed px-1"
               >
                 {isApplying ? (
                   LOADING_STEPS[activeStepIndex]
@@ -272,33 +275,56 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 )}
               </p>
 
-              {/* Liste aléatoire des nouveautés (inclut systématiquement « Correctifs de sécurité ») */}
+              {/* Bouton déroulant des nouveautés (ordre aléatoire + « Correctifs de sécurité », ZERO animation sur le texte) */}
               {!isApplying && randomizedReleaseNotes.length > 0 && (
-                <div
-                  data-testid="drop-update-changelog-box"
-                  className="rounded-2xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 text-left space-y-1.5"
-                >
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E5B84B]">
-                    Nouveautés de cette version
-                  </p>
-                  <ul
-                    data-testid="drop-update-changelog-list"
-                    className="space-y-1 text-[11.5px] text-[#DCE1EC] leading-snug"
+                <div className="text-left">
+                  <button
+                    type="button"
+                    data-testid="drop-update-changelog-toggle"
+                    aria-expanded={isChangelogExpanded}
+                    aria-controls={`drop-update-changelog-panel-${uid}`}
+                    onClick={() => setIsChangelogExpanded((prev) => !prev)}
+                    className="w-full min-h-[38px] px-3.5 py-2 rounded-xl bg-white/[0.035] hover:bg-white/[0.06] border border-[#E5B84B]/28 text-[11.5px] font-bold text-[#F3E2B6] flex items-center justify-between gap-2 cursor-pointer"
                   >
-                    {randomizedReleaseNotes.map((note, idx) => (
-                      <li key={`${idx}-${note}`} className="flex items-start gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="mt-[6px] w-1.5 h-1.5 rounded-full bg-[#E5B84B] shrink-0"
-                        />
-                        <span>{note}</span>
-                      </li>
-                    ))}
-                  </ul>
+                    <span>
+                      {isChangelogExpanded
+                        ? 'Masquer les nouveautés'
+                        : `Voir les nouveautés (${randomizedReleaseNotes.length})`}
+                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`w-4 h-4 text-[#E5B84B] shrink-0 ${
+                        isChangelogExpanded ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isChangelogExpanded && (
+                    <div
+                      id={`drop-update-changelog-panel-${uid}`}
+                      data-testid="drop-update-changelog-box"
+                      className="mt-2 rounded-xl bg-[#0D0F16] border border-white/[0.09] px-3.5 py-3 max-h-[180px] overflow-y-auto"
+                    >
+                      <ul
+                        data-testid="drop-update-changelog-list"
+                        className="space-y-2 text-[12px] text-[#E6EAF2] leading-snug"
+                      >
+                        {randomizedReleaseNotes.map((note, idx) => (
+                          <li key={`${idx}-${note}`} className="flex items-start gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="mt-[6px] w-1.5 h-1.5 rounded-full bg-[#E5B84B] shrink-0"
+                            />
+                            <span>{note}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Bouton Carmin-Or sculpté OU barre de progression fluide pendant le chargement */}
+              {/* Bouton Carmin-Or sculpté OU barre de progression fluide pendant l'installation */}
               {isApplying ? (
                 <div className="space-y-2 pt-1">
                   <div
@@ -326,7 +352,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 </div>
               ) : (
                 <div className="pt-0.5">
-                  <div className="p-[2px] rounded-full bg-gradient-to-b from-[#FFE69A]/45 via-[#DE1B34]/35 to-[#8B5D10]/45">
+                  <div className="p-[2px] rounded-full bg-gradient-to-b from-[#FFE69A]/50 via-[#DE1B34]/40 to-[#8B5D10]/50">
                     <button
                       type="button"
                       onClick={onConfirmUpdate}
@@ -344,16 +370,19 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 </div>
               )}
 
-              {/* Pied de carte : filets horizontaux + signature officielle DROP · une entité de Mmedia Universe */}
-              <div className="pt-1.5 flex items-center gap-2.5">
+              {/* Pied de carte : filets horizontaux + petite signature officielle DROP, une entité de Mmedia Universe */}
+              <div className="pt-1 flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-white/30 to-[#E5B84B]/65"
+                  className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-white/25 to-[#E5B84B]/55"
                 />
-                <DropEntitySignature className="shrink-0" />
+                <DropEntitySignature
+                  className="shrink-0 text-[9.5px] text-[#9EA6B8]"
+                  logoClassName="h-[8.5px] w-auto"
+                />
                 <span
                   aria-hidden="true"
-                  className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-white/30 to-[#E5B84B]/65"
+                  className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-white/25 to-[#E5B84B]/55"
                 />
               </div>
             </div>

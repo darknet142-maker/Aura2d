@@ -94,7 +94,7 @@ export const PublicLegalPage: React.FC<PublicLegalPageProps> = ({ docId }) => {
 
         <footer className="rounded-3xl bg-[#0D1017] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <DropEntitySignature className="text-xs font-bold text-[#F5F2EB]" logoClassName="h-[12px] w-auto" />
+            <DropEntitySignature className="text-[10px] font-medium text-[#CBD5E1]" logoClassName="h-[9px] w-auto" />
             <p className="text-[11px] text-[#A3A9BA]">
               Co-fondateur &amp; PDG : {DROP_FOUNDER_CEO} • Développée à {DROP_ORIGIN_DETAIL}.
             </p>
