@@ -36,11 +36,17 @@ import { loadUserTasteProfile } from '../components/TasteOnboardingVibesModal';
 import { useStatusStoriesState } from './useStatusStoriesState';
 import {
   deleteSharedFeedPostRemote,
-  fetchSharedFeedPosts,
+  deleteSharedSeriesRemote,
+  editSharedFeedPostRemote,
+  fetchSharedFeedPostsWithMeta,
+  fetchUserSeriesPreferencesRemote,
+  markSeriesEpisodeWatchedRemote,
   publishSharedFeedPost,
   reactSharedFeedPost,
   reportSharedFeedPostRemote,
   subscribeToRemoteLiveEvents,
+  toggleUserSeriesFollowRemote,
+  updateSharedSeriesRemote,
 } from '../../../services/remoteServerSync';
 import { earnDropPoints } from '../../../shared/services/dropPointsClient.service';
 import type { LegacySocialFeedPost } from '../services/social-feed-normalize.service';
@@ -67,16 +73,23 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   useEffect(() => savePersistedSocialPosts(posts), [posts]);
 
   useEffect(() => {
-    fetchSharedFeedPosts().then((r) => {
-      if (r.length > 0) {
-        setPosts((p) => {
-          const byId = new Map<string, SocialFeedPost>(p.map((x) => [x.id, x]));
-          for (const remote of r) byId.set(remote.id, normalizePost(remote));
-          return Array.from(byId.values()).sort(
-            (a, b) => Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso)
-          );
-        });
+    // Source de vérité unique : base de données Supabase via /api/feed/posts
+    void fetchSharedFeedPostsWithMeta().then(({ reachable, posts: remotePosts }) => {
+      if (reachable) {
+        const normalized = remotePosts
+          .map((remote) => normalizePost(remote))
+          .sort((a, b) => Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso));
+        setPosts(normalized);
+        savePersistedSocialPosts(normalized);
       }
+    });
+    // Hydratation BDD des séries suivies et épisodes déjà vus (synchronisé multi-appareils)
+    void fetchUserSeriesPreferencesRemote().then((prefs) => {
+      if (!prefs) return;
+      setFollowedSeriesIds((prev) => Array.from(new Set([...prefs.followedSeriesIds, ...prev])));
+      setWatchedSeriesEpisodeIds((prev) =>
+        Array.from(new Set([...prefs.watchedEpisodePostIds, ...prev]))
+      );
     });
     return subscribeToRemoteLiveEvents((ev) => {
       if ((ev.type === 'POST_CREATED' || ev.type === 'POST_UPDATED') && ev.payload && typeof ev.payload === 'object') {
@@ -121,6 +134,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
 
   const handleMarkSeriesEpisodeWatched = useCallback((postId: string) => {
     setWatchedSeriesEpisodeIds((prev) => persistWatchedSeriesEpisodeId(postId, prev));
+    void markSeriesEpisodeWatchedRemote(postId);
   }, []);
 
   const handleToggleFollowSeries = useCallback(
@@ -131,12 +145,92 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
         nowFollowed = res.isNowFollowed;
         return res.next;
       });
+      void toggleUserSeriesFollowRemote(seriesId);
       onToast(
         nowFollowed
           ? `Série « ${seriesTitle || 'Réact'} » suivie`
           : `Série retirée de vos suivis`,
         nowFollowed ? 'bg-amber-400' : 'bg-slate-400'
       );
+    },
+    [onToast]
+  );
+
+  const handleEditPost = useCallback(
+    async (
+      postId: string,
+      patch: { caption?: string; episodeTitle?: string | null }
+    ): Promise<boolean> => {
+      const remoteUpdated = await editSharedFeedPostRemote(postId, patch);
+      setPosts((prev) => {
+        const next = prev.map((p) => {
+          if (p.id !== postId) return p;
+          if (remoteUpdated) return normalizePost(remoteUpdated);
+          return {
+            ...p,
+            ...(typeof patch.caption === 'string' ? { caption: patch.caption.trim() } : {}),
+            ...(p.series && patch.episodeTitle !== undefined
+              ? {
+                  series: {
+                    ...p.series,
+                    episodeTitle: patch.episodeTitle?.trim() || undefined,
+                  },
+                }
+              : {}),
+          };
+        });
+        savePersistedSocialPosts(next);
+        return next;
+      });
+      onToast('Publication mise à jour', 'bg-emerald-400');
+      return true;
+    },
+    [onToast]
+  );
+
+  const handleUpdateSeriesMeta = useCallback(
+    async (
+      seriesId: string,
+      patch: { seriesTitle?: string; plannedTotalEpisodes?: number | null }
+    ): Promise<boolean> => {
+      await updateSharedSeriesRemote(seriesId, patch);
+      setPosts((prev) => {
+        const next = prev.map((p) => {
+          if (p.series?.seriesId !== seriesId) return p;
+          return {
+            ...p,
+            series: {
+              ...p.series,
+              ...(patch.seriesTitle?.trim() ? { seriesTitle: patch.seriesTitle.trim() } : {}),
+              ...(patch.plannedTotalEpisodes !== undefined
+                ? { plannedTotalEpisodes: patch.plannedTotalEpisodes }
+                : {}),
+            },
+          };
+        });
+        savePersistedSocialPosts(next);
+        return next;
+      });
+      onToast('Série mise à jour', 'bg-emerald-400');
+      return true;
+    },
+    [onToast]
+  );
+
+  const handleDeleteSeries = useCallback(
+    async (seriesId: string): Promise<boolean> => {
+      await deleteSharedSeriesRemote(seriesId);
+      setPosts((prev) => {
+        const toDelete = prev.filter((p) => p.series?.seriesId === seriesId);
+        toDelete.forEach((p) => {
+          if (p.videoIdbKey) void deleteSocialVideoBlob(p.videoIdbKey);
+        });
+        const next = prev.filter((p) => p.series?.seriesId !== seriesId);
+        savePersistedSocialPosts(next);
+        return next;
+      });
+      onToast('Série supprimée définitivement', 'bg-amber-400');
+      return true;
     },
     [onToast]
   );
@@ -238,12 +332,38 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
     });
     onToast('Recommandation supprimée', 'bg-amber-400');
   }, [actor.id, onToast]);
-  const handleConfirmReport = useCallback((pId: string, reasonId = 'OTHER') => {
-    void reportSharedFeedPostRemote(pId, reasonId);
-    setReportedIds((prev) => { const n = [...prev, pId]; try { window.localStorage.setItem('drop_reported_posts_v1', JSON.stringify(n)); } catch { /* ignore storage */ } return n; });
-    setReportingPost(null);
-    onToast('Publication signalée à la modération et masquée', 'bg-amber-400');
-  }, [onToast]);
+  const handleConfirmReport = useCallback(
+    (
+      pId: string,
+      reasonId = 'OTHER',
+      options?: {
+        reporterExplanation?: string;
+        reportScope?: 'POST' | 'SERIES';
+        seriesId?: string;
+      }
+    ) => {
+      void reportSharedFeedPostRemote(pId, reasonId, options).then((res) => {
+        const refTag = res.reportId ? ` (#${res.reportId.slice(-6).toUpperCase()})` : '';
+        onToast(
+          options?.reportScope === 'SERIES'
+            ? `Série signalée à la modération${refTag}`
+            : `Publication signalée à la modération${refTag}`,
+          'bg-amber-400'
+        );
+      });
+      setReportedIds((prev) => {
+        const n = prev.includes(pId) ? prev : [...prev, pId];
+        try {
+          window.localStorage.setItem('drop_reported_posts_v1', JSON.stringify(n));
+        } catch {
+          /* ignore storage */
+        }
+        return n;
+      });
+      setReportingPost(null);
+    },
+    [onToast]
+  );
 
   const handleCreateFeedPost = useCallback((archetype: PostArchetype, target: SocialTargetSubject, caption: string): boolean => {
     if (countUserActiveProfileItems(actor.id, posts, statusCtrl.activeStatuses) >= MAX_ACTIVE_ITEMS_PER_PROFILE) {
@@ -311,7 +431,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
 
   return {
     posts, rankedPosts, seriesCatalog, creatorOwnSeries, watchedSeriesEpisodeIds, followedSeriesIds,
-    handleMarkSeriesEpisodeWatched, handleToggleFollowSeries,
+    handleMarkSeriesEpisodeWatched, handleToggleFollowSeries, handleEditPost, handleUpdateSeriesMeta, handleDeleteSeries,
     activeLens, setActiveLens, ownActiveItemsCount, maxProfileItems: MAX_ACTIVE_ITEMS_PER_PROFILE,
     isQuotaCleanupOpen, setIsQuotaCleanupOpen, shuffleDiscoveryFeed: () => setRandomSeed((s) => s + 1),
     activeCommentsPostId, setActiveCommentsPostId, isComposerOpen, setIsComposerOpen, reportingPost, setReportingPost,

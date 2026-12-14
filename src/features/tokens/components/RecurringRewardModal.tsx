@@ -14,10 +14,15 @@ import {
 import { DropOfficialLogo } from '../../../components/CoverArtwork';
 import {
   claimDailyRecurringReward,
+  DAILY_STREAK_TIERS,
   getDailyStreakInfo,
   type UserStreakInfo,
 } from '../services/recurring-reward.service';
 import { getOrCreateUserWallet } from '../services/token-ledger.service';
+import {
+  claimServerDailyRewardRemote,
+  fetchServerDailyRewardStatusRemote,
+} from '../../../services/remoteServerSync';
 
 export interface RecurringRewardModalProps {
   isOpen: boolean;
@@ -141,17 +146,38 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
   onToast,
 }) => {
   const [streakInfo, setStreakInfo] = useState<UserStreakInfo>(() => getDailyStreakInfo(userId));
+  const [serverBalance, setServerBalance] = useState<number | null>(null);
   const [isClaiming, setIsClaiming] = useState(false);
   const [justClaimed, setJustClaimed] = useState(false);
   const [sharedOk, setSharedOk] = useState(false);
   const titleId = useId();
 
   useEffect(() => {
-    if (isOpen) {
-      setStreakInfo(getDailyStreakInfo(userId));
-      setJustClaimed(false);
-      setSharedOk(false);
-    }
+    if (!isOpen) return;
+    setStreakInfo(getDailyStreakInfo(userId));
+    setJustClaimed(false);
+    setSharedOk(false);
+
+    // Synchronisation autoritaire depuis Supabase (GET /api/tokens/daily-claim/status)
+    let cancelled = false;
+    void fetchServerDailyRewardStatusRemote().then((remote) => {
+      if (cancelled || !remote) return;
+      const tier = DAILY_STREAK_TIERS[remote.effectiveDay] || DAILY_STREAK_TIERS[1];
+      const hours = Math.floor(remote.msUntilNextUtcReset / 3_600_000);
+      const mins = Math.floor((remote.msUntilNextUtcReset % 3_600_000) / 60_000);
+      setServerBalance(remote.availableBalanceTokens);
+      setStreakInfo((prev) => ({
+        ...prev,
+        effectiveDay: remote.effectiveDay,
+        currentTier: { ...tier, tokens: remote.rewardTokens },
+        canClaimToday: remote.canClaimToday,
+        msUntilNextDrop: remote.msUntilNextUtcReset,
+        formattedCountdown: `${hours}h ${String(mins).padStart(2, '0')}m`,
+      }));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, userId]);
 
   useEffect(() => {
@@ -171,13 +197,55 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
   if (!isOpen) return null;
 
   const currentWallet = getOrCreateUserWallet(userId || 'usr-default');
+  const displayBalance = serverBalance ?? currentWallet.availableBalanceTokens;
   const isAvailable = streakInfo.canClaimToday && !justClaimed;
   const activeDay = Math.max(1, Math.min(7, streakInfo.effectiveDay));
 
-  const handleClaim = () => {
+  const handleClaim = async () => {
     if (!isAvailable || isClaiming) return;
     setIsClaiming(true);
     try {
+      // 1. Appel serveur autoritaire (Supabase DB + Ledger immuable)
+      const remoteRes = await claimServerDailyRewardRemote();
+      if (remoteRes.ok && typeof remoteRes.rewardTokens === 'number') {
+        setJustClaimed(true);
+        if (typeof remoteRes.availableBalanceTokens === 'number') {
+          setServerBalance(remoteRes.availableBalanceTokens);
+        }
+        setStreakInfo((prev) => ({ ...prev, canClaimToday: false }));
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('drop:token-balance-updated', {
+              detail: {
+                userId,
+                newBalance: remoteRes.availableBalanceTokens ?? displayBalance + remoteRes.rewardTokens,
+                earned: remoteRes.rewardTokens,
+              },
+            })
+          );
+        }
+        onToast(
+          `Voucher validé ! +${remoteRes.rewardTokens} Jetons crédités sur votre compte`,
+          'bg-emerald-400'
+        );
+        return;
+      }
+      if (remoteRes.alreadyClaimed) {
+        setJustClaimed(true);
+        setStreakInfo((prev) => ({ ...prev, canClaimToday: false }));
+        onToast('Récompense quotidienne déjà validée aujourd’hui.', 'bg-amber-400');
+        return;
+      }
+
+      // 2. Repli uniquement si session hors-ligne / environnement de test sans token Bearer
+      const hasSessionToken =
+        typeof window !== 'undefined' &&
+        Boolean(window.sessionStorage.getItem('drop_session_token_v1'));
+      if (hasSessionToken) {
+        onToast(remoteRes.error || 'Impossible de valider le voucher sur le serveur.', 'bg-rose-500');
+        return;
+      }
+
       const result = claimDailyRecurringReward(userId);
       if (result.success) {
         setJustClaimed(true);
@@ -293,8 +361,8 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
             Voucher quotidien DROP — Série {activeDay} sur 7
           </h2>
 
-          {/* 2. Ticket Perforé Doré Métallique */}
-          <div className="relative z-20 rounded-[20px] p-[1.5px] bg-[linear-gradient(135deg,#F7E098_0%,#9E6B1E_30%,#F2D078_52%,#8E5D16_78%,#F7E098_100%)] shadow-[0_18px_45px_-12px_rgba(229,184,87,0.38)]">
+          {/* 2. Ticket Perforé Doré Métallique avec brillance traversante luxe (zéro lueur floue) */}
+          <div className="relative z-20 rounded-[20px] p-[1.5px] bg-[linear-gradient(135deg,#F7E098_0%,#9E6B1E_30%,#F2D078_52%,#8E5D16_78%,#F7E098_100%)]">
             {/* Encoches semi-circulaires authentiques de ticket */}
             <span
               aria-hidden="true"
@@ -304,17 +372,12 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
               aria-hidden="true"
               className="absolute -right-2.5 top-1/2 -translate-y-1/2 z-30 w-5 h-5 rounded-full bg-[#08090D] border-l border-[#E5B857]/75"
             />
-            {/* Reflet spéculaire doré en haut du ticket */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-36 h-[2px] bg-gradient-to-r from-transparent via-[#FFF6D6] to-transparent"
-            />
 
             <div
-              className="relative rounded-[18.5px] overflow-hidden grid grid-cols-[1fr_31%] bg-[#0B0A08]"
+              className="drop-luxury-sheen relative rounded-[18.5px] overflow-hidden grid grid-cols-[1fr_31%] bg-[#0B0A08]"
               style={{
                 backgroundImage:
-                  'radial-gradient(ellipse 90% 80% at 88% 50%, rgba(229,184,87,0.22) 0%, transparent 60%), repeating-linear-gradient(135deg, rgba(229,184,87,0.035) 0px, rgba(229,184,87,0.035) 1px, transparent 1px, transparent 10px)',
+                  'repeating-linear-gradient(135deg, rgba(229,184,87,0.035) 0px, rgba(229,184,87,0.035) 1px, transparent 1px, transparent 10px)',
               }}
             >
               {/* Partie gauche : Valeur, Titre, N° Voucher & Code-barres */}
@@ -440,7 +503,7 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
                           title={`Jour ${dayNum}`}
                           className={`w-2 h-2 rounded-full transition-all ${
                             isCurrent
-                              ? 'bg-[#F5DA8D] ring-2 ring-[#E5B857]/55 shadow-[0_0_8px_rgba(245,218,141,0.9)]'
+                              ? 'bg-[#F5DA8D] ring-2 ring-[#E5B857]/55'
                               : completed
                                 ? 'bg-[#D9A546]'
                                 : 'bg-white/20'
@@ -454,14 +517,14 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
             </div>
           </div>
 
-          {/* 4. Bandeau Réclamation ou Confirmation Vert Émeraude */}
+          {/* 4. Bandeau Réclamation ou Confirmation Vert Émeraude (zéro lueur floue) */}
           {isAvailable ? (
             <button
               type="button"
               data-testid="claim-daily-voucher-btn"
               disabled={isClaiming}
-              onClick={handleClaim}
-              className="relative z-20 w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(90deg,rgba(16,86,46,0.92)_0%,rgba(22,126,64,0.95)_50%,rgba(16,86,46,0.92)_100%)] hover:brightness-110 border border-emerald-400/60 shadow-[0_0_24px_-6px_rgba(34,197,94,0.5)] text-emerald-50 text-[13.5px] font-extrabold flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer disabled:opacity-60"
+              onClick={() => void handleClaim()}
+              className="relative z-20 w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(90deg,rgba(16,86,46,0.92)_0%,rgba(22,126,64,0.95)_50%,rgba(16,86,46,0.92)_100%)] hover:brightness-110 border border-emerald-400/60 text-emerald-50 text-[13.5px] font-extrabold flex items-center justify-center gap-2.5 transition active:scale-[0.99] cursor-pointer disabled:opacity-60"
             >
               <span className="w-5 h-5 rounded-full bg-emerald-400 text-[#062012] flex items-center justify-center shrink-0">
                 <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" />
@@ -477,7 +540,7 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
               data-testid="daily-voucher-claimed-banner"
               role="status"
               aria-live="polite"
-              className="relative z-20 w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(90deg,rgba(14,58,34,0.78)_0%,rgba(16,74,40,0.92)_50%,rgba(14,58,34,0.78)_100%)] border border-emerald-400/55 shadow-[0_0_24px_-6px_rgba(34,197,94,0.45)] flex items-center justify-center gap-2.5"
+              className="relative z-20 w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(90deg,rgba(14,58,34,0.78)_0%,rgba(16,74,40,0.92)_50%,rgba(14,58,34,0.78)_100%)] border border-emerald-400/55 flex items-center justify-center gap-2.5"
             >
               <span className="w-5 h-5 rounded-full bg-emerald-400 text-[#062012] flex items-center justify-center shrink-0">
                 <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden="true" />
@@ -494,7 +557,7 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
               type="button"
               data-testid="share-daily-voucher-btn"
               onClick={() => void handleShareVoucher()}
-              className="flex-1 min-h-[50px] px-5 py-3 rounded-full bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] text-[14px] font-extrabold flex items-center justify-center gap-2.5 shadow-[0_10px_28px_-8px_rgba(229,184,75,0.52)] active:scale-[0.99] transition cursor-pointer"
+              className="flex-1 min-h-[50px] px-5 py-3 rounded-full bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] text-[14px] font-extrabold flex items-center justify-center gap-2.5 active:scale-[0.99] transition cursor-pointer"
             >
               <Share2 className="w-4 h-4 stroke-[2.2] shrink-0" aria-hidden="true" />
               <span>{sharedOk ? 'Voucher prêt à partager !' : 'Partager mon voucher'}</span>
@@ -522,7 +585,7 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
               ·
             </span>
             <span className="text-[#E5B857] font-mono font-bold tabular-nums">
-              Solde : {currentWallet.availableBalanceTokens.toLocaleString('fr-FR')} jetons
+              Solde : {displayBalance.toLocaleString('fr-FR')} jetons
             </span>
           </div>
         </div>

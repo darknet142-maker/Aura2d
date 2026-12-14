@@ -155,7 +155,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 data-testid={`admin-nav-${space.id}`}
                 className={`relative w-full p-2 rounded-xl text-left flex items-center gap-2.5 transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#DE1B34] text-white shadow-md shadow-[#DE1B34]/25 font-bold'
+                    ? 'bg-[#DE1B34] text-white font-bold'
                     : pendingCount > 0 && isUrgent
                       ? 'bg-[#DE1B34]/[0.08] border border-[#DE1B34]/25 text-white hover:bg-[#DE1B34]/[0.14]'
                       : 'bg-transparent text-[#A3A9BA] hover:bg-white/5 hover:text-[#F8FAFC]'

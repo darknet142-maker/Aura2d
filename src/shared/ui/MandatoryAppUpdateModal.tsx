@@ -101,7 +101,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         {/* ENSEMBLE MULTI-COQUES SCULPTÉES : LOGO & TEXTES TOUJOURS AU PREMIER PLAN */}
         <div className="relative w-full">
           {/* COUCHE 1 (z-40) : EN-TÊTE LOGO OFFICIEL DROP + BADGE MISE À JOUR (JAMAIS DERRIÈRE UNE CARTE) */}
-          <div className="relative z-40 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-4 shadow-[0_0_24px_rgba(232,180,56,0.16)]">
+          <div className="drop-luxury-sheen relative z-40 mx-3 rounded-t-[26px] border-t border-x border-[#E5B84B]/65 bg-gradient-to-br from-[#1B1612] via-[#0B0C11] to-[#1D0B11] px-4 pt-3.5 pb-4">
             <div className="relative z-50 flex items-center justify-between gap-2">
               <picture className="inline-flex items-center">
                 <source srcSet="/drop-logo.webp" type="image/webp" />
@@ -113,7 +113,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                   className="h-[22px] sm:h-[24px] w-auto object-contain select-none"
                 />
               </picture>
-              <span className="px-3 py-1 rounded-full bg-[#090A0F]/95 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4] shadow-[0_0_12px_rgba(232,180,56,0.18)]">
+              <span className="px-3 py-1 rounded-full bg-[#090A0F]/95 border border-[#E5B84B]/70 text-[10.5px] font-bold tracking-wide text-[#F5E7C4]">
                 Mise à jour
               </span>
             </div>

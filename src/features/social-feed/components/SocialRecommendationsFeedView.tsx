@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Clock,
   Flame,
+  FolderKanban,
   Hash,
   MessageSquare,
   Search,
@@ -33,6 +34,7 @@ import { FeedInlineComposer } from './FeedInlineComposer';
 import { FeedPostCard } from './FeedPostCard';
 import { FilDiscoverySidebar } from './FilDiscoverySidebar';
 import { ReactSeriesBingeViewerModal } from './ReactSeriesBingeViewerModal';
+import { MyPublicationsAndSeriesModal } from './MyPublicationsAndSeriesModal';
 import { RecoCommentsDrawer } from './RecoCommentsDrawer';
 import { StatusFullscreenViewerModal } from './StatusFullscreenViewerModal';
 import { PublishRecoAndStatusModal } from './PublishRecoAndStatusModal';
@@ -120,6 +122,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
     seriesId: string;
     initialEpisodeIndex: number;
   } | null>(null);
+  const [isPublicationsManagerOpen, setIsPublicationsManagerOpen] = useState(false);
 
   const seriesById = useMemo(
     () => new Map<string, ReactSeriesBundle>(feedCtrl.seriesCatalog.map((s) => [s.seriesId, s])),
@@ -300,6 +303,17 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-testid="fil-open-publications-manager-btn"
+                onClick={() => setIsPublicationsManagerOpen(true)}
+                aria-label="Gérer mes publications, séries et signalements"
+                title="Gérer mes publications & séries"
+                className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.05] hover:bg-[#E5B857]/20 border border-white/[0.08] hover:border-[#E5B857]/45 text-[#E6E8EE] hover:text-[#F5DA8D] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                <span className="hidden sm:inline">Gérer</span>
+              </button>
               {onOpenScoutsRankings && (
                 <button
                   type="button"
@@ -626,8 +640,25 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
         isOpen={Boolean(feedCtrl.reportingPost)}
         postId={feedCtrl.reportingPost?.id || ''}
         authorName={feedCtrl.reportingPost?.authorName || ''}
+        seriesMeta={feedCtrl.reportingPost?.series ?? null}
         onConfirmReport={feedCtrl.handleConfirmReport}
         onClose={() => feedCtrl.setReportingPost(null)}
+      />
+      <MyPublicationsAndSeriesModal
+        isOpen={isPublicationsManagerOpen}
+        currentUserId={currentUser.id}
+        posts={feedCtrl.posts}
+        seriesCatalog={feedCtrl.seriesCatalog}
+        onClose={() => setIsPublicationsManagerOpen(false)}
+        onEditPost={feedCtrl.handleEditPost}
+        onDeletePost={feedCtrl.handleDeletePost}
+        onUpdateSeriesMeta={feedCtrl.handleUpdateSeriesMeta}
+        onDeleteSeries={feedCtrl.handleDeleteSeries}
+        onOpenSeriesViewer={openSeriesViewer}
+        onRecordNextEpisode={(mode, target, seriesContext) => {
+          inlineAudio.stopInlinePreview();
+          onOpenCameraStudio(mode, target, seriesContext);
+        }}
       />
       <ReactSeriesBingeViewerModal
         series={activeSeriesViewer ? seriesById.get(activeSeriesViewer.seriesId) ?? null : null}

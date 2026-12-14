@@ -219,7 +219,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                     aria-label={`Aller à l’épisode ${ep.series?.episodeNumber ?? idx + 1}`}
                     className={`h-1.5 flex-1 rounded-full transition-all cursor-pointer ${
                       isCurrent
-                        ? 'bg-[#F5DA8D] shadow-[0_0_10px_rgba(245,218,141,0.7)]'
+                        ? 'bg-[#F5DA8D]'
                         : isDone
                           ? 'bg-[#D9A546]/75 hover:bg-[#F5DA8D]'
                           : 'bg-white/15 hover:bg-white/30'

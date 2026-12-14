@@ -369,6 +369,67 @@ function appendImmutableLedger(params: {
   return { duplicate: false, entry };
 }
 
+export interface ServerDailyRewardStatus {
+  userId: string;
+  canClaimToday: boolean;
+  effectiveDay: number;
+  currentStreakDay: number;
+  rewardTokens: number;
+  lastClaimDateUtc: string;
+  msUntilNextUtcReset: number;
+  availableBalanceTokens: number;
+}
+
+/**
+ * État serveur autoritaire (hydraté depuis Supabase) du Voucher Quotidien & Série 7 jours.
+ */
+export async function getServerDailyRewardStatus(
+  userId: string,
+  nowMs = Date.now()
+): Promise<ServerDailyRewardStatus> {
+  await ensureUserEconomyHydrated(userId);
+  const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
+  const yesterdayUtc = new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
+  const record = dailyClaimsByUser.get(userId) ?? {
+    lastClaimDateUtc: '',
+    currentStreakDay: 0,
+    claimedDates: new Set<string>(),
+  };
+
+  const alreadyClaimedToday = record.claimedDates.has(todayUtc) || record.lastClaimDateUtc === todayUtc;
+  let effectiveDay = 1;
+  if (alreadyClaimedToday) {
+    effectiveDay = Math.max(1, Math.min(7, record.currentStreakDay || 1));
+  } else if (record.lastClaimDateUtc === yesterdayUtc) {
+    effectiveDay = (record.currentStreakDay % 7) + 1;
+  } else {
+    effectiveDay = 1;
+  }
+
+  const rewardTokens = DAILY_STREAK_SCHEDULE[effectiveDay - 1] ?? 10;
+  const nextMidnightUtc = Date.UTC(
+    new Date(nowMs).getUTCFullYear(),
+    new Date(nowMs).getUTCMonth(),
+    new Date(nowMs).getUTCDate() + 1,
+    0,
+    0,
+    0,
+    0
+  );
+  const wallet = getOrCreateServerUserWallet(userId);
+
+  return {
+    userId,
+    canClaimToday: !alreadyClaimedToday,
+    effectiveDay,
+    currentStreakDay: record.currentStreakDay,
+    rewardTokens,
+    lastClaimDateUtc: record.lastClaimDateUtc,
+    msUntilNextUtcReset: Math.max(0, nextMidnightUtc - nowMs),
+    availableBalanceTokens: wallet.availableBalanceTokens,
+  };
+}
+
 /**
  * Réclamation quotidienne UTC serveur (immunisée contre la triche horloge client / localStorage / concurrence).
  */

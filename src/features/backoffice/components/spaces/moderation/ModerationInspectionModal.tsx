@@ -32,6 +32,9 @@ export interface InspectableFeedReport {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  reporterExplanation?: string | null;
+  reportScope?: 'POST' | 'SERIES';
+  seriesId?: string | null;
   status: 'OPEN' | 'DISMISSED' | 'POST_REMOVED' | 'APPROVED_RESTORED' | 'KEEP_CENSORED';
   adminNote: string | null;
   createdAtIso: string;
@@ -88,6 +91,7 @@ export interface InspectableCommentReport {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  reporterExplanation?: string | null;
   status: 'OPEN' | 'DISMISSED' | 'COMMENT_REMOVED' | 'APPROVED_RESTORED' | 'KEEP_CENSORED';
   adminNote: string | null;
   createdAtIso: string;
@@ -252,13 +256,31 @@ export const ModerationInspectionModal: React.FC<ModerationInspectionModalProps>
               <Flag className="w-3.5 h-3.5 text-rose-400" />
               <span>Origine &amp; Motif du signalement</span>
             </div>
-            <p className="text-sm font-extrabold text-rose-200">{reasonLabel}</p>
+            <p className="text-sm font-extrabold text-rose-200">
+              {reasonLabel}
+              {isFeed && target.report.reportScope === 'SERIES' && (
+                <span className="ml-2 px-1.5 py-0.5 rounded bg-[#E5B857]/20 text-[#F5DA8D] text-[10px] font-black uppercase align-middle">
+                  Série entière
+                </span>
+              )}
+            </p>
             <p className="text-[11px] text-[#CBD5E1]">
               Signalé par : <strong className="text-white">{report.reporterName}</strong>
             </p>
             <p className="text-[11px] text-[#94A3B8]">
               Horodatage : {formatFullDateFr(report.createdAtIso)}
             </p>
+            {report.reporterExplanation && (
+              <div
+                data-testid="moderation-reporter-explanation"
+                className="mt-1.5 rounded-lg bg-[#111522] border border-amber-400/35 px-2.5 py-2 text-[11.5px] text-amber-100 leading-relaxed"
+              >
+                <span className="block text-[9.5px] font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">
+                  Explication du signaleur :
+                </span>
+                « {report.reporterExplanation} »
+              </div>
+            )}
             {isFeed && (
               <p className="text-[11px] text-[#94A3B8]">
                 Signaleurs distincts ouverts :{' '}

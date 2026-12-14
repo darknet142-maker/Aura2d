@@ -56,9 +56,9 @@ export const ActiveDeviceHandoverApprovalModal: React.FC<
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="w-full max-w-[440px] rounded-[28px] p-[1px] bg-gradient-to-b from-[#FCE29F]/60 via-[#E5B84B]/28 to-white/[0.1] shadow-[0_32px_90px_rgba(0,0,0,0.95)] my-auto"
+        className="w-full max-w-[440px] rounded-[28px] p-[1px] bg-gradient-to-b from-[#FCE29F]/60 via-[#E5B84B]/28 to-white/[0.1] shadow-2xl my-auto"
       >
-        <div className="rounded-[27px] bg-[#08090D] p-5 sm:p-6 space-y-4">
+        <div className="drop-luxury-sheen rounded-[27px] bg-[#08090D] p-5 sm:p-6 space-y-4">
           <div className="relative z-30 flex items-center justify-between gap-2">
             <DropOfficialLogo className="h-[22px] w-auto max-w-[124px]" />
             <span className="px-2.5 py-1 rounded-full bg-[#E5B857]/12 border border-[#E5B857]/40 text-[10.5px] font-bold text-[#FCE29F] font-mono">
@@ -131,7 +131,7 @@ export const ActiveDeviceHandoverApprovalModal: React.FC<
               type="button"
               disabled={isSubmitting}
               onClick={onDeny}
-              className="w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 disabled:opacity-60 text-[#090A0E] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer shadow-[0_10px_28px_-8px_rgba(229,184,75,0.45)]"
+              className="w-full min-h-[48px] px-4 py-3 rounded-full bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 disabled:opacity-60 text-[#090A0E] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition cursor-pointer"
             >
               {isSubmitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

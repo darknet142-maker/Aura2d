@@ -540,7 +540,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-1.5 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
+                              className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-1.5 transition cursor-pointer"
                             >
                               <span>{displayedTrack.sponsoredCampaign?.ctaText || 'Découvrir'}</span>
                               <span aria-hidden="true">→</span>

@@ -11,6 +11,7 @@ export * from './components/StudioBroadcastDeckBar';
 export * from './services/social-feed-mutations.service';
 export * from './services/react-series.service';
 export * from './components/ReactSeriesBingeViewerModal';
+export * from './components/MyPublicationsAndSeriesModal';
 export * from './services/social-target-options.service';
 export * from './services/community-scouts-leaderboard.service';
 export * from './services/targetMatchResolver.service';

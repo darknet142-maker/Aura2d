@@ -368,7 +368,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                     href={safeSponsoredCtaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-2 shadow-lg shadow-[#DE1B34]/30 transition cursor-pointer"
+                    className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-2 transition cursor-pointer"
                   >
                     <span>{currentTrack.sponsoredCampaign?.ctaText || "Profiter de l'offre"}</span>
                     <span aria-hidden="true">→</span>

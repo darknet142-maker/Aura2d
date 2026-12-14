@@ -244,7 +244,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
             type="button"
             onClick={handleCloseAll}
             aria-label="Fermer la fenêtre d'abonnement"
-            className="w-10 h-10 rounded-full bg-[#0D0E14] hover:bg-[#191B24] border border-[#E5B84B]/65 text-[#F5D276] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer shadow-[0_0_12px_rgba(232,186,74,0.2)]"
+            className="w-10 h-10 rounded-full bg-[#0D0E14] hover:bg-[#191B24] border border-[#E5B84B]/65 text-[#F5D276] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
           >
             <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
           </button>
@@ -292,7 +292,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                 transition={SPRING_SNAPPY}
                 className={`relative rounded-[20px] p-[1.5px] transition ${
                   isSelected('PREMIUM_MENSUEL', 'DIRECT_PAID')
-                    ? 'bg-gradient-to-br from-[#FFF3BA] via-[#EAB743] to-[#966512] shadow-[0_0_24px_rgba(234,183,67,0.3)]'
+                    ? 'drop-luxury-sheen bg-gradient-to-br from-[#FFF3BA] via-[#EAB743] to-[#966512]'
                     : 'bg-gradient-to-br from-[#E5B84B]/65 via-[#8B6116]/45 to-[#E5B84B]/40'
                 }`}
               >
@@ -350,7 +350,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                 transition={SPRING_SNAPPY}
                 className={`relative rounded-[20px] p-[1.5px] transition ${
                   isSelected('PASS_7J', 'DIRECT_PAID')
-                    ? 'bg-gradient-to-br from-[#F0ABFC] via-[#A855F7] to-[#6D28D9] shadow-[0_0_24px_rgba(168,85,247,0.34)]'
+                    ? 'drop-luxury-sheen bg-gradient-to-br from-[#F0ABFC] via-[#A855F7] to-[#6D28D9]'
                     : 'bg-gradient-to-br from-[#C084FC]/65 via-[#6D28D9]/50 to-[#A855F7]/40'
                 }`}
               >
@@ -453,7 +453,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                         aria-pressed={selected}
                         className={`relative overflow-hidden text-left rounded-2xl px-2.5 py-2.5 border transition cursor-pointer flex items-center gap-2 ${
                           selected
-                            ? 'bg-gradient-to-br from-[#231B0E] via-[#13131A] to-[#1D160B] border-[#F5CE6B] shadow-[0_0_14px_rgba(245,206,107,0.22)]'
+                            ? 'bg-gradient-to-br from-[#231B0E] via-[#13131A] to-[#1D160B] border-[#F5CE6B]'
                             : 'bg-[#0E1016] border-[#E5B84B]/30 hover:border-[#E5B84B]/65'
                         }`}
                       >

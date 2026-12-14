@@ -221,8 +221,8 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
           onClick={onToggleLiveMusic}
           className={`flex-1 min-h-[46px] px-4 rounded-xl text-xs sm:text-[13px] font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer ${
             telemetry.isMusicPlaying
-              ? 'bg-[#DE1B34] hover:bg-[#c5172e] text-white shadow-[0_6px_20px_-4px_rgba(222,27,52,0.6)]'
-              : 'bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_55%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] shadow-[0_8px_22px_-6px_rgba(229,184,75,0.55)]'
+              ? 'bg-[#DE1B34] hover:bg-[#c5172e] text-white'
+              : 'bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_55%,#B8842A_100%)] hover:brightness-105 text-[#090A0E]'
           }`}
         >
           {telemetry.isMusicPlaying ? (

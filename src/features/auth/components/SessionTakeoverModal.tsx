@@ -82,19 +82,13 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
       aria-describedby="takeover-dialog-desc"
       className="font-sans relative z-40 flex-1 w-full min-h-[100dvh] flex items-center justify-center px-3.5 py-5 sm:p-6 bg-[#040508] overflow-y-auto"
     >
-      {/* Halo ambiant obsidienne/champagne discret */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_28%,rgba(229,184,75,0.09)_0%,rgba(4,5,8,0)_60%)]"
-      />
-
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="relative z-10 w-full max-w-[448px] rounded-[28px] p-[1px] bg-gradient-to-b from-white/[0.18] via-[#E5B84B]/22 to-white/[0.08] shadow-[0_32px_90px_rgba(0,0,0,0.94)]"
+        className="relative z-10 w-full max-w-[448px] rounded-[28px] p-[1px] bg-gradient-to-b from-white/[0.18] via-[#E5B84B]/22 to-white/[0.08] shadow-2xl"
       >
-        <div className="relative rounded-[27px] bg-[#08090D] overflow-hidden px-5 sm:px-7 pt-5 pb-6 space-y-5">
+        <div className="drop-luxury-sheen relative rounded-[27px] bg-[#08090D] overflow-hidden px-5 sm:px-7 pt-5 pb-6 space-y-5">
           {/* En-tête toujours au premier plan (z-30) : Logo officiel DROP + bouton fermer */}
           <header className="relative z-30 flex items-center justify-between gap-2">
             <DropOfficialLogo className="h-[22px] sm:h-[25px] w-auto max-w-[132px]" />
@@ -231,7 +225,7 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
               onClick={onRetryRequest}
               className={`w-full min-h-[50px] px-5 py-3 rounded-full text-[13.5px] sm:text-[14.5px] font-extrabold flex items-center justify-center gap-2.5 transition cursor-pointer ${
                 canResendNow
-                  ? 'bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] shadow-[0_10px_28px_-8px_rgba(229,184,75,0.5)] active:scale-[0.99]'
+                  ? 'bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] active:scale-[0.99]'
                   : 'bg-[linear-gradient(180deg,rgba(245,218,141,0.34)_0%,rgba(184,132,42,0.28)_100%)] border border-[#E5B857]/40 text-[#F5E7C4] cursor-not-allowed'
               }`}
             >

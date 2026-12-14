@@ -7,12 +7,15 @@ import {
   CheckCircle2,
   CheckSquare,
   Eye,
+  EyeOff,
   FileWarning,
   Flag,
   History,
+  Layers,
   LayoutGrid,
   LayoutList,
   MessageSquareWarning,
+  Mic,
   Plus,
   RefreshCw,
   Scale,
@@ -40,10 +43,33 @@ import type { ReturnTypeUseDropPlatformController } from '../../../../listener/h
 type ModerationTab =
   | 'FEED_REPORTS'
   | 'COMMENT_REPORTS'
+  | 'PUBLICATIONS_MANAGER'
   | 'PRO_REPORTS'
   | 'CREDIT_DISPUTES'
   | 'AUTOMATIONS'
   | 'HISTORY';
+
+interface AdminManagedPostItem {
+  id: string;
+  archetype: string;
+  authorId: string;
+  authorName: string;
+  authorHandle: string;
+  caption: string;
+  createdAtIso: string;
+  videoDurationSec?: number;
+  hiddenByModeration?: boolean;
+  series?: {
+    seriesId: string;
+    seriesTitle: string;
+    episodeNumber: number;
+    plannedTotalEpisodes?: number | null;
+    episodeTitle?: string;
+  };
+  target?: { title?: string; entityName?: string };
+  likedByUserIds?: string[];
+  comments?: Array<{ id: string; voiceNoteUrl?: string }>;
+}
 
 type FeedPostReportItem = InspectableFeedReport;
 type CommentReportItem = InspectableCommentReport;
@@ -133,6 +159,8 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
 
   const [feedReports, setFeedReports] = useState<FeedPostReportItem[]>([]);
   const [commentReports, setCommentReports] = useState<CommentReportItem[]>([]);
+  const [allPlatformPosts, setAllPlatformPosts] = useState<AdminManagedPostItem[]>([]);
+  const [pubFilter, setPubFilter] = useState<'ALL' | 'SERIES' | 'VOICE' | 'HIDDEN'>('ALL');
   const [proReports, setProReports] = useState<ProAbuseReportItem[]>([]);
   const [decisions, setDecisions] = useState<ModerationDecisionItem[]>([]);
   const [rules, setRules] = useState<ModerationRulesConfig>({
@@ -165,12 +193,13 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
     }
     setLoading(true);
     try {
-      const [fRes, cRes, pRes, rRes, dRes] = await Promise.all([
+      const [fRes, cRes, pRes, rRes, dRes, postsRes] = await Promise.all([
         fetch('/api/admin/feed/reports', { headers: authHeaders, cache: 'no-store' }),
         fetch('/api/admin/feed/comment-reports', { headers: authHeaders, cache: 'no-store' }),
         fetch('/api/admin/pro-reports', { headers: authHeaders, cache: 'no-store' }),
         fetch('/api/admin/moderation/rules', { headers: authHeaders, cache: 'no-store' }),
         fetch('/api/admin/moderation/decisions?limit=60', { headers: authHeaders, cache: 'no-store' }),
+        fetch('/api/admin/feed/posts', { headers: authHeaders, cache: 'no-store' }),
       ]);
       if (fRes.ok) {
         const d = (await fRes.json()) as { reports?: FeedPostReportItem[] };
@@ -191,6 +220,10 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
       if (dRes.ok) {
         const d = (await dRes.json()) as { decisions?: ModerationDecisionItem[] };
         if (Array.isArray(d.decisions)) setDecisions(d.decisions);
+      }
+      if (postsRes.ok) {
+        const d = (await postsRes.json()) as { posts?: AdminManagedPostItem[] };
+        if (Array.isArray(d.posts)) setAllPlatformPosts(d.posts);
       }
     } finally {
       setLoading(false);
@@ -603,6 +636,12 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
       label: 'Commentaires',
       count: openCommentCount,
       icon: <MessageSquareWarning className="w-3.5 h-3.5" />,
+    },
+    {
+      id: 'PUBLICATIONS_MANAGER',
+      label: 'Publications & Séries',
+      count: allPlatformPosts.length,
+      icon: <Layers className="w-3.5 h-3.5" />,
     },
     {
       id: 'PRO_REPORTS',
@@ -1501,6 +1540,222 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               </button>
             </div>
           </div>
+        </div>
+      ) : activeTab === 'PUBLICATIONS_MANAGER' ? (
+        /* Gestion complète de toutes les Publications & Séries Réact de la plateforme */
+        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.07]">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(
+                [
+                  { id: 'ALL', label: `Toutes (${allPlatformPosts.length})` },
+                  {
+                    id: 'SERIES',
+                    label: `Séries Réact (${allPlatformPosts.filter((p) => Boolean(p.series)).length})`,
+                  },
+                  {
+                    id: 'VOICE',
+                    label: `Notes vocales (${
+                      allPlatformPosts.filter((p) =>
+                        (p.comments ?? []).some((c) => Boolean(c.voiceNoteUrl))
+                      ).length
+                    })`,
+                  },
+                  {
+                    id: 'HIDDEN',
+                    label: `Masquées (${allPlatformPosts.filter((p) => p.hiddenByModeration).length})`,
+                  },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setPubFilter(f.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    pubFilter === f.id
+                      ? 'bg-[#E5B857] text-[#090A0E]'
+                      : 'bg-white/[0.05] text-[#A3A9BA] hover:text-white'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = allPlatformPosts.filter((p) => {
+              if (pubFilter === 'SERIES' && !p.series) return false;
+              if (
+                pubFilter === 'VOICE' &&
+                !(p.comments ?? []).some((c) => Boolean(c.voiceNoteUrl))
+              )
+                return false;
+              if (pubFilter === 'HIDDEN' && !p.hiddenByModeration) return false;
+              if (q) {
+                const hay =
+                  `${p.authorName} ${p.caption} ${p.series?.seriesTitle || ''} ${p.target?.title || ''}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            });
+
+            if (filtered.length === 0) {
+              return (
+                <p className="text-center py-8 text-[#A3A9BA]">
+                  Aucune publication ou série ne correspond à ce filtre.
+                </p>
+              );
+            }
+
+            return (
+              <div className="space-y-2.5">
+                {filtered.map((post) => {
+                  const voiceCount = (post.comments ?? []).filter((c) =>
+                    Boolean(c.voiceNoteUrl)
+                  ).length;
+                  return (
+                    <div
+                      key={post.id}
+                      className="rounded-xl bg-[#07090E] border border-white/[0.08] p-3.5 flex flex-wrap items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-extrabold text-white">{post.authorName}</span>
+                          <span className="text-[11px] text-[#8E95A8]">{post.authorHandle}</span>
+                          {post.series && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/20 border border-[#E5B857]/40 text-[#F5DA8D] text-[10px] font-black">
+                              SÉRIE « {post.series.seriesTitle} » · Ép. {post.series.episodeNumber}
+                            </span>
+                          )}
+                          {post.hiddenByModeration && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                              Masquée
+                            </span>
+                          )}
+                          <span className="text-[10.5px] text-[#64748B]">
+                            {formatTimeFr(post.createdAtIso)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#E2E8F0] line-clamp-2">
+                          <CensoredSafeText text={post.caption || '(Sans texte)'} />
+                        </p>
+                        <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+                          <span>Œuvre : {post.target?.title || '—'}</span>
+                          <span>J’aime : {post.likedByUserIds?.length ?? 0}</span>
+                          <span>Commentaires : {post.comments?.length ?? 0}</span>
+                          {voiceCount > 0 && (
+                            <span className="text-[#E5B857] inline-flex items-center gap-1 font-bold">
+                              <Mic className="w-3 h-3" />
+                              {voiceCount} note{voiceCount > 1 ? 's' : ''} vocale
+                              {voiceCount > 1 ? 's' : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                        <button
+                          type="button"
+                          disabled={busyId === post.id}
+                          onClick={async () => {
+                            setBusyId(post.id);
+                            try {
+                              const res = await fetch(
+                                `/api/admin/feed/posts/${encodeURIComponent(post.id)}/visibility`,
+                                {
+                                  method: 'PATCH',
+                                  headers: authHeaders,
+                                  body: JSON.stringify({ hidden: !post.hiddenByModeration }),
+                                }
+                              );
+                              if (res.ok) {
+                                setNotice(
+                                  post.hiddenByModeration
+                                    ? 'Publication rétablie sur le Fil.'
+                                    : 'Publication masquée du Fil.'
+                                );
+                                await fetchAll();
+                              }
+                            } finally {
+                              setBusyId(null);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {post.hiddenByModeration ? (
+                            <>
+                              <Eye className="w-3.5 h-3.5 text-emerald-300" />
+                              <span>Rétablir</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3.5 h-3.5 text-amber-300" />
+                              <span>Masquer</span>
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busyId === post.id}
+                          onClick={async () => {
+                            setBusyId(post.id);
+                            try {
+                              const res = await fetch(
+                                `/api/feed/posts/${encodeURIComponent(post.id)}`,
+                                { method: 'DELETE', headers: authHeaders }
+                              );
+                              if (res.ok) {
+                                setNotice('Publication supprimée définitivement.');
+                                await fetchAll();
+                              }
+                            } finally {
+                              setBusyId(null);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[11px] font-bold text-rose-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Supprimer</span>
+                        </button>
+
+                        {post.series && (
+                          <button
+                            type="button"
+                            disabled={busyId === post.series.seriesId}
+                            onClick={async () => {
+                              if (!post.series) return;
+                              setBusyId(post.series.seriesId);
+                              try {
+                                const res = await fetch(
+                                  `/api/feed/series/${encodeURIComponent(post.series.seriesId)}`,
+                                  { method: 'DELETE', headers: authHeaders }
+                                );
+                                if (res.ok) {
+                                  setNotice(
+                                    `Série « ${post.series.seriesTitle} » supprimée entièrement.`
+                                  );
+                                  await fetchAll();
+                                }
+                              } finally {
+                                setBusyId(null);
+                              }
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-[11px] font-extrabold text-white inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Layers className="w-3.5 h-3.5" />
+                            <span>Suppr. série</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       ) : (
         /* Historique & Audit des décisions */

@@ -110,12 +110,16 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
     const token = globalAudioCoordinator.claim('VOICE_NOTE_PLAYER', instanceIdRef.current);
     el.playbackRate = PLAYBACK_RATES[rateIndex];
     try {
+      if (el.readyState === 0) {
+        el.load();
+      }
       await el.play();
       if (!globalAudioCoordinator.isGenerationActive(token)) {
         el.pause();
         setIsPlaying(false);
         return;
       }
+      setHasError(false);
       setIsPlaying(true);
     } catch {
       setIsPlaying(false);
@@ -153,7 +157,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
       <audio
         ref={audioRef}
         src={src}
-        preload="metadata"
+        preload="auto"
         controlsList="nodownload"
         onLoadedMetadata={(e) => {
           const d = e.currentTarget.duration;
@@ -180,7 +184,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         onClick={() => void togglePlay()}
         disabled={hasError}
         aria-label={isPlaying ? `Mettre en pause : ${label}` : `Écouter : ${label}`}
-        className="w-9 h-9 rounded-full shrink-0 bg-gradient-to-b from-[#E8C073] via-[#D2A151] to-[#A9782F] text-[#09090B] flex items-center justify-center shadow-[0_4px_14px_rgba(214,167,86,0.28)] hover:brightness-110 active:scale-95 transition cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+        className="w-9 h-9 rounded-full shrink-0 bg-gradient-to-b from-[#E8C073] via-[#D2A151] to-[#A9782F] text-[#09090B] flex items-center justify-center hover:brightness-110 active:scale-95 transition cursor-pointer disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
       >
         {isPlaying ? (
           <Pause className="w-4 h-4 fill-current" aria-hidden="true" />

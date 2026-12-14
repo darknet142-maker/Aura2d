@@ -15,7 +15,11 @@ import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { CensoredSafeText } from '../../../shared/ui/CensoredSafeText';
 import { VoiceNotePlayer } from '../../../shared/ui/VoiceNotePlayer';
 import { detectLinksOrScriptsPreview } from '../../../shared/security/contentSanitizerAndCensor';
-import { reportSharedFeedCommentRemote } from '../../../services/remoteServerSync';
+import {
+  reportSharedFeedCommentRemote,
+  uploadVoiceNoteAudioRemote,
+} from '../../../services/remoteServerSync';
+import { encodeBlobToUniversalVoiceAudio } from '../../../shared/utils/universalVoiceEncoder';
 import { globalAudioCoordinator } from '../../../services/globalAudioCoordinator';
 import type { FeedCommentItem, SocialFeedPost } from '../types/social-feed.types';
 import type { VoiceNoteCommentPayload } from '../services/social-feed-mutations.service';
@@ -38,10 +42,11 @@ function pickVoiceMimeType(): string {
   if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
     return '';
   }
+  // Préférence audio/mp4 (universel iOS + Android + Desktop), puis WebM/Ogg (converti en WAV 16kHz universel)
   const candidates = [
+    'audio/mp4',
     'audio/webm;codecs=opus',
     'audio/webm',
-    'audio/mp4',
     'audio/ogg;codecs=opus',
   ];
   return candidates.find((mime) => MediaRecorder.isTypeSupported(mime)) ?? '';
@@ -93,6 +98,8 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
   const [reportedCommentIds, setReportedCommentIds] = useState<Record<string, boolean>>({});
   const [reportingCommentId, setReportingCommentId] = useState<string | null>(null);
   const [selectedReportReason, setSelectedReportReason] = useState<string>('ABUSIVE_COMMENT');
+  const [reportExplanation, setReportExplanation] = useState<string>('');
+  const [uploadingVoice, setUploadingVoice] = useState(false);
 
   // Enregistrement note vocale (100 % gratuit, 30s max)
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -245,7 +252,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
         if (wasCancelled || collectedChunks.length === 0) return;
 
         const blob = new Blob(collectedChunks, { type: finalMime });
-        if (blob.size > 310_000) {
+        if (blob.size > 1_800_000) {
           setVoiceError('Note vocale trop lourde. Essayez un message plus court (max 30 s).');
           return;
         }
@@ -261,17 +268,25 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             waveformPeaks.push(rawPeaks[idx]);
           }
         }
-        void blobToDataUrl(blob)
-          .then((dataUrl) => {
+        setUploadingVoice(true);
+        void (async () => {
+          try {
+            // Encodage universel (MP4 ou WAV 16 kHz Mono lisible sur iOS Safari, Android & PC)
+            const universal = await encodeBlobToUniversalVoiceAudio(blob);
+            // Upload direct sur Supabase Storage (/api/feed/voice-notes/<key>) pour lecture par TOUS les utilisateurs
+            const hostedUrl = await uploadVoiceNoteAudioRemote(universal.blob, universal.extension);
+            const resolvedAudioUrl = hostedUrl || (await blobToDataUrl(universal.blob));
             setRecordedVoice({
-              url: dataUrl,
+              url: resolvedAudioUrl,
               durationSec: elapsed,
               waveformPeaks: waveformPeaks.length >= 8 ? waveformPeaks : undefined,
             });
-          })
-          .catch(() => {
+          } catch {
             setVoiceError('Impossible de finaliser l’audio. Réessayez.');
-          });
+          } finally {
+            setUploadingVoice(false);
+          }
+        })();
       };
 
       startedAtRef.current = Date.now();
@@ -325,7 +340,9 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
     return { rootComments: roots, repliesByParentId: byParent };
   }, [post]);
 
-  const canPublish = Boolean((draft.trim() || recordedVoice) && !isRecordingVoice && !submitting);
+  const canPublish = Boolean(
+    (draft.trim() || recordedVoice) && !isRecordingVoice && !uploadingVoice && !submitting
+  );
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -354,10 +371,13 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
     if (!post) return;
     setReportedCommentIds((prev) => ({ ...prev, [comment.id]: true }));
     setReportingCommentId(null);
+    const trimmedExplanation = reportExplanation.trim().slice(0, 400);
+    setReportExplanation('');
     void reportSharedFeedCommentRemote({
       postId: post.id,
       commentId: comment.id,
       reasonId: selectedReportReason,
+      reporterExplanation: trimmedExplanation || undefined,
       commentAuthorId: comment.authorId,
       commentAuthorName: comment.authorName,
       commentBody: comment.body || (comment.voiceNoteUrl ? '[Note vocale]' : ''),
@@ -506,6 +526,15 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   </button>
                 ))}
               </div>
+              <textarea
+                rows={2}
+                maxLength={400}
+                value={reportExplanation}
+                onChange={(e) => setReportExplanation(e.target.value)}
+                placeholder="Expliquez brièvement le problème pour la modération (optionnel)…"
+                aria-label="Explication du signalement"
+                className="w-full rounded-lg bg-[#090C14] border border-white/[0.1] px-2.5 py-1.5 text-[11px] text-white placeholder-[#6B7285] focus:outline-none focus:border-rose-400 resize-none"
+              />
               <div className="flex items-center justify-end gap-2 pt-0.5">
                 <button
                   type="button"
@@ -657,6 +686,12 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   <span>Stop</span>
                 </button>
               </div>
+            )}
+
+            {uploadingVoice && (
+              <p className="text-[11px] text-[#E5B857] font-semibold px-1">
+                Préparation et sauvegarde cloud de la note vocale…
+              </p>
             )}
 
             {/* Prévisualisation de la note vocale enregistrée avant envoi */}

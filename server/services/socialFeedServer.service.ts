@@ -29,9 +29,9 @@ export interface ServerSocialFeedComment {
   censorApprovedByAdmin?: boolean;
 }
 
-const MAX_VOICE_NOTE_DATA_URL_BYTES = 450_000;
+const MAX_VOICE_NOTE_DATA_URL_BYTES = 1_400_000;
 const SAFE_VOICE_DATA_URL_RE =
-  /^data:audio\/(webm|ogg|mp4|mpeg|aac|wav|x-m4a|mp3)(?:;\s*codecs=[a-zA-Z0-9._,-]+)?;base64,[A-Za-z0-9+/=]+$/;
+  /^data:audio\/(webm|ogg|mp4|mpeg|aac|wav|x-wav|x-m4a|mp3)(?:;\s*codecs=[a-zA-Z0-9._,-]+)?;base64,[A-Za-z0-9+/=]+$/;
 
 export function sanitizeVoiceNoteAudioUrl(raw?: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -39,7 +39,11 @@ export function sanitizeVoiceNoteAudioUrl(raw?: unknown): string | null {
   if (!trimmed) return null;
   if (trimmed.length > MAX_VOICE_NOTE_DATA_URL_BYTES) return null;
   if (SAFE_VOICE_DATA_URL_RE.test(trimmed)) return trimmed;
-  if (trimmed.startsWith('/api/media/') && !trimmed.includes('..') && !/[\s<>"'`]/.test(trimmed)) {
+  if (
+    (trimmed.startsWith('/api/media/') || trimmed.startsWith('/api/feed/voice-notes/')) &&
+    !trimmed.includes('..') &&
+    !/[\s<>"'`]/.test(trimmed)
+  ) {
     return trimmed;
   }
   return null;
@@ -157,6 +161,11 @@ export interface SocialPostReportRecord {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  /** Explication détaillée saisie par le signaleur. */
+  reporterExplanation?: string | null;
+  /** Portée du signalement : un seul post ou la série entière. */
+  reportScope?: 'POST' | 'SERIES';
+  seriesId?: string | null;
   status: SocialPostReportStatus;
   adminNote: string | null;
   createdAtIso: string;
@@ -749,6 +758,9 @@ export async function reportSharedSocialPost(params: {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  reporterExplanation?: string | null;
+  reportScope?: 'POST' | 'SERIES';
+  seriesId?: string | null;
 }): Promise<SocialPostReportRecord> {
   const nowIso = new Date().toISOString();
   const report: SocialPostReportRecord = {
@@ -757,6 +769,9 @@ export async function reportSharedSocialPost(params: {
     reporterUserId: params.reporterUserId,
     reporterName: params.reporterName.trim() || 'Auditeur',
     reasonId: params.reasonId.trim().slice(0, 48) || 'OTHER',
+    reporterExplanation: params.reporterExplanation?.trim().slice(0, 500) || null,
+    reportScope: params.reportScope === 'SERIES' ? 'SERIES' : 'POST',
+    seriesId: params.seriesId?.trim().slice(0, 64) || null,
     status: 'OPEN',
     adminNote: null,
     createdAtIso: nowIso,
@@ -805,15 +820,30 @@ export async function reportSharedSocialPost(params: {
   const sb = getLiveSb();
   if (sb) {
     try {
-      await sb.from('social_post_reports').insert({
+      const { error } = await sb.from('social_post_reports').insert({
         id: report.id,
         post_id: report.postId,
         reporter_user_id: report.reporterUserId,
         reporter_name: report.reporterName,
         reason_id: report.reasonId,
+        reporter_explanation: report.reporterExplanation ?? null,
+        report_scope: report.reportScope ?? 'POST',
+        series_id: report.seriesId ?? null,
         status: report.status,
         created_at: report.createdAtIso,
       });
+      if (error) {
+        // Fallback colonnes 0022 si 0024 pas encore appliquée
+        await sb.from('social_post_reports').insert({
+          id: report.id,
+          post_id: report.postId,
+          reporter_user_id: report.reporterUserId,
+          reporter_name: report.reporterName,
+          reason_id: report.reasonId,
+          status: report.status,
+          created_at: report.createdAtIso,
+        });
+      }
     } catch {
       // Fallback mémoire
     }
@@ -887,6 +917,9 @@ function enrichReportWithPostContext(
 }
 
 export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportRecord[]> {
+  if (memoryPosts.size === 0) {
+    await listSharedSocialPosts(120);
+  }
   let rawReports: SocialPostReportRecord[] = [];
   const sb = getLiveSb();
   if (sb) {
@@ -903,8 +936,17 @@ export async function listSocialPostReportsForAdmin(): Promise<SocialPostReportR
           reporterUserId: String(r.reporter_user_id),
           reporterName: String(r.reporter_name || 'Auditeur'),
           reasonId: String(r.reason_id || 'OTHER'),
+          reporterExplanation:
+            typeof r.reporter_explanation === 'string' ? r.reporter_explanation : null,
+          reportScope: r.report_scope === 'SERIES' ? 'SERIES' : 'POST',
+          seriesId: typeof r.series_id === 'string' ? r.series_id : null,
           status:
-            r.status === 'DISMISSED' || r.status === 'POST_REMOVED' ? r.status : 'OPEN',
+            r.status === 'DISMISSED' ||
+            r.status === 'POST_REMOVED' ||
+            r.status === 'APPROVED_RESTORED' ||
+            r.status === 'KEEP_CENSORED'
+              ? r.status
+              : 'OPEN',
           adminNote: typeof r.admin_note === 'string' ? r.admin_note : null,
           createdAtIso: String(r.created_at || new Date().toISOString()),
           reviewedAtIso: typeof r.reviewed_at === 'string' ? r.reviewed_at : null,
@@ -1220,10 +1262,285 @@ export async function deleteSharedStatus(params: {
   return { ok: true };
 }
 
+export interface UserSeriesPreferencesRecord {
+  followedSeriesIds: string[];
+  watchedEpisodePostIds: string[];
+  updatedAtIso: string;
+}
+
+const memorySeriesPrefs = new Map<string, UserSeriesPreferencesRecord>();
+
+export async function getUserSeriesPreferences(
+  userId: string
+): Promise<UserSeriesPreferencesRecord> {
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      const { data, error } = await sb
+        .from('user_series_preferences')
+        .select('followed_series_ids, watched_episode_post_ids, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!error && data) {
+        const rec: UserSeriesPreferencesRecord = {
+          followedSeriesIds: asStringArray(data.followed_series_ids),
+          watchedEpisodePostIds: asStringArray(data.watched_episode_post_ids),
+          updatedAtIso: String(data.updated_at || new Date().toISOString()),
+        };
+        memorySeriesPrefs.set(userId, rec);
+        return rec;
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return (
+    memorySeriesPrefs.get(userId) ?? {
+      followedSeriesIds: [],
+      watchedEpisodePostIds: [],
+      updatedAtIso: new Date().toISOString(),
+    }
+  );
+}
+
+async function persistUserSeriesPreferences(
+  userId: string,
+  prefs: UserSeriesPreferencesRecord
+): Promise<UserSeriesPreferencesRecord> {
+  memorySeriesPrefs.set(userId, prefs);
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      await sb.from('user_series_preferences').upsert(
+        {
+          user_id: userId,
+          followed_series_ids: prefs.followedSeriesIds,
+          watched_episode_post_ids: prefs.watchedEpisodePostIds,
+          updated_at: prefs.updatedAtIso,
+        },
+        { onConflict: 'user_id' }
+      );
+    } catch {
+      // Non bloquant
+    }
+  }
+  return prefs;
+}
+
+export async function toggleUserSeriesFollowInDb(
+  userId: string,
+  seriesId: string
+): Promise<{ isFollowed: boolean; prefs: UserSeriesPreferencesRecord }> {
+  const cleanId = seriesId.trim().slice(0, 64);
+  const current = await getUserSeriesPreferences(userId);
+  const exists = current.followedSeriesIds.includes(cleanId);
+  const nextFollowed = exists
+    ? current.followedSeriesIds.filter((id) => id !== cleanId)
+    : [...current.followedSeriesIds.slice(-120), cleanId];
+  const saved = await persistUserSeriesPreferences(userId, {
+    ...current,
+    followedSeriesIds: nextFollowed,
+    updatedAtIso: new Date().toISOString(),
+  });
+  return { isFollowed: !exists, prefs: saved };
+}
+
+export async function markUserSeriesEpisodeWatchedInDb(
+  userId: string,
+  postId: string
+): Promise<UserSeriesPreferencesRecord> {
+  const cleanPostId = postId.trim().slice(0, 80);
+  const current = await getUserSeriesPreferences(userId);
+  if (!cleanPostId || current.watchedEpisodePostIds.includes(cleanPostId)) {
+    return current;
+  }
+  return persistUserSeriesPreferences(userId, {
+    ...current,
+    watchedEpisodePostIds: [...current.watchedEpisodePostIds.slice(-240), cleanPostId],
+    updatedAtIso: new Date().toISOString(),
+  });
+}
+
+export async function editSharedSocialPost(params: {
+  postId: string;
+  actorId: string;
+  isAdmin: boolean;
+  caption?: string;
+  episodeTitle?: string | null;
+}): Promise<
+  { ok: true; post: ServerSocialFeedPost } | { ok: false; statusCode: number; error: string }
+> {
+  const existing = await loadPostById(params.postId);
+  if (!existing) return { ok: false, statusCode: 404, error: 'Publication introuvable.' };
+  if (!params.isAdmin && existing.authorId !== params.actorId) {
+    return {
+      ok: false,
+      statusCode: 403,
+      error: 'Seul l’auteur ou un administrateur peut modifier cette publication.',
+    };
+  }
+  const nextCaption =
+    typeof params.caption === 'string'
+      ? sanitizeAndCensorContent(params.caption.trim().slice(0, 600)).publicSafeText
+      : existing.caption;
+  let nextSeries = existing.series;
+  if (nextSeries && params.episodeTitle !== undefined) {
+    const cleanEpTitle = params.episodeTitle
+      ? sanitizeAndCensorContent(params.episodeTitle.trim().slice(0, 72)).publicSafeText
+      : undefined;
+    nextSeries = { ...nextSeries, episodeTitle: cleanEpTitle };
+  }
+  const updated: ServerSocialFeedPost = {
+    ...existing,
+    caption: nextCaption,
+    ...(nextSeries ? { series: nextSeries } : {}),
+  };
+  memoryPosts.set(updated.id, updated);
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      await sb
+        .from('social_posts')
+        .update({
+          content: updated.caption,
+          target: updated.series ? { ...updated.target, __series: updated.series } : updated.target,
+        })
+        .eq('id', updated.id);
+    } catch {
+      // Non bloquant
+    }
+  }
+  return { ok: true, post: updated };
+}
+
+export async function updateSharedSeriesMetadata(params: {
+  seriesId: string;
+  actorId: string;
+  isAdmin: boolean;
+  seriesTitle?: string;
+  plannedTotalEpisodes?: number | null;
+}): Promise<{ ok: true; updatedCount: number } | { ok: false; statusCode: number; error: string }> {
+  const allPosts = await listSharedSocialPosts(120);
+  const episodes = allPosts.filter((p) => p.series?.seriesId === params.seriesId);
+  if (episodes.length === 0) {
+    return { ok: false, statusCode: 404, error: 'Série introuvable.' };
+  }
+  if (!params.isAdmin && episodes.some((p) => p.authorId !== params.actorId)) {
+    return { ok: false, statusCode: 403, error: 'Modification de cette série refusée.' };
+  }
+  const cleanTitle = params.seriesTitle?.trim()
+    ? sanitizeAndCensorContent(params.seriesTitle.trim().slice(0, 80)).publicSafeText
+    : undefined;
+  const sb = getLiveSb();
+  for (const ep of episodes) {
+    if (!ep.series) continue;
+    const nextSeries: ServerReactSeriesMeta = {
+      ...ep.series,
+      ...(cleanTitle ? { seriesTitle: cleanTitle } : {}),
+      ...(params.plannedTotalEpisodes !== undefined
+        ? {
+            plannedTotalEpisodes:
+              params.plannedTotalEpisodes === null
+                ? null
+                : Math.max(ep.series.episodeNumber, Math.min(99, Math.round(params.plannedTotalEpisodes))),
+          }
+        : {}),
+    };
+    const nextEp: ServerSocialFeedPost = { ...ep, series: nextSeries };
+    memoryPosts.set(nextEp.id, nextEp);
+    if (sb) {
+      try {
+        await sb
+          .from('social_posts')
+          .update({ target: { ...nextEp.target, __series: nextSeries } })
+          .eq('id', nextEp.id);
+      } catch {
+        // Non bloquant
+      }
+    }
+  }
+  return { ok: true, updatedCount: episodes.length };
+}
+
+export async function deleteSharedSeries(params: {
+  seriesId: string;
+  actorId: string;
+  isAdmin: boolean;
+}): Promise<{ ok: true; deletedCount: number } | { ok: false; statusCode: number; error: string }> {
+  const allPosts = await listSharedSocialPosts(120);
+  const episodes = allPosts.filter((p) => p.series?.seriesId === params.seriesId);
+  if (episodes.length === 0) {
+    return { ok: false, statusCode: 404, error: 'Série introuvable.' };
+  }
+  if (!params.isAdmin && episodes.some((p) => p.authorId !== params.actorId)) {
+    return { ok: false, statusCode: 403, error: 'Suppression de cette série refusée.' };
+  }
+  const sb = getLiveSb();
+  for (const ep of episodes) {
+    memoryPosts.delete(ep.id);
+    if (sb) {
+      try {
+        await sb.from('social_posts').delete().eq('id', ep.id);
+      } catch {
+        // Non bloquant
+      }
+    }
+  }
+  return { ok: true, deletedCount: episodes.length };
+}
+
+export async function listAllSocialPostsForAdmin(limit = 120): Promise<ServerSocialFeedPost[]> {
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      const { data, error } = await sb
+        .from('social_posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(Math.max(1, Math.min(200, limit)));
+      if (!error && Array.isArray(data)) {
+        const mapped = (data as Record<string, unknown>[]).map((row) => {
+          const post = mapDbPostRow(row);
+          if (hiddenPostIds.has(post.id)) post.hiddenByModeration = true;
+          memoryPosts.set(post.id, post);
+          return post;
+        });
+        return mapped;
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return Array.from(memoryPosts.values())
+    .map((p) => (hiddenPostIds.has(p.id) ? { ...p, hiddenByModeration: true } : p))
+    .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso))
+    .slice(0, limit);
+}
+
+export async function togglePostModerationVisibilityByAdmin(
+  postId: string,
+  hidden: boolean
+): Promise<boolean> {
+  const post = await loadPostById(postId);
+  if (!post) return false;
+  if (hidden) hiddenPostIds.add(postId);
+  else hiddenPostIds.delete(postId);
+  memoryPosts.set(postId, { ...post, hiddenByModeration: hidden });
+  return true;
+}
+
+export async function listUserSubmittedPostReports(
+  userId: string
+): Promise<SocialPostReportRecord[]> {
+  const all = await listSocialPostReportsForAdmin();
+  return all.filter((r) => r.reporterUserId === userId);
+}
+
 export function resetSocialFeedServerForTests(): void {
   memoryPosts.clear();
   memoryStatuses.clear();
   memoryReports.clear();
+  memorySeriesPrefs.clear();
   hiddenPostIds.clear();
   censoredRawContentVault.clear();
 }

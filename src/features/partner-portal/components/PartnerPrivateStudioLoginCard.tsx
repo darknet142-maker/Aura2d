@@ -300,7 +300,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                     {/* RANGÉE IDENTITÉ : MÉDAILLON | FILET OR | BON RETOUR + NOM + BADGE MÉTIER */}
                     <div className="flex items-center gap-3.5">
                       <div className="relative shrink-0">
-                        <div className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#090A0F] border-[1.5px] border-[#E8BA4A] shadow-[0_0_18px_rgba(232,186,74,0.16)] flex items-center justify-center overflow-hidden">
+                        <div className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#090A0F] border-[1.5px] border-[#E8BA4A] flex items-center justify-center overflow-hidden">
                           {portalInfo.logoUrl ? (
                             <img
                               src={portalInfo.logoUrl}

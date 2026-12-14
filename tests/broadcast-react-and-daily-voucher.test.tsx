@@ -135,7 +135,7 @@ describe('Broadcast React Studio Audio Engine (Auto-Duck Radio) + Carte Luxe Vou
     expect(onToggleMic).toHaveBeenCalledTimes(1);
   });
 
-  it('affiche la nouvelle carte luxe Voucher Quotidien, crédite les jetons au clic et bascule sur le bandeau vert de confirmation', () => {
+  it('affiche la nouvelle carte luxe Voucher Quotidien, crédite les jetons au clic et bascule sur le bandeau vert de confirmation', async () => {
     const onToast = vi.fn();
     const onClose = vi.fn();
 
@@ -155,11 +155,11 @@ describe('Broadcast React Studio Audio Engine (Auto-Duck Radio) + Carte Luxe Vou
     expect(screen.getByTestId('share-daily-voucher-btn')).toBeTruthy();
     expect(screen.getByTestId('download-daily-voucher-btn')).toBeTruthy();
 
-    // Réclamation du voucher quotidien
+    // Réclamation du voucher quotidien (async car connecté au backend BDD)
     const claimBtn = screen.getByTestId('claim-daily-voucher-btn');
     fireEvent.click(claimBtn);
 
-    expect(screen.getByTestId('daily-voucher-claimed-banner')).toBeTruthy();
+    expect(await screen.findByTestId('daily-voucher-claimed-banner')).toBeTruthy();
     expect(screen.getByText(/Récompense récupérée avec succès !/i)).toBeTruthy();
     expect(onToast).toHaveBeenCalledWith(
       expect.stringContaining('Voucher validé'),

@@ -1,4 +1,10 @@
 import crypto from 'node:crypto';
+import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
+
+function getLiveSb() {
+  if (process.env.VITEST === 'true' || process.env.NODE_ENV === 'test') return null;
+  return getServerSupabaseAdmin();
+}
 
 export interface ModerationAutomationRules {
   /** Nombre de signalements d'utilisateurs distincts déclenchant le masquage préventif automatique. */
@@ -39,6 +45,8 @@ export interface SocialCommentReportRecord {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  /** Explication libre saisie par l'utilisateur lors du signalement. */
+  reporterExplanation?: string | null;
   status: CommentReportStatus;
   adminNote: string | null;
   createdAtIso: string;
@@ -142,6 +150,29 @@ export function updateModerationRules(
     summary: `Seuil auto-masquage: ${currentRules.autoHideReportThreshold} • Strikes auto-suspension: ${currentRules.autoSuspendStrikesThreshold} • Mode Zéro Tolérance: ${currentRules.zeroToleranceMode ? 'ON' : 'OFF'}`,
   });
 
+  const sb = getLiveSb();
+  if (sb) {
+    void (async () => {
+      try {
+        await sb.from('moderation_automation_config').upsert(
+          {
+            id: 'default',
+            auto_hide_report_threshold: currentRules.autoHideReportThreshold,
+            auto_suspend_strikes_threshold: currentRules.autoSuspendStrikesThreshold,
+            blocked_keywords: currentRules.blockedKeywords,
+            block_external_links: currentRules.blockExternalLinks,
+            zero_tolerance_mode: currentRules.zeroToleranceMode,
+            updated_at: currentRules.updatedAtIso,
+            updated_by: currentRules.updatedBy,
+          },
+          { onConflict: 'id' }
+        );
+      } catch {
+        // Non bloquant si migration 0024 pas encore appliquée
+      }
+    })();
+  }
+
   return getModerationRules();
 }
 
@@ -215,6 +246,25 @@ export function recordModerationDecision(params: {
   if (decisionsAuditLog.length > 250) {
     decisionsAuditLog.length = 250;
   }
+  const sb = getLiveSb();
+  if (sb) {
+    void (async () => {
+      try {
+        await sb.from('moderation_decisions_audit').insert({
+          id: entry.id,
+          actor_name: entry.actorName,
+          automated: entry.automated,
+          target_type: entry.targetType,
+          target_id: entry.targetId,
+          action: entry.action,
+          summary: entry.summary,
+          created_at: entry.createdAtIso,
+        });
+      } catch {
+        // Non bloquant
+      }
+    })();
+  }
   return entry;
 }
 
@@ -236,6 +286,7 @@ export function createSocialCommentReport(params: {
   reporterUserId: string;
   reporterName: string;
   reasonId: string;
+  reporterExplanation?: string | null;
 }): { report: SocialCommentReportRecord; distinctReporters: number; shouldAutoRemove: boolean } {
   const report: SocialCommentReportRecord = {
     id: `crep-${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`,
@@ -255,6 +306,7 @@ export function createSocialCommentReport(params: {
     reporterUserId: params.reporterUserId,
     reporterName: params.reporterName || 'Auditeur',
     reasonId: params.reasonId.trim().slice(0, 48) || 'OTHER',
+    reporterExplanation: params.reporterExplanation?.trim().slice(0, 500) || null,
     status: 'OPEN',
     adminNote: null,
     createdAtIso: new Date().toISOString(),
@@ -262,6 +314,35 @@ export function createSocialCommentReport(params: {
     reviewedBy: null,
   };
   commentReportsMap.set(report.id, report);
+
+  const sb = getLiveSb();
+  if (sb) {
+    void (async () => {
+      try {
+        await sb.from('social_comment_reports').insert({
+          id: report.id,
+          post_id: report.postId,
+          comment_id: report.commentId,
+          comment_author_id: report.commentAuthorId,
+          comment_author_name: report.commentAuthorName,
+          comment_body: report.commentBody,
+          voice_note_url: report.voiceNoteUrl ?? null,
+          voice_duration_sec: report.voiceDurationSec ?? null,
+          raw_uncensored_body: report.rawUncensoredBody ?? null,
+          detected_violations: report.detectedViolations ?? null,
+          post_title: report.postTitle,
+          reporter_user_id: report.reporterUserId,
+          reporter_name: report.reporterName,
+          reason_id: report.reasonId,
+          reporter_explanation: report.reporterExplanation ?? null,
+          status: report.status,
+          created_at: report.createdAtIso,
+        });
+      } catch {
+        // Non bloquant
+      }
+    })();
+  }
 
   const distinct = new Set<string>();
   for (const r of commentReportsMap.values()) {
@@ -286,6 +367,58 @@ export function listSocialCommentReportsForAdmin(): SocialCommentReportRecord[] 
   );
 }
 
+export async function hydrateSocialCommentReportsFromDb(): Promise<SocialCommentReportRecord[]> {
+  const sb = getLiveSb();
+  if (sb) {
+    try {
+      const { data, error } = await sb
+        .from('social_comment_reports')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(120);
+      if (!error && Array.isArray(data)) {
+        for (const row of data as Record<string, unknown>[]) {
+          const rec: SocialCommentReportRecord = {
+            id: String(row.id),
+            postId: String(row.post_id || ''),
+            commentId: String(row.comment_id || ''),
+            commentAuthorId: String(row.comment_author_id || 'unknown'),
+            commentAuthorName: String(row.comment_author_name || 'Auditeur'),
+            commentBody: String(row.comment_body || ''),
+            voiceNoteUrl: typeof row.voice_note_url === 'string' ? row.voice_note_url : null,
+            voiceDurationSec:
+              typeof row.voice_duration_sec === 'number' ? row.voice_duration_sec : null,
+            rawUncensoredBody:
+              typeof row.raw_uncensored_body === 'string' ? row.raw_uncensored_body : null,
+            detectedViolations: Array.isArray(row.detected_violations)
+              ? (row.detected_violations as Array<{
+                  kind: 'LINK' | 'SCRIPT';
+                  original: string;
+                  cipher: string;
+                }>)
+              : undefined,
+            postTitle: String(row.post_title || 'Fil DROP'),
+            reporterUserId: String(row.reporter_user_id || ''),
+            reporterName: String(row.reporter_name || 'Auditeur'),
+            reasonId: String(row.reason_id || 'OTHER'),
+            reporterExplanation:
+              typeof row.reporter_explanation === 'string' ? row.reporter_explanation : null,
+            status: (String(row.status || 'OPEN') as CommentReportStatus) || 'OPEN',
+            adminNote: typeof row.admin_note === 'string' ? row.admin_note : null,
+            createdAtIso: String(row.created_at || new Date().toISOString()),
+            reviewedAtIso: typeof row.reviewed_at === 'string' ? row.reviewed_at : null,
+            reviewedBy: typeof row.reviewed_by === 'string' ? row.reviewed_by : null,
+          };
+          commentReportsMap.set(rec.id, rec);
+        }
+      }
+    } catch {
+      // Fallback mémoire
+    }
+  }
+  return listSocialCommentReportsForAdmin();
+}
+
 export function resolveSocialCommentReportRecord(params: {
   reportId: string;
   decision: Exclude<CommentReportStatus, 'OPEN'>;
@@ -303,6 +436,25 @@ export function resolveSocialCommentReportRecord(params: {
     reviewedBy: params.reviewerName,
   };
   commentReportsMap.set(updated.id, updated);
+
+  const sb = getLiveSb();
+  if (sb) {
+    void (async () => {
+      try {
+        await sb
+          .from('social_comment_reports')
+          .update({
+            status: updated.status,
+            admin_note: updated.adminNote,
+            reviewed_at: updated.reviewedAtIso,
+            reviewed_by: updated.reviewedBy,
+          })
+          .eq('id', updated.id);
+      } catch {
+        // Non bloquant
+      }
+    })();
+  }
 
   const summary =
     params.decision === 'COMMENT_REMOVED'

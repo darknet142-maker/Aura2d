@@ -1075,7 +1075,55 @@ input[type='range'].fat-slider::-moz-range-thumb {
   animation: dropLiveDotBlink 1.15s ease-in-out infinite;
 }
 
+@keyframes dropLuxurySheenSweep {
+  0%,
+  62% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  68% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+/* Effet de brillance métallique haut de gamme qui traverse une carte d'un côté à l'autre (zéro lueur floue) */
+.drop-luxury-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.drop-luxury-sheen::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -10% 0;
+  width: 34%;
+  z-index: 15;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 246, 214, 0.06) 34%,
+    rgba(255, 248, 224, 0.22) 50%,
+    rgba(255, 246, 214, 0.06) 66%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  animation: dropLuxurySheenSweep 5.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .drop-luxury-sheen::after {
+    display: none !important;
+    animation: none !important;
+  }
+
   .drop-live-blink {
     animation: none !important;
     opacity: 1;

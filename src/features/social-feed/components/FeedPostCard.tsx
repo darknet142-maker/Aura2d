@@ -257,7 +257,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
         {post.series && (
           <div
             data-testid="feed-card-series-banner"
-            className="rounded-2xl bg-[linear-gradient(135deg,rgba(24,19,10,0.96)_0%,rgba(14,15,22,0.96)_100%)] border border-[#E5B857]/40 p-3 space-y-2.5"
+            className="drop-luxury-sheen rounded-2xl bg-[linear-gradient(135deg,rgba(24,19,10,0.96)_0%,rgba(14,15,22,0.96)_100%)] border border-[#E5B857]/40 p-3 space-y-2.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
