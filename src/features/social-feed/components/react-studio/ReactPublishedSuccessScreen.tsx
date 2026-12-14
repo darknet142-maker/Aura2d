@@ -39,10 +39,10 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
 
   const destinationLabel =
     destination === 'REACT_ONLY'
-      ? 'Publié uniquement dans React'
+      ? 'Publié uniquement dans React.'
       : destination === 'STATUS_ONLY'
         ? 'Publié uniquement en Statut 4h'
-        : 'Publié dans React + Statut 4h';
+        : 'Publié dans React. + Statut 4h';
 
   const canChainEpisode = Boolean(
     publishedSeries &&
@@ -80,16 +80,16 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
         <ReactBrandLogo size="lg" showByDrop />
       </div>
 
-      {/* Carte principale fidèle au Panneau 7 (zéro lueur floue, surface sobre + bordure nette) */}
-      <div className="drop-luxury-sheen w-full max-w-sm rounded-[28px] bg-[#12151B] border border-white/[0.12] p-6 text-center space-y-5 shadow-2xl">
+      {/* Carte principale sobre DROP Noir × Pure White × Or */}
+      <div className="drop-luxury-sheen w-full max-w-sm rounded-[28px] bg-[#0D1016] border border-white/[0.12] p-6 text-center space-y-5 shadow-2xl">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-16 h-16 rounded-full bg-[#22E545] text-[#051808] flex items-center justify-center">
-            <Check className="w-9 h-9 stroke-[3]" aria-hidden="true" />
+          <div className="w-16 h-16 rounded-full bg-white text-[#080A0F] flex items-center justify-center">
+            <Check className="w-9 h-9 stroke-[3] text-[#EF233C]" aria-hidden="true" />
           </div>
 
           <div className="space-y-1">
             <h2 className="text-2xl font-black tracking-tight text-white">
-              React publié !
+              React<span className="text-[#EF233C]">.</span> publié !
             </h2>
             <p className="text-sm text-[#A3A9BA]">
               Ta réaction sur <strong className="text-white">{trackTitle}</strong> est maintenant en ligne.
@@ -99,7 +99,7 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span
               data-testid="react-published-destination-badge"
-              className="px-3 py-1 rounded-full bg-[#22E545]/12 border border-[#22E545]/40 text-[11px] font-extrabold text-[#6BF27E]"
+              className="px-3 py-1 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[11px] font-extrabold text-[#F5DA8D]"
             >
               {destinationLabel}
             </span>
@@ -114,15 +114,14 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
           </div>
         </div>
 
-        {/* Boutons primaires fidèles au Panneau 7 */}
         <div className="space-y-2.5">
           <button
             type="button"
             data-testid="react-published-share-btn"
             onClick={onSharePrimary}
-            className="w-full min-h-[48px] rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 text-[#051808] text-sm font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+            className="w-full min-h-[48px] rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-sm font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
           >
-            <Share2 className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+            <Share2 className="w-4 h-4 text-[#EF233C] stroke-[2.4]" aria-hidden="true" />
             <span>Partager</span>
           </button>
 
@@ -130,9 +129,9 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
             type="button"
             data-testid="react-published-view-btn"
             onClick={onViewPublishedReact}
-            className="w-full min-h-[46px] rounded-full bg-[#1C2029] hover:bg-[#252B37] border border-white/[0.12] text-white text-sm font-extrabold transition active:scale-[0.98] cursor-pointer"
+            className="w-full min-h-[46px] rounded-full bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.12] text-white text-sm font-extrabold transition active:scale-[0.98] cursor-pointer"
           >
-            Voir mon React
+            Voir mon React.
           </button>
 
           {canChainEpisode && publishedSeries && (
@@ -140,7 +139,7 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
               type="button"
               data-testid="react-published-next-ep-btn"
               onClick={onRecordNextEpisode}
-              className="w-full min-h-[42px] rounded-full bg-white/[0.04] hover:bg-[#22E545]/15 border border-[#22E545]/35 text-[#6BF27E] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full min-h-[42px] rounded-full bg-[#E5B857]/12 hover:bg-[#E5B857]/20 border border-[#E5B857]/40 text-[#F5DA8D] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" aria-hidden="true" />
               <span>

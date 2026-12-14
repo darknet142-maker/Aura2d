@@ -8,7 +8,6 @@ import {
   Play,
   Pause,
   Settings,
-  Mic,
   Music2,
   Layers,
   Video,
@@ -855,37 +854,40 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   // ==========================================================================
   // MOTEUR AUDIO BROADCAST RADIO (VOIX + MUSIQUE LIVE + AUTO-DUCK DYNAMIQUE)
   // ==========================================================================
-  const startDropAudioStrict = useCallback(async (): Promise<MediaStreamTrack | null> => {
-    stopDropAudioPlayback();
+  const startDropAudioStrict = useCallback(
+    async (forceStartMusicOff = false): Promise<MediaStreamTrack | null> => {
+      stopDropAudioPlayback();
 
-    const mixer = await createStudioBroadcastAudioMixer({
-      trackId: resolvedSelectedAudio.id,
-      audioUrl: resolvedSelectedAudio.audioUrl,
+      const mixer = await createStudioBroadcastAudioMixer({
+        trackId: resolvedSelectedAudio.id,
+        audioUrl: resolvedSelectedAudio.audioUrl,
+        dropStartSec,
+        dropEndSec,
+        startWithMusicPlaying: forceStartMusicOff ? false : startWithMusicPlaying,
+        duckPreset,
+        manualVoiceGainPct,
+        manualMusicGainPct,
+        onTelemetry: (t) => {
+          setMixerTelemetry(t);
+          setMicLevel01(t.voiceLevel01);
+        },
+      });
+      broadcastMixerRef.current = mixer;
+      setMixerTelemetry(mixer.getTelemetry());
+      return mixer.audioTrack;
+    },
+    [
+      resolvedSelectedAudio.id,
+      resolvedSelectedAudio.audioUrl,
       dropStartSec,
       dropEndSec,
       startWithMusicPlaying,
       duckPreset,
       manualVoiceGainPct,
       manualMusicGainPct,
-      onTelemetry: (t) => {
-        setMixerTelemetry(t);
-        setMicLevel01(t.voiceLevel01);
-      },
-    });
-    broadcastMixerRef.current = mixer;
-    setMixerTelemetry(mixer.getTelemetry());
-    return mixer.audioTrack;
-  }, [
-    resolvedSelectedAudio.id,
-    resolvedSelectedAudio.audioUrl,
-    dropStartSec,
-    dropEndSec,
-    startWithMusicPlaying,
-    duckPreset,
-    manualVoiceGainPct,
-    manualMusicGainPct,
-    stopDropAudioPlayback,
-  ]);
+      stopDropAudioPlayback,
+    ]
+  );
 
   const handleToggleLiveMusic = useCallback(() => {
     const mixer = broadcastMixerRef.current;
@@ -929,9 +931,9 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     broadcastMixerRef.current?.setManualMixLevels({ musicGainPct: pct });
   }, []);
 
-  // Raccourci clavier [Espace] pendant l'enregistrement : Lancer / Couper la musique en direct
+  // Raccourci clavier [Espace] pendant l'enregistrement : Lancer / Couper la musique en direct sans couper la voix
   useEffect(() => {
-    if (!isOpen || !isRecording || captureMode !== 'DROP_MUSIC_30S') return;
+    if (!isOpen || !isRecording || activeTarget.kind === 'TOPIC') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !e.repeat) {
         const tag = (e.target as HTMLElement | null)?.tagName;
@@ -942,7 +944,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, isRecording, captureMode, handleToggleLiveMusic]);
+  }, [isOpen, isRecording, activeTarget.kind, handleToggleLiveMusic]);
 
   // ==========================================================================
   // DESSIN DU NOUVEAU FILIGRANE DROP (1080×1920)
@@ -1283,14 +1285,17 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     logoCycleIndexRef.current = 0;
     logoPosRef.current = pickRandomDropLogoPosition();
 
-    // Lancement de l'audio : Mode A (Drop Musical 30s) ou Mode B (Avis Micro Sans Musique 30s)
+    // Lancement de l'audio :
+    // - Si un morceau est sélectionné : le Mixeur Broadcast est TOUJOURS armé pour que
+    //   l'utilisateur puisse jouer OU couper la musique à volonté tout en continuant à parler !
+    // - Si Sujet libre (TOPIC) sans morceau : micro studio pur.
     let audioTrack: MediaStreamTrack | null = null;
-    if (captureMode === 'VOICE_OPINION_NO_MUSIC') {
+    if (activeTarget.kind === 'TOPIC') {
       const mic = await startVoiceOpinionMicrophone();
       micSessionRef.current = mic;
       audioTrack = mic.audioTrack;
     } else {
-      audioTrack = await startDropAudioStrict();
+      audioTrack = await startDropAudioStrict(captureMode === 'VOICE_OPINION_NO_MUSIC');
     }
 
     let chosenMime = 'video/webm;codecs=vp9,opus';
@@ -1658,140 +1663,15 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
       />
 
       {/* ====================================================================
-          ÉTAPE 1 : STUDIO REACT. — CAPTURE VIDÉO 1:1 OU AUDIO 30s
+          ÉTAPE 1 : STUDIO CINÉMA « REACT. » (TIKTOK FULL-BLEED × DROP NOIR)
           ==================================================================== */}
       {step === 'CAMERA_CAPTURE' && (
-        <div className="relative w-full h-full bg-[#080A0D] flex flex-col items-center justify-between px-3 py-3 sm:py-4 overflow-y-auto gap-2.5">
-          {/* Barre supérieure épurée React. */}
-          <div className="w-full max-w-[min(94vw,540px)] flex items-center justify-between gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                stopTrendRecording();
-                dropPreviewEngine.stopPreview();
-                onClose();
-              }}
-              className="w-9 h-9 rounded-full bg-[#14171E] hover:bg-[#1D222C] border border-white/[0.1] flex items-center justify-center text-white transition cursor-pointer"
-              aria-label="Fermer le studio React"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <ReactBrandLogo size="sm" />
-
-            {/* Bascule Vidéo / Audio (Panneau 1 : vidéo et/ou audio) */}
-            <div
-              role="radiogroup"
-              aria-label="Format du React"
-              className="inline-flex items-center p-0.5 rounded-full bg-[#13161C] border border-white/[0.1]"
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={mediaFormat === 'VIDEO_1_1'}
-                disabled={isRecording}
-                data-testid="react-format-video-btn"
-                onClick={() => setMediaFormat('VIDEO_1_1')}
-                className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
-                  mediaFormat === 'VIDEO_1_1'
-                    ? 'bg-[#22E545] text-[#051808]'
-                    : 'text-[#9CA3B8] hover:text-white'
-                }`}
-              >
-                <Video className="w-3 h-3" aria-hidden="true" />
-                <span>Vidéo</span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={mediaFormat === 'AUDIO_ONLY'}
-                disabled={isRecording}
-                data-testid="react-format-audio-btn"
-                onClick={() => setMediaFormat('AUDIO_ONLY')}
-                className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold inline-flex items-center gap-1 transition cursor-pointer disabled:opacity-50 ${
-                  mediaFormat === 'AUDIO_ONLY'
-                    ? 'bg-[#22E545] text-[#051808]'
-                    : 'text-[#9CA3B8] hover:text-white'
-                }`}
-              >
-                <Headphones className="w-3 h-3" aria-hidden="true" />
-                <span>Audio</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Pilules rapides : Morceau/Sujet (Panneau 3) · Voix+Son/Voix seule · Mes épisodes 1/5 (Panneau 5) */}
-          {!isRecording && (
-            <div className="w-full max-w-[min(94vw,540px)] flex flex-wrap items-center justify-between gap-1.5 shrink-0">
-              <button
-                type="button"
-                data-testid="react-open-track-picker-btn"
-                onClick={() => setIsTrackPickerOpen(true)}
-                className="flex-1 min-w-[155px] min-h-[38px] px-3 rounded-full bg-[#13161C] hover:bg-[#191E26] border border-white/[0.1] hover:border-[#22E545]/60 flex items-center justify-between gap-2 text-left transition cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-[#22E545] shrink-0" />
-                  <span className="text-xs font-extrabold text-white truncate">
-                    {activeTarget.title}
-                  </span>
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#9CA3B8] shrink-0" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                data-testid="react-open-series-drawer-btn"
-                onClick={() => setIsSeriesDrawerOpen(true)}
-                className={`min-h-[38px] px-3 rounded-full border text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
-                  seriesDraftEnabled || activeSeriesContext
-                    ? 'bg-[#122216] border-[#22E545] text-[#6BF27E]'
-                    : 'bg-[#13161C] hover:bg-[#191E26] border-white/[0.1] text-[#CBD5E1]'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
-                <span>
-                  Ép. {currentEpisodeNumber}/{seriesDraftEnabled ? seriesDraftPlanned : MAX_REACT_SERIES_EPISODES}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="react-toggle-voice-only-btn"
-                onClick={() => {
-                  dropPreviewEngine.stopPreview();
-                  setCaptureMode((m) =>
-                    m === 'DROP_MUSIC_30S' ? 'VOICE_OPINION_NO_MUSIC' : 'DROP_MUSIC_30S'
-                  );
-                }}
-                className={`min-h-[38px] px-3 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer shrink-0 ${
-                  captureMode === 'VOICE_OPINION_NO_MUSIC'
-                    ? 'bg-white text-[#080A0D] border-white'
-                    : 'bg-[#13161C] hover:bg-[#191E26] border-white/[0.1] text-[#CBD5E1]'
-                }`}
-              >
-                {captureMode === 'VOICE_OPINION_NO_MUSIC' ? (
-                  <>
-                    <Mic className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Voix seule</span>
-                  </>
-                ) : (
-                  <>
-                    <Music2 className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
-                    <span>Mix</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-
-          {/* Châssis Carré Strict 1:1 (1080×1080) — Vidéo ou Audio Studio (Panneau 2) */}
+        <div className="relative w-full h-full bg-[#050608] overflow-hidden flex flex-col justify-between">
+          {/* FOND PLEIN ÉCRAN IMMERSIF (CAMÉRA OU SCÈNE AUDIO REACT.) */}
           <div
             data-testid="studio-square-capture-frame"
-            className={`relative w-full max-w-[min(92vw,460px)] aspect-square mx-auto bg-[#0D1015] rounded-[26px] border overflow-hidden shrink-0 ${
-              isRecording ? 'border-[#EF233C]' : 'border-white/[0.12]'
-            }`}
+            className="absolute inset-0 bg-[#050608] overflow-hidden"
           >
-            {/* Mode Vidéo 1:1 */}
             {mediaFormat === 'VIDEO_1_1' ? (
               <>
                 <video
@@ -1804,58 +1684,67 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     cameraFacing === 'user' && mirrorFrontCamera ? '-scale-x-100' : ''
                   }`}
                 />
-
+                {/* Vignettage cinéma discret haut & bas pour contraste maximal des commandes flottantes */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(5,6,8,0.72)_0%,rgba(5,6,8,0.08)_22%,rgba(5,6,8,0.08)_64%,rgba(5,6,8,0.88)_100%)]"
+                />
+                {/* Cadre repère 1:1 centré (1080×1080) */}
                 {showFramingGrid && (
-                  <div className="absolute inset-0 pointer-events-none grid grid-cols-3 grid-rows-3 z-10">
-                    <div className="border-r border-b border-white/12" />
-                    <div className="border-r border-b border-white/12" />
-                    <div className="border-b border-white/12" />
-                    <div className="border-r border-b border-white/12" />
-                    <div className="border-r border-b border-white/12" />
-                    <div className="border-b border-white/12" />
-                    <div className="border-r border-b border-white/12" />
-                    <div className="border-r border-b border-white/12" />
-                    <div />
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+                    <div className="w-[min(90vw,460px)] aspect-square border border-white/25 rounded-2xl grid grid-cols-3 grid-rows-3">
+                      <div className="border-r border-b border-white/10" />
+                      <div className="border-r border-b border-white/10" />
+                      <div className="border-b border-white/10" />
+                      <div className="border-r border-b border-white/10" />
+                      <div className="border-r border-b border-white/10" />
+                      <div className="border-b border-white/10" />
+                      <div className="border-r border-white/10" />
+                      <div className="border-r border-white/10" />
+                      <div />
+                    </div>
                   </div>
                 )}
 
                 {cameraError && !cameraReady && (
-                  <div className="absolute inset-x-4 top-12 bottom-28 z-20 flex flex-col items-center justify-center gap-3 bg-[#0E1117]/95 backdrop-blur-xl rounded-2xl border border-white/10 px-5 text-center max-w-xs mx-auto">
-                    <div className="w-12 h-12 rounded-full bg-[#22E545]/15 border border-[#22E545]/35 flex items-center justify-center text-[#22E545]">
-                      <Camera className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-extrabold text-white">Caméra indisponible</p>
-                      <p className="text-[11px] text-[#9CA3B8] mt-1">
-                        Active la caméra, importe une prise ou bascule en mode Audio.
-                      </p>
-                    </div>
-                    <div className="flex flex-col gap-2 w-full">
-                      <button
-                        type="button"
-                        onClick={() => startLiveCamera(cameraFacing)}
-                        className="w-full min-h-[38px] rounded-full bg-[#22E545] text-[#051808] font-black text-xs cursor-pointer"
-                      >
-                        Activer la caméra
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setMediaFormat('AUDIO_ONLY')}
-                        className="w-full min-h-[36px] rounded-full bg-white/[0.08] text-white text-xs font-bold cursor-pointer"
-                      >
-                        Continuer en mode Audio
-                      </button>
+                  <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
+                    <div className="w-full max-w-xs flex flex-col items-center gap-3 bg-[#0C0F14]/95 backdrop-blur-xl rounded-2xl border border-white/12 p-5 text-center">
+                      <div className="w-12 h-12 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#E5B857]">
+                        <Camera className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-extrabold text-white">Caméra indisponible</p>
+                        <p className="text-[11px] text-[#9CA3B8] mt-1">
+                          Active la caméra ou passe en mode Audio React.
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2 w-full">
+                        <button
+                          type="button"
+                          onClick={() => startLiveCamera(cameraFacing)}
+                          className="w-full min-h-[40px] rounded-full bg-white text-[#080A0F] font-black text-xs cursor-pointer"
+                        >
+                          Activer la caméra
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMediaFormat('AUDIO_ONLY')}
+                          className="w-full min-h-[38px] rounded-full bg-white/[0.08] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Continuer en mode Audio
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
               </>
             ) : (
-              /* Mode Audio Studio fidèle au Panneau 2 : anneau 00:30 + ondes blanches */
+              /* Scène Audio Cinéma React. (Anneau 00:30 + Ondes vocales Or/Blanc/Carmin) */
               <div
                 data-testid="react-audio-only-stage"
-                className="absolute inset-0 bg-[#0E1116] flex flex-col items-center justify-center p-6 pb-24 gap-4"
+                className="absolute inset-0 bg-[#07090D] flex flex-col items-center justify-center px-6 pb-48 gap-4"
               >
-                <div className="relative w-36 h-36 flex items-center justify-center">
+                <div className="relative w-40 h-40 flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
                     <circle
                       cx="60"
@@ -1863,48 +1752,51 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                       r="52"
                       fill="none"
                       stroke="rgba(255,255,255,0.12)"
-                      strokeWidth="4"
+                      strokeWidth="3.5"
                     />
                     <circle
                       cx="60"
                       cy="60"
                       r="52"
                       fill="none"
-                      stroke={isRecording ? '#EF233C' : '#22E545'}
-                      strokeWidth="5"
+                      stroke={isRecording ? '#EF233C' : '#E5B857'}
+                      strokeWidth="4.5"
                       strokeLinecap="round"
                       strokeDasharray={ringCircumference}
-                      strokeDashoffset={isRecording ? ringDashOffset : ringCircumference * 0.72}
+                      strokeDashoffset={isRecording ? ringDashOffset : ringCircumference * 0.7}
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-3xl font-black text-white font-mono tabular-nums">
                       00:{remainingSec.toString().padStart(2, '0')}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#9CA3B8]">
-                      {isRecording ? 'En cours' : 'Audio 30s'}
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5B857]">
+                      {isRecording ? 'En direct' : 'Audio React.'}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-center gap-1 h-9" aria-hidden="true">
+                <div className="flex items-center justify-center gap-1.5 h-10" aria-hidden="true">
                   {[0.3, 0.55, 0.4, 0.85, 0.65, 1, 0.75, 0.9, 0.5, 0.7, 0.45, 0.6, 0.35].map(
                     (base, idx) => {
                       const amp = isRecording
                         ? Math.max(0.22, Math.min(1, base * (0.4 + micLevel01 * 1.1)))
-                        : base * 0.65;
+                        : base * 0.6;
                       return (
                         <span
                           key={idx}
-                          className="w-1.5 rounded-full bg-white transition-all duration-100"
-                          style={{ height: `${Math.round(amp * 34)}px` }}
+                          className="w-1.5 rounded-full transition-all duration-100"
+                          style={{
+                            height: `${Math.round(amp * 38)}px`,
+                            backgroundColor: idx % 3 === 0 ? '#E5B857' : idx % 3 === 1 ? '#FFFFFF' : '#EF233C',
+                          }}
                         />
                       );
                     }
                   )}
                 </div>
 
-                <p className="text-xs font-bold text-[#9CA3B8] text-center max-w-[260px] truncate">
+                <p className="text-xs font-bold text-[#A3A9BA] text-center max-w-[280px] truncate">
                   {activeTarget.kind === 'TOPIC'
                     ? `Sujet · ${activeTarget.title}`
                     : `${activeTarget.title} — ${activeTarget.entityName}`}
@@ -1912,19 +1804,9 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               </div>
             )}
 
-            {/* Compte à rebours avant démarrage (3s / 5s) */}
-            {countdownRemaining > 0 && (
-              <div className="absolute inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
-                <span className="text-7xl font-black text-[#22E545] tabular-nums">
-                  {countdownRemaining}
-                </span>
-                <span className="text-xs font-bold text-white">Prépare ton React…</span>
-              </div>
-            )}
-
-            {/* Barre de progression rouge fine en haut pendant l'enregistrement */}
+            {/* Barre de progression carmin ultra-fine en haut de l'écran pendant la prise */}
             {isRecording && (
-              <div className="absolute top-0 inset-x-0 h-1.5 bg-white/15 z-30">
+              <div className="absolute top-0 inset-x-0 h-1.5 bg-white/15 z-50">
                 <div
                   className="h-full bg-[#EF233C] transition-all duration-100"
                   style={{ width: `${progressPct}%` }}
@@ -1932,63 +1814,175 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
               </div>
             )}
 
-            {/* Pastille chrono ou série active en haut du cadre */}
-            <div className="absolute top-3 inset-x-3 z-30 flex items-center justify-between gap-2 pointer-events-none">
-              {activeSeriesContext || seriesDraftEnabled ? (
-                <span
-                  data-testid="studio-active-series-hud-pill"
-                  className="px-2.5 py-1 rounded-full bg-[#0A0D10]/85 border border-[#22E545]/55 text-[10.5px] font-extrabold text-[#6BF27E] truncate max-w-[68%]"
+            {/* Compte à rebours avant démarrage */}
+            {countdownRemaining > 0 && (
+              <div className="absolute inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
+                <span className="text-8xl font-black text-white tabular-nums">
+                  {countdownRemaining}
+                </span>
+                <span className="text-xs font-bold text-[#E5B857]">Prépare ton React.…</span>
+              </div>
+            )}
+          </div>
+
+          {/* BARRE SUPÉRIEURE FLOTTANTE (STYLE TIKTOK : × | PILULE SON | ÉPISODES) */}
+          <div className="relative z-30 w-full max-w-2xl mx-auto px-3.5 pt-3.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                stopTrendRecording();
+                dropPreviewEngine.stopPreview();
+                onClose();
+              }}
+              className="w-10 h-10 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 flex items-center justify-center text-white hover:bg-black/75 transition cursor-pointer shrink-0"
+              aria-label="Fermer le studio React."
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Pilule Son / Sujet centrée (1 tap pour changer de son ou passer en sujet libre) */}
+            {!isRecording ? (
+              <button
+                type="button"
+                data-testid="react-open-track-picker-btn"
+                onClick={() => setIsTrackPickerOpen(true)}
+                className="max-w-[60%] min-h-[38px] px-3.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-xl border border-white/20 flex items-center gap-2 transition cursor-pointer"
+              >
+                <Music2 className="w-3.5 h-3.5 text-[#E5B857] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-extrabold text-white truncate">
+                  {activeTarget.title}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-white/70 shrink-0" aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="px-3.5 py-1.5 rounded-full bg-[#EF233C] text-white font-mono text-xs font-black flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                <span>00:{Math.floor(recordedSeconds).toString().padStart(2, '0')} / {maxDurationChoice}s</span>
+              </div>
+            )}
+
+            {/* Pilule Série Ép. X/5 */}
+            <button
+              type="button"
+              data-testid="react-open-series-drawer-btn"
+              disabled={isRecording}
+              onClick={() => setIsSeriesDrawerOpen(true)}
+              className={`min-h-[38px] px-3 rounded-full backdrop-blur-xl border text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-45 shrink-0 ${
+                seriesDraftEnabled || activeSeriesContext
+                  ? 'bg-[#E5B857] border-[#E5B857] text-[#080A0F]'
+                  : 'bg-black/55 border-white/15 text-white hover:bg-black/75'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Ép. {currentEpisodeNumber}/{seriesDraftEnabled ? seriesDraftPlanned : MAX_REACT_SERIES_EPISODES}</span>
+            </button>
+          </div>
+
+          {/* RAIL LATÉRAL DROIT FLOTTANT (STYLE TIKTOK : VIDÉO/AUDIO · CAMÉRA · RÉGLAGES) */}
+          {!isRecording && (
+            <div className="fixed right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-3">
+              <button
+                type="button"
+                data-testid={mediaFormat === 'VIDEO_1_1' ? 'react-format-audio-btn' : 'react-format-video-btn'}
+                onClick={() => setMediaFormat((f) => (f === 'VIDEO_1_1' ? 'AUDIO_ONLY' : 'VIDEO_1_1'))}
+                className="flex flex-col items-center gap-1 cursor-pointer group"
+                aria-label="Basculer Vidéo ou Audio"
+              >
+                <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 group-hover:border-white/40 text-white flex items-center justify-center transition">
+                  {mediaFormat === 'VIDEO_1_1' ? (
+                    <Headphones className="w-5 h-5 text-[#E5B857]" />
+                  ) : (
+                    <Video className="w-5 h-5 text-[#EF233C]" />
+                  )}
+                </span>
+                <span className="text-[10px] font-bold text-white/90">
+                  {mediaFormat === 'VIDEO_1_1' ? 'Audio' : 'Vidéo'}
+                </span>
+              </button>
+
+              {mediaFormat === 'VIDEO_1_1' && (
+                <button
+                  type="button"
+                  onClick={handleToggleCameraFacing}
+                  className="flex flex-col items-center gap-1 cursor-pointer group"
+                  aria-label="Basculer la caméra avant ou arrière"
                 >
-                  {activeSeriesContext?.seriesTitle || seriesDraftTitle} · Ép. {currentEpisodeNumber}/{seriesDraftPlanned}
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-full bg-[#0A0D10]/75 border border-white/15 text-[10px] font-mono font-bold text-white">
-                  1080×1080 · {maxDurationChoice}s
-                </span>
+                  <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 group-hover:border-white/40 text-white flex items-center justify-center transition">
+                    <RefreshCw className="w-5 h-5" />
+                  </span>
+                  <span className="text-[10px] font-bold text-white/90">Caméra</span>
+                </button>
               )}
 
-              {isRecording && (
-                <div className="px-3 py-1 rounded-full bg-[#EF233C] text-white font-mono text-xs font-black flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                  <span>00:{Math.floor(recordedSeconds).toString().padStart(2, '0')}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Panneau Réglages Vidéo */}
-            <ReactStudioVideoSettingsSheet
-              isOpen={videoConfigOpen && !isRecording}
-              onClose={() => setVideoConfigOpen(false)}
-              videoFilterId={videoFilterId}
-              onChangeVideoFilterId={setVideoFilterId}
-              videoQualityId={videoQualityId}
-              onChangeVideoQualityId={setVideoQualityId}
-              maxDurationChoice={maxDurationChoice}
-              onChangeMaxDurationChoice={setMaxDurationChoice}
-              countdownChoice={countdownChoice}
-              onChangeCountdownChoice={setCountdownChoice}
-              mirrorFrontCamera={mirrorFrontCamera}
-              onToggleMirrorFrontCamera={() => setMirrorFrontCamera((v) => !v)}
-              showFramingGrid={showFramingGrid}
-              onToggleShowFramingGrid={() => setShowFramingGrid((v) => !v)}
-            />
-
-            {/* Contrôles bas du cadre : Réglages + Bouton REC/STOP Panneau 2 + Bascule caméra */}
-            <div className="absolute inset-x-0 bottom-0 pb-3.5 px-5 flex items-center justify-between z-40">
               <button
                 type="button"
                 onClick={() => setVideoConfigOpen((o) => !o)}
-                disabled={isRecording}
                 aria-label="Ouvrir les réglages vidéo 1080×1080"
                 aria-expanded={videoConfigOpen}
-                className={`w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition disabled:opacity-30 cursor-pointer ${
-                  videoConfigOpen
-                    ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
-                    : 'bg-[#101319]/90 border-white/20 text-white hover:border-[#22E545]'
-                }`}
+                className="flex flex-col items-center gap-1 cursor-pointer group"
               >
-                <Settings className="w-5 h-5" />
+                <span
+                  className={`w-11 h-11 rounded-full backdrop-blur-xl border flex items-center justify-center transition ${
+                    videoConfigOpen
+                      ? 'bg-white border-white text-[#080A0F]'
+                      : 'bg-black/55 border-white/15 group-hover:border-white/40 text-white'
+                  }`}
+                >
+                  <Settings className="w-5 h-5" />
+                </span>
+                <span className="text-[10px] font-bold text-white/90">Studio</span>
               </button>
+            </div>
+          )}
+
+          {/* Panneau Réglages Vidéo */}
+          <ReactStudioVideoSettingsSheet
+            isOpen={videoConfigOpen && !isRecording}
+            onClose={() => setVideoConfigOpen(false)}
+            videoFilterId={videoFilterId}
+            onChangeVideoFilterId={setVideoFilterId}
+            videoQualityId={videoQualityId}
+            onChangeVideoQualityId={setVideoQualityId}
+            maxDurationChoice={maxDurationChoice}
+            onChangeMaxDurationChoice={setMaxDurationChoice}
+            countdownChoice={countdownChoice}
+            onChangeCountdownChoice={setCountdownChoice}
+            mirrorFrontCamera={mirrorFrontCamera}
+            onToggleMirrorFrontCamera={() => setMirrorFrontCamera((v) => !v)}
+            showFramingGrid={showFramingGrid}
+            onToggleShowFramingGrid={() => setShowFramingGrid((v) => !v)}
+          />
+
+          {/* DOCK INFÉRIEUR : PLATINE MUSIQUE LIVE ON/OFF + BOUTON REC/STOP */}
+          <div className="relative z-30 w-full px-3.5 pb-4 pt-2 flex flex-col items-center gap-3">
+            {/* Platine Mix Live : TOUJOURS disponible si un morceau est choisi pour jouer/couper le son tout en parlant */}
+            <StudioBroadcastDeckBar
+              captureMode={captureMode}
+              hasTrackAudio={activeTarget.kind !== 'TOPIC'}
+              isRecording={isRecording}
+              trackTitle={activeTarget.title}
+              startWithMusicPlaying={startWithMusicPlaying}
+              onChangeStartWithMusicPlaying={(playNow) => {
+                setStartWithMusicPlaying(playNow);
+                setCaptureMode('DROP_MUSIC_30S');
+              }}
+              duckPreset={duckPreset}
+              onChangeDuckPreset={handleChangeDuckPreset}
+              manualVoiceGainPct={manualVoiceGainPct}
+              manualMusicGainPct={manualMusicGainPct}
+              onChangeManualVoiceGainPct={handleChangeManualVoiceGainPct}
+              onChangeManualMusicGainPct={handleChangeManualMusicGainPct}
+              telemetry={mixerTelemetry}
+              onToggleLiveMusic={handleToggleLiveMusic}
+              onCueDrop={handleCueLiveDrop}
+              onToggleMicMute={handleToggleLiveMicMute}
+            />
+
+            {/* Bouton REC / STOP cinématographique */}
+            <div className="flex items-center justify-center gap-5">
+              <div className="hidden sm:flex items-center">
+                <ReactBrandLogo size="sm" />
+              </div>
 
               <button
                 type="button"
@@ -2001,46 +1995,21 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     triggerRecordingWithOptionalCountdown();
                   }
                 }}
-                className="relative w-[76px] h-[76px] rounded-full border-[4px] border-white/90 bg-[#0A0C10]/65 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#22E545] cursor-pointer"
+                className="relative w-[78px] h-[78px] rounded-full border-[4px] border-white bg-black/45 flex items-center justify-center active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 cursor-pointer"
                 aria-label={isRecording ? "Arrêter l'enregistrement" : "Lancer l'enregistrement 30 secondes"}
               >
                 <span
                   className={`bg-[#EF233C] flex items-center justify-center transition-all duration-200 ${
-                    isRecording ? 'w-7 h-7 rounded-lg' : 'w-[58px] h-[58px] rounded-full'
+                    isRecording ? 'w-7 h-7 rounded-lg' : 'w-[60px] h-[60px] rounded-full'
                   }`}
                 />
               </button>
 
-              <button
-                type="button"
-                onClick={handleToggleCameraFacing}
-                disabled={isRecording || mediaFormat === 'AUDIO_ONLY'}
-                className="w-11 h-11 rounded-full bg-[#101319]/90 border border-white/20 flex items-center justify-center text-white hover:border-[#22E545] active:scale-95 transition disabled:opacity-30 cursor-pointer"
-                aria-label="Basculer la caméra avant ou arrière"
-              >
-                <RefreshCw className="w-5 h-5" />
-              </button>
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-black/55 border border-white/15 text-[10.5px] font-mono font-bold text-[#CBD5E1]">
+                {maxDurationChoice}s · 1:1
+              </span>
             </div>
           </div>
-
-          {/* Panneau 4 : Mixeur Audio Live (Radio · Doux · Fort · Manuel + Spectre) */}
-          <StudioBroadcastDeckBar
-            captureMode={captureMode}
-            isRecording={isRecording}
-            trackTitle={activeTarget.title}
-            startWithMusicPlaying={startWithMusicPlaying}
-            onChangeStartWithMusicPlaying={setStartWithMusicPlaying}
-            duckPreset={duckPreset}
-            onChangeDuckPreset={handleChangeDuckPreset}
-            manualVoiceGainPct={manualVoiceGainPct}
-            manualMusicGainPct={manualMusicGainPct}
-            onChangeManualVoiceGainPct={handleChangeManualVoiceGainPct}
-            onChangeManualMusicGainPct={handleChangeManualMusicGainPct}
-            telemetry={mixerTelemetry}
-            onToggleLiveMusic={handleToggleLiveMusic}
-            onCueDrop={handleCueLiveDrop}
-            onToggleMicMute={handleToggleLiveMicMute}
-          />
         </div>
       )}
 

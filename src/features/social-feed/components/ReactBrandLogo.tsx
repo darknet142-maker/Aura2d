@@ -8,12 +8,12 @@ export interface ReactBrandLogoProps {
 }
 
 /**
- * Emblème vectoriel officiel « React. » — Triangle Play arrondi vert électrique
- * intégrant 5 barres d'onde audio blanches. Zéro halo flou, géométrie nette,
- * réutilisable en standalone ou intégré dans DROP.
+ * Emblème architectural officiel « React. » (D.A. DROP Noir × TikTok × X) :
+ * - Forme Play sculptée blanc pur + onde vocale découpée + point focal carmin/or DROP
+ * - Zéro halo flou IA, lisibilité instantanée de 18px à 64px, prêt pour usage standalone.
  */
 export const ReactBrandMark: React.FC<{ className?: string }> = ({
-  className = 'w-7 h-7',
+  className = 'w-6 h-6',
 }) => (
   <svg
     viewBox="0 0 40 40"
@@ -23,28 +23,27 @@ export const ReactBrandMark: React.FC<{ className?: string }> = ({
     aria-hidden="true"
   >
     <defs>
-      <linearGradient id="reactBrandMarkGrad" x1="4" y1="6" x2="36" y2="34" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#19D63A" />
-        <stop offset="60%" stopColor="#22E545" />
-        <stop offset="100%" stopColor="#7CF52A" />
+      <linearGradient id="reactEditorialGrad" x1="6" y1="6" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FFFFFF" />
+        <stop offset="100%" stopColor="#D7DCE6" />
       </linearGradient>
     </defs>
-    {/* Triangle Play arrondi */}
+    {/* Triangle Play net blanc éditorial */}
     <path
-      d="M7.5 8.6C7.5 5.65 10.68 3.8 13.24 5.26L33.9 16.96C36.5 18.43 36.5 22.17 33.9 23.64L13.24 35.34C10.68 36.8 7.5 34.95 7.5 32V8.6Z"
-      fill="url(#reactBrandMarkGrad)"
+      d="M7.5 8.8C7.5 5.95 10.6 4.18 13.08 5.6L32.8 16.8C35.3 18.22 35.3 21.78 32.8 23.2L13.08 34.4C10.6 35.82 7.5 34.05 7.5 31.2V8.8Z"
+      fill="url(#reactEditorialGrad)"
     />
-    {/* 5 barres d'onde vocale blanches centrées */}
-    <rect x="11.5" y="16.5" width="2.4" height="7" rx="1.2" fill="#FFFFFF" />
-    <rect x="15.4" y="13" width="2.4" height="14" rx="1.2" fill="#FFFFFF" />
-    <rect x="19.3" y="10.5" width="2.4" height="19" rx="1.2" fill="#FFFFFF" />
-    <rect x="23.2" y="14.5" width="2.4" height="11" rx="1.2" fill="#FFFFFF" />
-    <rect x="27.1" y="17.5" width="2.4" height="5" rx="1.2" fill="#FFFFFF" />
+    {/* 3 barres d'onde vocale découpées en obsidienne */}
+    <rect x="13" y="15.5" width="2.5" height="9" rx="1.25" fill="#080A0F" />
+    <rect x="17.5" y="11.5" width="2.5" height="17" rx="1.25" fill="#080A0F" />
+    <rect x="22" y="15" width="2.5" height="10" rx="1.25" fill="#080A0F" />
+    {/* Point signature « . » carmin live DROP */}
+    <circle cx="33.5" cy="31.5" r="4.2" fill="#EF233C" />
   </svg>
 );
 
 /**
- * Logo complet « React. » (police Plus Jakarta Sans conservée, jamais modifiée).
+ * Mot-symbole officiel « React. » (toujours avec son point final, police Plus Jakarta Sans conservée).
  */
 export const ReactBrandLogo: React.FC<ReactBrandLogoProps> = ({
   className = '',
@@ -53,33 +52,31 @@ export const ReactBrandLogo: React.FC<ReactBrandLogoProps> = ({
   showByDrop = false,
 }) => {
   const markSize =
-    size === 'lg' ? 'w-9 h-9' : size === 'sm' ? 'w-5 h-5' : 'w-7 h-7';
+    size === 'lg' ? 'w-8 h-8' : size === 'sm' ? 'w-5 h-5' : 'w-6 h-6';
   const textSize =
     size === 'lg'
-      ? 'text-2xl sm:text-[26px]'
+      ? 'text-[26px] sm:text-[28px]'
       : size === 'sm'
-        ? 'text-base'
-        : 'text-xl';
+        ? 'text-[16px]'
+        : 'text-[21px]';
 
   return (
     <div className={`inline-flex items-center gap-2 select-none ${className}`}>
       <ReactBrandMark className={`${markSize} shrink-0`} />
       <div className="flex flex-col leading-none">
         <div className="inline-flex items-baseline gap-1.5">
-          <span
-            className={`${textSize} font-black tracking-tight text-white`}
-          >
-            React<span className="text-[#22E545]">.</span>
+          <span className={`${textSize} font-black tracking-[-0.03em] text-white`}>
+            React<span className="text-[#EF233C]">.</span>
           </span>
           {showByDrop && (
-            <span className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[9px] font-bold uppercase tracking-wider text-[#9CA3B8]">
-              DROP
+            <span className="text-[10px] font-bold tracking-wider uppercase text-[#8E95A8]">
+              par <span className="text-[#E5B857]">DROP</span>
             </span>
           )}
         </div>
         {showTagline && (
-          <span className="text-[11px] font-semibold text-[#9CA3B8] mt-1">
-            Réagis. Enregistre. <span className="text-[#22E545] font-bold">Partage.</span>
+          <span className="text-[11px] font-medium text-[#8E95A8] mt-1">
+            Réagis en direct sur le son. <span className="text-[#E5E8F0]">Enregistre. Partage.</span>
           </span>
         )}
       </div>

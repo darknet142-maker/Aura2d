@@ -88,12 +88,12 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
         {/* En-tête */}
         <div className="px-4 pt-4 pb-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-[#22E545] text-[#051808] text-xs font-black flex items-center justify-center shrink-0">
-              <Music2 className="w-4 h-4" aria-hidden="true" />
+            <span className="w-7 h-7 rounded-full bg-white text-[#080A0F] text-xs font-black flex items-center justify-center shrink-0">
+              <Music2 className="w-4 h-4 text-[#EF233C]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-white truncate">
-                Morceau ou sujet du React
+                Son ou sujet du React.
               </h2>
               <p className="text-[11px] text-[#9CA3B8] truncate">
                 Choisis un titre DROP ou lance un débat libre
@@ -119,7 +119,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               onClick={() => setTab('TRACK')}
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TRACK'
-                  ? 'bg-[#22E545] text-[#051808]'
+                  ? 'bg-white text-[#080A0F]'
                   : 'text-[#A3A9BA] hover:text-white'
               }`}
             >
@@ -132,7 +132,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               onClick={() => setTab('TOPIC')}
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TOPIC'
-                  ? 'bg-[#22E545] text-[#051808]'
+                  ? 'bg-white text-[#080A0F]'
                   : 'text-[#A3A9BA] hover:text-white'
               }`}
             >
@@ -180,7 +180,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                       data-testid={`react-track-option-${item.trackId || item.title}`}
                       className={`rounded-2xl p-2.5 border transition flex items-center gap-3 ${
                         isSelected
-                          ? 'bg-[#122216] border-[#22E545]'
+                          ? 'bg-white/[0.08] border-[#E5B857]'
                           : 'bg-[#15181F] border-white/[0.07] hover:border-white/[0.16]'
                       }`}
                     >
@@ -236,7 +236,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                         <span
                           className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition ${
                             isSelected
-                              ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
+                              ? 'bg-[#E5B857] border-[#E5B857] text-[#080A0F]'
                               : 'border-white/25 text-transparent'
                           }`}
                         >
@@ -294,7 +294,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               type="submit"
               data-testid="react-topic-confirm-btn"
               disabled={!topicTitle.trim()}
-              className="w-full min-h-[46px] rounded-full bg-[#22E545] hover:bg-[#32EE54] disabled:opacity-45 text-[#051808] text-sm font-black transition cursor-pointer"
+              className="w-full min-h-[46px] rounded-full bg-white hover:bg-[#ECEFF5] disabled:opacity-45 text-[#080A0F] text-sm font-black transition cursor-pointer"
             >
               Valider ce sujet libre
             </button>

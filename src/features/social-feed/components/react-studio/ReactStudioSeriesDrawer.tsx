@@ -63,8 +63,8 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
         {/* Header */}
         <div className="px-4 pt-4 pb-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-[#22E545] text-[#051808] flex items-center justify-center shrink-0">
-              <Layers className="w-4 h-4" aria-hidden="true" />
+            <span className="w-7 h-7 rounded-full bg-white text-[#080A0F] flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4 text-[#EF233C]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-white truncate">
@@ -101,7 +101,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
               data-testid="react-series-drawer-switch"
               onClick={() => onToggleSeriesEnabled(!seriesEnabled)}
               className={`w-12 h-7 rounded-full p-1 transition cursor-pointer shrink-0 ${
-                seriesEnabled ? 'bg-[#22E545]' : 'bg-white/15'
+                seriesEnabled ? 'bg-[#E5B857]' : 'bg-white/15'
               }`}
             >
               <span
@@ -165,7 +165,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                   data-testid={`react-series-slot-${epNum}`}
                   className={`rounded-2xl p-2.5 border flex items-center justify-between gap-3 transition ${
                     isCompleted || isCurrent
-                      ? 'bg-[#122216] border-[#22E545]'
+                      ? 'bg-white/[0.07] border-[#E5B857]'
                       : isWithinPlan
                         ? 'bg-[#15181F] border-white/[0.08]'
                         : 'bg-[#12141A] border-white/[0.04] opacity-60'
@@ -202,7 +202,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                   </div>
 
                   {isCompleted ? (
-                    <span className="w-7 h-7 rounded-full bg-[#22E545] text-[#051808] flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-full bg-[#E5B857] text-[#080A0F] flex items-center justify-center shrink-0">
                       <Check className="w-4 h-4 stroke-[3]" />
                     </span>
                   ) : (
@@ -237,7 +237,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
             }}
             className="w-full min-h-[44px] rounded-full bg-[#191D26] hover:bg-[#212733] disabled:opacity-45 border border-white/[0.12] text-xs font-extrabold text-white inline-flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4 text-[#22E545]" aria-hidden="true" />
+            <PlusCircle className="w-4 h-4 text-[#E5B857]" aria-hidden="true" />
             <span>
               {safeMax >= MAX_REACT_SERIES_EPISODES && seriesEnabled
                 ? 'Maximum atteint (5/5 épisodes)'

@@ -160,17 +160,17 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
 
   return (
     <aside
-      aria-label="Découverte, tendances et studio React"
-      className="space-y-3.5"
+      aria-label="Découverte, tendances et studio React."
+      className="space-y-3"
     >
-      {/* 1. Studio React 30s lié au titre en cours */}
-      <section className="rounded-[22px] bg-[#0D1015] border border-[#22E545]/30 p-4 space-y-3">
+      {/* 1. Studio React. éditorial (Noir DROP + Blanc pur + Carmin Live) */}
+      <section className="drop-luxury-sheen rounded-2xl bg-[#090B0F] border border-white/[0.09] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#22E545]">
-            Studio React.
+          <span className="text-xs font-black tracking-tight text-white">
+            Studio React<span className="text-[#EF233C]">.</span>
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-mono font-bold text-[#E6E8EE]">
-            30s · 1:1
+          <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-mono font-bold text-[#CBD5E1]">
+            1080×1080 · 30s
           </span>
         </div>
 
@@ -181,7 +181,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           }}
           className="w-full flex items-center gap-3 text-left rounded-xl hover:bg-white/[0.04] p-1 -m-1 transition cursor-pointer"
         >
-          <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/15 shrink-0">
+          <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/12 shrink-0">
             <CoverArtwork
               artworkType={currentTrackTarget.artworkType}
               coverUrl={currentTrackTarget.cover}
@@ -204,34 +204,34 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           <button
             type="button"
             onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', currentTrackTarget)}
-            className="w-full min-h-[42px] px-3.5 rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 text-xs font-black text-[#051808] inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+            className="w-full min-h-[42px] px-3.5 rounded-full bg-white hover:bg-[#ECEFF5] text-xs font-black text-[#080A0F] inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
           >
-            <Video className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Enregistrer un React 30s</span>
+            <Video className="w-4 h-4 text-[#EF233C] shrink-0" aria-hidden="true" />
+            <span>Filmer un React. 30s</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', currentTrackTarget)}
-            className="w-full min-h-[38px] px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-semibold text-[#D4D8E3] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="w-full min-h-[38px] px-3 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-bold text-[#E6E8EE] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
-            <Mic className="w-3.5 h-3.5 text-[#22E545] shrink-0" aria-hidden="true" />
-            <span>React voix / sujet libre</span>
+            <Mic className="w-3.5 h-3.5 text-[#E5B857] shrink-0" aria-hidden="true" />
+            <span>Parler d&apos;abord / Sujet libre</span>
           </button>
         </div>
       </section>
 
-      {/* 1b. Séries React Multi-Épisodes en cours */}
+      {/* 1b. Séries React. Multi-Épisodes */}
       {seriesCatalog.length > 0 && (
         <section
           data-testid="sidebar-react-series-section"
-          className="rounded-[22px] bg-[#0D1015] border border-white/[0.09] p-4 space-y-2.5"
+          className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-4 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
-              <span>Séries React ({seriesCatalog.length})</span>
+              <Layers className="w-3.5 h-3.5 text-[#E5B857]" aria-hidden="true" />
+              <span>Séries React. ({seriesCatalog.length})</span>
             </h3>
-            <span className="text-[10px] font-bold text-[#22E545]">max 5 ép.</span>
+            <span className="text-[10px] font-bold text-[#E5B857]">max 5 ép.</span>
           </div>
 
           <div className="space-y-2">
@@ -247,13 +247,13 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                   key={series.seriesId}
                   type="button"
                   onClick={() => onOpenSeriesViewer?.(series, series.resumeEpisodeIndex)}
-                  className="w-full text-left p-2.5 rounded-xl bg-[#13171F] hover:bg-[#191E29] border border-white/[0.07] hover:border-[#22E545]/45 transition space-y-1.5 cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.15] transition space-y-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-white truncate">
                       {series.seriesTitle}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-[#22E545]/15 text-[#6BF27E] text-[9.5px] font-black shrink-0 tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[#F5DA8D] text-[9.5px] font-black shrink-0 tabular-nums">
                       {series.totalPublished} ép.
                     </span>
                   </div>
@@ -261,7 +261,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                     {series.authorName} · {series.target.title}
                   </p>
                   <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
-                    <span className="text-[#22E545]">
+                    <span className="text-[#E5B857]">
                       {series.watchedCount > 0 ? `Reprendre Ép. ${resumeEpNum}` : 'Regarder Ép. 1'}
                     </span>
                     <span className="text-[#94A3B8] tabular-nums">
@@ -270,7 +270,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                   </div>
                   <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
                     <div
-                      className="h-full bg-[#22E545] rounded-full transition-all"
+                      className="h-full bg-[#E5B857] rounded-full transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -281,18 +281,18 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
         </section>
       )}
 
-      {/* 2. Tendances & Hashtags en direct (cliquables pour filtrer React) */}
-      <section className="rounded-[22px] bg-[#0D1015] border border-white/[0.08] p-4 space-y-2.5">
+      {/* 2. Tendances & Hashtags (style X What's Happening) */}
+      <section className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
-            <span>Sujets &amp; #Hashtags</span>
+            <Flame className="w-3.5 h-3.5 text-[#EF233C]" aria-hidden="true" />
+            <span>Tendances React.</span>
           </h3>
           {activeHashtag && (
             <button
               type="button"
               onClick={() => onSelectHashtag(null)}
-              className="text-[10.5px] font-bold text-[#22E545] hover:underline cursor-pointer"
+              className="text-[10.5px] font-bold text-[#E5B857] hover:underline cursor-pointer"
             >
               Effacer
             </button>
@@ -307,10 +307,10 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                 key={tag}
                 type="button"
                 onClick={() => onSelectHashtag(isSelected ? null : tag)}
-                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
                   isSelected
-                    ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
-                    : 'bg-[#13171F] hover:bg-[#191E29] border-white/[0.07] text-[#E6E8EE]'
+                    ? 'bg-white border-white text-[#080A0F]'
+                    : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.07] text-[#E6E8EE]'
                 }`}
               >
                 <Hash className="w-3 h-3 opacity-75 shrink-0" aria-hidden="true" />

@@ -235,28 +235,97 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
       className="w-full max-w-[1060px] mx-auto pb-8 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_272px] xl:grid-cols-[minmax(0,1fr)_316px] gap-4 lg:gap-5 items-start"
     >
       {/* ====================================================================
-          COLONNE 1 : FLUX PRINCIPAL « REACT. » (STANDALONE-READY)
+          COLONNE 1 : FLUX ÉDITORIAL « REACT. » (X CLARITY × TIKTOK MEDIA × DROP)
           ==================================================================== */}
-      <div className="min-w-0 space-y-4">
-        {/* 0. Bannière d'identité React. (Réagis. Enregistre. Partage.) */}
+      <div className="min-w-0 space-y-3">
+        {/* 0. En-tête éditorial épuré React. + Onglets à soulignement net (style X / TikTok) */}
         <header
           data-testid="react-hub-brand-header"
-          className="rounded-[22px] bg-[#0D1015] border border-white/[0.09] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl bg-[#090B0F] border border-white/[0.08] overflow-hidden"
         >
-          <ReactBrandLogo size="md" showTagline showByDrop />
+          <div className="px-4 pt-3.5 pb-3 flex items-center justify-between gap-3">
+            <ReactBrandLogo size="md" showByDrop />
 
-          <button
-            type="button"
-            data-testid="react-hub-create-cta"
-            onClick={() => {
-              inlineAudio.stopInlinePreview();
-              onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
-            }}
-            className="min-h-[40px] px-4 rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 text-[#051808] text-xs font-black inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="fil-open-publications-manager-btn"
+                onClick={() => setIsPublicationsManagerOpen(true)}
+                aria-label="Gérer mes React., séries et signalements"
+                title="Gérer mes React. & séries"
+                className="min-h-[36px] px-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#D7DCE6] hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
+                <span className="hidden sm:inline">Gérer</span>
+              </button>
+              {onOpenScoutsRankings && (
+                <button
+                  type="button"
+                  onClick={onOpenScoutsRankings}
+                  aria-label="Classement des éclaireurs"
+                  title="Top Éclaireurs"
+                  className="w-9 h-9 rounded-full text-[#9CA3B8] hover:text-[#E5B857] hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
+                >
+                  <Trophy className="w-4 h-4" strokeWidth={1.8} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsTasteModalOpen(true)}
+                aria-label="Personnaliser mes goûts musicaux"
+                title="Mes goûts"
+                className="w-9 h-9 rounded-full text-[#9CA3B8] hover:text-white hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                data-testid="react-hub-create-cta"
+                onClick={() => {
+                  inlineAudio.stopInlinePreview();
+                  onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
+                }}
+                className="min-h-[36px] px-4 rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-xs font-black inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+              >
+                <Video className="w-3.5 h-3.5 text-[#EF233C]" strokeWidth={2.4} aria-hidden="true" />
+                <span>+ React.</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Barre d'onglets à indicateur souligné style X / TikTok */}
+          <div
+            role="tablist"
+            aria-label="Filtrer React."
+            className="flex items-center border-t border-white/[0.06] px-2 overflow-x-auto no-scrollbar"
           >
-            <Video className="w-4 h-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-            <span>Créer un React</span>
-          </button>
+            {LENS_TABS.map(({ id, label }) => {
+              const active = feedCtrl.activeLens === id;
+              return (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    feedCtrl.setActiveLens(id);
+                    if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
+                  }}
+                  className={`relative min-h-[42px] px-3.5 text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                    active ? 'text-white' : 'text-[#8E95A8] hover:text-[#D7DCE6]'
+                  }`}
+                >
+                  <span>{label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#EF233C]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </header>
 
         {/* 1. Rail statuts éphémères 4 h */}
@@ -292,169 +361,101 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
           }}
         />
 
-        {/* 3. Barre de contrôle transparent de React. (Lenses + Tri + Recherche) */}
-        <div className="rounded-[20px] bg-[#0D1015] border border-white/[0.08] p-3 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div
-              role="tablist"
-              aria-label="Filtrer React"
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar"
-            >
-              {LENS_TABS.map(({ id, label }) => {
-                const active = feedCtrl.activeLens === id;
-                return (
-                  <button
-                    key={id}
-                    role="tab"
-                    aria-selected={active}
-                    type="button"
-                    onClick={() => {
-                      feedCtrl.setActiveLens(id);
-                      if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
-                    }}
-                    className={`min-h-[36px] px-3 rounded-full text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545] ${
-                      active
-                        ? 'bg-[#22E545] text-[#051808]'
-                        : 'text-[#9CA3B8] hover:text-white hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                data-testid="fil-open-publications-manager-btn"
-                onClick={() => setIsPublicationsManagerOpen(true)}
-                aria-label="Gérer mes Reacts, séries et signalements"
-                title="Gérer mes Reacts & séries"
-                className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.05] hover:bg-[#22E545]/18 border border-white/[0.08] hover:border-[#22E545]/50 text-[#E6E8EE] hover:text-[#6BF27E] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
-                <span className="hidden sm:inline">Gérer</span>
-              </button>
-              {onOpenScoutsRankings && (
+        {/* 3. Barre discrète Tri + Recherche instantanée dans React. */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-1">
+            {SORT_MODES.map((m) => {
+              const active = sortMode === m.id;
+              return (
                 <button
+                  key={m.id}
                   type="button"
-                  onClick={onOpenScoutsRankings}
-                  aria-label="Classement des éclaireurs"
-                  title="Top Éclaireurs"
-                  className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-[#22E545] hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                  onClick={() => setSortMode(m.id)}
+                  aria-pressed={active}
+                  className={`min-h-[32px] px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                    active
+                      ? 'bg-white text-[#080A0F]'
+                      : 'text-[#8E95A8] hover:text-white hover:bg-white/[0.06]'
+                  }`}
                 >
-                  <Trophy className="w-4 h-4" strokeWidth={1.8} />
+                  {m.icon}
+                  <span>{m.label}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsTasteModalOpen(true)}
-                aria-label="Personnaliser mes goûts musicaux"
-                title="Mes goûts"
-                className="w-9 h-9 rounded-xl text-[#9CA3B8] hover:text-white hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
-              </button>
-            </div>
+              );
+            })}
           </div>
 
-          {/* Ligne inférieure : Tri transparent + Recherche directe dans React */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-            <div className="flex items-center gap-1">
-              {SORT_MODES.map((m) => {
-                const active = sortMode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setSortMode(m.id)}
-                    aria-pressed={active}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
-                      active
-                        ? 'bg-white/[0.12] text-white border border-white/15'
-                        : 'text-[#8E95A8] hover:text-white hover:bg-white/[0.05]'
-                    }`}
-                  >
-                    {m.icon}
-                    <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="relative flex-1 min-w-[160px] max-w-[240px]">
+            <Search className="w-3.5 h-3.5 text-[#7D8498] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={filQuery}
+              onChange={(e) => setFilQuery(e.target.value)}
+              placeholder="Rechercher dans React.…"
+              aria-label="Rechercher dans React."
+              className="w-full pl-8 pr-7 py-1.5 rounded-full bg-[#111319] border border-white/[0.08] text-xs text-white placeholder-[#6B7285] focus:outline-none focus:border-white/35"
+            />
+            {filQuery && (
+              <button
+                type="button"
+                onClick={() => setFilQuery('')}
+                aria-label="Effacer le filtre texte"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8E95A8] hover:text-white cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
 
-            <div className="relative flex-1 min-w-[160px] max-w-[240px]">
-              <Search className="w-3.5 h-3.5 text-[#7D8498] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={filQuery}
-                onChange={(e) => setFilQuery(e.target.value)}
-                placeholder="Filtrer #tag, son, auteur…"
-                aria-label="Rechercher dans React"
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-[#14171F] border border-white/[0.08] text-xs text-white placeholder-[#6B7285] focus:outline-none focus:border-[#22E545]"
-              />
-              {filQuery && (
+        {/* Puces de filtres actifs (Hashtag ou Chanson) */}
+        {hasActiveFilter && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1">
+            {activeHashtag && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[11px] font-bold text-[#F5DA8D]">
+                <Hash className="w-3 h-3" />
+                <span>{activeHashtag.replace(/^#/, '')}</span>
                 <button
                   type="button"
-                  onClick={() => setFilQuery('')}
-                  aria-label="Effacer le filtre texte"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E95A8] hover:text-white cursor-pointer"
+                  onClick={() => setActiveHashtag(null)}
+                  aria-label="Retirer le filtre hashtag"
+                  className="hover:text-white cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
-              )}
-            </div>
+              </span>
+            )}
+            {activeTrackFilterTitle && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white">
+                <Flame className="w-3 h-3 text-[#EF233C]" />
+                <span>{activeTrackFilterTitle}</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTrackFilterId(null)}
+                  aria-label="Retirer le filtre chanson"
+                  className="hover:text-[#E5B857] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
           </div>
+        )}
 
-          {/* Puces de filtres actifs (Hashtag ou Chanson) */}
-          {hasActiveFilter && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              {activeHashtag && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F2C45A]/15 border border-[#F2C45A]/45 text-[11px] font-bold text-[#F2C45A]">
-                  <Hash className="w-3 h-3" />
-                  <span>{activeHashtag.replace(/^#/, '')}</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveHashtag(null)}
-                    aria-label="Retirer le filtre hashtag"
-                    className="hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-              {activeTrackFilterTitle && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-[11px] font-bold text-white">
-                  <Flame className="w-3 h-3 text-[#F2C45A]" />
-                  <span>{activeTrackFilterTitle}</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTrackFilterId(null)}
-                    aria-label="Retirer le filtre chanson"
-                    className="hover:text-[#F2C45A] cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* 4. Flux des publications React */}
+        {/* 4. Flux des publications React. */}
         {visiblePosts.length === 0 ? (
-          <div className="rounded-[24px] bg-[#0D1015] border border-white/[0.09] p-8 text-center space-y-3.5">
+          <div className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-8 text-center space-y-3.5">
             <p className="text-base font-extrabold text-white">
               {hasActiveFilter
-                ? 'Aucun React pour ce filtre'
+                ? 'Aucun contenu React. pour ce filtre'
                 : feedCtrl.activeLens === 'VIDEO_OPINIONS'
-                  ? 'Aucun React vidéo 1080×1080 pour le moment'
-                  : 'React attend ta première prise de parole'}
+                  ? 'Aucune vidéo React. 1080×1080 pour le moment'
+                  : 'React. attend ta première prise de parole'}
             </p>
             <p className="text-xs text-[#8E95A8] max-w-sm mx-auto leading-relaxed">
               {hasActiveFilter
-                ? 'Réinitialise tes filtres ou enregistre directement un React de 30 secondes sur ce sujet.'
-                : `Exprime-toi sur « ${currentTrack.title} » ou sur un sujet libre en vidéo/audio de 30 s, seul ou en série jusqu’à 5 épisodes.`}
+                ? 'Réinitialise tes filtres ou lance directement un React. de 30 secondes sur ce sujet.'
+                : `Lance la musique ou coupe-la en direct pendant que tu parles sur « ${currentTrack.title} », en 1 prise ou en série jusqu’à 5 épisodes.`}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {(hasActiveFilter || feedCtrl.activeLens !== 'FOR_YOU_VIRAL') && (
@@ -466,9 +467,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                     setFilQuery('');
                     feedCtrl.setActiveLens('FOR_YOU_VIRAL');
                   }}
-                  className="min-h-[40px] px-4 rounded-full bg-[#151820] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-bold text-white cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-bold text-white cursor-pointer"
                 >
-                  Voir tout React
+                  Voir tout React.
                 </button>
               )}
               <button
@@ -477,10 +478,10 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   inlineAudio.stopInlinePreview();
                   onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
                 }}
-                className="min-h-[40px] px-4 rounded-full bg-[#22E545] hover:bg-[#32EE54] text-[#051808] text-xs font-black inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[40px] px-5 rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-xs font-black inline-flex items-center gap-2 cursor-pointer"
               >
-                <Video className="w-4 h-4" strokeWidth={2.2} />
-                <span>Enregistrer un React 30s</span>
+                <Video className="w-4 h-4 text-[#EF233C]" strokeWidth={2.2} />
+                <span>Ouvrir le Studio React.</span>
               </button>
             </div>
           </div>

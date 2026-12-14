@@ -90,33 +90,33 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
   if (!expanded) {
     return (
       <section
-        aria-label="Prendre la parole sur React"
-        className="rounded-[22px] bg-[#0D1015] border border-white/[0.1] p-3 flex items-center gap-2.5"
+        aria-label="Prendre la parole sur React."
+        className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-3 flex items-center gap-2.5"
       >
-        <div className="rounded-full p-[1.5px] border border-[#22E545]/60 shrink-0">
+        <div className="rounded-full p-[1px] border border-white/15 shrink-0">
           <FeedAvatar initials={currentUserAvatar || 'DR'} size="md" />
         </div>
         <button
           type="button"
           onClick={openExpanded}
-          className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-full bg-[#151820] hover:bg-[#1B1F2A] border border-white/[0.07] text-left text-xs sm:text-sm text-[#8E95A8] hover:text-white truncate transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
+          className="flex-1 min-w-0 min-h-[42px] px-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-left text-xs sm:text-sm text-[#8E95A8] hover:text-white truncate transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
         >
-          Réagir à « {defaultTrackTarget.title} » ou lancer un sujet…
+          Réagis à « {defaultTrackTarget.title} » sur React.…
         </button>
         <button
           type="button"
           onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', defaultTrackTarget)}
-          aria-label={`Enregistrer un React vidéo 30 secondes sur ${defaultTrackTarget.title}`}
-          className="min-h-[42px] px-3 sm:px-3.5 shrink-0 rounded-full bg-[#122216] hover:bg-[#18301E] border border-[#22E545] text-[#6BF27E] text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
+          aria-label={`Enregistrer un React. vidéo 30 secondes sur ${defaultTrackTarget.title}`}
+          className="min-h-[40px] px-3.5 shrink-0 rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
         >
-          <Video className="w-4 h-4 text-[#22E545]" strokeWidth={2.2} />
-          <span className="hidden sm:inline">React 30s</span>
+          <Video className="w-4 h-4 text-[#EF233C]" strokeWidth={2.2} />
+          <span className="hidden sm:inline">React.</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', defaultTrackTarget)}
-          aria-label={`Enregistrer un React audio sur ${defaultTrackTarget.title}`}
-          className="w-11 h-11 shrink-0 rounded-full bg-[#151820] hover:bg-white/[0.08] border border-white/[0.08] text-[#22E545] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#22E545]"
+          aria-label={`Enregistrer un React. micro sur ${defaultTrackTarget.title}`}
+          className="w-10 h-10 shrink-0 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#E5B857] flex items-center justify-center transition active:scale-95 cursor-pointer"
         >
           <Mic className="w-4 h-4" strokeWidth={1.8} />
         </button>
@@ -289,7 +289,7 @@ export const FeedInlineComposer: React.FC<FeedInlineComposerProps> = ({
                 ? needsPolicyConfirm
                   ? 'bg-amber-500 hover:bg-amber-400 text-[#080A0F] font-extrabold'
                   : 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
-                : 'bg-[#22E545] hover:bg-[#32EE54] text-[#051808] font-black'
+                : 'bg-white hover:bg-[#ECEFF5] text-[#080A0F] font-black'
             }`}
           >
             <Send className="w-3.5 h-3.5" strokeWidth={1.5} />

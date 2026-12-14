@@ -183,7 +183,7 @@ export const UNIVERSAL_SEARCH_ACTIONS: UniversalSearchActionItem[] = [
     title: 'React.',
     subtitle: 'Réactions vidéo/audio 30s, séries (jusqu’à 5 épisodes) et communauté DROP',
     category: 'DECOUVERTE',
-    categoryLabel: 'React',
+    categoryLabel: 'React.',
     keywords: ['react', 'fil', 'feed', 'communaute', 'recommandations', 'recos', 'social', 'statuts', 'amis', 'series'],
   },
   {
@@ -221,8 +221,8 @@ export const UNIVERSAL_SEARCH_ACTIONS: UniversalSearchActionItem[] = [
   },
   {
     id: 'OPEN_RECOMMEND_MODAL',
-    title: 'Partager ou créer un React sur le titre en cours',
-    subtitle: 'Publier dans React ou enregistrer un React 30s (vidéo/audio)',
+    title: 'Partager ou créer un React. sur le titre en cours',
+    subtitle: 'Publier dans React. ou enregistrer un React. 30s (vidéo/audio)',
     category: 'DECOUVERTE',
     categoryLabel: 'Partage',
     keywords: ['partager', 'share', 'recommander', 'publier', 'react'],

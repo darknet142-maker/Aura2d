@@ -6,6 +6,7 @@
  * - l'heure exacte de déconnexion au logout OU à la fermeture d'onglet via navigator.sendBeacon
  */
 import { collectCurrentDeviceProfile } from './deviceTelemetry.service';
+import { setCurrentAuditSessionId } from './userActivityTracker.service';
 import type {
   AdminSessionAudit24x7Overview,
   SessionDisconnectReason,
@@ -33,6 +34,7 @@ export async function startSessionAudit24x7(params: {
   sessionId: string;
 }): Promise<boolean> {
   if (typeof window === 'undefined' || !params.accessToken || !params.sessionId) return false;
+  setCurrentAuditSessionId(params.sessionId);
   if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
   try {
     const profile = await collectCurrentDeviceProfile();
@@ -73,6 +75,7 @@ export async function sendSessionAuditHeartbeat(params: {
   isSponsored?: boolean;
 }): Promise<boolean> {
   if (typeof window === 'undefined' || !params.accessToken || !params.sessionId) return false;
+  setCurrentAuditSessionId(params.sessionId);
   if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
   try {
     const conn = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;

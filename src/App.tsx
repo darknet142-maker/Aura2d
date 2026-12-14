@@ -1143,6 +1143,7 @@ export function App() {
       isOpen={liveUpdater.showUpdateModal}
       isApplying={liveUpdater.isApplyingUpdate}
       staleChunkDetected={liveUpdater.staleChunkDetected}
+      changelog={liveUpdater.pendingChangelog}
       onConfirmUpdate={liveUpdater.applyNow}
     />
   );

@@ -11,6 +11,7 @@ import { UserListeningHistoryTable } from './user/UserListeningHistoryTable';
 import { UserCompletedMissionsCard } from './user/UserCompletedMissionsCard';
 import { UserContestationsCard } from './user/UserContestationsCard';
 import { AdminSessionAudit24x7Panel } from '../spaces/listeners/AdminSessionAudit24x7Panel';
+import { UserUltraActivityHistoryPanel } from './user/UserUltraActivityHistoryPanel';
 import { DropPointsAndBenefitsCard } from '../../../listener/profile/DropPointsAndBenefitsCard';
 import { useAdminRealtimePresence } from '../../hooks/useAdminRealtimePresence';
 import { resolveUserOnlinePresence } from '../../../../shared/services/realtimePresence.service';
@@ -30,7 +31,7 @@ export interface AdminConsumerUserDrilldownProps {
   onTabChange?: (tab: AuditorTab) => void;
 }
 
-export type AuditorTab = 'SYNTHESE' | 'SESSIONS_247' | 'MISSIONS' | 'DEVICES' | 'CONTESTATIONS' | 'DRM' | 'LEDGER' | 'TRACKS' | 'ACTIONS';
+export type AuditorTab = 'SYNTHESE' | 'HISTO_USAGE' | 'SESSIONS_247' | 'MISSIONS' | 'DEVICES' | 'CONTESTATIONS' | 'DRM' | 'LEDGER' | 'TRACKS' | 'ACTIONS';
 
 export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldownProps> = ({
   selectedConsumerUser, consumerAnalytics, users, onClose, onSelectTrack, onToast,
@@ -53,6 +54,7 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
 
   const tabs: { id: AuditorTab; label: string }[] = [
     { id: 'SYNTHESE', label: 'Synthèse 360°' },
+    { id: 'HISTO_USAGE', label: 'Historique & Usage' },
     { id: 'SESSIONS_247', label: 'Connexions 24/7' },
     { id: 'MISSIONS', label: 'Missions & Récompenses' },
     { id: 'DEVICES', label: 'Appareils & Sessions' },
@@ -127,6 +129,14 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
             onSelectTrack={onSelectTrack}
           />
         </div>
+      )}
+
+      {tab === 'HISTO_USAGE' && (
+        <UserUltraActivityHistoryPanel
+          userId={selectedConsumerUser.id}
+          userName={selectedConsumerUser.name}
+          isOnlineNow={isConsumerOnline}
+        />
       )}
 
       {tab === 'SESSIONS_247' && (

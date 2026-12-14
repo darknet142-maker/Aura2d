@@ -279,6 +279,11 @@ import {
   recordSessionHeartbeat as recordAuditSessionHeartbeat,
 } from './services/sessionAudit24x7.service.js';
 import {
+  getAdminUserFullActivityHistory,
+  recordUserActivityEvents,
+  type ActivityEventCategory,
+} from './services/userActivityHistory.service.js';
+import {
   awardDropPointsForAction,
   getUserDropPointsSnapshot,
   redeemDropPointsForBenefit,
@@ -6146,6 +6151,52 @@ export function createDropApiApp(): express.Express {
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(500, Math.floor(rawLimit)) : 200;
     const overview = await getAdminSessionAudit24x7Overview({ userId, limit });
     res.status(200).json({ status: 'ok', overview });
+  });
+
+  app.post('/api/activity/events', requireAuth, async (req, res) => {
+    const rawEvents = Array.isArray(req.body?.events)
+      ? req.body.events
+      : req.body?.event
+        ? [req.body.event]
+        : [];
+    if (rawEvents.length === 0) {
+      res.status(400).json({ error: 'EMPTY_EVENTS', message: 'Aucun événement fourni.' });
+      return;
+    }
+    const sanitized = rawEvents
+      .filter((e: unknown): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
+      .slice(0, 30)
+      .map((e: Record<string, unknown>) => ({
+        sessionId: typeof e.sessionId === 'string' ? e.sessionId : null,
+        category: (typeof e.category === 'string' ? e.category.toUpperCase() : 'NAVIGATION') as ActivityEventCategory,
+        eventType: typeof e.eventType === 'string' ? e.eventType : 'APP_EVENT',
+        label: typeof e.label === 'string' ? e.label : 'Activité',
+        screenName: typeof e.screenName === 'string' ? e.screenName : null,
+        targetId: typeof e.targetId === 'string' ? e.targetId : null,
+        targetLabel: typeof e.targetLabel === 'string' ? e.targetLabel : null,
+        deviceLabel: typeof e.deviceLabel === 'string' ? e.deviceLabel : null,
+        metadata: e.metadata && typeof e.metadata === 'object' ? (e.metadata as Record<string, unknown>) : undefined,
+        createdAtIso: typeof e.createdAtIso === 'string' ? e.createdAtIso : undefined,
+      }));
+    const saved = await recordUserActivityEvents({
+      userId: req.authUser!.id,
+      userEmail: req.authUser!.email ?? null,
+      userName: req.authUser!.displayName ?? null,
+      events: sanitized,
+    });
+    res.status(201).json({ status: 'ok', savedCount: saved.length });
+  });
+
+  app.get('/api/admin/users/:userId/activity-history', requireAuth, requireAdmin, async (req, res) => {
+    const userId = String(req.params.userId || '').trim();
+    if (!userId) {
+      res.status(400).json({ error: 'MISSING_USER_ID', message: 'Identifiant utilisateur requis.' });
+      return;
+    }
+    const rawLimit = Number(req.query.limit);
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(400, Math.floor(rawLimit)) : 200;
+    const dossier = await getAdminUserFullActivityHistory(userId, { limit });
+    res.status(200).json({ status: 'ok', dossier });
   });
 
   // ============================================================================

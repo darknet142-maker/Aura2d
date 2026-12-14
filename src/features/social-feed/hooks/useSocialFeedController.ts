@@ -34,6 +34,7 @@ import {
 import { normalizePost } from '../services/social-feed-normalize.service';
 import { loadUserTasteProfile } from '../components/TasteOnboardingVibesModal';
 import { useStatusStoriesState } from './useStatusStoriesState';
+import { trackUserAppActivity } from '../../../shared/services/userActivityTracker.service';
 import {
   deleteSharedFeedPostRemote,
   deleteSharedSeriesRemote,
@@ -418,6 +419,21 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
         setActiveLens(cleanSeries ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
       }
       creditPointsToTarget(payload.target, pointsDelta, payload.publishToFeed ? 1 : 0);
+      trackUserAppActivity({
+        category: 'REACT',
+        eventType: cleanSeries ? 'REACT_SERIES_EPISODE_PUBLISHED' : 'REACT_PUBLISHED',
+        label: cleanSeries
+          ? `Publication React. Série « ${cleanSeries.seriesTitle} » (Ép. ${cleanSeries.episodeNumber})`
+          : `Publication React. sur « ${payload.target.title} »`,
+        screenName: 'React.',
+        targetId: payload.target.trackId || payload.target.id,
+        targetLabel: payload.target.title,
+        metadata: {
+          durationSec: Math.round(payload.durationSec),
+          publishToFeed: payload.publishToFeed,
+          publishToStatus: payload.publishToStatus,
+        },
+      });
       onToast(
         cleanSeries
           ? `${cleanSeries.seriesTitle} — Ép. ${cleanSeries.episodeNumber} publié !`

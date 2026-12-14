@@ -83,7 +83,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               </h2>
             </div>
             <p className="text-xs text-zinc-400">
-              Propulsez « {currentTrack.title} » dans React et boostez son score d&apos;explosion
+              Propulsez « {currentTrack.title} » dans React. et boostez son score d&apos;explosion
             </p>
           </div>
           <button
@@ -172,7 +172,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
             className="py-3 px-3.5 rounded-2xl bg-[#22E545] hover:bg-[#32EE54] text-[#051808] font-black text-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
           >
             <Video className="w-4 h-4 shrink-0" />
-            <span>React Studio (30s)</span>
+            <span>Studio React. (30s)</span>
           </button>
           {onOpenVoiceOpinionStudio && (
             <button
@@ -200,14 +200,14 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
             }}
             className="py-3 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs transition"
           >
-            Publier dans React
+            Publier dans React.
           </button>
           <button
             type="button"
             onClick={onViewFeed}
             className="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition"
           >
-            Voir React ({communityRecommendationsCount})
+            Voir React. ({communityRecommendationsCount})
           </button>
         </div>
       </div>

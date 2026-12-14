@@ -1,10 +1,36 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function readReleaseNotesChangelog(): string[] {
+  const fallback = [
+    'Améliorations de performance et fluidité générale',
+    'Correctifs de sécurité et renforcement de la protection des sessions',
+  ];
+  try {
+    const raw = fs.readFileSync(path.resolve(__dirname, 'release-notes.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { changelog?: unknown };
+    if (Array.isArray(parsed.changelog)) {
+      const notes = parsed.changelog
+        .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        .map((x) => x.trim());
+      if (notes.length > 0) {
+        if (!notes.some((n) => /correctifs?\s+de\s+s[ée]curit[ée]/i.test(n))) {
+          notes.push('Correctifs de sécurité et renforcement de la protection des sessions');
+        }
+        return notes;
+      }
+    }
+  } catch {
+    // Fallback par défaut
+  }
+  return fallback;
+}
 
 function dropVersionManifestPlugin(buildId: string): Plugin {
   const rawAudiences = (process.env.VITE_UPDATE_AUDIENCES || 'ALL')
@@ -12,6 +38,7 @@ function dropVersionManifestPlugin(buildId: string): Plugin {
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
   const audiences = rawAudiences.length > 0 ? rawAudiences : ['ALL'];
+  const changelog = readReleaseNotesChangelog();
 
   return {
     name: 'drop-version-manifest',
@@ -25,6 +52,7 @@ function dropVersionManifestPlugin(buildId: string): Plugin {
             builtAt: new Date().toISOString(),
             mandatory: true,
             audiences,
+            changelog,
           },
           null,
           2

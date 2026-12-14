@@ -61,7 +61,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
     >
       <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.08]">
         <span className="font-extrabold text-white inline-flex items-center gap-1.5">
-          <Sliders className="w-3.5 h-3.5 text-[#22E545]" aria-hidden="true" />
+          <Sliders className="w-3.5 h-3.5 text-[#E5B857]" aria-hidden="true" />
           <span>Réglages Studio 1080×1080</span>
         </span>
         <button
@@ -84,7 +84,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
               onClick={() => onChangeVideoFilterId(f.id)}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
                 videoFilterId === f.id
-                  ? 'bg-[#22E545] text-[#051808]'
+                  ? 'bg-white text-[#080A0F]'
                   : 'bg-white/[0.06] text-[#D4D8E3] hover:bg-white/[0.12]'
               }`}
             >
@@ -104,7 +104,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
               onClick={() => onChangeVideoQualityId(q.id)}
               className={`p-2 rounded-xl text-left border transition cursor-pointer ${
                 videoQualityId === q.id
-                  ? 'bg-[#122216] border-[#22E545] text-white'
+                  ? 'bg-white/[0.1] border-[#E5B857] text-white'
                   : 'bg-white/[0.04] border-white/[0.08] text-[#A3A9BA] hover:text-white'
               }`}
             >
@@ -125,7 +125,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
                 type="button"
                 onClick={() => onChangeMaxDurationChoice(sec)}
                 className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
-                  maxDurationChoice === sec ? 'bg-[#22E545] text-[#051808]' : 'bg-white/10 text-white'
+                  maxDurationChoice === sec ? 'bg-white text-[#080A0F]' : 'bg-white/10 text-white'
                 }`}
               >
                 {sec}s
@@ -136,7 +136,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
 
         <div className="flex items-center justify-between gap-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] px-2.5 py-1.5">
           <span className="text-[10.5px] text-[#A3A9BA] font-semibold inline-flex items-center gap-1">
-            <Timer className="w-3 h-3 text-[#22E545]" />
+            <Timer className="w-3 h-3 text-[#E5B857]" />
             <span>Départ</span>
           </span>
           <div className="flex items-center gap-1">
@@ -146,7 +146,7 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
                 type="button"
                 onClick={() => onChangeCountdownChoice(t)}
                 className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold cursor-pointer ${
-                  countdownChoice === t ? 'bg-[#22E545] text-[#051808]' : 'bg-white/10 text-white'
+                  countdownChoice === t ? 'bg-white text-[#080A0F]' : 'bg-white/10 text-white'
                 }`}
               >
                 {t === 0 ? '0s' : `${t}s`}
@@ -161,10 +161,10 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
           className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
         >
           <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
-            <FlipHorizontal2 className="w-3 h-3 text-[#22E545]" />
+            <FlipHorizontal2 className="w-3 h-3 text-[#E5B857]" />
             <span>Miroir</span>
           </span>
-          <span className={`text-[10px] font-bold ${mirrorFrontCamera ? 'text-[#22E545]' : 'text-[#7D8498]'}`}>
+          <span className={`text-[10px] font-bold ${mirrorFrontCamera ? 'text-[#E5B857]' : 'text-[#7D8498]'}`}>
             {mirrorFrontCamera ? 'ON' : 'OFF'}
           </span>
         </button>
@@ -175,10 +175,10 @@ export const ReactStudioVideoSettingsSheet: React.FC<ReactStudioVideoSettingsShe
           className="flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1.5 cursor-pointer"
         >
           <span className="text-[10.5px] font-semibold text-[#D4D8E3] inline-flex items-center gap-1">
-            <Grid3x3 className="w-3 h-3 text-[#22E545]" />
+            <Grid3x3 className="w-3 h-3 text-[#E5B857]" />
             <span>Grille 3×3</span>
           </span>
-          <span className={`text-[10px] font-bold ${showFramingGrid ? 'text-[#22E545]' : 'text-[#7D8498]'}`}>
+          <span className={`text-[10px] font-bold ${showFramingGrid ? 'text-[#E5B857]' : 'text-[#7D8498]'}`}>
             {showFramingGrid ? 'ON' : 'OFF'}
           </span>
         </button>

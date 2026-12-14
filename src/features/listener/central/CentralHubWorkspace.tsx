@@ -38,6 +38,7 @@ import { CentralExplorerTab } from './CentralExplorerTab';
 import { RecurringRewardTriggerBadge } from '../../tokens/components/RecurringRewardTriggerBadge';
 import { getOrCreateUserWallet } from '../../tokens/services/token-ledger.service';
 import { ReactBrandMark } from '../../social-feed/components/ReactBrandLogo';
+import { trackUserAppActivity } from '../../../shared/services/userActivityTracker.service';
 import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.service';
 import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
@@ -588,7 +589,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                   : []),
                 {
                   id: 'RECOS',
-                  label: 'React',
+                  label: 'React.',
                   icon: <ReactBrandMark className="w-5 h-5" />,
                 },
                 {
@@ -612,6 +613,13 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
                     setCentralFullPageView(null);
                     setHubSearchQuery('');
                     setHubTab(item.id);
+                    trackUserAppActivity({
+                      category: 'NAVIGATION',
+                      eventType: 'HUB_TAB_OPENED',
+                      label: `Ouverture de l'onglet ${item.label}`,
+                      screenName: item.label,
+                      targetId: item.id,
+                    });
                   }}
                   className={`bottom-pill-item ${
                     isActive ? (isGold ? 'active-gold' : 'active') : ''

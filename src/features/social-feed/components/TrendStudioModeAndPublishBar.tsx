@@ -313,12 +313,12 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
   }> = [
     {
       id: 'REACT_ONLY',
-      label: 'React uniquement',
+      label: 'React. uniquement',
       icon: <Send className="w-3 h-3 shrink-0" aria-hidden="true" />,
     },
     {
       id: 'REACT_AND_STATUS',
-      label: 'React + Statut 4h',
+      label: 'React. + Statut 4h',
       icon: <Globe className="w-3 h-3 shrink-0" aria-hidden="true" />,
     },
     {
@@ -330,12 +330,12 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
   ];
 
   return (
-    <div className="rounded-2xl bg-[#11141A] border border-white/[0.12] p-3 space-y-2.5">
-      {/* 1. Destination de publication (inclut "React uniquement" sans forcer le Statut) */}
+    <div className="rounded-2xl bg-[#0D1016] border border-white/[0.1] p-3.5 space-y-2.5">
+      {/* 1. Destination de publication (inclut "React. uniquement") */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10.5px] font-bold text-[#9CA3B8]">
-            Où publier ce React ?
+            Destination de publication
           </span>
           <button
             type="button"
@@ -350,18 +350,18 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition cursor-pointer ${
               seriesEnabled
-                ? 'bg-[#22E545]/18 border-[#22E545] text-[#6BF27E]'
+                ? 'bg-[#E5B857]/18 border-[#E5B857] text-[#F5DA8D]'
                 : 'bg-white/[0.05] border-white/12 text-[#CBD5E1] hover:text-white'
             }`}
           >
             <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span>Série (max 5 ép.)</span>
+            <span>Série React. (max 5 ép.)</span>
           </button>
         </div>
 
         <div
           role="radiogroup"
-          aria-label="Destination de publication du React"
+          aria-label="Destination de publication du React."
           className="grid grid-cols-3 gap-1.5"
         >
           {destinationChoices.map((choice) => {
@@ -385,8 +385,8 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 onClick={() => setDestination(choice.id)}
                 className={`min-h-[36px] px-2 rounded-xl text-[10.5px] font-extrabold border inline-flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                   active
-                    ? 'bg-[#122216] border-[#22E545] text-[#6BF27E]'
-                    : 'bg-[#171A22] border-white/[0.08] text-[#A3A9BA] hover:text-white'
+                    ? 'bg-white border-white text-[#080A0F]'
+                    : 'bg-white/[0.04] border-white/[0.08] text-[#A3A9BA] hover:text-white'
                 }`}
               >
                 {choice.icon}
@@ -401,15 +401,15 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
       {seriesEnabled && previewSeriesMeta && (
         <div
           data-testid="studio-series-config-panel"
-          className="rounded-xl bg-[#0B0D12] border border-[#22E545]/35 p-2.5 space-y-2"
+          className="rounded-xl bg-[#080A0F] border border-[#E5B857]/35 p-2.5 space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold text-white truncate">
-              Configuration de ta série React
+              Configuration Série React.
             </span>
             <span
               data-testid="studio-series-episode-badge"
-              className="px-2 py-0.5 rounded-full bg-[#22E545] text-[#051808] text-[10px] font-black tracking-wide shrink-0"
+              className="px-2 py-0.5 rounded-full bg-[#E5B857] text-[#080A0F] text-[10px] font-black tracking-wide shrink-0"
             >
               ÉP. {previewSeriesMeta.episodeNumber} /{' '}
               {previewSeriesMeta.plannedTotalEpisodes || MAX_REACT_SERIES_EPISODES}
@@ -423,7 +423,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 onClick={() => setSeriesMode('NEW')}
                 className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
                   seriesMode === 'NEW'
-                    ? 'bg-[#22E545] text-[#051808]'
+                    ? 'bg-white text-[#080A0F]'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
@@ -441,7 +441,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 }}
                 className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
                   seriesMode === 'APPEND'
-                    ? 'bg-[#22E545] text-[#051808]'
+                    ? 'bg-white text-[#080A0F]'
                     : 'text-[#94A3B8] hover:text-white'
                 }`}
               >
@@ -455,7 +455,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               aria-label="Choisir la série à poursuivre"
               value={selectedExistingSeriesId}
               onChange={(e) => setSelectedExistingSeriesId(e.target.value)}
-              className="w-full bg-[#151820] border border-white/12 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-[#22E545]"
+              className="w-full bg-[#12151E] border border-white/12 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-[#E5B857]"
             >
               {activeSeriesContext &&
                 !existingCreatorSeries.some(
@@ -486,7 +486,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 onChange={(e) => setNewSeriesTitle(e.target.value)}
                 placeholder="Titre de votre série (ex: Mon avis sur AKALEZE)"
                 aria-label="Titre de la série"
-                className="w-full bg-[#151820] border border-white/12 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+                className="w-full bg-[#12151E] border border-white/12 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#E5B857]"
               />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10.5px] text-[#94A3B8] shrink-0">
@@ -500,7 +500,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                       onClick={() => setPlannedTotal(n)}
                       className={`w-7 h-7 rounded-lg text-[11px] font-black cursor-pointer transition ${
                         plannedTotal === n
-                          ? 'bg-[#22E545] text-[#051808]'
+                          ? 'bg-[#E5B857] text-[#080A0F]'
                           : 'bg-white/[0.08] text-[#CBD5E1] hover:text-white'
                       }`}
                     >
@@ -519,7 +519,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             onChange={(e) => setEpisodeTitle(e.target.value)}
             placeholder={`Titre de l’épisode ${previewSeriesMeta.episodeNumber} (optionnel)`}
             aria-label="Titre court de l'épisode"
-            className="w-full bg-[#151820] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+            className="w-full bg-[#12151E] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#E5B857]"
           />
         </div>
       )}
@@ -534,12 +534,12 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             ? `Légende de l’épisode ${previewSeriesMeta.episodeNumber}…`
             : captureMode === 'VOICE_OPINION_NO_MUSIC'
               ? `Ton avis sur ${activeTarget.title}...`
-              : `Ajoute une légende ou un #hashtag à ton React...`
+              : `Ajoute une légende ou un #hashtag à ton React....`
         }
-        className="w-full bg-[#0A0C10] border border-white/12 rounded-xl px-3 py-2 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+        className="w-full bg-[#080A0F] border border-white/12 rounded-xl px-3 py-2 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-white/40"
       />
 
-      {/* 4. Boutons d'action de publication */}
+      {/* 4. Boutons d'action de publication (Blanc pur éditorial + Or DROP) */}
       {seriesEnabled && previewSeriesMeta ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {canRecordNextEpisode && (
@@ -548,9 +548,9 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               data-testid="studio-publish-and-next-episode-btn"
               disabled={isSubmitting}
               onClick={() => void triggerPublish(undefined, true)}
-              className="min-h-[44px] py-2 px-3 rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 disabled:opacity-60 text-[#051808] text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] py-2 px-3 rounded-full bg-white hover:bg-[#ECEFF5] disabled:opacity-60 text-[#080A0F] text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 shrink-0" />
+              <PlusCircle className="w-4 h-4 text-[#EF233C] shrink-0" />
               <span className="truncate">
                 Publier + Ép. {previewSeriesMeta.episodeNumber + 1}
               </span>
@@ -563,8 +563,8 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             onClick={() => void triggerPublish(undefined, false)}
             className={`min-h-[44px] py-2 px-3 rounded-full ${
               canRecordNextEpisode
-                ? 'bg-[#1D212B] hover:bg-[#272D3B] border border-white/15 text-white'
-                : 'sm:col-span-2 bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] text-[#051808]'
+                ? 'bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-white'
+                : 'sm:col-span-2 bg-white hover:bg-[#ECEFF5] text-[#080A0F]'
             } disabled:opacity-60 text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer`}
           >
             {hasPublishedOnce ? (
@@ -585,22 +585,22 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
           data-testid="studio-publish-react-primary-btn"
           disabled={isSubmitting || hasPublishedOnce}
           onClick={() => void triggerPublish(destination, false)}
-          className="w-full min-h-[46px] px-4 rounded-full bg-[linear-gradient(180deg,#52F464_0%,#22E545_65%,#19BF37_100%)] hover:brightness-105 disabled:opacity-60 text-[#051808] text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+          className="w-full min-h-[46px] px-4 rounded-full bg-white hover:bg-[#ECEFF5] disabled:opacity-60 text-[#080A0F] text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
         >
           {hasPublishedOnce ? (
             <>
-              <Check className="w-4 h-4 stroke-[3] shrink-0" />
-              <span>React publié !</span>
+              <Check className="w-4 h-4 stroke-[3] text-[#EF233C] shrink-0" />
+              <span>React. publié !</span>
             </>
           ) : (
             <>
-              <Send className="w-4 h-4 shrink-0" />
+              <Send className="w-4 h-4 text-[#EF233C] shrink-0" />
               <span>
                 {destination === 'REACT_ONLY'
-                  ? 'Publier uniquement dans React'
+                  ? 'Publier uniquement dans React.'
                   : destination === 'STATUS_ONLY'
                     ? 'Publier en Statut 4h'
-                    : 'Publier dans React + Statut 4h'}
+                    : 'Publier dans React. + Statut 4h'}
               </span>
             </>
           )}

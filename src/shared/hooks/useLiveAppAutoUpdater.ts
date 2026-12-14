@@ -17,6 +17,7 @@ export interface VersionManifestPayload {
   builtAt?: string;
   mandatory?: boolean;
   audiences?: UpdateAudience[];
+  changelog?: string[];
 }
 
 export function getClientBuildId(): string {
@@ -68,6 +69,7 @@ export interface UseLiveAppAutoUpdaterOptions {
 export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
   const { onSyncLiveData, currentAudience = 'LISTENER', routeKey } = options;
   const [pendingBuildId, setPendingBuildId] = useState<string | null>(null);
+  const [pendingChangelog, setPendingChangelog] = useState<string[]>([]);
   const [staleChunkDetected, setStaleChunkDetected] = useState(false);
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
 
@@ -208,6 +210,11 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
       }
 
       setPendingBuildId(remoteBuildId);
+      if (Array.isArray(data?.changelog) && data.changelog.length > 0) {
+        setPendingChangelog(
+          data.changelog.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        );
+      }
       broadcastUpdateToSiblingTabs(remoteBuildId, data?.audiences);
     } catch {
       // Hors-ligne ou erreur transitoire : l'application continue normalement
@@ -341,6 +348,7 @@ export function useLiveAppAutoUpdater(options: UseLiveAppAutoUpdaterOptions) {
 
   return {
     pendingBuildId,
+    pendingChangelog,
     showUpdateModal,
     showUpdatePill: showUpdateModal,
     staleChunkDetected,

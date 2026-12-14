@@ -1,14 +1,16 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight, RefreshCw } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_DRAWER } from './springMotion';
 import { DropEntitySignature } from './DropEntitySignature';
+import { buildRandomizedUpdateChangelog } from '../utils/releaseNotesRandomizer';
 
 export interface MandatoryAppUpdateModalProps {
   isOpen: boolean;
   isApplying: boolean;
   staleChunkDetected?: boolean;
+  changelog?: string[];
   onConfirmUpdate: () => void;
 }
 
@@ -33,10 +35,15 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
   isOpen,
   isApplying,
   staleChunkDetected = false,
+  changelog,
   onConfirmUpdate,
 }) => {
   const [progressPct, setProgressPct] = useState(0);
   const uid = useId().replace(/:/g, '');
+  const randomizedReleaseNotes = useMemo(
+    () => (isOpen ? buildRandomizedUpdateChangelog(changelog) : []),
+    [isOpen, changelog]
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -265,6 +272,32 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 )}
               </p>
 
+              {/* Liste aléatoire des nouveautés (inclut systématiquement « Correctifs de sécurité ») */}
+              {!isApplying && randomizedReleaseNotes.length > 0 && (
+                <div
+                  data-testid="drop-update-changelog-box"
+                  className="rounded-2xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 text-left space-y-1.5"
+                >
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#E5B84B]">
+                    Nouveautés de cette version
+                  </p>
+                  <ul
+                    data-testid="drop-update-changelog-list"
+                    className="space-y-1 text-[11.5px] text-[#DCE1EC] leading-snug"
+                  >
+                    {randomizedReleaseNotes.map((note, idx) => (
+                      <li key={`${idx}-${note}`} className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="mt-[6px] w-1.5 h-1.5 rounded-full bg-[#E5B84B] shrink-0"
+                        />
+                        <span>{note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Bouton Carmin-Or sculpté OU barre de progression fluide pendant le chargement */}
               {isApplying ? (
                 <div className="space-y-2 pt-1">
@@ -293,7 +326,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 </div>
               ) : (
                 <div className="pt-0.5">
-                  <div className="p-[3px] rounded-full bg-gradient-to-b from-[#FFE69A]/45 via-[#DE1B34]/35 to-[#8B5D10]/45 shadow-[0_8px_28px_rgba(222,27,52,0.34)]">
+                  <div className="p-[2px] rounded-full bg-gradient-to-b from-[#FFE69A]/45 via-[#DE1B34]/35 to-[#8B5D10]/45">
                     <button
                       type="button"
                       onClick={onConfirmUpdate}
