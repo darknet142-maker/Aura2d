@@ -817,6 +817,8 @@ export function App() {
     };
 
     const onOnline = () => {
+      void refreshProfile();
+      flushUserAppActivityNow(accessToken);
       void startSessionAudit24x7({ accessToken, sessionId: clientSessionId });
       stopRealtimePresence = startLivePresenceClient({
         userId: activeUid,
@@ -1462,6 +1464,10 @@ export function App() {
         }
         queuedOfflinePlaysCount={ctrl.syncSnapshot.queue.length}
         effectivelyOnline={ctrl.syncSnapshot.isOnline}
+        onReconnectConfirmed={() => {
+          void refreshProfile();
+          flushUserAppActivityNow(accessToken);
+        }}
       />
 
       {/* Carte modale de mise à jour OBLIGATOIRE centrée avec cover Drop et animation de chargement */}

@@ -61,6 +61,7 @@ import {
   reactivateOwnAccount,
   registerUserAccount,
   saveUserOnboardingProfile,
+  superAdminDeleteUserPermanently,
   updateUserProfileSecure,
 } from './services/authStore.service.js';
 import {
@@ -4120,6 +4121,79 @@ export function createDropApiApp(): express.Express {
     }
     adminReactivateUser(targetId);
     res.status(200).json({ status: 'ok', userId: targetId, accountStatus: 'ACTIVE' });
+  });
+
+  // Suppression définitive d'un utilisateur — EXCLUSIVEMENT RÉSERVÉE AU SUPER ADMINISTRATEUR
+  app.delete('/api/admin/users/:userId', requireAuth, requireAdmin, async (req, res) => {
+    const targetId = String(req.params.userId || '').trim();
+    if (!isSafeEntityId(targetId)) {
+      res.status(400).json({ status: 'error', message: 'Identifiant utilisateur invalide.' });
+      return;
+    }
+
+    if (!isSuperAdminGodUser(req.authUser)) {
+      recordSecurityAudit({
+        actorId: req.authUser!.id,
+        actorRole: req.authUser!.role,
+        action: 'ADMIN_USER_DELETE_DENIED_NOT_SUPER_ADMIN',
+        targetResource: targetId,
+        ip: req.ip,
+        outcome: 'DENY',
+      });
+      res.status(403).json({
+        status: 'error',
+        code: 'SUPER_ADMIN_ONLY',
+        message: 'La suppression définitive d’un utilisateur est réservée exclusivement au Super Administrateur.',
+      });
+      return;
+    }
+
+    if (targetId === req.authUser!.id) {
+      res.status(403).json({
+        status: 'error',
+        code: 'CANNOT_DELETE_SUPER_ADMIN',
+        message: 'Impossible de supprimer le compte Super Administrateur.',
+      });
+      return;
+    }
+
+    const result = await superAdminDeleteUserPermanently({ userId: targetId });
+    if (!result.success) {
+      res.status(result.statusCode).json({
+        status: 'error',
+        code: result.code,
+        message: result.error,
+      });
+      return;
+    }
+
+    recordSecurityAudit({
+      actorId: req.authUser!.id,
+      actorRole: req.authUser!.role,
+      action: 'SUPER_ADMIN_USER_DELETED',
+      targetResource: targetId,
+      ip: req.ip,
+      outcome: 'ALLOW',
+    });
+    await recordUserActivityEvents({
+      userId: targetId,
+      events: [
+        {
+          category: 'SECURITY',
+          eventType: 'ACCOUNT_DELETED_BY_SUPER_ADMIN',
+          label: `Compte supprimé définitivement par le Super Administrateur (${req.authUser!.displayName})`,
+          screenName: 'Admin',
+          targetId,
+          metadata: { deletedBy: req.authUser!.id },
+        },
+      ],
+    });
+
+    res.status(200).json({
+      status: 'ok',
+      deletedUserId: targetId,
+      message: 'Utilisateur supprimé définitivement et toutes ses sessions révoquées.',
+    });
   });
 
   // Attribution directe d'un Pass / Premium Bêta Fermée par un Admin (persisté dans Supabase user_subscriptions)

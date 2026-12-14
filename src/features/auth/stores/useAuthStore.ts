@@ -107,11 +107,27 @@ interface AuthStoreState {
 }
 
 const SESSION_TOKEN_KEY = 'drop_session_token_v1';
+const CACHED_AUTH_SNAPSHOT_KEY = 'drop_cached_auth_profile_v1';
 let authListenerBound = false;
+let intentionalLogoutInProgress = false;
+
+interface CachedAuthSnapshot {
+  user: AuthSessionUser;
+  effectivePlanId: UnifiedPlanId;
+  tokenBalance: number;
+  cachedAtMs: number;
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
 
 function readStoredToken(): string | null {
   try {
-    return window.sessionStorage.getItem(SESSION_TOKEN_KEY);
+    return (
+      window.sessionStorage.getItem(SESSION_TOKEN_KEY) ||
+      window.localStorage.getItem(SESSION_TOKEN_KEY)
+    );
   } catch {
     return null;
   }
@@ -119,8 +135,47 @@ function readStoredToken(): string | null {
 
 function writeStoredToken(token: string | null): void {
   try {
-    if (token) window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-    else window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    if (token) {
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+      window.localStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      window.localStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
+function readCachedAuthSnapshot(): CachedAuthSnapshot | null {
+  try {
+    const raw = window.localStorage.getItem(CACHED_AUTH_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedAuthSnapshot>;
+    if (!parsed || !parsed.user || typeof parsed.user.id !== 'string') return null;
+    // Valide pendant 30 jours pour survie hors-ligne et reprise de session mobile
+    if (typeof parsed.cachedAtMs === 'number' && Date.now() - parsed.cachedAtMs > 30 * 86_400_000) {
+      window.localStorage.removeItem(CACHED_AUTH_SNAPSHOT_KEY);
+      return null;
+    }
+    return {
+      user: parsed.user,
+      effectivePlanId: parsed.effectivePlanId ?? 'FREE',
+      tokenBalance: typeof parsed.tokenBalance === 'number' ? parsed.tokenBalance : 0,
+      cachedAtMs: typeof parsed.cachedAtMs === 'number' ? parsed.cachedAtMs : Date.now(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedAuthSnapshot(snapshot: CachedAuthSnapshot | null): void {
+  try {
+    if (snapshot) {
+      window.localStorage.setItem(CACHED_AUTH_SNAPSHOT_KEY, JSON.stringify(snapshot));
+    } else {
+      window.localStorage.removeItem(CACHED_AUTH_SNAPSHOT_KEY);
+    }
   } catch {
     // Ignore storage unavailability
   }
@@ -203,7 +258,12 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         authListenerBound = true;
         supabase.auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_OUT') {
+            // Ne JAMAIS éjecter l'utilisateur sur une coupure réseau / perte de connexion temporaire
+            if (!intentionalLogoutInProgress && isBrowserOffline()) {
+              return;
+            }
             writeStoredToken(null);
+            writeCachedAuthSnapshot(null);
             set({
               status: 'guest',
               user: null,
@@ -225,6 +285,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
 
       let token = readStoredToken();
+      const cached = readCachedAuthSnapshot();
 
       if (supabase) {
         try {
@@ -247,29 +308,165 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
       }
 
       if (!token) {
+        // Si l'utilisateur est hors connexion mais dispose d'une session locale récente, on le maintient connecté en mode hors-ligne
+        if (isBrowserOffline() && cached) {
+          set({
+            status: 'authenticated',
+            user: cached.user,
+            accessToken: null,
+            effectivePlanId: cached.effectivePlanId,
+            tokenBalance: cached.tokenBalance,
+            errorMessage: null,
+            isSubmitting: false,
+          });
+          return;
+        }
         set({ status: 'guest', user: null, accessToken: null, effectivePlanId: 'FREE' });
         return;
       }
 
-      set({ status: 'loading', accessToken: token });
+      if (cached) {
+        // Hydratation instantanée zéro-latence (et survie 100 % hors-ligne si /api/auth/me échoue)
+        set({
+          status: 'authenticated',
+          user: cached.user,
+          accessToken: token,
+          effectivePlanId: cached.effectivePlanId,
+          tokenBalance: cached.tokenBalance,
+          isSubmitting: false,
+        });
+      } else {
+        set({ status: 'loading', accessToken: token });
+      }
+
+      if (isBrowserOffline()) {
+        return;
+      }
       await get().refreshProfile();
     },
 
     refreshProfile: async () => {
-      const token = get().accessToken;
-      if (!token) {
-        set({ status: 'guest', user: null, effectivePlanId: 'FREE', tokenBalance: 0 });
+      const currentState = get();
+      let token = currentState.accessToken || readStoredToken();
+      const cached = currentState.user
+        ? {
+            user: currentState.user,
+            effectivePlanId: currentState.effectivePlanId,
+            tokenBalance: currentState.tokenBalance,
+            cachedAtMs: Date.now(),
+          }
+        : readCachedAuthSnapshot();
+
+      // Hors-ligne : ne JAMAIS éjecter la session active
+      if (isBrowserOffline()) {
+        if (cached) {
+          set({
+            status: 'authenticated',
+            user: cached.user,
+            accessToken: token,
+            effectivePlanId: cached.effectivePlanId,
+            tokenBalance: cached.tokenBalance,
+            isSubmitting: false,
+          });
+        }
         return;
       }
-      try {
-        const res = await fetch('/api/auth/me', {
-          headers: { Authorization: `Bearer ${token}` },
+
+      if (!token) {
+        if (supabase) {
+          try {
+            const { data } = await supabase.auth.refreshSession();
+            if (data.session?.access_token) {
+              token = data.session.access_token;
+              writeStoredToken(token);
+              set({ accessToken: token });
+            }
+          } catch {
+            // Réseau instable : garder la session en cache si présente
+            if (cached) {
+              set({
+                status: 'authenticated',
+                user: cached.user,
+                effectivePlanId: cached.effectivePlanId,
+                tokenBalance: cached.tokenBalance,
+                isSubmitting: false,
+              });
+              return;
+            }
+          }
+        }
+        if (!token) {
+          set({ status: 'guest', user: null, effectivePlanId: 'FREE', tokenBalance: 0 });
+          return;
+        }
+      }
+
+      const fetchMe = (bearer: string) =>
+        fetch('/api/auth/me', {
+          headers: { Authorization: `Bearer ${bearer}` },
         });
+
+      try {
+        let res = await fetchMe(token);
+
+        // Sur 401 (JWT expiré après 60 min ou retour de veille), tenter un rafraîchissement silencieux AVANT toute déconnexion !
+        if (res.status === 401 && supabase && !isBrowserOffline()) {
+          try {
+            const { data: refreshed } = await supabase.auth.refreshSession();
+            if (refreshed.session?.access_token) {
+              token = refreshed.session.access_token;
+              writeStoredToken(token);
+              set({ accessToken: token });
+              res = await fetchMe(token);
+            }
+          } catch {
+            // Si le refresh échoue sur erreur réseau, ne PAS déconnecter
+            if (cached) {
+              set({
+                status: 'authenticated',
+                user: cached.user,
+                effectivePlanId: cached.effectivePlanId,
+                tokenBalance: cached.tokenBalance,
+                isSubmitting: false,
+              });
+              return;
+            }
+          }
+        }
+
         if (!res.ok) {
+          // 5xx / timeout / indisponibilité temporaire : ne JAMAIS déconnecter l'utilisateur
+          if (res.status >= 500 || res.status === 429 || res.status === 408) {
+            if (cached) {
+              set({
+                status: 'authenticated',
+                user: cached.user,
+                effectivePlanId: cached.effectivePlanId,
+                tokenBalance: cached.tokenBalance,
+                isSubmitting: false,
+              });
+            }
+            return;
+          }
           if (res.status === 401 || res.status === 403) {
+            // Double vérification hors-ligne avant toute éjection
+            if (isBrowserOffline() && cached) {
+              set({
+                status: 'authenticated',
+                user: cached.user,
+                effectivePlanId: cached.effectivePlanId,
+                tokenBalance: cached.tokenBalance,
+                isSubmitting: false,
+              });
+              return;
+            }
+            const errBody = (await res.json().catch(() => ({}))) as { message?: string };
             writeStoredToken(null);
+            writeCachedAuthSnapshot(null);
             if (supabase) {
-              await supabase.auth.signOut().catch(() => {});
+              intentionalLogoutInProgress = true;
+              await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+              intentionalLogoutInProgress = false;
             }
             set({
               status: 'guest',
@@ -279,8 +476,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
               tokenBalance: 0,
               errorMessage:
                 res.status === 403
-                  ? 'Votre compte est actuellement suspendu par l’administration.'
+                  ? errBody.message || 'Votre compte est actuellement suspendu par l’administration.'
                   : null,
+              isSubmitting: false,
             });
           }
           return;
@@ -293,22 +491,38 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         if (data.user.preferences && data.user.onboardingCompleted) {
           syncPreferencesToLocalTaste(data.user.preferences);
         }
+        const resolvedPlanId: UnifiedPlanId =
+          data.user.role === 'ADMIN'
+            ? 'PREMIUM_MENSUEL'
+            : (data.effectivePlanId ?? 'FREE');
+        const resolvedBalance = data.wallet?.availableBalanceTokens ?? 0;
+        writeCachedAuthSnapshot({
+          user: data.user,
+          effectivePlanId: resolvedPlanId,
+          tokenBalance: resolvedBalance,
+          cachedAtMs: Date.now(),
+        });
         set({
           status: 'authenticated',
           user: data.user,
-          effectivePlanId:
-            data.user.role === 'ADMIN'
-              ? 'PREMIUM_MENSUEL'
-              : (data.effectivePlanId ?? 'FREE'),
-          tokenBalance: data.wallet?.availableBalanceTokens ?? 0,
+          accessToken: token,
+          effectivePlanId: resolvedPlanId,
+          tokenBalance: resolvedBalance,
           errorMessage: null,
           isSubmitting: false,
         });
       } catch {
-        set((prev) => ({
-          status: prev.user ? 'authenticated' : 'guest',
-          isSubmitting: false,
-        }));
+        // Erreur réseau / coupure internet : ne JAMAIS déconnecter un utilisateur déjà authentifié ou en cache
+        set((prev) => {
+          const fallbackUser = prev.user ?? cached?.user ?? null;
+          return {
+            status: fallbackUser ? 'authenticated' : 'guest',
+            user: fallbackUser,
+            effectivePlanId: prev.user ? prev.effectivePlanId : (cached?.effectivePlanId ?? 'FREE'),
+            tokenBalance: prev.user ? prev.tokenBalance : (cached?.tokenBalance ?? 0),
+            isSubmitting: false,
+          };
+        });
       }
     },
 
@@ -672,9 +886,10 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
     },
 
     logout: async (options) => {
+      intentionalLogoutInProgress = true;
       const token = get().accessToken;
       const isLocalOnly = options?.localOnly === true;
-      if (token) {
+      if (token && !isBrowserOffline()) {
         await fetch('/api/auth/logout', {
           method: 'POST',
           headers: {
@@ -694,6 +909,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         await purgeAllOfflineVaultTracks();
       }
       writeStoredToken(null);
+      writeCachedAuthSnapshot(null);
       set({
         status: 'guest',
         user: null,
@@ -703,6 +919,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => {
         errorMessage: options?.reasonMessage ?? null,
         isSubmitting: false,
       });
+      intentionalLogoutInProgress = false;
     },
   };
 });

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Ban, Calendar, CheckCircle, Loader2, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Ban, Calendar, CheckCircle, Loader2, MapPin, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 import {
   DropVerifiedBlueBadge,
@@ -12,6 +12,7 @@ export interface UserIdentityAndActionsCardProps {
   user: AppUser;
   isOnlineNow?: boolean;
   onStatusChange?: (newStatus: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED') => void;
+  onUserDeleted?: (userId: string) => void;
   onToast?: (msg: string) => void;
 }
 
@@ -19,14 +20,51 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
   user,
   isOnlineNow = false,
   onStatusChange,
+  onUserDeleted,
   onToast,
 }) => {
   const [accountStatus, setAccountStatus] = useState<'ACTIVE' | 'RESTRICTED' | 'SUSPENDED'>('ACTIVE');
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingUser, setDeletingUser] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [blueBadgeActive, setBlueBadgeActive] = useState(Boolean(user.blueBadgeVerified));
   const [togglingBadge, setTogglingBadge] = useState(false);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const currentAuthUser = useAuthStore((s) => s.user);
+  const isCurrentUserSuperAdmin = Boolean(currentAuthUser?.isSuperAdminGod);
+  const canSuperAdminDelete =
+    isCurrentUserSuperAdmin &&
+    user.id !== currentAuthUser?.id &&
+    user.email?.toLowerCase() !== currentAuthUser?.email?.toLowerCase();
+
+  const handleSuperAdminDeleteUser = async () => {
+    if (!canSuperAdminDelete || !accessToken || deletingUser) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'SUPPRIMER') return;
+    setDeletingUser(true);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      const data = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        onToast?.(data.message || `Suppression refusée (HTTP ${res.status}).`);
+        return;
+      }
+      setConfirmingDelete(false);
+      setDeleteConfirmText('');
+      onToast?.(`Utilisateur ${user.name} supprimé définitivement par le Super Administrateur.`);
+      onUserDeleted?.(user.id);
+    } catch {
+      onToast?.('Serveur d’administration inaccessible. Suppression non exécutée.');
+    } finally {
+      setDeletingUser(false);
+    }
+  };
 
   const handleToggleBlueBadge = async () => {
     if (!accessToken || togglingBadge || user.role === 'ADMIN') return;
@@ -201,8 +239,73 @@ export const UserIdentityAndActionsCard: React.FC<UserIdentityAndActionsCardProp
               <span>Suspendre</span>
             </button>
           )}
+
+          {canSuperAdminDelete && !confirmingDelete && (
+            <button
+              type="button"
+              data-testid="superadmin-delete-user-btn"
+              disabled={deletingUser}
+              onClick={() => {
+                setConfirmingSuspend(false);
+                setConfirmingDelete(true);
+              }}
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#DE1B34]/20 hover:bg-[#DE1B34]/35 border border-[#DE1B34]/60 text-[#FFD0D6] text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Supprimer (Super Admin)</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {canSuperAdminDelete && confirmingDelete && (
+        <div
+          role="alertdialog"
+          aria-label="Confirmer la suppression définitive de l'utilisateur"
+          data-testid="superadmin-delete-user-confirm-box"
+          className="p-3.5 rounded-xl bg-[#22090F] border border-[#DE1B34]/65 space-y-2.5 text-xs"
+        >
+          <div className="space-y-1">
+            <p className="text-[#FFD6DC] font-extrabold">
+              Suppression définitive (Super Administrateur uniquement)
+            </p>
+            <p className="text-[#E6B8C0] leading-relaxed">
+              Le compte <strong className="text-white">{user.name}</strong> ({user.email}) sera définitivement supprimé et toutes ses sessions seront révoquées. Son historique d&apos;audit reste archivé pour la conformité Admin.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              data-testid="superadmin-delete-confirm-input"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="Tapez SUPPRIMER pour confirmer"
+              aria-label="Tapez SUPPRIMER pour confirmer la suppression définitive"
+              className="flex-1 min-w-[210px] min-h-[38px] px-3 rounded-lg bg-[#090B10] border border-white/15 text-white text-xs placeholder-[#8E95A8] focus:outline-none focus:border-[#DE1B34]"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmingDelete(false);
+                setDeleteConfirmText('');
+              }}
+              className="min-h-[38px] px-3 rounded-lg bg-white/10 hover:bg-white/15 text-[#F5F2EB] font-bold cursor-pointer"
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              data-testid="superadmin-delete-confirm-submit"
+              disabled={deletingUser || deleteConfirmText.trim().toUpperCase() !== 'SUPPRIMER'}
+              onClick={() => void handleSuperAdminDeleteUser()}
+              className="min-h-[38px] px-3.5 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-40 text-white font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {deletingUser ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              <span>Confirmer la suppression</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {confirmingSuspend && (
         <div

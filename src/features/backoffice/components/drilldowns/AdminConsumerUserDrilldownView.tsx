@@ -26,6 +26,7 @@ export interface AdminConsumerUserDrilldownProps {
   trackRankMap: Record<string, { rank: number; delta: number }>;
   onClose: () => void;
   onSelectTrack: (trackId: string) => void;
+  onUserDeleted?: (userId: string) => void;
   onToast?: (msg: string) => void;
   initialTab?: AuditorTab;
   onTabChange?: (tab: AuditorTab) => void;
@@ -34,7 +35,7 @@ export interface AdminConsumerUserDrilldownProps {
 export type AuditorTab = 'SYNTHESE' | 'HISTO_USAGE' | 'SESSIONS_247' | 'MISSIONS' | 'DEVICES' | 'CONTESTATIONS' | 'DRM' | 'LEDGER' | 'TRACKS' | 'ACTIONS';
 
 export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldownProps> = ({
-  selectedConsumerUser, consumerAnalytics, users, onClose, onSelectTrack, onToast,
+  selectedConsumerUser, consumerAnalytics, users, onClose, onSelectTrack, onUserDeleted, onToast,
   initialTab = 'SYNTHESE', onTabChange,
 }) => {
   const [tab, setTab] = useState<AuditorTab>(initialTab);
@@ -99,7 +100,12 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
       </div>
 
       {/* 2. Profil & Statut & Actions Rapides */}
-      <UserIdentityAndActionsCard user={selectedConsumerUser} isOnlineNow={isConsumerOnline} onToast={onToast} />
+      <UserIdentityAndActionsCard
+        user={selectedConsumerUser}
+        isOnlineNow={isConsumerOnline}
+        onUserDeleted={onUserDeleted}
+        onToast={onToast}
+      />
 
       {/* 3. Onglets de Navigation 360° */}
       <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1017] border border-white/10 overflow-x-auto text-xs shrink-0">

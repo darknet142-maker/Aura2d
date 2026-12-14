@@ -270,6 +270,11 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
                 nav.goBack();
               }}
               onSelectTrack={handleSelectTrack}
+              onUserDeleted={(deletedUserId) => {
+                ctrl.setUsers((prev) => prev.filter((u) => u.id !== deletedUserId));
+                ctrl.setSelectedConsumerUserId(null);
+                nav.goBack();
+              }}
               onToast={(msg) => ctrl.pushNotification('Auditeur 360°', msg, 'COMMUNITY')}
             />
           ) : (

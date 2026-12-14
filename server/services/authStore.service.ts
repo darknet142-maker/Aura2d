@@ -8,6 +8,7 @@ import {
   revokeUserSessionsNow,
   setLocalAccountDeactivated,
   signServerSessionToken,
+  SUPER_ADMIN_GOD_EMAIL,
   suspendUserAccount,
   USERNAME_COOLDOWN_DAYS,
   type ServerUserRole,
@@ -911,6 +912,81 @@ export async function deleteOwnAccountPermanently(params: {
   markUserDeletedLocally(params.userId);
 
   return { success: true };
+}
+
+/**
+ * Suppression définitive d'un compte utilisateur réservée EXCLUSIVEMENT au Super Administrateur.
+ * Révoque immédiatement toutes les sessions actives et supprime les données personnelles/auth
+ * tout en conservant les traces d'audit permanentes (user_activity_events / user_session_logs).
+ */
+export async function superAdminDeleteUserPermanently(params: {
+  userId: string;
+}): Promise<
+  | { success: true; deletedUserId: string }
+  | { success: false; statusCode: number; code: string; error: string }
+> {
+  const localUser = localUsersById.get(params.userId);
+  if (localUser && localUser.email.toLowerCase() === SUPER_ADMIN_GOD_EMAIL) {
+    return {
+      success: false,
+      statusCode: 403,
+      code: 'CANNOT_DELETE_SUPER_ADMIN',
+      error: 'Impossible de supprimer le compte Super Administrateur.',
+    };
+  }
+
+  const sbAdmin = getServerSupabaseAdmin();
+  if (sbAdmin) {
+    const { data: profileRow } = await sbAdmin
+      .from('user_profiles')
+      .select('email')
+      .eq('id', params.userId)
+      .maybeSingle();
+    if (
+      typeof profileRow?.email === 'string' &&
+      profileRow.email.toLowerCase() === SUPER_ADMIN_GOD_EMAIL
+    ) {
+      return {
+        success: false,
+        statusCode: 403,
+        code: 'CANNOT_DELETE_SUPER_ADMIN',
+        error: 'Impossible de supprimer le compte Super Administrateur.',
+      };
+    }
+
+    await sbAdmin.from('single_device_sessions').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_playlists').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_library_state').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_statuses').delete().eq('user_id', params.userId);
+    await sbAdmin.from('download_tickets').delete().eq('user_id', params.userId);
+    await sbAdmin.from('user_profiles').delete().eq('id', params.userId);
+
+    // Supprime côté Supabase Auth (tolère "User not found" si compte purement local/profil)
+    const { error } = await sbAdmin.auth.admin.deleteUser(params.userId);
+    if (error && !/not found/i.test(error.message || '')) {
+      return {
+        success: false,
+        statusCode: 500,
+        code: 'SUPER_ADMIN_DELETE_FAILED',
+        error: 'Impossible de supprimer le compte côté authentification Supabase.',
+      };
+    }
+  }
+
+  if (localUser) {
+    localUsersByEmail.delete(localUser.email);
+    localUsersById.delete(params.userId);
+  }
+  const onboarding = localOnboardingByUserId.get(params.userId);
+  if (onboarding?.username) {
+    localUsernameToUserId.delete(onboarding.username);
+  }
+  localOnboardingByUserId.delete(params.userId);
+
+  revokeUserSessionsNow(params.userId);
+  markUserDeletedLocally(params.userId);
+
+  return { success: true, deletedUserId: params.userId };
 }
 
 export function resetAuthStoreForTests(): void {
