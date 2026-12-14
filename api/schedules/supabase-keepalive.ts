@@ -59,6 +59,13 @@ export const POST = handleSchedule(async (metadata) => {
     if (upsertError) {
       throw new Error(`[KeepAlive] Échec écriture heartbeat : ${upsertError.message}`);
     }
+
+    // 3. Rétention RGPD/APDPVP automatique : purge des logs d'activité & sessions > 180 jours
+    try {
+      await sbAdmin.rpc('drop_purge_expired_telemetry', { p_retention_days: 180 });
+    } catch {
+      // Silencieux tant que la migration 0026 n'est pas encore appliquée
+    }
   }
 
   console.info(

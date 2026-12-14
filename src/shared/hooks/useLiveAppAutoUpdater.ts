@@ -6,7 +6,7 @@ declare const __DROP_BUILD_ID__: string | undefined;
 const AUTO_UPDATE_ATTEMPT_KEY = 'drop_update_attempt_meta_v2';
 const UPDATE_BROADCAST_STORAGE_KEY = 'drop_mandatory_update_broadcast_v1';
 const UPDATE_BROADCAST_CHANNEL = 'drop_mandatory_update_channel_v1';
-const POLL_INTERVAL_MS = 20_000;
+const POLL_INTERVAL_MS = 300_000; // 5 min en fond (+ contrôle immédiat sur changement de route, focus, retour réseau, preloadError)
 const DATA_SYNC_MIN_GAP_MS = 15_000;
 const RETRY_GRACE_WINDOW_MS = 4_000;
 

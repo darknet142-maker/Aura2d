@@ -3,6 +3,13 @@ import type { NextFunction, Request, Response } from 'express';
 import { getServerEnv } from '../config/env.js';
 import { getServerSupabaseAdmin } from '../../src/services/cloud/serverSupabaseBridge.js';
 import { recordSecurityAudit } from '../security/auditLog.js';
+import {
+  checkDistributedIpBanned,
+  getDistributedUserRevokedBeforeSec,
+  persistDistributedIpBan,
+  persistDistributedUserRevocation,
+  resetDistributedStateForTests,
+} from '../services/distributedState.service.js';
 
 export type ServerUserRole = 'LISTENER' | 'ARTIST' | 'ADMIN';
 
@@ -91,6 +98,7 @@ const bannedIpsUntilMs = new Map<string, number>();
 export function banIpAddress(ip: string | undefined, durationMs = 24 * 3600_000): void {
   if (!ip) return;
   bannedIpsUntilMs.set(ip, Date.now() + durationMs);
+  void persistDistributedIpBan(ip, durationMs, 'ADMIN_OR_SECURITY_BAN');
 }
 
 export function isIpBanned(ip: string | undefined): boolean {
@@ -114,8 +122,10 @@ export function isSuperAdminGodUser(user?: AuthenticatedUser | null): boolean {
 }
 
 export function suspendUserAccount(userId: string): void {
+  const cutoff = Math.floor(Date.now() / 1000);
   suspendedUserIds.add(userId);
-  revokedBeforeSecByUser.set(userId, Math.floor(Date.now() / 1000));
+  revokedBeforeSecByUser.set(userId, cutoff);
+  void persistDistributedUserRevocation(userId, cutoff, 'SUSPENDED');
 }
 
 export function reactivateUserAccount(userId: string): void {
@@ -146,7 +156,9 @@ export function isUserDeletedLocally(userId: string): boolean {
 }
 
 export function revokeUserSessionsNow(userId: string): void {
-  revokedBeforeSecByUser.set(userId, Math.floor(Date.now() / 1000) + 1);
+  const cutoff = Math.floor(Date.now() / 1000) + 1;
+  revokedBeforeSecByUser.set(userId, cutoff);
+  void persistDistributedUserRevocation(userId, cutoff, 'SESSION_REVOKED');
 }
 
 export function isUserSuspended(userId: string): boolean {
@@ -159,6 +171,7 @@ export function resetAuthRevocationsForTests(): void {
   deactivatedAtByUser.clear();
   deletedUserIds.clear();
   bannedIpsUntilMs.clear();
+  resetDistributedStateForTests();
 }
 
 /**
@@ -428,6 +441,21 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (isIpBanned(req.ip) || (await checkDistributedIpBanned(req.ip))) {
+    recordSecurityAudit({
+      action: 'AUTH_IP_BANNED',
+      targetResource: `${req.method} ${req.path}`,
+      ip: req.ip,
+      outcome: 'DENY',
+    });
+    res.status(403).json({
+      status: 'error',
+      code: 'IP_BANNED',
+      message: 'Accès temporairement bloqué par la protection anti-abus.',
+    });
+    return;
+  }
+
   const token = extractBearerToken(req);
   if (!token) {
     recordSecurityAudit({
@@ -460,7 +488,13 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  if (isTokenRevokedOrSuspended(user)) {
+  const distributedRevokedBefore = await getDistributedUserRevokedBeforeSec(user.id);
+  const isDistributedRevoked =
+    distributedRevokedBefore > 0 &&
+    typeof user.tokenIssuedAtSec === 'number' &&
+    user.tokenIssuedAtSec < distributedRevokedBefore;
+
+  if (isTokenRevokedOrSuspended(user) || isDistributedRevoked) {
     recordSecurityAudit({
       actorId: user.id,
       actorRole: user.role,

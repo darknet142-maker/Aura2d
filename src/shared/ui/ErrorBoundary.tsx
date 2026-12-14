@@ -40,6 +40,24 @@ export class FeatureErrorBoundary extends React.Component<
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     if (import.meta.env.DEV) {
       console.error(`[FeatureErrorBoundary:${this.props.scopeLabel || 'App'}]`, error, info.componentStack);
+      return;
+    }
+    try {
+      if (typeof fetch !== 'function') return;
+      const route = typeof window !== 'undefined' ? window.location.pathname : '/';
+      void fetch('/api/telemetry/client-error', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          scope: this.props.scopeLabel || 'App',
+          message: error?.message || 'Unknown render error',
+          stack: (info.componentStack || error?.stack || '').slice(0, 1200),
+          route,
+        }),
+      }).catch(() => {});
+    } catch {
+      // Telemetry must never crash the fallback UI
     }
   }
 

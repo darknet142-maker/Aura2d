@@ -1,11 +1,14 @@
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import type { ZodTypeAny } from 'zod';
 import { getServerEnv } from '../config/env.js';
 import { hasPrototypePollutionKey } from '../../src/shared/utils/securitySanitizers.js';
 import { recordSecurityAudit } from '../security/auditLog.js';
+import {
+  checkDistributedRateLimit,
+  hashIpForStorage,
+} from '../services/distributedState.service.js';
 
 export function createHelmetMiddleware() {
   const env = getServerEnv();
@@ -118,26 +121,45 @@ export function prototypePollutionGuard(req: Request, res: Response, next: NextF
 }
 
 function makeLimiter(windowMs: number, max: number, code: string) {
-  return rateLimit({
-    windowMs,
-    max,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    message: {
-      status: 'error',
-      code,
-      message: 'Trop de requêtes. Veuillez patienter avant de réessayer.',
-    },
-    handler(req, res, _next, options) {
+  const windowSec = Math.max(1, Math.round(windowMs / 1000));
+  return async (req: Request, res: Response, next: NextFunction) => {
+    const rawIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+        : undefined) ||
+      req.ip ||
+      'unknown';
+    const ipKey = hashIpForStorage(rawIp);
+
+    const check = await checkDistributedRateLimit({
+      namespace: code,
+      key: ipKey,
+      windowSec,
+      maxRequests: max,
+    });
+
+    res.setHeader('RateLimit-Limit', String(max));
+    res.setHeader('RateLimit-Remaining', String(check.remaining));
+    res.setHeader('RateLimit-Reset', String(check.resetAfterSec));
+
+    if (!check.allowed) {
+      res.setHeader('Retry-After', String(check.resetAfterSec));
       recordSecurityAudit({
         action: `RATE_LIMIT_${code}`,
         targetResource: req.path,
         ip: req.ip,
         outcome: 'DENY',
       });
-      res.status(options.statusCode).json(options.message);
-    },
-  });
+      res.status(429).json({
+        status: 'error',
+        code,
+        message: 'Trop de requêtes. Veuillez patienter avant de réessayer.',
+      });
+      return;
+    }
+
+    next();
+  };
 }
 
 export function createApiRateLimiters() {

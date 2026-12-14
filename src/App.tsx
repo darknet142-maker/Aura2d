@@ -658,8 +658,10 @@ export function App() {
     };
 
     const verifyTimer = window.setInterval(() => {
-      void verifyLockWithServer();
-    }, 3_000);
+      if (document.visibilityState === 'visible') {
+        void verifyLockWithServer();
+      }
+    }, 60_000);
     const onFocusOrOnline = () => {
       void verifyLockWithServer();
     };
@@ -775,7 +777,10 @@ export function App() {
     });
 
     const hbTimer = window.setInterval(() => {
-      if (typeof navigator === 'undefined' || navigator.onLine) {
+      if (
+        document.visibilityState === 'visible' &&
+        (typeof navigator === 'undefined' || navigator.onLine)
+      ) {
         const pb = livePlaybackRef.current;
         void sendSessionAuditHeartbeat({
           accessToken,
@@ -788,7 +793,7 @@ export function App() {
           isSponsored: pb.isSponsored,
         });
       }
-    }, 15_000);
+    }, 60_000);
 
     const onVisible = () => {
       if (document.visibilityState === 'visible' && (typeof navigator === 'undefined' || navigator.onLine)) {

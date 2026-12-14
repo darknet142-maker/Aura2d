@@ -4,7 +4,7 @@ import { createDropApiApp, hydrateServerCatalogFromSupabase } from '../server/ap
 
 let cachedApp: express.Express | null = null;
 let catalogHydratedAtMs = 0;
-const CATALOG_CACHE_TTL_MS = 20_000;
+const CATALOG_CACHE_TTL_MS = 300_000; // 5 min par lambda (évite les scans complets répétés à haute charge)
 
 /**
  * Point d'entrée Vercel Serverless Function pour l'API Zero-Trust DROP (/api/*).

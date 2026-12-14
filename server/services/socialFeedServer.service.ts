@@ -304,29 +304,96 @@ function mapDbStatusRow(row: Record<string, unknown>): ServerUserStatusStory {
   };
 }
 
-export async function listSharedSocialPosts(limit = 60): Promise<ServerSocialFeedPost[]> {
-  const safeLimit = Math.max(1, Math.min(120, limit));
+export interface PaginatedSocialPostsResult {
+  posts: ServerSocialFeedPost[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+function parseFeedCursor(raw?: string | null): { tsMs: number; iso: string; id: string } | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const idx = raw.indexOf('|');
+  if (idx <= 0) return null;
+  const iso = raw.slice(0, idx).trim();
+  const id = raw.slice(idx + 1).trim();
+  const tsMs = Date.parse(iso);
+  if (!Number.isFinite(tsMs) || !id) return null;
+  return { tsMs, iso, id };
+}
+
+function encodeFeedCursor(post: ServerSocialFeedPost): string {
+  return `${post.lastBoostedAtIso}|${post.id}`;
+}
+
+export async function listSharedSocialPostsPaginated(
+  limit = 40,
+  cursor?: string | null
+): Promise<PaginatedSocialPostsResult> {
+  const safeLimit = Math.max(1, Math.min(100, Math.floor(limit || 40)));
+  const parsed = parseFeedCursor(cursor);
   const sb = getLiveSb();
+
   if (sb) {
     try {
-      const { data, error } = await sb
+      let query = sb
         .from('social_posts')
         .select('*')
         .order('last_boosted_at', { ascending: false })
-        .limit(safeLimit);
+        .order('id', { ascending: false })
+        .limit(safeLimit + 1);
+
+      if (parsed) {
+        query = query.or(
+          `last_boosted_at.lt.${parsed.iso},and(last_boosted_at.eq.${parsed.iso},id.lt.${parsed.id})`
+        );
+      }
+
+      const { data, error } = await query;
       if (!error && Array.isArray(data)) {
-        const mapped = (data as Record<string, unknown>[]).map(mapDbPostRow);
+        const mapped = (data as Record<string, unknown>[])
+          .map(mapDbPostRow)
+          .filter((p) => !hiddenPostIds.has(p.id) && !p.hiddenByModeration);
         for (const p of mapped) memoryPosts.set(p.id, p);
-        return mapped.filter((p) => !hiddenPostIds.has(p.id) && !p.hiddenByModeration);
+        const hasMore = mapped.length > safeLimit;
+        const page = hasMore ? mapped.slice(0, safeLimit) : mapped;
+        return {
+          posts: page,
+          hasMore,
+          nextCursor: hasMore && page.length > 0 ? encodeFeedCursor(page[page.length - 1]) : null,
+        };
       }
     } catch {
       // Fallback mémoire
     }
   }
-  return Array.from(memoryPosts.values())
+
+  const sorted = Array.from(memoryPosts.values())
     .filter((p) => !hiddenPostIds.has(p.id) && !p.hiddenByModeration)
-    .sort((a, b) => Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso))
-    .slice(0, safeLimit);
+    .sort((a, b) => {
+      const diff = Date.parse(b.lastBoostedAtIso) - Date.parse(a.lastBoostedAtIso);
+      if (diff !== 0) return diff;
+      return b.id.localeCompare(a.id);
+    });
+
+  const filtered = parsed
+    ? sorted.filter((p) => {
+        const ms = Date.parse(p.lastBoostedAtIso);
+        return ms < parsed.tsMs || (ms === parsed.tsMs && p.id.localeCompare(parsed.id) < 0);
+      })
+    : sorted;
+
+  const hasMore = filtered.length > safeLimit;
+  const page = hasMore ? filtered.slice(0, safeLimit) : filtered;
+  return {
+    posts: page,
+    hasMore,
+    nextCursor: hasMore && page.length > 0 ? encodeFeedCursor(page[page.length - 1]) : null,
+  };
+}
+
+export async function listSharedSocialPosts(limit = 60): Promise<ServerSocialFeedPost[]> {
+  const res = await listSharedSocialPostsPaginated(limit, null);
+  return res.posts;
 }
 
 export function getSocialPostByIdForAdmin(postId: string): ServerSocialFeedPost | null {

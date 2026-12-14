@@ -41,6 +41,7 @@ const processedEventIds = new Set<string>();
 const dailyPlaysByUserTrack = new Map<string, number>();
 const trackMetrics = new Map<string, ValidatedStreamMetric>();
 const userContinuousPlaybackStartMs = new Map<string, { startMs: number; lastInteractionMs: number }>();
+const pendingValidatedStreamWrites = new Map<string, Promise<void>>();
 
 function signSessionId(sessionId: string, userId: string, trackId: string, issuedAtMs: number): string {
   const env = getServerEnv();
@@ -93,9 +94,14 @@ export async function ensurePlaybackSessionHydrated(sessionId: string): Promise<
 
 export async function flushPlaybackSessionPersistence(sessionId: string): Promise<void> {
   const session = playbackSessions.get(sessionId);
-  if (session) {
-    await persistPlaybackSessionToSupabase(session);
+  const pendingStream = pendingValidatedStreamWrites.get(sessionId);
+  if (pendingStream) {
+    pendingValidatedStreamWrites.delete(sessionId);
   }
+  await Promise.all([
+    session ? persistPlaybackSessionToSupabase(session) : Promise.resolve(),
+    pendingStream ?? Promise.resolve(),
+  ]);
 }
 
 /**
@@ -286,7 +292,7 @@ export function validatePlaybackSession(params: {
     metric.sponsoredPlays += 1;
     trackMetrics.set(session.trackId, metric);
     void persistPlaybackSessionToSupabase(session);
-    void persistValidatedStreamToSupabase({
+    const p = persistValidatedStreamToSupabase({
       eventId: `stream:${session.sessionId}`,
       sessionId: session.sessionId,
       userId: session.userId,
@@ -297,6 +303,7 @@ export function validatePlaybackSession(params: {
       durationPlayedSec: safeDuration,
       ecgWeight: 0,
     });
+    pendingValidatedStreamWrites.set(session.sessionId, p);
     return {
       valid: true,
       countedForBugadaAndCharts: false,
@@ -310,7 +317,7 @@ export function validatePlaybackSession(params: {
   trackMetrics.set(session.trackId, metric);
 
   void persistPlaybackSessionToSupabase(session);
-  void persistValidatedStreamToSupabase({
+  const p = persistValidatedStreamToSupabase({
     eventId: `stream:${session.sessionId}`,
     sessionId: session.sessionId,
     userId: session.userId,
@@ -320,6 +327,7 @@ export function validatePlaybackSession(params: {
     durationPlayedSec: safeDuration,
     ecgWeight: planSpec.ecgWeight,
   });
+  pendingValidatedStreamWrites.set(session.sessionId, p);
 
   return {
     valid: true,

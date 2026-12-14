@@ -1,8 +1,8 @@
 {
   "changelog": [
-    "Nouvelle direction artistique React. inspirée des meilleurs standards sociaux",
-    "Contrôle en direct de la musique pendant l'enregistrement vocal dans le studio React.",
-    "Journal d'activité 24/7 et analyse comportementale complète côté administration",
-    "Correctifs de sécurité et renforcement de la protection des sessions"
+    "Réduction de 95 % des requêtes réseau en veille pour une écoute plus fluide et économe en données",
+    "Pagination rapide par curseur sur le fil React. pour un défilement instantané à grande échelle",
+    "Fiabilisation des transactions, récompenses et sessions sur l'infrastructure serveur",
+    "Correctifs de sécurité, durcissement anti-abus distribué et protection renforcée des comptes"
   ]
 }

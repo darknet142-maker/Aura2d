@@ -327,6 +327,132 @@ export async function persistPaymentTransactionToSupabase(tx: {
   }
 }
 
+export async function loadPaymentTransactionByRefFromSupabase(
+  providerTxnRef: string
+): Promise<{
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  provider: string;
+  providerTxnRef: string;
+  planId: string;
+  amountCentimes: number;
+  phoneMasked: string;
+  status: string;
+  createdAtIso: string;
+  confirmedAtIso?: string;
+} | null> {
+  const sb = getLivePersistenceAdminClient();
+  if (!sb || !providerTxnRef) return null;
+  try {
+    const { data, error } = await sb
+      .from('payment_transactions')
+      .select(
+        'id, idempotency_key, user_id, provider, provider_txn_ref, plan_id, amount_xaf_centimes, phone_masked, status, created_at, webhook_verified_at'
+      )
+      .eq('provider_txn_ref', providerTxnRef)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: String(data.id),
+      idempotencyKey: String(data.idempotency_key),
+      userId: String(data.user_id),
+      provider: String(data.provider || 'SINGPAY'),
+      providerTxnRef: String(data.provider_txn_ref),
+      planId: String(data.plan_id),
+      amountCentimes: Number(data.amount_xaf_centimes || 0),
+      phoneMasked: String(data.phone_masked || ''),
+      status: String(data.status || 'PENDING'),
+      createdAtIso: String(data.created_at || new Date().toISOString()),
+      confirmedAtIso: data.webhook_verified_at ? String(data.webhook_verified_at) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function loadPaymentTransactionByIdemFromSupabase(
+  idempotencyKey: string
+): Promise<{
+  id: string;
+  idempotencyKey: string;
+  userId: string;
+  provider: string;
+  providerTxnRef: string;
+  planId: string;
+  amountCentimes: number;
+  phoneMasked: string;
+  status: string;
+  createdAtIso: string;
+  confirmedAtIso?: string;
+} | null> {
+  const sb = getLivePersistenceAdminClient();
+  if (!sb || !idempotencyKey) return null;
+  try {
+    const { data, error } = await sb
+      .from('payment_transactions')
+      .select(
+        'id, idempotency_key, user_id, provider, provider_txn_ref, plan_id, amount_xaf_centimes, phone_masked, status, created_at, webhook_verified_at'
+      )
+      .eq('idempotency_key', idempotencyKey)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      id: String(data.id),
+      idempotencyKey: String(data.idempotency_key),
+      userId: String(data.user_id),
+      provider: String(data.provider || 'SINGPAY'),
+      providerTxnRef: String(data.provider_txn_ref),
+      planId: String(data.plan_id),
+      amountCentimes: Number(data.amount_xaf_centimes || 0),
+      phoneMasked: String(data.phone_masked || ''),
+      status: String(data.status || 'PENDING'),
+      createdAtIso: String(data.created_at || new Date().toISOString()),
+      confirmedAtIso: data.webhook_verified_at ? String(data.webhook_verified_at) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exécute la RPC SQL atomique `drop_atomic_token_mutate` (SELECT ... FOR UPDATE + UNIQUE idempotency_key)
+ * si la migration 0026 est déployée sur Supabase. Retourne null si la RPC n'est pas encore installée.
+ */
+export async function executeAtomicTokenMutateRpc(params: {
+  userId: string;
+  deltaTokens: number;
+  idempotencyKey: string;
+  reason: string;
+  sourceBucket: string;
+  destinationBucket: string;
+  referenceNote: string;
+}): Promise<{ ok: boolean; duplicate: boolean; newBalance: number; errorCode?: string } | null> {
+  const sb = getLivePersistenceAdminClient();
+  if (!sb || !isUuidString(params.userId)) return null;
+  try {
+    const { data, error } = await sb.rpc('drop_atomic_token_mutate', {
+      p_user_id: params.userId,
+      p_delta_tokens: Math.round(params.deltaTokens),
+      p_idempotency_key: params.idempotencyKey,
+      p_reason: params.reason,
+      p_source_bucket: params.sourceBucket,
+      p_destination_bucket: params.destinationBucket,
+      p_reference_note: params.referenceNote,
+    });
+    if (error || !data || typeof data !== 'object') return null;
+    const row = data as Record<string, unknown>;
+    return {
+      ok: Boolean(row.ok),
+      duplicate: Boolean(row.duplicate),
+      newBalance: Number(row.new_balance ?? 0),
+      errorCode: typeof row.error_code === 'string' ? row.error_code : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function persistPlaybackSessionToSupabase(session: {
   sessionId: string;
   userId: string;

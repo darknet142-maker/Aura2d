@@ -3,6 +3,12 @@ import fsPromises from 'node:fs/promises';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
+import {
+  emitStructuredLog,
+  reportErrorToSentryIfConfigured,
+  requestObservabilityMiddleware,
+} from './observability/structuredLogger.js';
+import { getDistributedInfraStatus } from './services/distributedState.service.js';
 import { getServerEnv } from './config/env.js';
 import {
   createApiRateLimiters,
@@ -104,6 +110,7 @@ import {
   listActiveSharedStatuses,
   listAllSocialPostsForAdmin,
   listSharedSocialPosts,
+  listSharedSocialPostsPaginated,
   listSocialPostReportsForAdmin,
   listUserSubmittedPostReports,
   markUserSeriesEpisodeWatchedInDb,
@@ -1303,6 +1310,7 @@ export function createDropApiApp(): express.Express {
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(requestObservabilityMiddleware);
   app.use(createHelmetMiddleware());
   app.use(permissionsPolicyMiddleware);
   app.use(createCorsMiddleware());
@@ -1337,7 +1345,39 @@ export function createDropApiApp(): express.Express {
       status: 'ok',
       service: 'drop-api',
       timestamp: new Date().toISOString(),
+      infra: getDistributedInfraStatus(),
     });
+  });
+
+  app.post('/api/telemetry/client-error', (req, res) => {
+    const body =
+      req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+    const scope = typeof body.scope === 'string' ? body.scope.slice(0, 80) : 'App';
+    const message =
+      typeof body.message === 'string' && body.message.trim().length > 0
+        ? body.message.trim().slice(0, 280)
+        : 'Client error';
+    const stack = typeof body.stack === 'string' ? body.stack.slice(0, 1200) : undefined;
+    const route = typeof body.route === 'string' ? body.route.slice(0, 160) : '/';
+    const requestId = (req as Request & { requestId?: string }).requestId;
+
+    emitStructuredLog({
+      level: 'error',
+      event: 'client_runtime_error',
+      requestId,
+      path: route,
+      message: `[${scope}] ${message}`,
+      meta: { scope, route },
+    });
+    void reportErrorToSentryIfConfigured({
+      message: `[Client:${scope}] ${message}`,
+      stack,
+      requestId,
+      path: route,
+      tags: { origin: 'client-error-boundary', scope },
+    });
+
+    res.status(202).json({ status: 'accepted', requestId });
   });
 
   app.get('/api/plans', (_req, res) => {
@@ -1377,6 +1417,7 @@ export function createDropApiApp(): express.Express {
       ffmpegAvailable,
       sseConnectedClients: sseClients.size,
       catalogVersion,
+      infra: getDistributedInfraStatus(),
       securityAudit: getSecurityAuditStats(),
       recentAuditLogs: getRecentSecurityAuditLogs(25),
     });
@@ -2109,8 +2150,14 @@ export function createDropApiApp(): express.Express {
   // --------------------------------------------------------------------------
   app.get('/api/feed/posts', async (req, res) => {
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 60));
-    const posts = await listSharedSocialPosts(limit);
-    res.status(200).json({ status: 'ok', posts });
+    const cursor = typeof req.query.cursor === 'string' ? req.query.cursor.trim() : null;
+    const page = await listSharedSocialPostsPaginated(limit, cursor);
+    res.status(200).json({
+      status: 'ok',
+      posts: page.posts,
+      nextCursor: page.nextCursor,
+      hasMore: page.hasMore,
+    });
   });
 
   app.post('/api/feed/posts', requireAuth, async (req, res) => {
@@ -6311,16 +6358,37 @@ export function createDropApiApp(): express.Express {
         : err instanceof Error && err.message.includes('CORS')
           ? 403
           : 500;
+    const requestId = (req as Request & { requestId?: string }).requestId;
     recordSecurityAudit({
       actorId: req.authUser?.id ?? null,
       action: 'UNHANDLED_API_ERROR',
       targetResource: req.path,
       ip: req.ip,
       outcome: 'ERROR',
-      metadata: { statusCode },
+      metadata: { statusCode, requestId },
     });
+    emitStructuredLog({
+      level: statusCode >= 500 ? 'error' : 'warn',
+      event: 'unhandled_api_error',
+      requestId,
+      method: req.method,
+      path: req.path,
+      statusCode,
+      actorId: req.authUser?.id,
+      message: err instanceof Error ? err.message : 'Erreur interne.',
+    });
+    if (statusCode >= 500) {
+      void reportErrorToSentryIfConfigured({
+        message: err instanceof Error ? err.message : 'Unhandled API 500 error',
+        stack: err instanceof Error ? err.stack : undefined,
+        requestId,
+        path: req.path,
+        statusCode,
+      });
+    }
     res.status(statusCode).json({
       status: 'error',
+      requestId,
       message:
         statusCode === 403
           ? 'Accès refusé.'

@@ -7,11 +7,16 @@ import {
 } from '../../src/shared/constants/plans.config.js';
 import { validateGabonMobileMoneyPhone } from '../../src/features/payments/services/payment-gateway.service.js';
 import {
+  flushUserSubscriptionPersistence,
   grantPaidSubscriptionAtomic,
   withExclusiveLock,
   type ServerSubscription,
 } from './acidTokenEconomy.service.js';
-import { persistPaymentTransactionToSupabase } from './betaCloudPersistence.service.js';
+import {
+  loadPaymentTransactionByIdemFromSupabase,
+  loadPaymentTransactionByRefFromSupabase,
+  persistPaymentTransactionToSupabase,
+} from './betaCloudPersistence.service.js';
 
 export type PaymentProviderKind = 'AIRTEL_MONEY' | 'MOOV_MONEY' | 'SINGPAY' | 'CARD' | 'SANDBOX';
 
@@ -82,8 +87,31 @@ export async function initiateServerMobileMoneyPayment(params: {
     maskedPhone = maskPhoneNumber(check.normalizedPhone);
   }
 
-  return withExclusiveLock(`pay-init:${params.userId}:${params.idempotencyKey}`, () => {
-    const existing = transactionsByIdem.get(params.idempotencyKey);
+  return withExclusiveLock(`pay-init:${params.userId}:${params.idempotencyKey}`, async () => {
+    let existing = transactionsByIdem.get(params.idempotencyKey);
+    if (!existing) {
+      const loaded = await loadPaymentTransactionByIdemFromSupabase(params.idempotencyKey);
+      if (loaded) {
+        existing = {
+          id: loaded.id,
+          idempotencyKey: loaded.idempotencyKey,
+          userId: loaded.userId,
+          planId: loaded.planId as Exclude<UnifiedPlanId, 'FREE'>,
+          provider: loaded.provider as PaymentProviderKind,
+          providerTxnRef: loaded.providerTxnRef,
+          amountCentimes: loaded.amountCentimes,
+          amountFcfa: Math.round(loaded.amountCentimes / 100),
+          phoneMasked: loaded.phoneMasked,
+          status: loaded.status as ServerPaymentTransaction['status'],
+          isSandboxMode: loaded.provider === 'SANDBOX',
+          createdAtIso: loaded.createdAtIso,
+          confirmedAtIso: loaded.confirmedAtIso,
+        };
+        transactionsById.set(existing.id, existing);
+        transactionsByIdem.set(existing.idempotencyKey, existing);
+        transactionsByRef.set(existing.providerTxnRef, existing);
+      }
+    }
     if (existing) {
       if (existing.userId !== params.userId) {
         return { success: false, error: 'Clé d’idempotence déjà utilisée.' };
@@ -127,7 +155,7 @@ export async function initiateServerMobileMoneyPayment(params: {
     transactionsById.set(tx.id, tx);
     transactionsByIdem.set(tx.idempotencyKey, tx);
     transactionsByRef.set(tx.providerTxnRef, tx);
-    void persistPaymentTransactionToSupabase(tx);
+    await persistPaymentTransactionToSupabase(tx);
 
     return { success: true, duplicate: false, transaction: { ...tx } };
   });
@@ -194,8 +222,31 @@ export async function processVerifiedPaymentWebhook(params: {
     };
   }
 
-  return withExclusiveLock(`webhook:${params.providerTxnRef}`, () => {
-    const tx = transactionsByRef.get(params.providerTxnRef);
+  return withExclusiveLock(`webhook:${params.providerTxnRef}`, async () => {
+    let tx = transactionsByRef.get(params.providerTxnRef);
+    if (!tx) {
+      const loaded = await loadPaymentTransactionByRefFromSupabase(params.providerTxnRef);
+      if (loaded) {
+        tx = {
+          id: loaded.id,
+          idempotencyKey: loaded.idempotencyKey,
+          userId: loaded.userId,
+          planId: loaded.planId as Exclude<UnifiedPlanId, 'FREE'>,
+          provider: loaded.provider as PaymentProviderKind,
+          providerTxnRef: loaded.providerTxnRef,
+          amountCentimes: loaded.amountCentimes,
+          amountFcfa: Math.round(loaded.amountCentimes / 100),
+          phoneMasked: loaded.phoneMasked,
+          status: loaded.status as ServerPaymentTransaction['status'],
+          isSandboxMode: loaded.provider === 'SANDBOX',
+          createdAtIso: loaded.createdAtIso,
+          confirmedAtIso: loaded.confirmedAtIso,
+        };
+        transactionsById.set(tx.id, tx);
+        transactionsByIdem.set(tx.idempotencyKey, tx);
+        transactionsByRef.set(tx.providerTxnRef, tx);
+      }
+    }
     if (!tx) {
       return { success: false, statusCode: 404, error: 'Transaction introuvable.' };
     }
@@ -208,13 +259,13 @@ export async function processVerifiedPaymentWebhook(params: {
 
     if (params.status === 'FAILED') {
       tx.status = 'FAILED';
-      void persistPaymentTransactionToSupabase(tx);
+      await persistPaymentTransactionToSupabase(tx);
       return { success: true, alreadyProcessed: false, transaction: { ...tx } };
     }
 
     tx.status = 'CONFIRMED';
     tx.confirmedAtIso = new Date(params.nowMs ?? Date.now()).toISOString();
-    void persistPaymentTransactionToSupabase(tx);
+    await persistPaymentTransactionToSupabase(tx);
 
     const sub = grantPaidSubscriptionAtomic({
       userId: tx.userId,
@@ -222,6 +273,7 @@ export async function processVerifiedPaymentWebhook(params: {
       paymentTxId: tx.id,
       nowMs: params.nowMs,
     });
+    await flushUserSubscriptionPersistence(sub);
 
     return {
       success: true,

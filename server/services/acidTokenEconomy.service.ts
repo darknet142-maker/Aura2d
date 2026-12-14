@@ -6,6 +6,7 @@ import {
 } from '../../src/shared/constants/plans.config.js';
 import { getValidatedSessionForMission } from './proofOfListen.service.js';
 import {
+  executeAtomicTokenMutateRpc,
   hydrateUserEconomyFromSupabase,
   persistDailyClaimToSupabase,
   persistMissionCompletionToSupabase,
@@ -285,6 +286,10 @@ export function grantPaidSubscriptionAtomic(params: {
   return { ...sub };
 }
 
+export async function flushUserSubscriptionPersistence(sub: ServerSubscription): Promise<void> {
+  await persistUserSubscriptionToSupabase(sub);
+}
+
 /**
  * Attribution manuelle Bêta Fermée d'un accès DROP Premium / Pass par un Admin,
  * persistée dans Supabase `public.user_subscriptions`.
@@ -441,7 +446,7 @@ export async function claimServerDailyReward(
   | { success: false; error: string; alreadyClaimed?: boolean }
 > {
   await ensureUserEconomyHydrated(userId);
-  return withExclusiveLock(`daily:${userId}`, () => {
+  return withExclusiveLock(`daily:${userId}`, async () => {
     const todayUtc = new Date(nowMs).toISOString().slice(0, 10);
     const yesterdayUtc = new Date(nowMs - 86_400_000).toISOString().slice(0, 10);
 
@@ -465,6 +470,26 @@ export async function claimServerDailyReward(
         : 1;
     const rewardTokens = DAILY_STREAK_SCHEDULE[nextStreakDay - 1] ?? 10;
 
+    // Verrou ACID distribué Postgres (empêche toute double réclamation inter-lambdas)
+    const rpcRes = await executeAtomicTokenMutateRpc({
+      userId,
+      deltaTokens: rewardTokens,
+      idempotencyKey: `daily-utc:${userId}:${todayUtc}`,
+      reason: 'DAILY_STREAK',
+      sourceBucket: 'SYSTEM_PLATFORM',
+      destinationBucket: 'USER_WALLET',
+      referenceNote: `Récompense quotidienne J${nextStreakDay} (${todayUtc} UTC)`,
+    });
+    if (rpcRes && rpcRes.duplicate) {
+      record.claimedDates.add(todayUtc);
+      dailyClaimsByUser.set(userId, record);
+      return {
+        success: false,
+        alreadyClaimed: true,
+        error: 'Récompense quotidienne déjà réclamée aujourd’hui (UTC serveur).',
+      };
+    }
+
     const { entry } = appendImmutableLedger({
       idempotencyKey: `daily-utc:${userId}:${todayUtc}`,
       sourceBucket: 'SYSTEM_PLATFORM',
@@ -482,7 +507,8 @@ export async function claimServerDailyReward(
       lifetimeSpentTokens: 0,
       updatedAtIso: entry.timestampIso,
     };
-    wallet.availableBalanceTokens += rewardTokens;
+    wallet.availableBalanceTokens =
+      rpcRes && rpcRes.ok ? rpcRes.newBalance : wallet.availableBalanceTokens + rewardTokens;
     wallet.lifetimeEarnedTokens += rewardTokens;
     wallet.updatedAtIso = entry.timestampIso;
     userWallets.set(userId, wallet);
@@ -492,15 +518,18 @@ export async function claimServerDailyReward(
     record.claimedDates.add(todayUtc);
     dailyClaimsByUser.set(userId, record);
 
-    void persistUserWalletToSupabase(wallet);
-    void persistDailyClaimToSupabase({
-      userId,
-      claimDateUtc: todayUtc,
-      streakDay: nextStreakDay,
-      rewardTokens,
-      ledgerTxId: entry.transactionId,
-      claimedAtIso: entry.timestampIso,
-    });
+    await Promise.all([
+      persistTokenLedgerEntryToSupabase(entry),
+      persistUserWalletToSupabase(wallet),
+      persistDailyClaimToSupabase({
+        userId,
+        claimDateUtc: todayUtc,
+        streakDay: nextStreakDay,
+        rewardTokens,
+        ledgerTxId: entry.transactionId,
+        claimedAtIso: entry.timestampIso,
+      }),
+    ]);
 
     return { success: true, streakDay: nextStreakDay, rewardTokens, wallet: { ...wallet }, entry };
   });
@@ -521,7 +550,7 @@ export async function completeServerSponsoredMission(params: {
   | { success: false; error: string; alreadyRewarded?: boolean }
 > {
   return withExclusiveLock(`mission:${params.campaignId}`, () =>
-    withExclusiveLock(`wallet:${params.userId}`, () => {
+    withExclusiveLock(`wallet:${params.userId}`, async () => {
       const compKey = `${params.userId}:${params.campaignId}`;
       if (missionCompletions.has(compKey)) {
         return {
@@ -607,15 +636,18 @@ export async function completeServerSponsoredMission(params: {
       wallet.updatedAtIso = entry.timestampIso;
       userWallets.set(params.userId, wallet);
 
-      void persistUserWalletToSupabase(wallet);
-      void persistMissionCompletionToSupabase({
-        userId: params.userId,
-        campaignId: camp.id,
-        ledgerTxId: entry.transactionId,
-        playbackSessionId: params.playbackSessionId,
-        rewardTokens: camp.rewardPerMission,
-        completedAtIso: entry.timestampIso,
-      });
+      await Promise.all([
+        persistTokenLedgerEntryToSupabase(entry),
+        persistUserWalletToSupabase(wallet),
+        persistMissionCompletionToSupabase({
+          userId: params.userId,
+          campaignId: camp.id,
+          ledgerTxId: entry.transactionId,
+          playbackSessionId: params.playbackSessionId,
+          rewardTokens: camp.rewardPerMission,
+          completedAtIso: entry.timestampIso,
+        }),
+      ]);
 
       return {
         success: true,
@@ -662,7 +694,7 @@ export async function redeemPassWithTokensAtomic(params: {
   }
 
   await ensureUserEconomyHydrated(params.userId);
-  return withExclusiveLock(`wallet:${params.userId}`, () => {
+  return withExclusiveLock(`wallet:${params.userId}`, async () => {
     const spec = UNIFIED_PLANS[validatedPlanId];
     const tokenCost = spec.tokenCost;
     if (!tokenCost || tokenCost <= 0) {
@@ -708,7 +740,24 @@ export async function redeemPassWithTokensAtomic(params: {
       }
     }
 
-    if (wallet.availableBalanceTokens < tokenCost) {
+    // Débit atomique distribué côté PostgreSQL (verrou ligne FOR UPDATE + anti-double-dépense inter-lambdas)
+    const rpcDebit = await executeAtomicTokenMutateRpc({
+      userId: params.userId,
+      deltaTokens: -tokenCost,
+      idempotencyKey: params.idempotencyKey,
+      reason: 'PASS_REDEMPTION',
+      sourceBucket: 'USER_WALLET',
+      destinationBucket: 'PLATFORM_REDEMPTION',
+      referenceNote: `Activation 100 % Jetons : ${spec.label}`,
+    });
+    if (rpcDebit && !rpcDebit.ok) {
+      return {
+        success: false,
+        error: `Solde insuffisant (${rpcDebit.newBalance} JTN disponibles, ${tokenCost} JTN requis).`,
+      };
+    }
+
+    if (!rpcDebit && wallet.availableBalanceTokens < tokenCost) {
       return {
         success: false,
         error: `Solde insuffisant (${wallet.availableBalanceTokens} JTN disponibles, ${tokenCost} JTN requis).`,
@@ -725,7 +774,8 @@ export async function redeemPassWithTokensAtomic(params: {
       referenceNote: `Activation 100 % Jetons : ${spec.label}`,
     });
 
-    wallet.availableBalanceTokens -= tokenCost;
+    wallet.availableBalanceTokens =
+      rpcDebit && rpcDebit.ok ? rpcDebit.newBalance : wallet.availableBalanceTokens - tokenCost;
     wallet.lifetimeSpentTokens += tokenCost;
     wallet.updatedAtIso = entry.timestampIso;
     userWallets.set(params.userId, wallet);
@@ -747,8 +797,11 @@ export async function redeemPassWithTokensAtomic(params: {
     list.unshift(sub);
     userSubscriptions.set(params.userId, list);
 
-    void persistUserWalletToSupabase(wallet);
-    void persistUserSubscriptionToSupabase(sub);
+    await Promise.all([
+      persistTokenLedgerEntryToSupabase(entry),
+      persistUserWalletToSupabase(wallet),
+      persistUserSubscriptionToSupabase(sub),
+    ]);
 
     return {
       success: true,
