@@ -3,6 +3,7 @@ import { Bell, Compass, Crown, Ellipsis, ListMusic } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DropOfficialLogo } from '../CoverArtwork';
 import { SPRING_SNAPPY } from '../../shared/ui/springMotion';
+import { ThemeModeToggleButton } from '../../shared/ui/ThemeModeToggleButton';
 
 export interface PlayerHeaderProps {
   onOpenCentral: () => void;
@@ -77,8 +78,9 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
           </motion.button>
         </div>
 
-        {/* 3. Bloc droit : Abonnements + Notifications + Options */}
+        {/* 3. Bloc droit : Thème + Abonnements + Notifications + Options */}
         <div className="flex items-center justify-end gap-1.5 min-w-0">
+          <ThemeModeToggleButton variant="icon" />
           {onOpenSubscriptionCheckout && (
             <motion.button
               type="button"

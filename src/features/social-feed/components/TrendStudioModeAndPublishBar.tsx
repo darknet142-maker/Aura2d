@@ -56,15 +56,17 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
       {activeSeriesContext && (
         <div
           data-testid="studio-active-series-hud-pill"
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/92 backdrop-blur-md border border-[#22E545]/60 text-[11px] font-extrabold text-[#6BF27E] max-w-[92%]"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#681BFF]/45 text-[11px] font-extrabold text-[#4C22B8] max-w-[92%] shadow-sm"
         >
-          <Layers className="w-3.5 h-3.5 text-[#22E545] shrink-0" aria-hidden="true" />
+          <Layers className="w-3.5 h-3.5 text-[#681BFF] shrink-0" aria-hidden="true" />
           <span className="truncate">
-            Série « {activeSeriesContext.seriesTitle} » · Ép.{' '}
-            {activeSeriesContext.nextEpisodeNumber}
-            {activeSeriesContext.plannedTotalEpisodes
-              ? ` / ${Math.min(MAX_REACT_SERIES_EPISODES, activeSeriesContext.plannedTotalEpisodes)}`
-              : ` / ${MAX_REACT_SERIES_EPISODES}`}
+            {activeSeriesContext.contributionType === 'COMMUNITY_REPLY'
+              ? `Réponse vidéo à ${activeSeriesContext.replyToAuthorName || 'la communauté'} · même lecteur`
+              : `Série « ${activeSeriesContext.seriesTitle} » · Ép. ${activeSeriesContext.nextEpisodeNumber}${
+                  activeSeriesContext.plannedTotalEpisodes
+                    ? ` / ${Math.min(MAX_REACT_SERIES_EPISODES, activeSeriesContext.plannedTotalEpisodes)}`
+                    : ` / ${MAX_REACT_SERIES_EPISODES}`
+                }`}
           </span>
         </div>
       )}
@@ -119,7 +121,7 @@ export const TrendStudioCaptureModeSelector: React.FC<TrendStudioCaptureModeSele
         captureMode === 'VOICE_OPINION_NO_MUSIC' && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-[#22E545]/45">
             <Mic className="w-3.5 h-3.5 text-[#22E545] shrink-0" />
-            <span className="text-[10px] font-mono font-bold text-[#6BF27E]">MICRO ACTIF</span>
+            <span className="text-[10px] font-mono font-bold text-[#047857]">MICRO ACTIF</span>
             <div className="w-20 h-2 rounded-full bg-[#EAE2FF] overflow-hidden">
               <div
                 className="h-full bg-[#22E545] transition-all duration-75"
@@ -209,10 +211,25 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
     }
   }, [activeSeriesContext]);
 
-  const resolvedSeriesDraft = (): ReactSeriesMetadata | undefined => {
-    if (!seriesEnabled) return undefined;
+  const isCommunityReply = activeSeriesContext?.contributionType === 'COMMUNITY_REPLY';
 
-    if (seriesMode === 'APPEND') {
+  const resolvedSeriesDraft = (forceCreateSeries = false): ReactSeriesMetadata | undefined => {
+    if (!seriesEnabled && !forceCreateSeries && !isCommunityReply) return undefined;
+
+    if (isCommunityReply && activeSeriesContext) {
+      return {
+        seriesId: activeSeriesContext.seriesId,
+        seriesTitle: activeSeriesContext.seriesTitle,
+        episodeNumber: Math.max(2, activeSeriesContext.nextEpisodeNumber),
+        plannedTotalEpisodes: activeSeriesContext.plannedTotalEpisodes ?? null,
+        contributionType: 'COMMUNITY_REPLY',
+        rootPostId: activeSeriesContext.rootPostId,
+        replyToAuthorName: activeSeriesContext.replyToAuthorName,
+        ...(episodeTitle.trim() ? { episodeTitle: episodeTitle.trim() } : {}),
+      };
+    }
+
+    if (seriesMode === 'APPEND' && !forceCreateSeries) {
       if (activeSeriesContext && selectedExistingSeriesId === activeSeriesContext.seriesId) {
         const epNum = Math.min(MAX_REACT_SERIES_EPISODES, activeSeriesContext.nextEpisodeNumber);
         const capPlanned = activeSeriesContext.plannedTotalEpisodes
@@ -223,6 +240,8 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
           seriesTitle: activeSeriesContext.seriesTitle,
           episodeNumber: epNum,
           plannedTotalEpisodes: capPlanned,
+          contributionType: activeSeriesContext.contributionType ?? 'AUTHOR_EPISODE',
+          ...(activeSeriesContext.rootPostId ? { rootPostId: activeSeriesContext.rootPostId } : {}),
           ...(episodeTitle.trim() ? { episodeTitle: episodeTitle.trim() } : {}),
         };
       }
@@ -239,6 +258,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             MAX_REACT_SERIES_EPISODES,
             Math.max(epNum, existing.plannedTotalEpisodes ?? MAX_REACT_SERIES_EPISODES)
           ),
+          contributionType: 'AUTHOR_EPISODE',
           ...(episodeTitle.trim() ? { episodeTitle: episodeTitle.trim() } : {}),
         };
       }
@@ -250,27 +270,32 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
       seriesTitle: cleanTitle,
       episodeNumber: 1,
       plannedTotalEpisodes: Math.min(MAX_REACT_SERIES_EPISODES, Math.max(2, plannedTotal)),
+      contributionType: 'AUTHOR_EPISODE',
       ...(episodeTitle.trim() ? { episodeTitle: episodeTitle.trim() } : {}),
     };
   };
 
-  const previewSeriesMeta = seriesEnabled ? resolvedSeriesDraft() : undefined;
+  const previewSeriesMeta = seriesEnabled || isCommunityReply ? resolvedSeriesDraft() : undefined;
   const canAppendExisting = Boolean(
-    activeSeriesContext ||
-      existingCreatorSeries.some((s) => s.nextEpisodeNumber <= MAX_REACT_SERIES_EPISODES)
+    !isCommunityReply &&
+      (activeSeriesContext ||
+        existingCreatorSeries.some((s) => s.nextEpisodeNumber <= MAX_REACT_SERIES_EPISODES))
   );
   const canRecordNextEpisode = Boolean(
-    previewSeriesMeta && previewSeriesMeta.episodeNumber < MAX_REACT_SERIES_EPISODES
+    !isCommunityReply &&
+      previewSeriesMeta &&
+      previewSeriesMeta.episodeNumber < MAX_REACT_SERIES_EPISODES
   );
 
   const triggerPublish = async (
     forcedDestination?: ReactPublishDestination,
-    continueNextEpisode = false
+    continueNextEpisode = false,
+    upgradeStandaloneToSeries = false
   ) => {
     if (isSubmitting) return;
     if (!continueNextEpisode && hasPublishedOnce) return;
 
-    const series = resolvedSeriesDraft();
+    const series = resolvedSeriesDraft(upgradeStandaloneToSeries);
     const effectiveDest: ReactPublishDestination =
       series || continueNextEpisode
         ? (forcedDestination ?? destination) === 'STATUS_ONLY'
@@ -330,33 +355,53 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
   ];
 
   return (
-    <div className="rounded-2xl bg-white border border-[#DBD2FA] p-3.5 space-y-2.5">
+    <div className="rounded-2xl bg-white border border-[#DBD2FA] p-3.5 space-y-3 shadow-sm">
+      {/* Bannière spéciale Réponse Vidéo Collaborative */}
+      {isCommunityReply && activeSeriesContext && (
+        <div
+          data-testid="studio-community-reply-banner"
+          className="rounded-xl bg-[#F2EEFF] border border-[#681BFF]/40 px-3 py-2 flex items-center gap-2"
+        >
+          <Layers className="w-4 h-4 text-[#681BFF] shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-[#120A2E] truncate">
+              Réponse vidéo à {activeSeriesContext.replyToAuthorName || 'la communauté'}
+            </p>
+            <p className="text-[11px] text-[#4C22B8]">
+              Ta vidéo apparaîtra directement dans le même lecteur pour enrichir le fil d&apos;avis.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 1. Destination de publication (inclut "React. uniquement") */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-bold text-[#5E6582]">
+          <span className="text-[11px] font-extrabold text-[#4C22B8]">
             Destination de publication
           </span>
-          <button
-            type="button"
-            data-testid="studio-series-mode-toggle"
-            aria-pressed={seriesEnabled}
-            onClick={() => {
-              setSeriesEnabled((v) => {
-                const next = !v;
-                if (next && destination === 'STATUS_ONLY') setDestination('REACT_ONLY');
-                return next;
-              });
-            }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition cursor-pointer ${
-              seriesEnabled
-                ? 'bg-[#E5B857]/18 border-[#E5B857] text-[#B45309]'
-                : 'bg-[#F2EEFF] border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E]'
-            }`}
-          >
-            <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span>Série React. (max 5 ép.)</span>
-          </button>
+          {!isCommunityReply && (
+            <button
+              type="button"
+              data-testid="studio-series-mode-toggle"
+              aria-pressed={seriesEnabled}
+              onClick={() => {
+                setSeriesEnabled((v) => {
+                  const next = !v;
+                  if (next && destination === 'STATUS_ONLY') setDestination('REACT_ONLY');
+                  return next;
+                });
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-extrabold border transition cursor-pointer ${
+                seriesEnabled
+                  ? 'bg-[#681BFF] border-[#681BFF] text-white shadow-sm'
+                  : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#4C22B8] hover:bg-[#EAE2FF]'
+              }`}
+            >
+              <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>{seriesEnabled ? 'Mode Série actif ✓' : 'Mode Série (max 5 ép.)'}</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -366,15 +411,16 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
         >
           {destinationChoices.map((choice) => {
             const active =
-              (seriesEnabled && destination === 'STATUS_ONLY' ? 'REACT_ONLY' : destination) ===
-              choice.id;
+              ((seriesEnabled || isCommunityReply) && destination === 'STATUS_ONLY'
+                ? 'REACT_ONLY'
+                : destination) === choice.id;
             return (
               <button
                 key={choice.id}
                 type="button"
                 role="radio"
                 aria-checked={active}
-                disabled={choice.disabled}
+                disabled={choice.disabled || (isCommunityReply && choice.id === 'STATUS_ONLY')}
                 data-testid={
                   choice.id === 'REACT_ONLY'
                     ? 'studio-dest-react-only'
@@ -383,10 +429,10 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                       : 'studio-dest-status-only'
                 }
                 onClick={() => setDestination(choice.id)}
-                className={`min-h-[36px] px-2 rounded-xl text-[10.5px] font-extrabold border inline-flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                className={`min-h-[38px] px-2 rounded-xl text-[10.5px] font-extrabold border inline-flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
                   active
-                    ? 'bg-white border-white text-[#080A0F]'
-                    : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#5E6582] hover:text-[#120A2E]'
+                    ? 'bg-[#681BFF] border-[#681BFF] text-white shadow-sm'
+                    : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                 }`}
               >
                 {choice.icon}
@@ -397,19 +443,19 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
         </div>
       </div>
 
-      {/* 2. Configuration de la Série (si activée — jusqu'à 5 épisodes) */}
-      {seriesEnabled && previewSeriesMeta && (
+      {/* 2. Configuration assistée de la Série (si activée et non réponse communautaire) */}
+      {!isCommunityReply && seriesEnabled && previewSeriesMeta && (
         <div
           data-testid="studio-series-config-panel"
-          className="rounded-xl bg-[#F7F4FF] border border-[#E5B857]/35 p-2.5 space-y-2"
+          className="rounded-xl bg-[#F7F4FF] border border-[#DBD2FA] p-3 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold text-[#120A2E] truncate">
-              Configuration Série React.
+              Assistant Série React.
             </span>
             <span
               data-testid="studio-series-episode-badge"
-              className="px-2 py-0.5 rounded-full bg-[#E5B857] text-[#080A0F] text-[10px] font-black tracking-wide shrink-0"
+              className="px-2.5 py-0.5 rounded-full bg-[#681BFF] text-white text-[10px] font-black tracking-wide shrink-0"
             >
               ÉP. {previewSeriesMeta.episodeNumber} /{' '}
               {previewSeriesMeta.plannedTotalEpisodes || MAX_REACT_SERIES_EPISODES}
@@ -417,14 +463,14 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
           </div>
 
           {canAppendExisting && (
-            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#F7F4FF] border border-[#E6DFFF]">
+            <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-[#EAE2FF] border border-[#DBD2FA]">
               <button
                 type="button"
                 onClick={() => setSeriesMode('NEW')}
-                className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
+                className={`py-1.5 rounded-md text-[10.5px] font-extrabold transition cursor-pointer ${
                   seriesMode === 'NEW'
-                    ? 'bg-white text-[#080A0F]'
-                    : 'text-[#5E6582] hover:text-[#120A2E]'
+                    ? 'bg-[#681BFF] text-white shadow-xs'
+                    : 'text-[#4C22B8] hover:text-[#120A2E]'
                 }`}
               >
                 Nouvelle série
@@ -439,10 +485,10 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                     );
                   }
                 }}
-                className={`py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
+                className={`py-1.5 rounded-md text-[10.5px] font-extrabold transition cursor-pointer ${
                   seriesMode === 'APPEND'
-                    ? 'bg-white text-[#080A0F]'
-                    : 'text-[#5E6582] hover:text-[#120A2E]'
+                    ? 'bg-[#681BFF] text-white shadow-xs'
+                    : 'text-[#4C22B8] hover:text-[#120A2E]'
                 }`}
               >
                 Suite d’une série
@@ -455,7 +501,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               aria-label="Choisir la série à poursuivre"
               value={selectedExistingSeriesId}
               onChange={(e) => setSelectedExistingSeriesId(e.target.value)}
-              className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#120A2E] focus:outline-none focus:border-[#E5B857]"
+              className="w-full bg-white border border-[#DBD2FA] rounded-lg px-2.5 py-2 text-xs font-semibold text-[#120A2E] focus:outline-none focus:border-[#681BFF]"
             >
               {activeSeriesContext &&
                 !existingCreatorSeries.some(
@@ -486,11 +532,11 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                 onChange={(e) => setNewSeriesTitle(e.target.value)}
                 placeholder="Titre de votre série (ex: Mon avis sur AKALEZE)"
                 aria-label="Titre de la série"
-                className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
+                className="w-full bg-white border border-[#DBD2FA] rounded-lg px-2.5 py-2 text-xs text-[#120A2E] placeholder-[#6B6589] focus:outline-none focus:border-[#681BFF]"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10.5px] text-[#5E6582] shrink-0">
-                  Épisodes (max 5) :
+                <span className="text-[10.5px] font-semibold text-[#4C22B8] shrink-0">
+                  Épisodes prévus (max 5) :
                 </span>
                 <div className="flex items-center gap-1">
                   {PLANNED_EPISODE_CHOICES.map((n) => (
@@ -500,8 +546,8 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
                       onClick={() => setPlannedTotal(n)}
                       className={`w-7 h-7 rounded-lg text-[11px] font-black cursor-pointer transition ${
                         plannedTotal === n
-                          ? 'bg-[#E5B857] text-[#080A0F]'
-                          : 'bg-[#F2EEFF] text-[#4C22B8] hover:text-[#120A2E]'
+                          ? 'bg-[#681BFF] text-white shadow-xs'
+                          : 'bg-white border border-[#DBD2FA] text-[#4C22B8] hover:bg-[#EAE2FF]'
                       }`}
                     >
                       {n}
@@ -519,7 +565,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             onChange={(e) => setEpisodeTitle(e.target.value)}
             placeholder={`Titre de l’épisode ${previewSeriesMeta.episodeNumber} (optionnel)`}
             aria-label="Titre court de l'épisode"
-            className="w-full bg-[#F2EEFF] border border-[#E6DFFF] rounded-lg px-2.5 py-1.5 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-[#E5B857]"
+            className="w-full bg-white border border-[#DBD2FA] rounded-lg px-2.5 py-2 text-xs text-[#120A2E] placeholder-[#6B6589] focus:outline-none focus:border-[#681BFF]"
           />
         </div>
       )}
@@ -530,17 +576,30 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         placeholder={
-          seriesEnabled && previewSeriesMeta
-            ? `Légende de l’épisode ${previewSeriesMeta.episodeNumber}…`
-            : captureMode === 'VOICE_OPINION_NO_MUSIC'
-              ? `Ton avis sur ${activeTarget.title}...`
-              : `Ajoute une légende ou un #hashtag à ton React....`
+          isCommunityReply
+            ? 'Ajoute un titre ou un mot à ta réponse vidéo…'
+            : seriesEnabled && previewSeriesMeta
+              ? `Légende de l’épisode ${previewSeriesMeta.episodeNumber}…`
+              : captureMode === 'VOICE_OPINION_NO_MUSIC'
+                ? `Ton avis sur ${activeTarget.title}...`
+                : `Ajoute une légende ou un #hashtag à ton React....`
         }
-        className="w-full bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl px-3 py-2 text-xs text-[#120A2E] placeholder-[#7A829E] focus:outline-none focus:border-white/40"
+        className="w-full bg-[#F7F4FF] border border-[#DBD2FA] rounded-xl px-3 py-2.5 text-xs text-[#120A2E] placeholder-[#6B6589] focus:outline-none focus:border-[#681BFF]"
       />
 
-      {/* 4. Boutons d'action de publication (Blanc pur éditorial + Or DROP) */}
-      {seriesEnabled && previewSeriesMeta ? (
+      {/* 4. Boutons d'action de publication (Violet Électrique DROP + Enchaînement Série Assisté) */}
+      {isCommunityReply ? (
+        <button
+          type="button"
+          data-testid="studio-publish-react-primary-btn"
+          disabled={isSubmitting || hasPublishedOnce}
+          onClick={() => void triggerPublish('REACT_ONLY', false)}
+          className="w-full min-h-[46px] px-4 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 disabled:opacity-60 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-[0_8px_22px_-4px_rgba(104,27,255,0.45)] transition active:scale-[0.98] cursor-pointer"
+        >
+          <Send className="w-4 h-4 shrink-0" />
+          <span>{isSubmitting ? 'Publication…' : 'Publier ma réponse vidéo dans le lecteur'}</span>
+        </button>
+      ) : seriesEnabled && previewSeriesMeta ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {canRecordNextEpisode && (
             <button
@@ -548,11 +607,11 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               data-testid="studio-publish-and-next-episode-btn"
               disabled={isSubmitting}
               onClick={() => void triggerPublish(undefined, true)}
-              className="min-h-[44px] py-2 px-3 rounded-full bg-white hover:bg-[#ECEFF5] disabled:opacity-60 text-[#080A0F] text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="min-h-[44px] py-2 px-3 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 disabled:opacity-60 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-[0_8px_20px_-4px_rgba(104,27,255,0.45)] transition cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 text-[#EF233C] shrink-0" />
+              <PlusCircle className="w-4 h-4 shrink-0" />
               <span className="truncate">
-                Publier + Ép. {previewSeriesMeta.episodeNumber + 1}
+                Publier + Tourner Ép. {previewSeriesMeta.episodeNumber + 1}
               </span>
             </button>
           )}
@@ -564,7 +623,7 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
             className={`min-h-[44px] py-2 px-3 rounded-full ${
               canRecordNextEpisode
                 ? 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#120A2E]'
-                : 'sm:col-span-2 bg-white hover:bg-[#ECEFF5] text-[#080A0F]'
+                : 'sm:col-span-2 bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white shadow-[0_8px_20px_-4px_rgba(104,27,255,0.45)]'
             } disabled:opacity-60 text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer`}
           >
             {hasPublishedOnce ? (
@@ -573,38 +632,59 @@ export const TrendStudioInAppPublishPanel: React.FC<TrendStudioInAppPublishPanel
               <Send className="w-3.5 h-3.5 shrink-0" />
             )}
             <span className="truncate">
-              {hasPublishedOnce
-                ? `Ép. ${previewSeriesMeta.episodeNumber} publié`
-                : `Publier Ép. ${previewSeriesMeta.episodeNumber} & Terminer`}
+              {isSubmitting
+                ? 'Publication…'
+                : hasPublishedOnce
+                  ? `Ép. ${previewSeriesMeta.episodeNumber} publié`
+                  : `Publier Ép. ${previewSeriesMeta.episodeNumber} & Voir`}
             </span>
           </button>
         </div>
       ) : (
-        <button
-          type="button"
-          data-testid="studio-publish-react-primary-btn"
-          disabled={isSubmitting || hasPublishedOnce}
-          onClick={() => void triggerPublish(destination, false)}
-          className="w-full min-h-[46px] px-4 rounded-full bg-white hover:bg-[#ECEFF5] disabled:opacity-60 text-[#080A0F] text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
-        >
-          {hasPublishedOnce ? (
-            <>
-              <Check className="w-4 h-4 stroke-[3] text-[#EF233C] shrink-0" />
-              <span>React. publié !</span>
-            </>
-          ) : (
-            <>
-              <Send className="w-4 h-4 text-[#EF233C] shrink-0" />
-              <span>
-                {destination === 'REACT_ONLY'
-                  ? 'Publier uniquement dans React.'
-                  : destination === 'STATUS_ONLY'
-                    ? 'Publier en Statut 4h'
-                    : 'Publier dans React. + Statut 4h'}
-              </span>
-            </>
-          )}
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            data-testid="studio-publish-react-primary-btn"
+            disabled={isSubmitting || hasPublishedOnce}
+            onClick={() => void triggerPublish(destination, false)}
+            className="w-full min-h-[46px] px-4 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 disabled:opacity-60 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-[0_8px_22px_-4px_rgba(104,27,255,0.48)] transition active:scale-[0.98] cursor-pointer"
+          >
+            {hasPublishedOnce ? (
+              <>
+                <Check className="w-4 h-4 stroke-[3] shrink-0" />
+                <span>React. publié !</span>
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 shrink-0" />
+                <span>
+                  {isSubmitting
+                    ? 'Publication en cours…'
+                    : destination === 'REACT_ONLY'
+                      ? 'Publier uniquement dans React.'
+                      : destination === 'STATUS_ONLY'
+                        ? 'Publier en Statut 4h'
+                        : 'Publier dans React. + Statut 4h'}
+                </span>
+              </>
+            )}
+          </button>
+
+          {/* Passage fluide en Série en 1 seul clic depuis n'importe quel React simple */}
+          <button
+            type="button"
+            data-testid="studio-upgrade-single-to-series-btn"
+            disabled={isSubmitting}
+            onClick={() => {
+              setSeriesEnabled(true);
+              void triggerPublish('REACT_ONLY', true, true);
+            }}
+            className="w-full min-h-[40px] px-4 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#4C22B8] text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-[#681BFF] shrink-0" aria-hidden="true" />
+            <span>Publier en série &amp; enchaîner la suite (Ép. 2)</span>
+          </button>
+        </div>
       )}
     </div>
   );

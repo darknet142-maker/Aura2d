@@ -1,8 +1,9 @@
 {
   "changelog": [
-    "Nouvelle palette vibrante et lumineuse inspirée de la maquette DROP : soie violet électrique (#681BFF), consoles blanches givrées, pillules ambre solaire et 5 cartes joyaux colorées",
-    "Nouvelle police musicale géométrique DM Sans à taille optique variable (style Spotify, Deezer & Tidal) déployée sur toute l'application",
-    "Amélioration du contraste sur toutes les pochettes, cartes albums, playlists, lecteurs vidéo React. et vues de recherche",
-    "Correctifs de sécurité et optimisation de la lisibilité et du contraste WCAG 2.2 AA"
+    "Mode Clair & Mode Sombre instantané accessible partout (Central, Lecteur, Options, Admin et Drop Business) avec contraste WCAG 2.2 AA vérifié",
+    "Studio React. repensé : caméra strictement cadrée dans son cadre carré 1:1 (1080×1080), contrastes corrigés et redirection directe sur le post publié sans écran noir",
+    "Séries React. assistées + passage en série en 1 clic depuis un React simple + réponses vidéo de la communauté réunies dans le même lecteur collaboratif",
+    "Harmonie du thème couleur DROP étendue à toutes les cartes, modales et fenêtres",
+    "Correctifs de sécurité et fiabilisation des flux collaboratifs"
   ]
 }

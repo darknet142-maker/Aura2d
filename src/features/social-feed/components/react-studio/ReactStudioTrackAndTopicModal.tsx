@@ -88,8 +88,8 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
         {/* En-tête */}
         <div className="px-4 pt-4 pb-3 border-b border-[#E6DFFF] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-white text-[#080A0F] text-xs font-black flex items-center justify-center shrink-0">
-              <Music2 className="w-4 h-4 text-[#EF233C]" aria-hidden="true" />
+            <span className="w-8 h-8 rounded-full bg-[#681BFF] text-white text-xs font-black flex items-center justify-center shrink-0">
+              <Music2 className="w-4 h-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-[#120A2E] truncate">
@@ -119,8 +119,8 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               onClick={() => setTab('TRACK')}
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TRACK'
-                  ? 'bg-white text-[#080A0F]'
-                  : 'text-[#5E6582] hover:text-[#120A2E]'
+                  ? 'bg-[#681BFF] text-white shadow-xs'
+                  : 'text-[#4C22B8] hover:text-[#120A2E]'
               }`}
             >
               <Music2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -132,8 +132,8 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               onClick={() => setTab('TOPIC')}
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TOPIC'
-                  ? 'bg-white text-[#080A0F]'
-                  : 'text-[#5E6582] hover:text-[#120A2E]'
+                  ? 'bg-[#681BFF] text-white shadow-xs'
+                  : 'text-[#4C22B8] hover:text-[#120A2E]'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />

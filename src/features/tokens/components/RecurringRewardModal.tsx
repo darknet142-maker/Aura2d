@@ -320,15 +320,15 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
         exit={{ opacity: 0, scale: 0.95, y: 12 }}
         transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
         data-testid="daily-voucher-luxury-card"
-        className="relative z-10 w-full max-w-[440px] rounded-[28px] overflow-hidden bg-[#08090D] border border-[#E5B857]/35 shadow-[0_32px_90px_rgba(0,0,0,0.92)] my-auto"
+        className="relative z-10 w-full max-w-[440px] rounded-[28px] overflow-hidden bg-[#140A30] border border-[#8B3DFF]/50 shadow-[0_32px_90px_rgba(32,12,88,0.82)] my-auto"
       >
-        {/* Rubans dorés subtils en arrière-plan (z-0, jamais devant le contenu) */}
+        {/* Rubans violet électrique & or solaire subtils en arrière-plan */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
           style={{
             background:
-              'radial-gradient(ellipse 85% 42% at 50% 0%, rgba(229,184,87,0.16) 0%, transparent 65%), radial-gradient(ellipse 70% 40% at 88% 82%, rgba(212,160,64,0.12) 0%, transparent 62%), radial-gradient(ellipse 65% 38% at 10% 85%, rgba(212,160,64,0.11) 0%, transparent 60%)',
+              'radial-gradient(ellipse 85% 42% at 50% 0%, rgba(139,61,255,0.32) 0%, transparent 65%), radial-gradient(ellipse 70% 40% at 88% 82%, rgba(255,193,94,0.18) 0%, transparent 62%), radial-gradient(ellipse 65% 38% at 10% 85%, rgba(104,27,255,0.26) 0%, transparent 60%)',
           }}
         />
 

@@ -13,6 +13,7 @@ import {
   Play,
   PlusCircle,
   SkipForward,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -200,7 +201,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
       description="Lecteur enchaîné des épisodes Réact 30 secondes"
       overlayClassName="fixed inset-0 flex items-center justify-center p-2 sm:p-5 bg-black/88 backdrop-blur-md overflow-y-auto"
       zIndex={210}
-      contentClassName="w-full max-w-4xl max-h-[92dvh] rounded-[24px] bg-white border border-[#E5B857]/40 shadow-2xl flex flex-col overflow-hidden text-[#120A2E] focus:outline-none my-auto"
+      contentClassName="w-full max-w-4xl max-h-[92dvh] rounded-[24px] bg-white border border-[#DBD2FA] shadow-2xl flex flex-col overflow-hidden text-[#120A2E] focus:outline-none my-auto"
     >
       {series && activeEpisode && (
         <>
@@ -211,18 +212,27 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
               {series.episodes.map((ep, idx) => {
                 const isCurrent = idx === episodeIdx;
                 const isDone = idx < episodeIdx || watchedSet.has(ep.id);
+                const epIsReply =
+                  ep.series?.contributionType === 'COMMUNITY_REPLY' ||
+                  ep.authorId !== series.authorId;
                 return (
                   <button
                     key={ep.id}
                     type="button"
                     onClick={() => goToEpisode(idx)}
-                    aria-label={`Aller à l’épisode ${ep.series?.episodeNumber ?? idx + 1}`}
+                    aria-label={
+                      epIsReply
+                        ? `Aller à la réponse vidéo de ${ep.authorName}`
+                        : `Aller à l’épisode ${ep.series?.episodeNumber ?? idx + 1}`
+                    }
                     className={`h-1.5 flex-1 rounded-full transition-all cursor-pointer ${
                       isCurrent
-                        ? 'bg-[#F5DA8D]'
+                        ? epIsReply
+                          ? 'bg-[#FF2D6B]'
+                          : 'bg-[#681BFF]'
                         : isDone
-                          ? 'bg-[#D9A546]/75 hover:bg-[#F5DA8D]'
-                          : 'bg-[#EAE2FF] hover:bg-white/30'
+                          ? 'bg-[#8B3DFF]/60 hover:bg-[#681BFF]'
+                          : 'bg-[#EAE2FF] hover:bg-[#DBD2FA]'
                     }`}
                   />
                 );
@@ -231,30 +241,43 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
 
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#E5B857]/15 border border-[#E5B857]/40 text-[#B45309] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#F2EEFF] border border-[#DBD2FA] text-[#681BFF] flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8] truncate">
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#120A2E] truncate">
                       {series.seriesTitle}
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E5B857] text-[#090A0E] text-[10px] font-black shrink-0">
-                      ÉP. {activeEpisode.series?.episodeNumber ?? episodeIdx + 1}
-                      {series.plannedTotal ? ` / ${series.plannedTotal}` : ` · ${series.totalPublished} dispo`}
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                        activeEpisode.series?.contributionType === 'COMMUNITY_REPLY' ||
+                        activeEpisode.authorId !== series.authorId
+                          ? 'bg-[#FF2D6B] text-white'
+                          : 'bg-[#681BFF] text-white'
+                      }`}
+                    >
+                      {activeEpisode.series?.contributionType === 'COMMUNITY_REPLY' ||
+                      activeEpisode.authorId !== series.authorId
+                        ? `RÉPONSE · ${activeEpisode.authorName}`
+                        : `ÉP. ${activeEpisode.series?.episodeNumber ?? episodeIdx + 1}${
+                            series.plannedTotal
+                              ? ` / ${series.plannedTotal}`
+                              : ` · ${series.totalPublished} dispo`
+                          }`}
                     </span>
                   </div>
-                  <p className="text-[11.5px] text-[#3F445C] truncate">
+                  <p className="text-[11.5px] text-[#3A3556] truncate">
                     Par{' '}
                     <button
                       type="button"
                       onClick={() => {
                         onClose();
-                        onOpenAuthorProfile(series.authorId);
+                        onOpenAuthorProfile(activeEpisode.authorId);
                       }}
-                      className="text-[#F5E7C4] font-semibold hover:underline cursor-pointer"
+                      className="text-[#681BFF] font-bold hover:underline cursor-pointer"
                     >
-                      {series.authorName}
+                      {activeEpisode.authorName}
                     </button>{' '}
                     · Sur « {series.target.title} »
                   </p>
@@ -268,7 +291,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                   onClick={() => onToggleFollowSeries(series.seriesId, series.seriesTitle)}
                   className={`min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
                     series.isFollowed
-                      ? 'bg-[#E5B857]/20 border-[#E5B857] text-[#B45309]'
+                      ? 'bg-[#681BFF] border-[#681BFF] text-white'
                       : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E]'
                   }`}
                 >
@@ -318,13 +341,16 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                     <track kind="captions" label="Épisode Réact" />
                   </video>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-gradient-to-b from-[#15120B] to-[#080A0F]">
+                  <div
+                    data-dark-surface="true"
+                    className="w-full h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-gradient-to-b from-[#1E1044] to-[#0D0820]"
+                  >
                     <FeedAvatar initials={activeEpisode.authorAvatar} size="md" />
-                    <p className="text-sm font-bold text-[#3F445C]">
+                    <p className="text-sm font-extrabold text-white">
                       {activeEpisode.series?.episodeTitle ||
                         `Épisode ${activeEpisode.series?.episodeNumber ?? episodeIdx + 1}`}
                     </p>
-                    <p className="text-xs text-[#3F445C] max-w-xs">
+                    <p className="text-xs text-[#DFD9F4] max-w-xs">
                       <CensoredSafeText text={activeEpisode.caption} />
                     </p>
                   </div>
@@ -334,29 +360,33 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                 {nextCountdownSec !== null && hasNext && (
                   <div
                     data-testid="series-autonext-overlay"
-                    className="absolute inset-0 z-30 bg-black/78 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center gap-3"
+                    data-dark-surface="true"
+                    className="absolute inset-0 z-30 bg-[#0D0820]/85 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center gap-3"
                   >
-                    <span className="px-2.5 py-1 rounded-full bg-[#E5B857]/20 border border-[#E5B857]/50 text-[#B45309] text-[11px] font-extrabold">
-                      Épisode suivant dans {nextCountdownSec} s…
+                    <span className="px-3 py-1 rounded-full bg-[#681BFF] text-white text-[11px] font-extrabold">
+                      Vidéo suivante dans {nextCountdownSec} s…
                     </span>
-                    <p className="text-sm font-extrabold text-[#3F445C]">
-                      Ép. {series.episodes[episodeIdx + 1]?.series?.episodeNumber ?? episodeIdx + 2}
-                      {series.episodes[episodeIdx + 1]?.series?.episodeTitle
-                        ? ` — ${series.episodes[episodeIdx + 1].series?.episodeTitle}`
-                        : ''}
+                    <p className="text-sm font-extrabold text-white">
+                      {series.episodes[episodeIdx + 1]?.series?.contributionType === 'COMMUNITY_REPLY'
+                        ? `Réponse vidéo de ${series.episodes[episodeIdx + 1].authorName}`
+                        : `Ép. ${series.episodes[episodeIdx + 1]?.series?.episodeNumber ?? episodeIdx + 2}${
+                            series.episodes[episodeIdx + 1]?.series?.episodeTitle
+                              ? ` — ${series.episodes[episodeIdx + 1].series?.episodeTitle}`
+                              : ''
+                          }`}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={clearAutoNextTimer}
-                        className="px-3.5 py-2 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] text-xs font-semibold text-[#120A2E] cursor-pointer"
+                        className="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold text-white cursor-pointer"
                       >
                         Annuler
                       </button>
                       <button
                         type="button"
                         onClick={() => goToEpisode(episodeIdx + 1)}
-                        className="px-4 py-2 rounded-full bg-[#E5B857] hover:brightness-110 text-[#090A0E] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-[#681BFF] hover:bg-[#8B3DFF] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <SkipForward className="w-3.5 h-3.5" />
                         <span>Lire maintenant</span>
@@ -391,7 +421,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                       </button>
                     </div>
 
-                    <span className="px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-[#DBD2FA] text-[11px] font-mono font-bold text-[#B45309]">
+                    <span className="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md border border-white/25 text-[11px] font-mono font-bold text-[#FFE09E]">
                       0:{String(activeEpisode.videoDurationSec || 30).padStart(2, '0')}
                     </span>
                   </div>
@@ -406,7 +436,7 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                   </p>
                 )}
                 {activeEpisode.caption && (
-                  <p className="text-xs text-[#D4D8E3] leading-relaxed">
+                  <p className="text-xs text-[#3A3556] leading-relaxed">
                     <CensoredSafeText
                       text={activeEpisode.caption}
                       approvedByAdmin={Boolean(activeEpisode.censorApprovedByAdmin)}
@@ -546,25 +576,52 @@ export const ReactSeriesBingeViewerModal: React.FC<ReactSeriesBingeViewerModalPr
                 })}
               </div>
 
-              {isAuthor && onRecordNextEpisode && (
-                <button
-                  type="button"
-                  data-testid="series-viewer-add-next-episode-btn"
-                  onClick={() => {
-                    onClose();
-                    onRecordNextEpisode('DROP_MUSIC_30S', series.target, {
-                      seriesId: series.seriesId,
-                      seriesTitle: series.seriesTitle,
-                      nextEpisodeNumber: series.nextEpisodeNumber,
-                      plannedTotalEpisodes: series.plannedTotal,
-                    });
-                  }}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_55%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-lg"
-                >
-                  <PlusCircle className="w-4 h-4 shrink-0" />
-                  <span>Tourner l’épisode {series.nextEpisodeNumber}</span>
-                </button>
-              )}
+              <div className="space-y-2">
+                {isAuthor && onRecordNextEpisode && (
+                  <button
+                    type="button"
+                    data-testid="series-viewer-add-next-episode-btn"
+                    onClick={() => {
+                      onClose();
+                      onRecordNextEpisode('DROP_MUSIC_30S', series.target, {
+                        seriesId: series.seriesId,
+                        seriesTitle: series.seriesTitle,
+                        nextEpisodeNumber: series.nextEpisodeNumber,
+                        plannedTotalEpisodes: series.plannedTotal,
+                        contributionType: 'AUTHOR_EPISODE',
+                        rootPostId: series.rootPostId,
+                      });
+                    }}
+                    className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_100%)] hover:brightness-110 text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                  >
+                    <PlusCircle className="w-4 h-4 shrink-0" />
+                    <span>Tourner l’épisode {series.nextEpisodeNumber}</span>
+                  </button>
+                )}
+
+                {onRecordNextEpisode && (
+                  <button
+                    type="button"
+                    data-testid="series-viewer-reply-video-btn"
+                    onClick={() => {
+                      onClose();
+                      onRecordNextEpisode('DROP_MUSIC_30S', series.target, {
+                        seriesId: series.seriesId,
+                        seriesTitle: series.seriesTitle,
+                        nextEpisodeNumber: series.totalPublished + 1,
+                        plannedTotalEpisodes: series.plannedTotal,
+                        contributionType: 'COMMUNITY_REPLY',
+                        rootPostId: series.rootPostId,
+                        replyToAuthorName: series.authorName,
+                      });
+                    }}
+                    className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#4C22B8] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Video className="w-3.5 h-3.5 text-[#FF2D6B] shrink-0" />
+                    <span>Répondre en vidéo dans ce lecteur</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </>

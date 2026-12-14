@@ -81,15 +81,15 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
       aria-modal="true"
       aria-labelledby="takeover-dialog-title"
       aria-describedby="takeover-dialog-desc"
-      className="font-sans relative z-40 flex-1 w-full min-h-[100dvh] flex items-center justify-center px-3.5 py-5 sm:p-6 bg-[#040508] overflow-y-auto"
+      className="font-sans relative z-40 flex-1 w-full min-h-[100dvh] flex items-center justify-center px-3.5 py-5 sm:p-6 bg-[radial-gradient(ellipse_at_20%_10%,rgba(104,27,255,0.42),transparent_55%),radial-gradient(ellipse_at_85%_90%,rgba(139,61,255,0.34),transparent_55%),#0C071E] overflow-y-auto"
     >
       <motion.div
         variants={SUBTLE_ENTRANCE_VARIANTS}
         initial="hidden"
         animate="visible"
-        className="relative z-10 w-full max-w-[448px] rounded-[28px] p-[1px] bg-gradient-to-b from-white/[0.18] via-[#E5B84B]/22 to-white/[0.08] shadow-2xl"
+        className="relative z-10 w-full max-w-[448px] rounded-[28px] p-[1.5px] bg-gradient-to-br from-[#8B3DFF]/75 via-[#FFD36E]/45 to-[#681BFF]/65 shadow-2xl"
       >
-        <div className="drop-luxury-sheen relative rounded-[27px] bg-[#08090D] overflow-hidden px-5 sm:px-7 pt-5 pb-6 space-y-5">
+        <div className="drop-luxury-sheen relative rounded-[26.5px] bg-[#140A30] overflow-hidden px-5 sm:px-7 pt-5 pb-6 space-y-5">
           {/* En-tête toujours au premier plan (z-30) : Logo officiel DROP + bouton fermer */}
           <header className="relative z-30 flex items-center justify-between gap-2">
             <DropOfficialLogo className="h-[22px] sm:h-[25px] w-auto max-w-[132px]" />
@@ -171,10 +171,10 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
             </p>
           </div>
 
-          {/* Carte Appareil actuellement connecté (fidèle au visuel DROP) */}
-          <div className="relative z-20 rounded-2xl bg-[#0D0F16] border border-white/[0.12] px-4 py-3.5 space-y-2.5">
+          {/* Carte Appareil actuellement connecté */}
+          <div className="relative z-20 rounded-2xl bg-[#1E1245] border border-[#8B3DFF]/30 px-4 py-3.5 space-y-2.5">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-[#07080C] border border-white/[0.1] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-[#2A1A5E] border border-[#8B3DFF]/35 flex items-center justify-center shrink-0">
                 {isOtherMobile ? (
                   <DropDevicePhoneIcon className="w-6 h-6 text-[#E2E8F0]" />
                 ) : (
@@ -226,8 +226,8 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
               onClick={onRetryRequest}
               className={`w-full min-h-[50px] px-5 py-3 rounded-full text-[13.5px] sm:text-[14.5px] font-extrabold flex items-center justify-center gap-2.5 transition cursor-pointer ${
                 canResendNow
-                  ? 'bg-[linear-gradient(180deg,#F5DA8D_0%,#D9A546_50%,#B8842A_100%)] hover:brightness-105 text-[#090A0E] active:scale-[0.99]'
-                  : 'bg-[linear-gradient(180deg,rgba(245,218,141,0.34)_0%,rgba(184,132,42,0.28)_100%)] border border-[#E5B857]/40 text-[#F5E7C4] cursor-not-allowed'
+                  ? 'bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white shadow-[0_10px_26px_-6px_rgba(104,27,255,0.58)] active:scale-[0.99]'
+                  : 'bg-[#261856] border border-[#8B3DFF]/45 text-[#DDD2FF] cursor-not-allowed'
               }`}
             >
               {isRetrying ? (

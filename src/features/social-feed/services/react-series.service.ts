@@ -31,6 +31,10 @@ export interface ReactSeriesBundle {
   totalLikes: number;
   totalComments: number;
   latestCreatedAtIso: string;
+  /** ID du post racine (utile lorsqu'un React simple a été transformé en série ou a reçu des réponses vidéo). */
+  rootPostId?: string;
+  /** Nombre de contributions / réponses vidéo publiées par d'autres utilisateurs dans ce même lecteur. */
+  communityRepliesCount: number;
 }
 
 export interface CreatorSeriesSummary {
@@ -115,18 +119,37 @@ export function sanitizeReactSeriesMeta(
     typeof raw.episodeTitle === 'string' && raw.episodeTitle.trim()
       ? raw.episodeTitle.trim().slice(0, 72)
       : undefined;
+  const contributionType =
+    raw.contributionType === 'COMMUNITY_REPLY'
+      ? 'COMMUNITY_REPLY'
+      : raw.contributionType === 'AUTHOR_EPISODE'
+        ? 'AUTHOR_EPISODE'
+        : undefined;
+  const rootPostId =
+    typeof raw.rootPostId === 'string' && raw.rootPostId.trim()
+      ? raw.rootPostId.trim().slice(0, 80)
+      : undefined;
+  const replyToAuthorName =
+    typeof raw.replyToAuthorName === 'string' && raw.replyToAuthorName.trim()
+      ? raw.replyToAuthorName.trim().slice(0, 60)
+      : undefined;
   return {
     seriesId,
     seriesTitle,
     episodeNumber: epNum,
     plannedTotalEpisodes: plannedRaw,
     ...(epTitle ? { episodeTitle: epTitle } : {}),
+    ...(contributionType ? { contributionType } : {}),
+    ...(rootPostId ? { rootPostId } : {}),
+    ...(replyToAuthorName ? { replyToAuthorName } : {}),
   };
 }
 
 /**
  * Regroupe tous les posts dotés d'une métadonnée `series` en bundles structurés,
- * triés épisode par épisode (Ép. 1, Ép. 2, Ép. 3…) avec calcul de reprise automatique.
+ * triés épisode par épisode (Ép. 1, Ép. 2, Ép. 3…) + réponses vidéo communautaires
+ * dans le même lecteur, et rattache automatiquement le post racine si un React simple
+ * a été transformé en série ou a reçu une réponse vidéo.
  */
 export function buildReactSeriesCatalog(
   posts: SocialFeedPost[],
@@ -135,6 +158,7 @@ export function buildReactSeriesCatalog(
 ): ReactSeriesBundle[] {
   const watchedSet = new Set(watchedEpisodePostIds);
   const followedSet = new Set(followedSeriesIds);
+  const postsById = new Map(posts.map((p) => [p.id, p]));
   const grouped = new Map<string, SocialFeedPost[]>();
 
   for (const post of posts) {
@@ -146,7 +170,26 @@ export function buildReactSeriesCatalog(
 
   const bundles: ReactSeriesBundle[] = [];
   grouped.forEach((rawEpisodes, seriesId) => {
-    const episodes = [...rawEpisodes].sort((a, b) => {
+    // Rattacher automatiquement le post racine si un React simple a été transformé en série / fil vidéo
+    const declaredRootId = rawEpisodes.find((ep) => ep.series?.rootPostId)?.series?.rootPostId;
+    const mergedRaw = [...rawEpisodes];
+    if (declaredRootId && !mergedRaw.some((ep) => ep.id === declaredRootId)) {
+      const rootPost = postsById.get(declaredRootId);
+      if (rootPost) {
+        mergedRaw.unshift(rootPost);
+      }
+    }
+
+    const episodes = mergedRaw.sort((a, b) => {
+      // Le post racine sans métadonnée series passe toujours en premier (Clip #1)
+      const aIsRoot = declaredRootId ? a.id === declaredRootId : false;
+      const bIsRoot = declaredRootId ? b.id === declaredRootId : false;
+      if (aIsRoot !== bIsRoot) return aIsRoot ? -1 : 1;
+
+      const aIsReply = a.series?.contributionType === 'COMMUNITY_REPLY';
+      const bIsReply = b.series?.contributionType === 'COMMUNITY_REPLY';
+      if (aIsReply !== bIsReply) return aIsReply ? 1 : -1;
+
       const numDiff = (a.series?.episodeNumber ?? 1) - (b.series?.episodeNumber ?? 1);
       if (numDiff !== 0) return numDiff;
       return Date.parse(a.createdAtIso) - Date.parse(b.createdAtIso);
@@ -157,10 +200,21 @@ export function buildReactSeriesCatalog(
       (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
     )[0];
 
-    const maxEpNum = episodes.reduce(
-      (max, ep) => Math.max(max, ep.series?.episodeNumber ?? 1),
-      1
+    const authorEpisodes = episodes.filter(
+      (ep) =>
+        ep.series?.contributionType !== 'COMMUNITY_REPLY' &&
+        ep.authorId === first.authorId
     );
+    const maxEpNum = authorEpisodes.reduce(
+      (max, ep) => Math.max(max, ep.series?.episodeNumber ?? 1),
+      authorEpisodes.length > 0 ? 1 : 0
+    );
+    const communityRepliesCount = episodes.filter(
+      (ep) =>
+        ep.series?.contributionType === 'COMMUNITY_REPLY' ||
+        ep.authorId !== first.authorId
+    ).length;
+
     const plannedValues = episodes
       .map((ep) => ep.series?.plannedTotalEpisodes ?? null)
       .filter((n): n is number => typeof n === 'number' && n > 0);
@@ -172,10 +226,16 @@ export function buildReactSeriesCatalog(
 
     const totalLikes = episodes.reduce((sum, ep) => sum + ep.likedByUserIds.length, 0);
     const totalComments = episodes.reduce((sum, ep) => sum + ep.comments.length, 0);
+    const latestWithSeries = [...episodes]
+      .reverse()
+      .find((ep) => ep.series?.seriesTitle);
 
     bundles.push({
       seriesId,
-      seriesTitle: latest.series?.seriesTitle || first.series?.seriesTitle || 'Série Réact',
+      seriesTitle:
+        latestWithSeries?.series?.seriesTitle ||
+        first.series?.seriesTitle ||
+        `Série ${first.target.title}`,
       authorId: first.authorId,
       authorName: first.authorName,
       authorHandle: first.authorHandle,
@@ -184,14 +244,19 @@ export function buildReactSeriesCatalog(
       episodes,
       totalPublished: episodes.length,
       plannedTotal,
-      nextEpisodeNumber: maxEpNum + 1,
+      nextEpisodeNumber: Math.max(2, maxEpNum + 1),
       watchedCount,
       resumeEpisodeIndex,
-      isComplete: plannedTotal !== null && episodes.length >= plannedTotal,
+      isComplete:
+        plannedTotal !== null &&
+        authorEpisodes.length >= plannedTotal &&
+        communityRepliesCount === 0,
       isFollowed: followedSet.has(seriesId),
       totalLikes,
       totalComments,
       latestCreatedAtIso: latest.createdAtIso,
+      rootPostId: declaredRootId || first.id,
+      communityRepliesCount,
     });
   });
 
@@ -199,6 +264,22 @@ export function buildReactSeriesCatalog(
     (a, b) =>
       Number(b.isFollowed) - Number(a.isFollowed) ||
       Date.parse(b.latestCreatedAtIso) - Date.parse(a.latestCreatedAtIso)
+  );
+}
+
+/** Retrouve le bundle Série / Fil Collaboratif associé à n'importe quel post (y compris le post racine initial). */
+export function findSeriesBundleForPost(
+  post: SocialFeedPost,
+  catalog: ReactSeriesBundle[]
+): ReactSeriesBundle | null {
+  if (post.series?.seriesId) {
+    const direct = catalog.find((b) => b.seriesId === post.series!.seriesId);
+    if (direct) return direct;
+  }
+  return (
+    catalog.find(
+      (b) => b.rootPostId === post.id || b.episodes.some((ep) => ep.id === post.id)
+    ) ?? null
   );
 }
 

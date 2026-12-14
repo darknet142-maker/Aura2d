@@ -918,16 +918,17 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 baseFreq: m.track.baseFreq,
               }))}
               onPublishVideoToDrop={async (payload) => {
-                const success = await socialFeedCtrl.handlePublishStudioVideo(payload);
-                if (success && payload.publishToFeed) {
-                  socialFeedCtrl.setActiveLens(payload.series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+                const res = await socialFeedCtrl.handlePublishStudioVideo(payload);
+                if (res.ok && payload.publishToFeed) {
+                  socialFeedCtrl.setActiveLens('FOR_YOU_VIRAL');
                 }
-                return success;
+                return res;
               }}
-              onNavigateToPublishedReact={({ publishToFeed, series }) => {
+              onNavigateToPublishedReact={({ postId, threadRootId, publishToFeed }) => {
                 if (!desktopSplitMode) setActiveModal('MINI');
                 if (publishToFeed) {
-                  socialFeedCtrl.setActiveLens(series ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+                  socialFeedCtrl.setActiveLens('FOR_YOU_VIRAL');
+                  socialFeedCtrl.focusPublishedPost(postId, threadRootId);
                 }
                 setHubTab('RECOS');
                 setShowTrendStudioModal(false);

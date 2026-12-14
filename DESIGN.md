@@ -30,5 +30,10 @@
     4. Ingés du Son — **Cyan Océan** (`#06B6D4` → `#0E7490`)
     5. Labels — **Magenta Baie** (`#EC186B` → `#9D174D`)
 
-## 4. Logo Officiel & Scènes Média Sombres
-- Le logo officiel DROP (`/drop-logo.webp` / `/drop-logo.png`) est rendu en **encre sombre `#120A2E`** sur toutes les surfaces claires, et conservé en blanc pur sur les cartes photographiques/vidéo sombres marquées `data-dark-surface="true"`.
+## 4. Mode Clair & Mode Sombre (`data-theme="light" | "dark"`)
+- Piloté par `useThemeStore` (`localStorage: drop_theme_mode_v1`) avec script pré-montage sans flash dans `index.html` et bascule instantanée accessible partout (Central, Lecteur, Options, Admin, Drop Business).
+- **Mode Clair** : Soie lavande nacrée (`#F4F0FF`), surfaces `#FFFFFF` / `#F2EEFF`, titres `#120A2E`, sous-titres `#4C22B8`.
+- **Mode Sombre** : Soie velours violet profond (`#0C071E`), surfaces `#171033` / `#22184B`, titres `#F8F6FF`, sous-titres `#CDBBFF`, bordures `#35276D` — contraste WCAG 2.2 AA/AAA préservé partout.
+
+## 5. Logo Officiel & Scènes Média Sombres
+- Le logo officiel DROP (`/drop-logo.webp` / `/drop-logo.png`) est rendu en **encre sombre `#120A2E`** sur les surfaces claires en Mode Clair, et conservé en **blanc pur** en Mode Sombre ainsi que sur toutes les cartes sombres marquées `data-dark-surface="true"`.

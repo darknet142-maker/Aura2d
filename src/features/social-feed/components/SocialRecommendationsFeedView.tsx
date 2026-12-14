@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Clock,
   Flame,
@@ -24,7 +24,10 @@ import type {
   StudioAudioCaptureMode,
   StudioSeriesLaunchContext,
 } from '../types/social-feed.types';
-import type { ReactSeriesBundle } from '../services/react-series.service';
+import {
+  findSeriesBundleForPost,
+  type ReactSeriesBundle,
+} from '../services/react-series.service';
 import type { useSocialFeedController } from '../hooks/useSocialFeedController';
 import { useInlineDropPreviewAudio } from '../hooks/useInlineDropPreviewAudio';
 import { buildComposerOptionsFromCatalogue } from '../services/social-target-options.service';
@@ -130,6 +133,22 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
     [feedCtrl.seriesCatalog]
   );
 
+  // Redirection & scroll fluide automatique vers le React fraîchement publié (zéro perte de contexte)
+  useEffect(() => {
+    if (!feedCtrl.focusedPostId) return;
+    setActiveHashtag(null);
+    setActiveTrackFilterId(null);
+    setFilQuery('');
+    const targetId = feedCtrl.focusedPostId;
+    const timer = window.setTimeout(() => {
+      const el = document.querySelector(`[data-post-id="${targetId}"]`);
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [feedCtrl.focusedPostId]);
+
   const openSeriesViewer = (series: ReactSeriesBundle, episodeIndex = 0) => {
     inlineAudio.stopInlinePreview();
     onPauseMainPlayer();
@@ -193,21 +212,52 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
       return true;
     });
 
+    // Regrouper les épisodes secondaires et réponses vidéo déjà intégrés dans la carte racine du lecteur unifié
+    const filteredIds = new Set(filtered.map((p) => p.id));
+    const deduped = filtered.filter((post) => {
+      const bundle = findSeriesBundleForPost(post, feedCtrl.seriesCatalog);
+      if (!bundle || bundle.episodes.length <= 1) return true;
+      const primaryClip = bundle.episodes[0];
+      if (!primaryClip || primaryClip.id === post.id) return true;
+      // Si la carte racine est déjà visible dans le fil, ce clip est déjà lisible dans le même lecteur !
+      return !filteredIds.has(primaryClip.id);
+    });
+
+    const getEffectiveTimestamp = (post: SocialFeedPost): number => {
+      const bundle = findSeriesBundleForPost(post, feedCtrl.seriesCatalog);
+      return Date.parse(bundle?.latestCreatedAtIso || post.createdAtIso);
+    };
+
     if (sortMode === 'CHRONO') {
-      return [...filtered].sort(
-        (a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
-      );
+      return [...deduped].sort((a, b) => getEffectiveTimestamp(b) - getEffectiveTimestamp(a));
     }
     if (sortMode === 'DEBATES') {
-      return [...filtered].sort(
+      return [...deduped].sort(
         (a, b) =>
           b.comments.length - a.comments.length ||
           b.reDroppedByUserIds.length - a.reDroppedByUserIds.length ||
-          Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso)
+          getEffectiveTimestamp(b) - getEffectiveTimestamp(a)
       );
     }
-    return filtered;
-  }, [feedCtrl.rankedPosts, activeTrackFilterId, activeHashtag, filQuery, sortMode]);
+    // Remonter en tête la carte qui vient tout juste d'être publiée ou enrichie
+    if (feedCtrl.focusedPostId) {
+      return [...deduped].sort((a, b) => {
+        const aFocus = a.id === feedCtrl.focusedPostId ? 1 : 0;
+        const bFocus = b.id === feedCtrl.focusedPostId ? 1 : 0;
+        if (aFocus !== bFocus) return bFocus - aFocus;
+        return 0;
+      });
+    }
+    return deduped;
+  }, [
+    feedCtrl.rankedPosts,
+    feedCtrl.seriesCatalog,
+    feedCtrl.focusedPostId,
+    activeTrackFilterId,
+    activeHashtag,
+    filQuery,
+    sortMode,
+  ]);
 
   const activeTrackFilterTitle = useMemo(() => {
     if (!activeTrackFilterId) return null;
@@ -253,7 +303,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 onClick={() => setIsPublicationsManagerOpen(true)}
                 aria-label="Gérer mes React., séries et signalements"
                 title="Gérer mes React. & séries"
-                className="min-h-[36px] px-2.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] text-[#D7DCE6] hover:text-[#120A2E] text-[11px] font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[36px] px-3 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#DBD2FA] text-[#4C22B8] hover:text-[#120A2E] text-[11px] font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <FolderKanban className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
                 <span className="hidden sm:inline">Gérer</span>
@@ -264,7 +314,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   onClick={onOpenScoutsRankings}
                   aria-label="Classement des éclaireurs"
                   title="Top Éclaireurs"
-                  className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#B45309] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
+                  className="w-9 h-9 rounded-full text-[#4C22B8] hover:text-[#681BFF] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
                 >
                   <Trophy className="w-4 h-4" strokeWidth={1.8} />
                 </button>
@@ -274,7 +324,7 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 onClick={() => setIsTasteModalOpen(true)}
                 aria-label="Personnaliser mes goûts musicaux"
                 title="Mes goûts"
-                className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
+                className="w-9 h-9 rounded-full text-[#4C22B8] hover:text-[#120A2E] hover:bg-[#EAE2FF] flex items-center justify-center transition cursor-pointer"
               >
                 <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
               </button>
@@ -285,9 +335,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   inlineAudio.stopInlinePreview();
                   onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
                 }}
-                className="min-h-[36px] px-4 rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-xs font-black inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer shrink-0"
+                className="min-h-[38px] px-4 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white text-xs font-black inline-flex items-center gap-1.5 shadow-[0_6px_18px_-4px_rgba(104,27,255,0.48)] transition active:scale-95 cursor-pointer shrink-0"
               >
-                <Video className="w-3.5 h-3.5 text-[#EF233C]" strokeWidth={2.4} aria-hidden="true" />
+                <Video className="w-3.5 h-3.5 text-white" strokeWidth={2.2} aria-hidden="true" />
                 <span>+ React.</span>
               </button>
             </div>
@@ -311,15 +361,15 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                     feedCtrl.setActiveLens(id);
                     if (id === 'RANDOM_DISCOVERY') feedCtrl.shuffleDiscoveryFeed();
                   }}
-                  className={`relative min-h-[42px] px-3.5 text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
-                    active ? 'text-[#120A2E]' : 'text-[#5E6582] hover:text-[#D7DCE6]'
+                  className={`relative min-h-[42px] px-3.5 text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-[#681BFF] ${
+                    active ? 'text-[#681BFF]' : 'text-[#6B6589] hover:text-[#120A2E]'
                   }`}
                 >
                   <span>{label}</span>
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#EF233C]"
+                      className="absolute bottom-0 inset-x-3 h-[2.5px] rounded-full bg-[#681BFF]"
                     />
                   )}
                 </button>
@@ -372,10 +422,10 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   type="button"
                   onClick={() => setSortMode(m.id)}
                   aria-pressed={active}
-                  className={`min-h-[32px] px-2.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
+                  className={`min-h-[32px] px-3 rounded-full text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer ${
                     active
-                      ? 'bg-white text-[#080A0F]'
-                      : 'text-[#5E6582] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
+                      ? 'bg-[#681BFF] text-white shadow-xs'
+                      : 'text-[#6B6589] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                   }`}
                 >
                   {m.icon}
@@ -478,9 +528,9 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                   inlineAudio.stopInlinePreview();
                   onOpenCameraStudio('DROP_MUSIC_30S', defaultTarget);
                 }}
-                className="min-h-[40px] px-5 rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-xs font-black inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[42px] px-5 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white text-xs font-black inline-flex items-center gap-2 shadow-[0_8px_20px_-4px_rgba(104,27,255,0.45)] cursor-pointer"
               >
-                <Video className="w-4 h-4 text-[#EF233C]" strokeWidth={2.2} />
+                <Video className="w-4 h-4 text-white" strokeWidth={2.2} />
                 <span>Ouvrir le Studio React.</span>
               </button>
             </div>
@@ -493,14 +543,23 @@ export const SocialRecommendationsFeedView: React.FC<SocialRecommendationsFeedVi
                 typeof matchedTrack?.realPlays === 'number' ? matchedTrack.realPlays : null;
               const canPreview = Boolean(matchedTrack?.audioUrl || post.target.audioUrl);
               const dropMaxSec = Math.min(30, matchedTrack?.dropDuration || post.target.dropDuration || 30);
+              const resolvedBundle = findSeriesBundleForPost(post, feedCtrl.seriesCatalog);
+              const isCardHighlighted =
+                feedCtrl.focusedPostId === post.id ||
+                Boolean(
+                  feedCtrl.focusedPostId &&
+                    resolvedBundle?.episodes.some((ep) => ep.id === feedCtrl.focusedPostId)
+                );
 
               return (
                 <FeedPostCard
                   key={post.id}
                   post={post}
                   currentUserId={currentUser.id}
-                  seriesBundle={post.series ? seriesById.get(post.series.seriesId) ?? null : null}
+                  seriesBundle={resolvedBundle}
                   watchedEpisodeIds={feedCtrl.watchedSeriesEpisodeIds}
+                  isHighlighted={isCardHighlighted}
+                  focusedClipId={isCardHighlighted ? feedCtrl.focusedClipId : null}
                   onOpenSeriesViewer={openSeriesViewer}
                   onToggleFollowSeries={feedCtrl.handleToggleFollowSeries}
                   onRecordNextSeriesEpisode={(mode, seriesContext) => {

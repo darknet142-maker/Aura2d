@@ -42,6 +42,7 @@ import { trackUserAppActivity } from '../../../shared/services/userActivityTrack
 import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.service';
 import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { useAuthStore } from '../../auth/stores/useAuthStore';
+import { ThemeModeToggleButton } from '../../../shared/ui/ThemeModeToggleButton';
 
 const LazyCentralRankingsTab = lazy(() =>
   import('./CentralRankingsTab').then((m) => ({ default: m.CentralRankingsTab }))
@@ -182,6 +183,7 @@ export const CentralHubWorkspace: React.FC<CentralHubWorkspaceProps> = ({
 
         {/* Actions rapides épurées en haut de l'écran Central */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <ThemeModeToggleButton variant="icon" />
           {onOpenNotifications && (
             <motion.button
               type="button"

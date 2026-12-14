@@ -31,9 +31,10 @@ import {
 import { formatExactDateTimeFr, formatRelativeTimeFr } from '../services/feed-format.service';
 import { FeedAvatar } from './FeedAvatar';
 import { FeedTargetCard } from './FeedTargetCard';
-import { FeedVideoPlayer } from './FeedVideoPlayer';
+import { FeedCollaborativeVideoPlayer } from './FeedCollaborativeVideoPlayer';
 import { CensoredSafeText } from '../../../shared/ui/CensoredSafeText';
 import { parseCensoredTextSegments } from '../../../shared/security/contentSanitizerAndCensor';
+import { MAX_REACT_SERIES_EPISODES } from '../services/react-series.service';
 
 export interface FeedPostCardProps {
   post: SocialFeedPost;
@@ -64,9 +65,13 @@ export interface FeedPostCardProps {
   onClickHashtag?: (hashtag: string) => void;
   onDeletePost?: () => void;
   onReportPost?: () => void;
-  /** Données complètes de la Série Réact si ce post appartient à une série multi-épisodes. */
+  /** Données complètes de la Série Réact ou du Fil Collaboratif Vidéo si ce post appartient à un fil multi-clips. */
   seriesBundle?: ReactSeriesBundle | null;
   watchedEpisodeIds?: string[];
+  /** Met en surbrillance cette carte juste après la publication. */
+  isHighlighted?: boolean;
+  /** Sélectionne automatiquement ce clip dans le lecteur collaboratif (ex: réponse vidéo fraîchement publiée). */
+  focusedClipId?: string | null;
   onOpenSeriesViewer?: (series: ReactSeriesBundle, episodeIndex?: number) => void;
   onToggleFollowSeries?: (seriesId: string, seriesTitle: string) => void;
   onRecordNextSeriesEpisode?: (
@@ -152,6 +157,8 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
   onReportPost,
   seriesBundle,
   watchedEpisodeIds = [],
+  isHighlighted = false,
+  focusedClipId = null,
   onOpenSeriesViewer,
   onToggleFollowSeries,
   onRecordNextSeriesEpisode,
@@ -247,39 +254,84 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
     }
   };
 
+  const threadClips = useMemo(() => {
+    if (seriesBundle && seriesBundle.episodes.some((ep) => Boolean(ep.videoIdbKey))) {
+      return seriesBundle.episodes;
+    }
+    return post.videoIdbKey ? [post] : [];
+  }, [seriesBundle, post]);
+
+  const rootAuthorId = seriesBundle?.authorId || post.authorId;
+  const effectiveSeriesId = seriesBundle?.seriesId || post.series?.seriesId || `thread-${post.id}`;
+  const effectiveSeriesTitle =
+    seriesBundle?.seriesTitle || post.series?.seriesTitle || `Série ${post.target.title}`;
+  const nextAuthorEpNum = seriesBundle?.nextEpisodeNumber ?? 2;
+  const canAddAuthorFollowUp = nextAuthorEpNum <= MAX_REACT_SERIES_EPISODES;
+
+  const launchAuthorFollowUp = () => {
+    onRecordNextSeriesEpisode?.('DROP_MUSIC_30S', {
+      seriesId: effectiveSeriesId,
+      seriesTitle: effectiveSeriesTitle,
+      nextEpisodeNumber: nextAuthorEpNum,
+      plannedTotalEpisodes: seriesBundle?.plannedTotal ?? Math.max(3, nextAuthorEpNum),
+      contributionType: 'AUTHOR_EPISODE',
+      rootPostId: seriesBundle?.rootPostId || post.series?.rootPostId || post.id,
+    });
+  };
+
+  const launchCommunityVideoReply = () => {
+    onRecordNextSeriesEpisode?.('DROP_MUSIC_30S', {
+      seriesId: effectiveSeriesId,
+      seriesTitle: effectiveSeriesTitle,
+      nextEpisodeNumber: (seriesBundle?.totalPublished ?? 1) + 1,
+      plannedTotalEpisodes: seriesBundle?.plannedTotal ?? null,
+      contributionType: 'COMMUNITY_REPLY',
+      rootPostId: seriesBundle?.rootPostId || post.series?.rootPostId || post.id,
+      replyToAuthorName: post.authorName,
+    });
+  };
+
   return (
     <article
+      data-post-id={post.id}
       aria-label={`Publication de ${post.authorName} sur ${post.target.title}`}
-      className="relative rounded-[24px] p-[1px] bg-gradient-to-b from-[#E5B857]/45 via-[#E5B857]/18 to-[#E5B857]/32"
+      className={`relative rounded-[24px] p-[1.5px] transition-all duration-300 ${
+        isHighlighted
+          ? 'bg-gradient-to-br from-[#8B3DFF] via-[#681BFF] to-[#FF2D6B] ring-4 ring-[#681BFF]/25 shadow-[0_14px_34px_-10px_rgba(104,27,255,0.42)]'
+          : 'bg-gradient-to-b from-[#DBD2FA] via-[#E6DFFF] to-[#DBD2FA]'
+      }`}
     >
-      <div className="rounded-[23px] bg-white p-4 space-y-3.5">
-        {/* Bandeau Série Réact Multi-Épisodes (si ce post fait partie d'une série 30s) */}
-        {post.series && (
+      <div className="rounded-[22.5px] bg-white p-4 space-y-3.5">
+        {/* Bandeau Série Réact / Fil Collaboratif Multi-Épisodes */}
+        {(post.series || (seriesBundle && seriesBundle.totalPublished > 1)) && (
           <div
             data-testid="feed-card-series-banner"
-            className="drop-luxury-sheen rounded-2xl bg-[linear-gradient(135deg,rgba(24,19,10,0.96)_0%,rgba(14,15,22,0.96)_100%)] border border-[#E5B857]/40 p-3 space-y-2.5"
+            className="rounded-2xl bg-[#F7F4FF] border border-[#681BFF]/30 p-3 space-y-2.5"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E5B857] text-[#090A0E] text-[10px] font-black tracking-wide shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#681BFF] text-white text-[10px] font-black tracking-wide shrink-0">
                     <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>
-                      SÉRIE ·{' '}
-                      {formatEpisodeBadge(post.series, seriesBundle?.totalPublished)}
+                      {seriesBundle && seriesBundle.communityRepliesCount > 0
+                        ? `FIL VIDÉO · ${seriesBundle.totalPublished} vidéos`
+                        : post.series
+                          ? `SÉRIE · ${formatEpisodeBadge(post.series, seriesBundle?.totalPublished)}`
+                          : `SÉRIE · ${seriesBundle?.totalPublished ?? 2} ép.`}
                     </span>
                   </span>
                   {seriesBundle && seriesBundle.totalPublished > 1 && (
-                    <span className="text-[10.5px] font-semibold text-[#C8AE74] tabular-nums">
+                    <span className="text-[10.5px] font-bold text-[#4C22B8] tabular-nums">
                       {seriesBundle.watchedCount}/{seriesBundle.totalPublished} vu
                       {seriesBundle.watchedCount > 1 ? 's' : ''}
                     </span>
                   )}
                 </div>
-                <p className="text-xs sm:text-[13px] font-extrabold text-[#3F445C] truncate">
-                  {post.series.seriesTitle}
-                  {post.series.episodeTitle ? (
-                    <span className="font-semibold text-[#B45309]">
+                <p className="text-xs sm:text-[13px] font-extrabold text-[#120A2E] truncate">
+                  {effectiveSeriesTitle}
+                  {post.series?.episodeTitle ? (
+                    <span className="font-semibold text-[#4C22B8]">
                       {' '}
                       — {post.series.episodeTitle}
                     </span>
@@ -296,8 +348,8 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                     }
                     className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border inline-flex items-center gap-1 transition cursor-pointer ${
                       seriesBundle.isFollowed
-                        ? 'bg-[#E5B857]/20 border-[#E5B857] text-[#B45309]'
-                        : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E]'
+                        ? 'bg-[#681BFF]/15 border-[#681BFF] text-[#681BFF]'
+                        : 'bg-white hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#120A2E]'
                     }`}
                   >
                     {seriesBundle.isFollowed ? (
@@ -325,12 +377,12 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       );
                       onOpenSeriesViewer(seriesBundle, currentIdx);
                     }}
-                    className="px-2.5 py-1 rounded-full bg-[#E5B857] hover:brightness-105 text-[#090A0E] text-[10.5px] font-black inline-flex items-center gap-1 transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_100%)] hover:brightness-110 text-white text-[10.5px] font-black inline-flex items-center gap-1 shadow-xs transition cursor-pointer"
                   >
                     <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
                     <span>
                       {seriesBundle.totalPublished > 1
-                        ? `Série (${seriesBundle.totalPublished})`
+                        ? `Tout voir (${seriesBundle.totalPublished})`
                         : 'Mode Série'}
                     </span>
                   </button>
@@ -338,11 +390,14 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
               </div>
             </div>
 
-            {/* Chapitres cliquables Ép. 1, Ép. 2, Ép. 3… + Bouton "+ Ép. suivant" pour l'auteur */}
+            {/* Chapitres cliquables Ép. 1, Ép. 2… + réponses vidéo + "+ Ép. suivant" */}
             {seriesBundle && (
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
                 {seriesBundle.episodes.map((ep, idx) => {
                   const epNum = ep.series?.episodeNumber ?? idx + 1;
+                  const isReply =
+                    ep.series?.contributionType === 'COMMUNITY_REPLY' ||
+                    ep.authorId !== rootAuthorId;
                   const isThisCard = ep.id === post.id;
                   const isWatched = watchedEpisodeIds.includes(ep.id);
                   return (
@@ -350,37 +405,32 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       key={ep.id}
                       type="button"
                       onClick={() => onOpenSeriesViewer?.(seriesBundle, idx)}
-                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold border inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer ${
                         isThisCard
-                          ? 'bg-[#E5B857]/25 border-[#E5B857] text-[#FFF1C7]'
-                          : isWatched
-                            ? 'bg-emerald-500/12 border-[#0D9488]/30 text-[#0F766E]'
-                            : 'bg-[#F2EEFF] hover:bg-[#EAE2FF] border-[#E6DFFF] text-[#4C22B8]'
+                          ? 'bg-[#681BFF] border-[#681BFF] text-white shadow-xs'
+                          : isReply
+                            ? 'bg-[#FFF0F5] hover:bg-[#FFE0EB] border-[#FF2D6B]/35 text-[#BE123C]'
+                            : isWatched
+                              ? 'bg-[#E8FBF3] border-[#10B981]/35 text-[#047857]'
+                              : 'bg-white hover:bg-[#EAE2FF] border-[#DBD2FA] text-[#4C22B8]'
                       }`}
                     >
                       {isWatched && !isThisCard && (
                         <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
                       )}
-                      <span>Ép. {epNum}</span>
+                      <span>{isReply ? `🎥 ${ep.authorName}` : `Ép. ${epNum}`}</span>
                     </button>
                   );
                 })}
 
-                {post.authorId === currentUserId && onRecordNextSeriesEpisode && (
+                {rootAuthorId === currentUserId && canAddAuthorFollowUp && onRecordNextSeriesEpisode && (
                   <button
                     type="button"
-                    onClick={() =>
-                      onRecordNextSeriesEpisode('DROP_MUSIC_30S', {
-                        seriesId: seriesBundle.seriesId,
-                        seriesTitle: seriesBundle.seriesTitle,
-                        nextEpisodeNumber: seriesBundle.nextEpisodeNumber,
-                        plannedTotalEpisodes: seriesBundle.plannedTotal,
-                      })
-                    }
-                    className="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-[#E6DCFF] hover:bg-[#D8D2FA] border border-[#681BFF]/50 text-[#BE1847] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer"
+                    onClick={launchAuthorFollowUp}
+                    className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-[#681BFF] hover:bg-[#5510E0] text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition cursor-pointer shadow-xs"
                   >
                     <PlusCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>+ Ép. {seriesBundle.nextEpisodeNumber}</span>
+                    <span>+ Ép. {nextAuthorEpNum}</span>
                   </button>
                 )}
               </div>
@@ -389,19 +439,19 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
         )}
 
         {latestRelay && (
-          <div className="flex items-start gap-2 text-xs text-[#5E6582] pb-2 border-b border-[#E6DFFF]">
-            <Repeat2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#B45309]" strokeWidth={1.8} />
+          <div className="flex items-start gap-2 text-xs text-[#6B6589] pb-2 border-b border-[#E6DFFF]">
+            <Repeat2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#681BFF]" strokeWidth={1.8} />
             <div className="min-w-0">
               <button
                 type="button"
                 onClick={() => onOpenAuthorProfile(latestRelay.userId)}
-                className="font-semibold text-[#120A2E] hover:text-[#B45309] cursor-pointer"
+                className="font-semibold text-[#120A2E] hover:text-[#681BFF] cursor-pointer"
               >
                 {latestRelay.userName}
               </button>
               <span> a republié</span>
               {latestRelay.quote && (
-                <p className="text-[#D4D8E3] mt-0.5 break-words">
+                <p className="text-[#3A3556] mt-0.5 break-words">
                   « <CensoredSafeText text={latestRelay.quote} /> »
                 </p>
               )}
@@ -509,7 +559,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => setConfirmDelete(true)}
-                      className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#BE123C] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                       <span>Supprimer ma publication</span>
@@ -523,7 +573,7 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
                       setMenuOpen(false);
                       onReportPost();
                     }}
-                    className="w-full px-3.5 py-2.5 text-left text-xs text-[#F87171] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-[#BE123C] hover:bg-[#EAE2FF] flex items-center gap-2.5 cursor-pointer"
                   >
                     <Flag className="w-3.5 h-3.5" strokeWidth={1.6} />
                     <span>Signaler cette publication</span>
@@ -578,15 +628,25 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
           </div>
         )}
 
-        {/* 3. Vidéo réact 30s carrée 1080×1080 cerclée d'or si présente */}
-        {post.videoIdbKey && (
-          <FeedVideoPlayer
-            videoIdbKey={post.videoIdbKey}
-            durationSec={post.videoDurationSec || 30}
-            captureMode={post.captureMode}
-            title={post.target.title}
+        {/* 3. Lecteur vidéo 1:1 unifié (épisode unique, série multi-épisodes ET réponses vidéo communautaires) */}
+        {threadClips.length > 0 && (
+          <FeedCollaborativeVideoPlayer
+            clips={threadClips}
+            initialClipId={focusedClipId || post.id}
+            rootAuthorId={rootAuthorId}
+            currentUserId={currentUserId}
+            canAddAuthorEpisode={canAddAuthorFollowUp}
+            nextAuthorEpisodeNumber={nextAuthorEpNum}
             onBeforePlay={onBeforePlayVideo}
-            onReportVideo={onReportPost}
+            onReportClip={onReportPost ? () => onReportPost() : undefined}
+            onOpenAuthorProfile={onOpenAuthorProfile}
+            onAddAuthorFollowUp={onRecordNextSeriesEpisode ? launchAuthorFollowUp : undefined}
+            onReplyWithVideo={onRecordNextSeriesEpisode ? launchCommunityVideoReply : undefined}
+            onOpenFullSeriesViewer={
+              seriesBundle && onOpenSeriesViewer
+                ? (idx) => onOpenSeriesViewer(seriesBundle, idx)
+                : undefined
+            }
           />
         )}
 
@@ -740,15 +800,23 @@ export const FeedPostCard: React.FC<FeedPostCardProps> = ({
             </button>
           </div>
 
-          {/* Pilule dorée Réact 30s (caméra carmin + bordure or champagne) */}
+          {/* Pilule Réact 30s (répondre en vidéo dans ce lecteur si vidéo, sinon réagir sur le titre) */}
           <button
             type="button"
-            onClick={() => onOpenStudioReaction('DROP_MUSIC_30S')}
-            aria-label={`Réagir en vidéo 30 secondes à ${post.target.title}`}
-            className="min-h-[40px] px-3.5 rounded-full bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#F2C45A]/80 inline-flex items-center gap-2 text-xs font-extrabold text-[#120A2E] transition active:scale-95 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
+            onClick={() =>
+              post.videoIdbKey && onRecordNextSeriesEpisode
+                ? launchCommunityVideoReply()
+                : onOpenStudioReaction('DROP_MUSIC_30S')
+            }
+            aria-label={
+              post.videoIdbKey
+                ? `Répondre en vidéo 30 secondes à ${post.authorName}`
+                : `Réagir en vidéo 30 secondes à ${post.target.title}`
+            }
+            className="min-h-[40px] px-3.5 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_100%)] hover:brightness-110 inline-flex items-center gap-2 text-xs font-extrabold text-white shadow-sm transition active:scale-95 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#681BFF]"
           >
-            <Video className="w-4 h-4 shrink-0 text-[#681BFF] fill-[#DE1B34]" strokeWidth={1.8} aria-hidden="true" />
-            <span>Réact 30s</span>
+            <Video className="w-4 h-4 shrink-0 text-white" strokeWidth={2} aria-hidden="true" />
+            <span>{post.videoIdbKey ? 'Répondre 30s' : 'Réact 30s'}</span>
           </button>
         </div>
 

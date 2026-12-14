@@ -5,6 +5,7 @@ import { StudioLevelSlider } from '../../../shared/ui/StudioLevelSlider';
 import { AccessibleModal } from '../../../shared/ui/AccessibleModal';
 import { AudioQualitySettingsPanel } from '../../../features/listener/components/AudioQualitySettingsPanel';
 import { useAudioQualityPreferences } from '../../../shared/constants/audioQuality.config';
+import { ThemeModeToggleButton } from '../../../shared/ui/ThemeModeToggleButton';
 
 export interface OptionsMenuModalProps {
   isOpen: boolean;
@@ -102,6 +103,17 @@ export const OptionsMenuModal: React.FC<OptionsMenuModalProps> = ({
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
+      </div>
+
+      {/* Apparence : Mode Clair / Mode Sombre */}
+      <div className="p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF] flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <span className="text-xs font-bold text-[#120A2E] block">Apparence de l&apos;interface</span>
+          <span className="text-xs text-[#5E6582]">
+            Bascule instantanée entre Mode Clair radieux et Mode Sombre velours
+          </span>
+        </div>
+        <ThemeModeToggleButton variant="pill" />
       </div>
 
       {/* Formule d'abonnement */}

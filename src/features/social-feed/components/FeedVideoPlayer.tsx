@@ -27,6 +27,10 @@ export interface FeedVideoPlayerProps {
   onBeforePlay: () => void;
   /** Déclenche le signalement direct depuis les réglages de la vidéo. */
   onReportVideo?: () => void;
+  /** Si true, ne boucle pas automatiquement afin de permettre l'enchaînement vers l'épisode ou la réponse suivante. */
+  autoAdvanceNext?: boolean;
+  /** Appelé en fin de lecture lorsqu'un enchaînement multi-clips est actif. */
+  onEnded?: () => void;
 }
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
@@ -45,6 +49,8 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
   title,
   onBeforePlay,
   onReportVideo,
+  autoAdvanceNext = false,
+  onEnded,
 }) => {
   const { ref, inView } = useInView<HTMLDivElement>({ rootMargin: '400px' });
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -54,7 +60,7 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
   const [src, setSrc] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [isLooping, setIsLooping] = useState(true);
+  const [isLooping, setIsLooping] = useState(!autoAdvanceNext);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -165,13 +171,14 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
         containerRef.current = node;
       }}
       data-testid="feed-square-video-player"
-      className="relative aspect-square w-full max-w-[460px] mx-auto rounded-[20px] overflow-hidden bg-white border border-[#E5B857]/45"
+      data-dark-surface="true"
+      className="relative aspect-square w-full max-w-[460px] mx-auto rounded-[20px] overflow-hidden bg-[#0D0820] border border-[#681BFF]/40 shadow-md"
     >
       {src ? (
         <video
           ref={videoRef}
           src={src}
-          loop={isLooping}
+          loop={isLooping && !autoAdvanceNext}
           playsInline
           muted={isMuted}
           preload="metadata"
@@ -185,6 +192,10 @@ export const FeedVideoPlayer: React.FC<FeedVideoPlayerProps> = ({
           }}
           onPlay={() => setIsPlaying(true)}
           onPause={() => setIsPlaying(false)}
+          onEnded={() => {
+            setIsPlaying(false);
+            if (autoAdvanceNext && onEnded) onEnded();
+          }}
           onClick={toggle}
           className="absolute inset-0 w-full h-full object-cover cursor-pointer"
         >

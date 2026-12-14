@@ -73,6 +73,9 @@ export interface ServerReactSeriesMeta {
   episodeNumber: number;
   plannedTotalEpisodes?: number | null;
   episodeTitle?: string;
+  contributionType?: 'AUTHOR_EPISODE' | 'COMMUNITY_REPLY';
+  rootPostId?: string;
+  replyToAuthorName?: string;
 }
 
 export interface ServerSocialFeedPost {
@@ -120,12 +123,29 @@ function sanitizeServerSeriesMeta(raw: unknown): ServerReactSeriesMeta | undefin
     typeof obj.episodeTitle === 'string' && obj.episodeTitle.trim()
       ? sanitizeAndCensorContent(obj.episodeTitle.trim().slice(0, 72)).publicSafeText
       : undefined;
+  const contributionType =
+    obj.contributionType === 'COMMUNITY_REPLY'
+      ? 'COMMUNITY_REPLY'
+      : obj.contributionType === 'AUTHOR_EPISODE'
+        ? 'AUTHOR_EPISODE'
+        : undefined;
+  const rootPostId =
+    typeof obj.rootPostId === 'string' && obj.rootPostId.trim()
+      ? obj.rootPostId.trim().slice(0, 80)
+      : undefined;
+  const replyToAuthorName =
+    typeof obj.replyToAuthorName === 'string' && obj.replyToAuthorName.trim()
+      ? sanitizeAndCensorContent(obj.replyToAuthorName.trim().slice(0, 60)).publicSafeText
+      : undefined;
   return {
     seriesId,
     seriesTitle,
     episodeNumber,
     plannedTotalEpisodes,
     ...(rawEpTitle ? { episodeTitle: rawEpTitle } : {}),
+    ...(contributionType ? { contributionType } : {}),
+    ...(rootPostId ? { rootPostId } : {}),
+    ...(replyToAuthorName ? { replyToAuthorName } : {}),
   };
 }
 

@@ -236,15 +236,15 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
               <span
                 className={`w-10 h-10 rounded-full flex items-center justify-center border transition ${
                   isActive
-                    ? 'bg-white border-white text-[#080A0F]'
-                    : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#D4D8E3] group-hover:text-[#120A2E]'
+                    ? 'bg-[#681BFF] border-[#681BFF] text-white shadow-sm'
+                    : 'bg-[#F2EEFF] border-[#DBD2FA] text-[#4C22B8] group-hover:text-[#120A2E] group-hover:bg-[#EAE2FF]'
                 }`}
               >
                 {t.icon}
               </span>
               <span
                 className={`text-[10.5px] font-bold ${
-                  isActive ? 'text-[#120A2E]' : 'text-[#5E6582]'
+                  isActive ? 'text-[#681BFF]' : 'text-[#4C22B8]'
                 }`}
               >
                 {t.label}

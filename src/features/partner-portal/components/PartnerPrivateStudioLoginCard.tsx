@@ -104,15 +104,18 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
   const uid = useId().replace(/:/g, '');
 
   return (
-    <main className="font-sans relative min-h-[100dvh] w-full bg-white text-white flex items-center justify-center px-3.5 py-4 sm:py-6 overflow-y-auto">
-      {/* Lueur obsidienne subtile centrée */}
+    <main className="font-sans relative min-h-[100dvh] w-full bg-[#F4F0FF] text-white flex items-center justify-center px-3.5 py-4 sm:py-6 overflow-y-auto">
+      {/* Toile soyeuse violet électrique DROP */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(232,176,52,0.07)_0%,rgba(0,0,0,0)_60%)]"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_15%_15%,rgba(104,27,255,0.34)_0%,transparent_55%),radial-gradient(ellipse_at_88%_85%,rgba(139,61,255,0.30)_0%,transparent_55%)]"
       />
 
       {/* Ensemble compact proportionné (tient intégralement dans le viewport sans scroll) */}
-      <div className="relative z-10 w-full max-w-[392px] pt-[58px] sm:pt-[68px]">
+      <div
+        data-dark-surface="true"
+        className="relative z-10 w-full max-w-[392px] pt-[58px] sm:pt-[68px]"
+      >
         {/* MICRO STUDIO CONDENSATEUR PNG À FOND 100 % TRANSPARENT (ENTRE COQUE ARRIÈRE ET VAGUE AVANT) */}
         <img
           src="/studio-mic-gold.png"
@@ -137,16 +140,16 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
           >
             <defs>
               <linearGradient id={`back-fill-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#161519" />
-                <stop offset="32%" stopColor="#0C0D12" />
-                <stop offset="100%" stopColor="#07080B" />
+                <stop offset="0%" stopColor="#261359" />
+                <stop offset="40%" stopColor="#160B38" />
+                <stop offset="100%" stopColor="#0E0724" />
               </linearGradient>
               <linearGradient id={`back-rim-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFF5C2" />
-                <stop offset="22%" stopColor="#EBB948" />
-                <stop offset="48%" stopColor="#8A5E14" />
-                <stop offset="76%" stopColor="#E6B240" />
-                <stop offset="100%" stopColor="#FFF0B2" />
+                <stop offset="0%" stopColor="#FFE6A8" />
+                <stop offset="28%" stopColor="#8B3DFF" />
+                <stop offset="56%" stopColor="#681BFF" />
+                <stop offset="82%" stopColor="#FFD36E" />
+                <stop offset="100%" stopColor="#FFE6A8" />
               </linearGradient>
               <radialGradient id={`back-amber-edge-${uid}`} cx="0%" cy="22%" r="48%">
                 <stop offset="0%" stopColor="#F5B93A" stopOpacity="0.2" />

@@ -83,15 +83,15 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
       {/* Carte principale sobre DROP Noir × Pure White × Or */}
       <div className="drop-luxury-sheen w-full max-w-sm rounded-[28px] bg-white border border-[#DBD2FA] p-6 text-center space-y-5 shadow-2xl">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-16 h-16 rounded-full bg-white text-[#080A0F] flex items-center justify-center">
-            <Check className="w-9 h-9 stroke-[3] text-[#EF233C]" aria-hidden="true" />
+          <div className="w-16 h-16 rounded-full bg-[#681BFF] text-white flex items-center justify-center shadow-lg">
+            <Check className="w-9 h-9 stroke-[3]" aria-hidden="true" />
           </div>
 
           <div className="space-y-1">
             <h2 className="text-2xl font-black tracking-tight text-[#120A2E]">
-              React<span className="text-[#EF233C]">.</span> publié !
+              React<span className="text-[#FF2D6B]">.</span> publié !
             </h2>
-            <p className="text-sm text-[#3F445C]">
+            <p className="text-sm text-[#3A3556]">
               Ta réaction sur <strong className="text-[#120A2E]">{trackTitle}</strong> est maintenant en ligne.
             </p>
           </div>
@@ -99,12 +99,12 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
           <div className="flex flex-wrap items-center justify-center gap-1.5">
             <span
               data-testid="react-published-destination-badge"
-              className="px-3 py-1 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[11px] font-extrabold text-[#B45309]"
+              className="px-3 py-1 rounded-full bg-[#F2EEFF] border border-[#DBD2FA] text-[11px] font-extrabold text-[#4C22B8]"
             >
               {destinationLabel}
             </span>
             {publishedSeries && (
-              <span className="px-3 py-1 rounded-full bg-[#F2EEFF] border border-[#E6DFFF] text-[11px] font-bold text-[#4C22B8]">
+              <span className="px-3 py-1 rounded-full bg-[#681BFF] text-white text-[11px] font-bold">
                 {publishedSeries.seriesTitle} · Ép. {publishedSeries.episodeNumber}
                 {publishedSeries.plannedTotalEpisodes
                   ? `/${publishedSeries.plannedTotalEpisodes}`
@@ -119,9 +119,9 @@ export const ReactPublishedSuccessScreen: React.FC<ReactPublishedSuccessScreenPr
             type="button"
             data-testid="react-published-share-btn"
             onClick={onSharePrimary}
-            className="w-full min-h-[48px] rounded-full bg-white hover:bg-[#ECEFF5] text-[#080A0F] text-sm font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+            className="w-full min-h-[48px] rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_56%,#4F10E8_100%)] hover:brightness-110 text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-[0_8px_22px_-4px_rgba(104,27,255,0.45)] transition active:scale-[0.98] cursor-pointer"
           >
-            <Share2 className="w-4 h-4 text-[#EF233C] stroke-[2.4]" aria-hidden="true" />
+            <Share2 className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
             <span>Partager</span>
           </button>
 

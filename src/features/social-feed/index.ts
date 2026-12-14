@@ -23,6 +23,7 @@ export * from './hooks/useSocialFeedController';
 export * from './components/FeedAvatar';
 export * from './components/FeedTargetCard';
 export * from './components/FeedVideoPlayer';
+export * from './components/FeedCollaborativeVideoPlayer';
 export * from './components/FeedPostCard';
 export * from './components/FeedInlineComposer';
 export * from './components/WhatsAppStyleStatusRail';

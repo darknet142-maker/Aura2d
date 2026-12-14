@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../../shared/ui/springMotion';
+import { ThemeModeToggleButton } from '../../../../shared/ui/ThemeModeToggleButton';
 import { AdminBreadcrumb } from './AdminBreadcrumb';
 import type { AdminSpaceDef } from '../../types/admin-spaces.types';
 
@@ -99,6 +100,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <ThemeModeToggleButton variant="icon" />
         {onOpenCommandPalette && (
           <button
             type="button"

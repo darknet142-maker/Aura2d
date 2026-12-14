@@ -70,6 +70,19 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
   const [reportedIds, setReportedIds] = useState<string[]>(() => { try { const s = window.localStorage.getItem('drop_reported_posts_v1'); return s ? JSON.parse(s) : []; } catch { return []; } });
   const [watchedSeriesEpisodeIds, setWatchedSeriesEpisodeIds] = useState<string[]>(() => loadWatchedSeriesEpisodeIds());
   const [followedSeriesIds, setFollowedSeriesIds] = useState<string[]>(() => loadFollowedSeriesIds());
+  const [focusedPostId, setFocusedPostId] = useState<string | null>(null);
+  const [focusedClipId, setFocusedClipId] = useState<string | null>(null);
+
+  const focusPublishedPost = useCallback((postId?: string | null, threadRootId?: string | null) => {
+    const targetCardId = threadRootId || postId || null;
+    setFocusedPostId(targetCardId);
+    setFocusedClipId(postId || null);
+    if (typeof window !== 'undefined' && targetCardId) {
+      window.setTimeout(() => {
+        setFocusedPostId((curr) => (curr === targetCardId ? null : curr));
+      }, 4500);
+    }
+  }, []);
 
   useEffect(() => savePersistedSocialPosts(posts), [posts]);
 
@@ -386,7 +399,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
       publishToStatus: boolean;
       publishToFeed: boolean;
       series?: ReactSeriesMetadata;
-    }): Promise<boolean> => {
+    }): Promise<{ ok: boolean; postId?: string; threadRootId?: string }> => {
       const needed = (payload.publishToStatus ? 1 : 0) + (payload.publishToFeed ? 1 : 0);
       if (
         countUserActiveProfileItems(actor.id, posts, statusCtrl.activeStatuses) + needed >
@@ -397,7 +410,7 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
           `Quota ${MAX_ACTIVE_ITEMS_PER_PROFILE} items atteint : supprimez un statut pour faire de la place.`,
           'bg-rose-500'
         );
-        return false;
+        return { ok: false };
       }
       const videoIdbKey = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       await saveSocialVideoBlob(videoIdbKey, payload.blob);
@@ -416,14 +429,16 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
           savePersistedSocialPosts(next);
           return next;
         });
-        setActiveLens(cleanSeries ? 'REACT_SERIES' : 'FOR_YOU_VIRAL');
+        setActiveLens('FOR_YOU_VIRAL');
       }
       creditPointsToTarget(payload.target, pointsDelta, payload.publishToFeed ? 1 : 0);
       trackUserAppActivity({
         category: 'REACT',
         eventType: cleanSeries ? 'REACT_SERIES_EPISODE_PUBLISHED' : 'REACT_PUBLISHED',
         label: cleanSeries
-          ? `Publication React. Série « ${cleanSeries.seriesTitle} » (Ép. ${cleanSeries.episodeNumber})`
+          ? cleanSeries.contributionType === 'COMMUNITY_REPLY'
+            ? `Réponse vidéo React. à ${cleanSeries.replyToAuthorName || 'la communauté'}`
+            : `Publication React. Série « ${cleanSeries.seriesTitle} » (Ép. ${cleanSeries.episodeNumber})`
           : `Publication React. sur « ${payload.target.title} »`,
         screenName: 'React.',
         targetId: payload.target.trackId || payload.target.id,
@@ -435,18 +450,25 @@ export function useSocialFeedController({ actor, legacyRecommendations, likedTra
         },
       });
       onToast(
-        cleanSeries
-          ? `${cleanSeries.seriesTitle} — Ép. ${cleanSeries.episodeNumber} publié !`
-          : 'Vidéo publiée avec succès',
+        cleanSeries?.contributionType === 'COMMUNITY_REPLY'
+          ? 'Réponse vidéo ajoutée dans le lecteur !'
+          : cleanSeries
+            ? `${cleanSeries.seriesTitle} — Ép. ${cleanSeries.episodeNumber} publié !`
+            : 'React. publié avec succès !',
         'bg-emerald-400'
       );
-      return true;
+      return {
+        ok: true,
+        postId: feedPost?.id,
+        threadRootId: cleanSeries?.rootPostId || feedPost?.id,
+      };
     },
     [actor, posts, statusCtrl, creditPointsToTarget, onToast]
   );
 
   return {
     posts, rankedPosts, seriesCatalog, creatorOwnSeries, watchedSeriesEpisodeIds, followedSeriesIds,
+    focusedPostId, focusedClipId, focusPublishedPost,
     handleMarkSeriesEpisodeWatched, handleToggleFollowSeries, handleEditPost, handleUpdateSeriesMeta, handleDeleteSeries,
     activeLens, setActiveLens, ownActiveItemsCount, maxProfileItems: MAX_ACTIVE_ITEMS_PER_PROFILE,
     isQuotaCleanupOpen, setIsQuotaCleanupOpen, shuffleDiscoveryFeed: () => setRandomSeed((s) => s + 1),

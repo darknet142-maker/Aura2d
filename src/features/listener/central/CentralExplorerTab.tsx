@@ -239,7 +239,10 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     </div>
 
                                     {/* Couche 4 : Pastille catégorie + Bouton + au 1er plan */}
-                                    <div className="depth-3d-actions absolute top-2 inset-x-2 flex items-center justify-between gap-1">
+                                    <div
+                                      data-preserve-light="true"
+                                      className="depth-3d-actions absolute top-2 inset-x-2 flex items-center justify-between gap-1"
+                                    >
                                       <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#120A2E] text-[8.5px] font-extrabold tracking-wide uppercase truncate shadow-sm">
                                         DROP PRO
                                       </span>
@@ -252,14 +255,20 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     </div>
 
                                     {/* Médaillon monogramme blanc pur centré */}
-                                    <div className="relative z-10 flex items-center justify-center pt-9 pb-2">
+                                    <div
+                                      data-preserve-light="true"
+                                      className="relative z-10 flex items-center justify-center pt-9 pb-2"
+                                    >
                                       <span className="w-11 h-11 rounded-full bg-white text-[#120A2E] text-sm font-black tracking-tight flex items-center justify-center shadow-[0_8px_18px_rgba(0,0,0,0.22)]">
                                         {catCard.monogram}
                                       </span>
                                     </div>
 
                                     {/* Couche 3 : Cartouche blanc net en bas (contraste 18:1) */}
-                                    <div className="depth-3d-content absolute bottom-2 inset-x-2">
+                                    <div
+                                      data-preserve-light="true"
+                                      className="depth-3d-content absolute bottom-2 inset-x-2"
+                                    >
                                       <div className="rounded-xl bg-white/95 backdrop-blur-sm px-2.5 py-1.5 text-center shadow-sm">
                                         <span className="text-[12px] sm:text-[12.5px] font-extrabold text-[#120A2E] leading-tight block truncate">
                                           {catCard.title}
@@ -342,9 +351,9 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         </span>
                                       </div>
 
-                                      {/* Couche 3 : Titre flottant en 3D */}
+                                      {/* Couche 3 : Titre flottant en 3D (blanc net sur voile sombre) */}
                                       <div className="depth-3d-content absolute bottom-3 left-3 right-3">
-                                        <span className="text-sm sm:text-base font-extrabold text-[#120A2E] leading-tight block drop-shadow">
+                                        <span className="text-sm sm:text-base font-extrabold text-white leading-tight block drop-shadow-sm">
                                           {genre}
                                         </span>
                                       </div>
@@ -510,6 +519,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           </div>
                                           <button
                                             type="button"
+                                            data-preserve-light="true"
                                             onClick={(e) => {
                                               e.stopPropagation();
                                               openUserTrackSheet(t.id);
@@ -972,6 +982,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       </div>
                                       <button
                                         type="button"
+                                        data-preserve-light="true"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           openUserTrackSheet(firstTrack.id);

@@ -113,18 +113,18 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         transition={SPRING_DRAWER}
         className="relative w-full max-w-[392px] pointer-events-auto text-[#F5F2EB] my-auto"
       >
-        {/* COQUE LUXE UNIFIÉE : BORDURE MÉTALLIQUE OR / CARMIN + ÉPURES SCULPTÉES */}
-        <div className="relative w-full rounded-[30px] p-[1.5px] bg-[linear-gradient(155deg,#FFF4BE_0%,#E4B03C_24%,#4B2714_48%,#C91D37_72%,#E6B240_92%,#FFF0B2_100%)] shadow-[0_28px_80px_rgba(0,0,0,0.85)]">
-          <div className="relative w-full rounded-[28.5px] bg-[#08090E] overflow-hidden">
+        {/* COQUE LUXE UNIFIÉE : BORDURE VIOLET ÉLECTRIQUE × OR SOLAIRE DROP */}
+        <div className="relative w-full rounded-[30px] p-[1.5px] bg-[linear-gradient(155deg,#FFE6A8_0%,#8B3DFF_28%,#681BFF_54%,#FF3D77_78%,#FFD36E_100%)] shadow-[0_28px_80px_rgba(32,12,88,0.72)]">
+          <div className="relative w-full rounded-[28.5px] bg-[#12092B] overflow-hidden">
             {/* BLOC SUPÉRIEUR HERO CASQUE : LOGO DROP (GAUCHE) + PILULE « MISE À JOUR » (DROITE) SUR LA MÊME SECTION */}
             <div
               data-testid="drop-update-headphones-hero"
-              className="drop-luxury-sheen relative px-4 sm:px-5 pt-4 pb-5 bg-[linear-gradient(180deg,#161116_0%,#0B0A10_62%,#07080D_100%)] overflow-hidden"
+              className="drop-luxury-sheen relative px-4 sm:px-5 pt-4 pb-5 bg-[linear-gradient(180deg,#241254_0%,#150B33_62%,#0E0724_100%)] overflow-hidden"
             >
-              {/* Éclairage ambiant studio : or chaleureux gauche, carmin subtil droite */}
+              {/* Éclairage ambiant studio : violet électrique radieux & or solaire */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_22%,rgba(235,178,52,0.20)_0%,transparent_52%),radial-gradient(ellipse_at_88%_38%,rgba(222,27,52,0.32)_0%,transparent_54%),radial-gradient(ellipse_at_50%_92%,rgba(235,178,52,0.14)_0%,transparent_48%)]"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_14%_22%,rgba(255,193,94,0.22)_0%,transparent_52%),radial-gradient(ellipse_at_88%_38%,rgba(139,61,255,0.42)_0%,transparent_54%),radial-gradient(ellipse_at_50%_92%,rgba(104,27,255,0.22)_0%,transparent_48%)]"
               />
 
               {/* Arches sculptées métalliques en arrière-plan du bloc casque */}
@@ -304,7 +304,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                     <div
                       id={`drop-update-changelog-panel-${uid}`}
                       data-testid="drop-update-changelog-box"
-                      className="mt-2 rounded-xl bg-[#0D0F16] border border-white/[0.09] px-3.5 py-3 max-h-[180px] overflow-y-auto"
+                      className="mt-2 rounded-xl bg-[#1A0F3B] border border-[#8B3DFF]/30 px-3.5 py-3 max-h-[180px] overflow-y-auto"
                     >
                       <ul
                         data-testid="drop-update-changelog-list"
@@ -337,7 +337,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                     className="h-2.5 w-full rounded-full bg-white/[0.08] border border-[#E5B84B]/30 overflow-hidden"
                   >
                     <motion.div
-                      className="h-full rounded-full bg-gradient-to-r from-[#DE1B34] via-[#F26545] to-[#F5CA5C]"
+                      className="h-full rounded-full bg-gradient-to-r from-[#8B3DFF] via-[#681BFF] to-[#FFD36E]"
                       initial={{ width: '8%' }}
                       animate={{ width: `${progressPct}%` }}
                       transition={{ duration: 0.35, ease: 'easeOut' }}
@@ -353,11 +353,11 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
                 </div>
               ) : (
                 <div className="pt-0.5">
-                  <div className="p-[2px] rounded-full bg-gradient-to-b from-[#FFE69A]/50 via-[#DE1B34]/40 to-[#8B5D10]/50">
+                  <div className="p-[2px] rounded-full bg-gradient-to-r from-[#FFE6A8]/65 via-[#8B3DFF]/60 to-[#FF3D77]/55">
                     <button
                       type="button"
                       onClick={onConfirmUpdate}
-                      className="w-full min-h-[48px] px-4 sm:px-5 rounded-full bg-[linear-gradient(180deg,#FF3B4E_0%,#DE1B34_44%,#A40E21_100%)] hover:brightness-110 active:scale-[0.99] border border-[#F5C856] text-white text-[13.5px] sm:text-[14px] font-extrabold tracking-tight shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.48),inset_0_-2px_5px_rgba(84,4,14,0.55)] flex items-center justify-between cursor-pointer transition"
+                      className="w-full min-h-[48px] px-4 sm:px-5 rounded-full bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_54%,#4F10E8_100%)] hover:brightness-110 active:scale-[0.99] border border-white/30 text-white text-[13.5px] sm:text-[14px] font-extrabold tracking-tight shadow-[0_12px_28px_-6px_rgba(104,27,255,0.6)] flex items-center justify-between cursor-pointer transition"
                     >
                       <span className="w-4 shrink-0" aria-hidden="true" />
                       <span className="inline-flex items-center gap-2.5">

@@ -78,9 +78,9 @@ const IDLE_SPECTRUM = [
 
 function getDropSpectrumBarColor(index: number, total: number): string {
   const ratio = index / Math.max(1, total - 1);
-  if (ratio < 0.45) return '#E5B857';
-  if (ratio < 0.78) return '#FFFFFF';
-  return '#EF233C';
+  if (ratio < 0.45) return '#8B3DFF';
+  if (ratio < 0.78) return '#FFC15E';
+  return '#FF2D6B';
 }
 
 /**
@@ -127,24 +127,24 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
     return (
       <div
         data-testid="studio-broadcast-pre-deck"
-        className="w-full max-w-[min(94vw,480px)] rounded-2xl bg-white/85 backdrop-blur-xl border border-[#DBD2FA] px-3.5 py-2.5 space-y-2.5"
+        className="w-full max-w-[min(94vw,480px)] rounded-2xl bg-white border border-[#DBD2FA] px-3.5 py-2.5 space-y-2.5 shadow-[0_10px_28px_-10px_rgba(76,29,149,0.18)]"
       >
-        {/* Départ au choix : Parler d'abord (musique prête) ou Drop immédiat */}
+        {/* Départ au choix : Parler d'abord (musique prête) ou Son au départ */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold text-[#120A2E] inline-flex items-center gap-1.5">
-            <Radio className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
+            <Radio className="w-3.5 h-3.5 text-[#681BFF] shrink-0" aria-hidden="true" />
             <span>Mix voix + son</span>
           </span>
 
-          <div className="inline-flex items-center p-0.5 rounded-full bg-black/60 border border-[#DBD2FA]">
+          <div className="inline-flex items-center p-0.5 rounded-full bg-[#F2EEFF] border border-[#DBD2FA]">
             <button
               type="button"
               data-testid="studio-start-mic-first-btn"
               onClick={() => onChangeStartWithMusicPlaying(false)}
-              className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
                 !startWithMusicPlaying
-                  ? 'bg-white text-[#080A0F]'
-                  : 'text-[#5E6582] hover:text-[#120A2E]'
+                  ? 'bg-[#681BFF] text-white shadow-sm'
+                  : 'text-[#4C22B8] hover:text-[#120A2E]'
               }`}
             >
               Parler d&apos;abord
@@ -153,10 +153,10 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
               type="button"
               data-testid="studio-start-music-now-btn"
               onClick={() => onChangeStartWithMusicPlaying(true)}
-              className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
+              className={`px-3 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
                 startWithMusicPlaying
-                  ? 'bg-[#EF233C] text-[#120A2E]'
-                  : 'text-[#5E6582] hover:text-[#120A2E]'
+                  ? 'bg-[#FF2D6B] text-white shadow-sm'
+                  : 'text-[#4C22B8] hover:text-[#120A2E]'
               }`}
             >
               Son au départ
@@ -177,9 +177,9 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
                 data-testid={`studio-audio-preset-${tile.id}`}
                 onClick={() => onChangeDuckPreset(tile.id)}
                 title={tile.desc}
-                className={`min-h-[46px] rounded-xl px-2 py-1.5 border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
+                className={`min-h-[44px] rounded-xl px-2 py-1.5 border flex flex-col items-center justify-center gap-1 transition cursor-pointer ${
                   active
-                    ? 'bg-white border-white text-[#080A0F]'
+                    ? 'bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_100%)] border-[#681BFF] text-white shadow-[0_6px_16px_-4px_rgba(104,27,255,0.45)]'
                     : 'bg-[#F7F4FF] border-[#E6DFFF] text-[#4C22B8] hover:text-[#120A2E] hover:bg-[#EAE2FF]'
                 }`}
               >
@@ -194,12 +194,12 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
         {duckPreset === 'OFF' && (
           <div
             data-testid="studio-manual-mix-panel"
-            className="rounded-xl bg-black/55 border border-[#E6DFFF] p-2.5 grid grid-cols-2 gap-3"
+            className="rounded-xl bg-[#F7F4FF] border border-[#DBD2FA] p-2.5 grid grid-cols-2 gap-3"
           >
-            <label className="space-y-1 text-[10.5px] text-[#5E6582]">
+            <label className="space-y-1 text-[10.5px] text-[#4C22B8]">
               <span className="flex items-center justify-between font-bold">
                 <span>Voix</span>
-                <strong className="text-[#B45309] font-mono tabular-nums">
+                <strong className="text-[#681BFF] font-mono tabular-nums">
                   {manualVoiceGainPct}%
                 </strong>
               </span>
@@ -212,10 +212,10 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
                 onChange={(e) => onChangeManualVoiceGainPct?.(Number(e.target.value))}
                 aria-label="Gain manuel de la voix"
                 data-testid="studio-manual-voice-slider"
-                className="w-full h-1.5 rounded-full accent-[#E5B857] bg-[#EAE2FF] cursor-pointer"
+                className="w-full h-1.5 rounded-full accent-[#681BFF] bg-[#EAE2FF] cursor-pointer"
               />
             </label>
-            <label className="space-y-1 text-[10.5px] text-[#5E6582]">
+            <label className="space-y-1 text-[10.5px] text-[#4C22B8]">
               <span className="flex items-center justify-between font-bold">
                 <span>Musique</span>
                 <strong className="text-[#120A2E] font-mono tabular-nums">
@@ -231,13 +231,13 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
                 onChange={(e) => onChangeManualMusicGainPct?.(Number(e.target.value))}
                 aria-label="Volume manuel de la musique"
                 data-testid="studio-manual-music-slider"
-                className="w-full h-1.5 rounded-full accent-[#EF233C] bg-[#EAE2FF] cursor-pointer"
+                className="w-full h-1.5 rounded-full accent-[#FF2D6B] bg-[#EAE2FF] cursor-pointer"
               />
             </label>
           </div>
         )}
 
-        <p className="text-[10.5px] text-[#3F445C] leading-snug">
+        <p className="text-[10.5px] text-[#3A3556] leading-snug">
           Tu peux <strong className="text-[#120A2E]">jouer ou couper la musique en direct</strong> pendant que tu parles : ta voix continue d&apos;enregistrer sans coupure.
         </p>
       </div>
@@ -248,12 +248,12 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
   return (
     <div
       data-testid="studio-broadcast-live-deck"
-      className="w-full max-w-[min(94vw,480px)] rounded-2xl bg-white/92 backdrop-blur-xl border border-[#DBD2FA] px-3.5 py-2.5 space-y-2.5"
+      className="w-full max-w-[min(94vw,480px)] rounded-2xl bg-white border border-[#DBD2FA] px-3.5 py-2.5 space-y-2.5 shadow-[0_12px_30px_-10px_rgba(76,29,149,0.22)]"
     >
-      {/* Spectre live DROP (Or / Blanc / Carmin) */}
+      {/* Spectre live DROP */}
       <div
         aria-hidden="true"
-        className="h-6 rounded-lg bg-black/60 border border-[#E6DFFF] px-2.5 flex items-center justify-between gap-1"
+        className="h-6 rounded-lg bg-[#171033] border border-[#34266B] px-2.5 flex items-center justify-between gap-1"
       >
         {bars.map((val, idx) => (
           <span
@@ -337,10 +337,10 @@ export const StudioBroadcastDeckBar: React.FC<StudioBroadcastDeckBarProps> = ({
           type="button"
           data-testid="studio-live-music-toggle"
           onClick={onToggleLiveMusic}
-          className={`flex-1 min-h-[46px] px-4 rounded-full text-xs sm:text-[13px] font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer ${
+          className={`flex-1 min-h-[46px] px-4 rounded-full text-xs sm:text-[13px] font-black inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer shadow-md ${
             telemetry.isMusicPlaying
-              ? 'bg-[#EF233C] hover:bg-[#d91e34] text-[#120A2E]'
-              : 'bg-white hover:bg-[#ECEFF5] text-[#080A0F]'
+              ? 'bg-[#FF2D6B] hover:bg-[#E11D62] text-white'
+              : 'bg-[linear-gradient(135deg,#8B3DFF_0%,#681BFF_100%)] hover:brightness-110 text-white'
           }`}
         >
           {telemetry.isMusicPlaying ? (

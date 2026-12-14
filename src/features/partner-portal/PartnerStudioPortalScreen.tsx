@@ -24,6 +24,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { CoverArtwork, DropOfficialLogo } from '../../components/CoverArtwork';
+import { ThemeModeToggleButton } from '../../shared/ui/ThemeModeToggleButton';
 import {
   DropCrownIcon,
   DropProDBadge,
@@ -956,6 +957,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
               <span className="hidden md:inline">Chat Pro</span>
             </button>
           )}
+          <ThemeModeToggleButton variant="icon" />
           <button
             type="button"
             onClick={() => void fetchDashboard()}

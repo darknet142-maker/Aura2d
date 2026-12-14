@@ -59,7 +59,7 @@ const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
   POST_REMOVED: { label: 'Contenu retiré', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' },
   COMMENT_REMOVED: { label: 'Commentaire retiré', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35' },
   KEEP_CENSORED: { label: 'Censure maintenue', cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35' },
-  APPROVED_RESTORED: { label: 'Vérifié & maintenu', cls: 'bg-white/10 text-[#CBD5E1] border-white/15' },
+  APPROVED_RESTORED: { label: 'Vérifié & maintenu', cls: 'bg-[#F2EEFF] text-[#4C22B8] border-[#DBD2FA]' },
   DISMISSED: { label: 'Classé sans suite', cls: 'bg-white/10 text-[#94A3B8] border-white/15' },
 };
 
@@ -474,7 +474,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                         </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-[#D4D8E3] line-clamp-2">{post.caption}</p>
+                      <p className="text-xs text-[#3A3556] line-clamp-2">{post.caption}</p>
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#E6DFFF] text-[11px] text-[#5E6582]">

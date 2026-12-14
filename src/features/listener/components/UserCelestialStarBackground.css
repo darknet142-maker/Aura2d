@@ -30,3 +30,21 @@
     linear-gradient(242deg, transparent 22%, rgba(104, 27, 255, 0.20) 38%, rgba(192, 132, 252, 0.26) 48%, transparent 62%);
   opacity: 0.9;
 }
+
+/* Mode sombre radieux : soie velours violet électrique profond */
+html[data-theme='dark'] .celestial-star-container {
+  background:
+    radial-gradient(ellipse 68% 58% at 10% 10%, rgba(104, 27, 255, 0.56) 0%, transparent 58%),
+    radial-gradient(ellipse 62% 52% at 92% 10%, rgba(155, 81, 255, 0.46) 0%, transparent 56%),
+    radial-gradient(ellipse 52% 48% at 50% 45%, rgba(45, 24, 98, 0.65) 0%, transparent 68%),
+    radial-gradient(ellipse 68% 55% at 14% 92%, rgba(92, 24, 242, 0.52) 0%, transparent 58%),
+    radial-gradient(ellipse 56% 48% at 88% 88%, rgba(236, 72, 153, 0.26) 0%, transparent 58%),
+    linear-gradient(135deg, #090518 0%, #130A2E 42%, #190D3B 72%, #0B061C 100%);
+}
+
+html[data-theme='dark'] .celestial-stars-stage {
+  background:
+    linear-gradient(118deg, transparent 18%, rgba(139, 61, 255, 0.16) 32%, rgba(196, 150, 255, 0.12) 42%, transparent 56%),
+    linear-gradient(242deg, transparent 22%, rgba(104, 27, 255, 0.14) 38%, rgba(236, 72, 153, 0.10) 48%, transparent 62%);
+  opacity: 0.85;
+}

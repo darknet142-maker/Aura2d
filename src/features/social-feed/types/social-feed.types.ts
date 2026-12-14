@@ -21,17 +21,25 @@ export interface ReactStickerOverlayItem {
   yPct: number;
 }
 
+export type ReactSeriesContributionType = 'AUTHOR_EPISODE' | 'COMMUNITY_REPLY';
+
 export interface ReactSeriesMetadata {
-  /** Identifiant unique partagé par tous les épisodes de la même série Réact. */
+  /** Identifiant unique partagé par tous les épisodes et réponses vidéo du même fil Réact. */
   seriesId: string;
-  /** Titre de la série (ex. « Décryptage AKALEZE »). */
+  /** Titre de la série ou du fil collaboratif (ex. « Décryptage AKALEZE »). */
   seriesTitle: string;
-  /** Numéro de l'épisode (1, 2, 3…). */
+  /** Numéro de l'épisode ou de la contribution (1, 2, 3…). */
   episodeNumber: number;
   /** Nombre total d'épisodes prévus (optionnel, ex. 3 pour « Ép. 1 / 3 »). */
   plannedTotalEpisodes?: number | null;
   /** Titre court spécifique à cet épisode (ex. « L’intro qui choque »). */
   episodeTitle?: string;
+  /** Distingue une suite officielle de l'auteur d'une réponse vidéo communautaire dans le même lecteur. */
+  contributionType?: ReactSeriesContributionType;
+  /** ID du post racine (permet de transformer un React simple en série ou d'y attacher des réponses vidéo). */
+  rootPostId?: string;
+  /** Nom de l'auteur auquel la réponse vidéo répond. */
+  replyToAuthorName?: string;
 }
 
 export interface StudioSeriesLaunchContext {
@@ -39,6 +47,9 @@ export interface StudioSeriesLaunchContext {
   seriesTitle: string;
   nextEpisodeNumber: number;
   plannedTotalEpisodes?: number | null;
+  contributionType?: ReactSeriesContributionType;
+  rootPostId?: string;
+  replyToAuthorName?: string;
 }
 export type ViralCohortTier = 1 | 2 | 3;
 
