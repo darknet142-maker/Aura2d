@@ -415,17 +415,17 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 onClose();
                 onOpenUserProfile(c.authorId);
               }}
-              className="text-xs font-semibold text-[#F4F5F7] hover:underline truncate cursor-pointer"
+              className="text-xs font-semibold text-[#08051B] hover:underline truncate cursor-pointer"
             >
               {c.authorName}
             </button>
-            <span className="text-[11px] text-[#6B7285]" aria-hidden="true">
+            <span className="text-[11px] text-[#5E6582]" aria-hidden="true">
               ·
             </span>
             <time
               dateTime={c.createdAtIso}
               title={exactTime}
-              className="text-[11px] text-[#6B7285] shrink-0 tabular-nums"
+              className="text-[11px] text-[#5E6582] shrink-0 tabular-nums"
             >
               {relTime}
             </time>
@@ -442,7 +442,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
           )}
 
           {c.body ? (
-            <p className="text-[13.5px] leading-relaxed text-[#E6E8EE] break-words">
+            <p className="text-[13.5px] leading-relaxed text-[#3F445C] break-words">
               <CensoredSafeText text={c.body} approvedByAdmin={Boolean(c.censorApprovedByAdmin)} />
             </p>
           ) : null}
@@ -455,7 +455,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 aria-pressed={liked}
                 aria-label={`Aimer le commentaire de ${c.authorName} (${c.likedByUserIds.length})`}
                 className={`inline-flex items-center gap-1 text-xs py-1 transition-colors duration-150 cursor-pointer ${
-                  liked ? 'text-[#DE1B34] font-medium' : 'text-[#8F96A8] hover:text-[#F4F5F7]'
+                  liked ? 'text-[#5448EE] font-medium' : 'text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 <ThumbsUp className={`w-3.5 h-3.5 ${liked ? 'fill-current' : ''}`} strokeWidth={1.5} />
@@ -466,7 +466,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             <button
               type="button"
               onClick={() => startReply(c)}
-              className="inline-flex items-center gap-1 text-xs py-1 text-[#8F96A8] hover:text-[#F4F5F7] transition-colors duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs py-1 text-[#5E6582] hover:text-[#08051B] transition-colors duration-150 cursor-pointer"
             >
               <CornerDownRight className="w-3.5 h-3.5" strokeWidth={1.5} />
               <span>Répondre</span>
@@ -490,10 +490,10 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 aria-label={`Signaler le commentaire de ${c.authorName}`}
                 className={`inline-flex items-center gap-1 text-xs py-1 transition-colors duration-150 ${
                   reportedCommentIds[c.id]
-                    ? 'text-amber-300 cursor-default'
+                    ? 'text-[#B45309] cursor-default'
                     : isReportingThis
-                      ? 'text-rose-300 font-semibold cursor-pointer'
-                      : 'text-[#6B7285] hover:text-[#F87171] cursor-pointer'
+                      ? 'text-[#BE1847] font-semibold cursor-pointer'
+                      : 'text-[#5E6582] hover:text-[#F87171] cursor-pointer'
                 }`}
               >
                 <Flag className="w-3 h-3" strokeWidth={1.6} aria-hidden="true" />
@@ -505,9 +505,9 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
           {isReportingThis && !reportedCommentIds[c.id] && (
             <div
               data-testid={`comment-report-picker-${c.id}`}
-              className="mt-1.5 rounded-xl bg-[#111522] border border-rose-500/35 p-2.5 space-y-2"
+              className="mt-1.5 rounded-xl bg-[#EEF0F8] border border-[#FF4775]/40 p-2.5 space-y-2"
             >
-              <p className="text-[11px] font-bold text-rose-200">
+              <p className="text-[11px] font-bold text-[#BE1847]">
                 Motif du signalement à la modération DROP :
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -518,8 +518,8 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                     onClick={() => setSelectedReportReason(r.id)}
                     className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold border transition cursor-pointer ${
                       selectedReportReason === r.id
-                        ? 'bg-rose-500/20 border-rose-400 text-white'
-                        : 'bg-[#090C14] border-white/[0.08] text-[#9CA3B8] hover:text-white'
+                        ? 'bg-[#FFF0F4] border-rose-400 text-[#08051B]'
+                        : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                     }`}
                   >
                     {r.label}
@@ -533,20 +533,20 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 onChange={(e) => setReportExplanation(e.target.value)}
                 placeholder="Expliquez brièvement le problème pour la modération (optionnel)…"
                 aria-label="Explication du signalement"
-                className="w-full rounded-lg bg-[#090C14] border border-white/[0.1] px-2.5 py-1.5 text-[11px] text-white placeholder-[#6B7285] focus:outline-none focus:border-rose-400 resize-none"
+                className="w-full rounded-lg bg-[#F4F5FA] border border-[#D5DAEE] px-2.5 py-1.5 text-[11px] text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-rose-400 resize-none"
               />
               <div className="flex items-center justify-end gap-2 pt-0.5">
                 <button
                   type="button"
                   onClick={() => setReportingCommentId(null)}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] text-[#9CA3B8] hover:text-white cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSubmitCommentReport(c)}
-                  className="px-3 py-1.5 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-[11px] font-bold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white text-[11px] font-bold cursor-pointer"
                 >
                   Confirmer le signalement
                 </button>
@@ -564,16 +564,16 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
       onClose={onClose}
       title={post ? `Commentaires sur ${post.target.title}` : 'Commentaires'}
       description="Discussion écrite et notes vocales de la communauté autour de la publication"
-      contentClassName="w-full max-w-lg max-h-[86dvh] rounded-t-3xl sm:rounded-2xl bg-[#0D1018] border border-white/[0.1] flex flex-col overflow-hidden focus:outline-none"
+      contentClassName="w-full max-w-lg max-h-[86dvh] rounded-t-3xl sm:rounded-2xl bg-white border border-[#D5DAEE] flex flex-col overflow-hidden focus:outline-none"
     >
       {post && (
         <>
-          <div className="px-4 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 py-3.5 border-b border-[#E2E5F1] flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[#F4F5F7] truncate tabular-nums">
+              <h3 className="text-sm font-semibold text-[#2E2A68] truncate tabular-nums">
                 Commentaires ({post.comments.length})
               </h3>
-              <p className="text-xs text-[#8F96A8] truncate">
+              <p className="text-xs text-[#5E6582] truncate">
                 Autour de « {post.target.title} » · Texte &amp; notes vocales
               </p>
             </div>
@@ -581,7 +581,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Fermer les commentaires"
-              className="w-10 h-10 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center shrink-0 cursor-pointer"
+              className="w-10 h-10 rounded-xl text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
@@ -589,7 +589,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
 
           <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
             {rootComments.length === 0 ? (
-              <p className="text-xs text-[#8F96A8] text-center py-10">
+              <p className="text-xs text-[#5E6582] text-center py-10">
                 Aucun commentaire pour le moment. Écrivez ou enregistrez une note vocale sur «{' '}
                 {post.target.title} ».
               </p>
@@ -600,7 +600,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   <div key={root.id} className="space-y-3">
                     {renderCommentRow(root)}
                     {replies.length > 0 && (
-                      <div className="ml-4 pl-3 border-l border-white/[0.08] space-y-3">
+                      <div className="ml-4 pl-3 border-l border-[#E2E5F1] space-y-3">
                         {replies.map((reply) => renderCommentRow(reply))}
                       </div>
                     )}
@@ -612,20 +612,20 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
 
           <form
             onSubmit={handleSend}
-            className="p-3.5 border-t border-white/[0.08] bg-[#090B11] space-y-2 shrink-0"
+            className="p-3.5 border-t border-[#E2E5F1] bg-white space-y-2 shrink-0"
           >
             {replyingTo && (
-              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#131722] text-xs text-[#C9CED9]">
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] text-xs text-[#5E6582]">
                 <span className="truncate">
                   Réponse à{' '}
-                  <strong className="font-semibold text-[#F4F5F7]">{replyingTo.authorName}</strong>
-                  <span className="text-[#8F96A8]"> (texte ou note vocale)</span>
+                  <strong className="font-semibold text-[#08051B]">{replyingTo.authorName}</strong>
+                  <span className="text-[#5E6582]"> (texte ou note vocale)</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setReplyingTo(null)}
                   aria-label="Annuler la réponse"
-                  className="text-[#8F96A8] hover:text-[#F4F5F7] cursor-pointer"
+                  className="text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
@@ -635,14 +635,14 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             {voiceError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200 flex items-center justify-between gap-2"
+                className="rounded-xl border border-[#FF4775]/40 bg-[#FFF0F4] px-3 py-2 text-[11px] text-[#BE1847] flex items-center justify-between gap-2"
               >
                 <span>{voiceError}</span>
                 <button
                   type="button"
                   onClick={() => setVoiceError(null)}
                   aria-label="Fermer l’erreur micro"
-                  className="text-rose-300 hover:text-white cursor-pointer"
+                  className="text-[#BE1847] hover:text-[#08051B] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -653,10 +653,10 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             {isRecordingVoice && (
               <div
                 data-testid="voice-note-recording-bar"
-                className="rounded-xl border border-[#DE1B34]/50 bg-[#180C10] px-3 py-2.5 flex items-center gap-2.5"
+                className="rounded-xl border border-[#5448EE]/50 bg-[#EEF0F8] px-3 py-2.5 flex items-center gap-2.5"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-[#DE1B34] animate-pulse shrink-0" />
-                <span className="text-xs font-extrabold text-white tabular-nums shrink-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#5448EE] animate-pulse shrink-0" />
+                <span className="text-xs font-extrabold text-[#08051B] tabular-nums shrink-0">
                   {formatRecordingTimer(voiceElapsedSec)} / 0:{MAX_VOICE_NOTE_SECONDS}
                 </span>
                 <div className="flex-1 h-5 flex items-center gap-[2px] overflow-hidden" aria-hidden="true">
@@ -672,7 +672,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   type="button"
                   onClick={cancelVoiceRecording}
                   aria-label="Annuler la note vocale"
-                  className="w-9 h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#C9CED9] flex items-center justify-center shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#5E6582] flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -680,7 +680,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   type="button"
                   onClick={stopVoiceRecording}
                   aria-label="Arrêter l’enregistrement vocal"
-                  className="min-h-[36px] px-3 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="min-h-[36px] px-3 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Square className="w-3 h-3 fill-current" />
                   <span>Stop</span>
@@ -689,7 +689,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             )}
 
             {uploadingVoice && (
-              <p className="text-[11px] text-[#E5B857] font-semibold px-1">
+              <p className="text-[11px] text-[#B45309] font-semibold px-1">
                 Préparation et sauvegarde cloud de la note vocale…
               </p>
             )}
@@ -713,7 +713,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                   type="button"
                   onClick={() => setRecordedVoice(null)}
                   aria-label="Supprimer cette note vocale"
-                  className="w-10 h-10 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 text-[#9CA3B8] hover:text-rose-300 flex items-center justify-center shrink-0 cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-[#EEF0F8] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center shrink-0 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -726,15 +726,15 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 data-testid="comment-policy-warning"
                 className={`rounded-xl border px-3 py-2 text-[11px] space-y-0.5 ${
                   draftPolicyCheck.hasScripts
-                    ? 'bg-rose-500/15 border-rose-500/45 text-rose-100'
+                    ? 'bg-[#FFF0F4] border-rose-500/45 text-rose-100'
                     : 'bg-amber-500/12 border-amber-400/45 text-amber-100'
                 }`}
               >
                 <div className="flex items-center gap-1.5 font-extrabold">
                   {draftPolicyCheck.hasScripts ? (
-                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#E0285A] shrink-0" aria-hidden="true" />
                   ) : (
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {draftPolicyCheck.hasScripts
@@ -767,10 +767,10 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                 title="Note vocale (30 s max, gratuit)"
                 className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#F2C45A] ${
                   isRecordingVoice
-                    ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
+                    ? 'bg-[#5448EE] border-[#5448EE] text-white'
                     : recordedVoice
-                      ? 'bg-[#E5B857]/15 border-[#E5B857]/45 text-[#F2C45A]'
-                      : 'bg-[#131722] border-white/[0.1] text-[#E5B857] hover:bg-[#1B2030] hover:border-[#E5B857]/40'
+                      ? 'bg-[#E5B857]/15 border-[#E5B857]/45 text-[#B45309]'
+                      : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#B45309] hover:bg-[#E4E7F4] hover:border-[#E5B857]/40'
                 }`}
               >
                 {isRecordingVoice ? (
@@ -796,7 +796,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                       ? `Répondre à ${replyingTo.authorName}…`
                       : `Écrire ou envoyer une note vocale…`
                 }
-                className="flex-1 min-w-0 min-h-[44px] bg-[#131722] border border-white/[0.1] rounded-xl px-3.5 text-sm text-[#F4F5F7] placeholder-[#6B7285] focus:outline-none focus:border-[#DE1B34]"
+                className="flex-1 min-w-0 min-h-[44px] bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl px-3.5 text-sm text-[#08051B] placeholder-[#6B7285] focus:outline-none focus:border-[#5448EE]"
               />
 
               <button
@@ -808,7 +808,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
                     ? needsDraftPolicyConfirm
                       ? 'bg-amber-500 hover:bg-amber-400 text-[#080A0F] font-extrabold'
                       : 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold'
-                    : 'bg-[#DE1B34] hover:bg-[#c8182f] text-white'
+                    : 'bg-[#5448EE] hover:bg-[#c8182f] text-white'
                 }`}
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -823,7 +823,7 @@ export const RecoCommentsDrawer: React.FC<RecoCommentsDrawerProps> = ({
             </div>
 
             {draft.length > 320 && (
-              <p className="text-[11px] text-[#8F96A8] text-right tabular-nums">
+              <p className="text-[11px] text-[#5E6582] text-right tabular-nums">
                 {draft.length} / {MAX_COMMENT_LENGTH}
               </p>
             )}

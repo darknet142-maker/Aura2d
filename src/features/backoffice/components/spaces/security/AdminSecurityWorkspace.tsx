@@ -61,20 +61,20 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
       <SuperAdminGodVaultPanel />
 
       {/* Journal d'Audit Serveur connecté à GET /api/admin/audit-logs */}
-      <section className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3 font-mono">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+      <section className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3 font-mono">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
           <div className="flex items-center gap-2">
             <ShieldAlert
-              className={`w-4 h-4 ${alertCount > 0 ? 'text-rose-400' : 'text-emerald-400'}`}
+              className={`w-4 h-4 ${alertCount > 0 ? 'text-[#E0285A]' : 'text-[#0D9488]'}`}
             />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
               Journal d&apos;Audit Sécurité &amp; Intrusions (Serveur)
             </h3>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-bold border tabular-nums ${
                 alertCount > 0
-                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  ? 'bg-[#FFF0F4] text-[#BE1847] border-[#FF4775]/40'
+                  : 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
               }`}
             >
               {alertCount} refus/erreur(s)
@@ -87,8 +87,8 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               onClick={() => setFilterMode('ALL')}
               className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
                 filterMode === 'ALL'
-                  ? 'bg-white/15 text-white'
-                  : 'bg-[#07090E] text-[#94A3B8] hover:text-white border border-white/10'
+                  ? 'bg-[#E4E7F4] text-[#08051B]'
+                  : 'bg-[#EEF0F8] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
               }`}
             >
               Tous ({auditLogs.length})
@@ -98,8 +98,8 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               onClick={() => setFilterMode('ALERT')}
               className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
                 filterMode === 'ALERT'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  : 'bg-[#07090E] text-[#94A3B8] hover:text-white border border-white/10'
+                  ? 'bg-[#FFF0F4] text-[#BE1847] border border-[#FF4775]/40'
+                  : 'bg-[#EEF0F8] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
               }`}
             >
               Alertes ({alertCount})
@@ -107,7 +107,7 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
             <button
               type="button"
               onClick={() => void fetchAuditLogs()}
-              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#07090E] border border-white/10 text-[#CBD5E1] hover:text-white flex items-center gap-1"
+              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#EEF0F8] border border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B] flex items-center gap-1"
             >
               <RefreshCw className={`w-3 h-3 ${loadingLogs ? 'animate-spin' : ''}`} />
               <span>Actualiser</span>
@@ -117,11 +117,11 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
 
         <div className="max-h-64 overflow-y-auto space-y-1.5 pr-0.5">
           {loadingLogs && auditLogs.length === 0 ? (
-            <div className="p-4 text-center text-[11px] text-[#94A3B8]">
+            <div className="p-4 text-center text-[11px] text-[#5E6582]">
               Chargement du journal d&apos;audit serveur...
             </div>
           ) : visibleLogs.length === 0 ? (
-            <div className="p-4 text-center text-[11px] text-[#94A3B8]">
+            <div className="p-4 text-center text-[11px] text-[#5E6582]">
               Aucun événement dans ce filtre.
             </div>
           ) : (
@@ -130,21 +130,21 @@ export const AdminSecurityWorkspace: React.FC<AdminSecurityWorkspaceProps> = ({ 
               return (
                 <div
                   key={entry.id}
-                  className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] flex flex-wrap items-center justify-between gap-2 text-[11px]"
+                  className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-2 text-[11px]"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className={`px-1.5 py-0.5 rounded text-[9px] font-black border shrink-0 ${
                         isAlert
-                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          ? 'bg-[#FFF0F4] text-[#BE1847] border-[#FF4775]/40'
+                          : 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
                       }`}
                     >
                       {entry.outcome}
                     </span>
-                    <span className="font-bold text-white truncate">{entry.action}</span>
+                    <span className="font-bold text-[#08051B] truncate">{entry.action}</span>
                     {entry.targetResource && (
-                      <span className="text-[#94A3B8] truncate hidden sm:inline">
+                      <span className="text-[#5E6582] truncate hidden sm:inline">
                         · {entry.targetResource}
                       </span>
                     )}

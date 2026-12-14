@@ -15,7 +15,7 @@ export interface FeedAvatarProps {
 export const FeedAvatar: React.FC<FeedAvatarProps> = ({ initials, size = 'md', className = '' }) => (
   <span
     aria-hidden="true"
-    className={`${SIZE_CLASS[size]} shrink-0 rounded-full bg-[#1A2030] text-[#C9CED9] font-medium flex items-center justify-center select-none ${className}`}
+    className={`${SIZE_CLASS[size]} shrink-0 rounded-full bg-[#EEF0F8] text-[#5E6582] font-medium flex items-center justify-center select-none ${className}`}
   >
     {initials.slice(0, 2).toUpperCase()}
   </span>

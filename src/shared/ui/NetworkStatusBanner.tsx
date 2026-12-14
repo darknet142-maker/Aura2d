@@ -147,11 +147,11 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
           <button
             type="button"
             onClick={() => setIsMinimized(false)}
-            className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0D1017]/95 border border-[#E5B84B]/60 shadow-[0_12px_32px_rgba(0,0,0,0.75)] backdrop-blur-xl flex items-center gap-2 text-[11.5px] font-bold text-[#F6E6BC] cursor-pointer hover:bg-[#141824] transition"
+            className="min-h-[38px] px-4 py-1.5 rounded-full bg-white/98 border border-[#5448EE]/45 shadow-[0_12px_30px_rgba(8,5,27,0.16)] backdrop-blur-xl flex items-center gap-2 text-[11.5px] font-bold text-[#2E2A68] cursor-pointer hover:bg-[#EEECFD] transition"
           >
-            <WifiOff className="w-3.5 h-3.5 text-[#E5B84B] shrink-0" aria-hidden="true" />
+            <WifiOff className="w-3.5 h-3.5 text-[#FF4775] shrink-0" aria-hidden="true" />
             <span>Hors connexion · Session conservée</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#E5B84B] shrink-0" aria-hidden="true" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#5448EE] shrink-0" aria-hidden="true" />
           </button>
         </div>
       );
@@ -164,24 +164,24 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
         data-testid="network-status-offline"
         className="fixed top-3.5 left-1/2 -translate-x-1/2 z-[180] w-[calc(100vw-24px)] max-w-[420px] pointer-events-auto"
       >
-        <div className="rounded-[22px] p-[1px] bg-[linear-gradient(145deg,rgba(245,202,92,0.72)_0%,rgba(222,27,52,0.35)_52%,rgba(245,202,92,0.55)_100%)] shadow-[0_24px_64px_rgba(0,0,0,0.86)]">
-          <div className="rounded-[21px] bg-[#0B0D14]/98 backdrop-blur-xl px-4 py-3.5 text-[#F5F2EB] space-y-3">
+        <div className="rounded-[22px] p-[1.5px] bg-[linear-gradient(145deg,#5448EE_0%,#35CCF0_55%,#FF4775_100%)] shadow-[0_22px_54px_rgba(8,5,27,0.18)]">
+          <div className="rounded-[20.5px] bg-white px-4 py-3.5 text-[#08051B] space-y-3">
             {/* En-tête de la carte hors-connexion */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#E5B84B]/12 border border-[#E5B84B]/40 flex items-center justify-center text-[#F3C85A] shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/35 flex items-center justify-center text-[#E0285A] shrink-0">
                   <WifiOff className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-[13.5px] font-extrabold tracking-tight text-white">
+                    <h2 className="text-[13.5px] font-extrabold tracking-tight text-[#08051B]">
                       Connexion internet interrompue
                     </h2>
-                    <span className="px-2 py-0.5 rounded-full bg-[#E5B84B]/15 border border-[#E5B84B]/45 text-[9.5px] font-bold uppercase tracking-wider text-[#F6E2AE]">
+                    <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] border border-[#FF4775]/35 text-[9.5px] font-bold uppercase tracking-wider text-[#D41E4E]">
                       Hors-ligne
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#B8C0D2] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-[#2E2A68] font-medium mt-0.5 leading-snug">
                     Votre session DROP reste active — vous n&apos;êtes pas déconnecté.
                   </p>
                 </div>
@@ -192,24 +192,24 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
                 aria-label="Réduire la carte hors-connexion"
                 data-testid="network-offline-minimize-btn"
                 onClick={() => setIsMinimized(true)}
-                className="min-w-[32px] min-h-[32px] rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 flex items-center justify-center text-[#B8C0D2] hover:text-white cursor-pointer shrink-0 transition"
+                className="min-w-[32px] min-h-[32px] rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] flex items-center justify-center text-[#4D5470] hover:text-[#08051B] cursor-pointer shrink-0 transition"
               >
                 <ChevronUp className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Détails clairs sur ce qui reste accessible */}
-            <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] px-3 py-2.5 space-y-1.5 text-[11.5px] text-[#DCE1EC]">
+            <div className="rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] px-3 py-2.5 space-y-1.5 text-[11.5px] text-[#3F445C]">
               <div className="flex items-center gap-2">
-                <HardDriveDownload className="w-3.5 h-3.5 text-[#E5B84B] shrink-0" aria-hidden="true" />
+                <HardDriveDownload className="w-3.5 h-3.5 text-[#5448EE] shrink-0" aria-hidden="true" />
                 <span>
                   {offlineDownloadedCount > 0
                     ? `Seuls vos ${offlineDownloadedCount} titre${offlineDownloadedCount > 1 ? 's' : ''} déjà téléchargé${offlineDownloadedCount > 1 ? 's' : ''} restent lisibles hors ligne.`
                     : 'Aucun titre téléchargé disponible : la lecture reprendra dès le retour du réseau.'}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[#A7B0C4]">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-[#5E6582]">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488] shrink-0" aria-hidden="true" />
                 <span>
                   {queuedOfflinePlaysCount > 0
                     ? `${queuedOfflinePlaysCount} écoute${queuedOfflinePlaysCount > 1 ? 's' : ''} hors-ligne en attente — synchronisation automatique au retour d'internet.`
@@ -219,7 +219,7 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
             </div>
 
             {checkFeedback && (
-              <p className="text-[11px] text-amber-300 font-medium px-0.5">{checkFeedback}</p>
+              <p className="text-[11px] text-[#E0285A] font-semibold px-0.5">{checkFeedback}</p>
             )}
 
             {/* Actions */}
@@ -229,7 +229,7 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
                 data-testid="network-offline-retry-btn"
                 disabled={isChecking}
                 onClick={() => void handleManualCheck()}
-                className="flex-1 min-h-[38px] px-3.5 rounded-xl bg-gradient-to-b from-[#F4CA60] to-[#D69B24] hover:brightness-105 text-[#090B10] text-[12px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition"
+                className="flex-1 min-h-[38px] px-3.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-[12px] font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`}
@@ -240,7 +240,7 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
               <button
                 type="button"
                 onClick={() => setIsMinimized(true)}
-                className="min-h-[38px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 text-[11.5px] font-bold text-[#E2E6F0] cursor-pointer transition"
+                className="min-h-[38px] px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D8DDF0] text-[11.5px] font-bold text-[#2E2A68] cursor-pointer transition"
               >
                 Réduire
               </button>
@@ -256,10 +256,10 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
       role="status"
       aria-live="polite"
       data-testid="network-status-online"
-      className="fixed top-3 left-1/2 -translate-x-1/2 z-[180] max-w-[94vw] px-4 py-2 rounded-full bg-[#091510]/96 border border-emerald-400/55 shadow-[0_14px_36px_rgba(0,0,0,0.7)] backdrop-blur-xl flex items-center gap-2 text-[11.5px] font-bold text-emerald-200"
+      className="fixed top-3 left-1/2 -translate-x-1/2 z-[180] max-w-[94vw] px-4 py-2 rounded-full bg-[#E9FBF7] border border-[#0D9488]/45 shadow-[0_12px_28px_rgba(8,5,27,0.14)] backdrop-blur-xl flex items-center gap-2 text-[11.5px] font-bold text-[#0F766E]"
     >
-      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-      <Wifi className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
+      <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0" aria-hidden="true" />
+      <Wifi className="w-3.5 h-3.5 text-[#0D9488] shrink-0" aria-hidden="true" />
       <span>Connexion rétablie · Synchronisation DROP active</span>
     </div>
   );

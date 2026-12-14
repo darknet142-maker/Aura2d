@@ -1646,7 +1646,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
   return (
     <div
       data-testid="react-studio-shell"
-      className="fixed inset-0 z-[150] w-full h-[100dvh] max-h-[100dvh] bg-[#080A0D] overflow-hidden select-none flex flex-col justify-between"
+      data-dark-surface="true"
+      className="fixed inset-0 z-[150] w-full h-[100dvh] max-h-[100dvh] bg-[#08051B] overflow-hidden select-none flex flex-col justify-between"
     >
       {/* Canvas 1080×1080 invisibles pour l'enregistrement temps réel */}
       <canvas ref={exportWatermarkedCanvasRef} width={CANVAS_W} height={CANVAS_H} className="hidden" />
@@ -1692,15 +1693,15 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 {/* Cadre repère 1:1 centré (1080×1080) */}
                 {showFramingGrid && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
-                    <div className="w-[min(90vw,460px)] aspect-square border border-white/25 rounded-2xl grid grid-cols-3 grid-rows-3">
-                      <div className="border-r border-b border-white/10" />
-                      <div className="border-r border-b border-white/10" />
-                      <div className="border-b border-white/10" />
-                      <div className="border-r border-b border-white/10" />
-                      <div className="border-r border-b border-white/10" />
-                      <div className="border-b border-white/10" />
-                      <div className="border-r border-white/10" />
-                      <div className="border-r border-white/10" />
+                    <div className="w-[min(90vw,460px)] aspect-square border border-[#CBD0E4] rounded-2xl grid grid-cols-3 grid-rows-3">
+                      <div className="border-r border-b border-[#E2E5F1]" />
+                      <div className="border-r border-b border-[#E2E5F1]" />
+                      <div className="border-b border-[#E2E5F1]" />
+                      <div className="border-r border-b border-[#E2E5F1]" />
+                      <div className="border-r border-b border-[#E2E5F1]" />
+                      <div className="border-b border-[#E2E5F1]" />
+                      <div className="border-r border-[#E2E5F1]" />
+                      <div className="border-r border-[#E2E5F1]" />
                       <div />
                     </div>
                   </div>
@@ -1709,12 +1710,12 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 {cameraError && !cameraReady && (
                   <div className="absolute inset-0 z-20 flex items-center justify-center px-5">
                     <div className="w-full max-w-xs flex flex-col items-center gap-3 bg-[#0C0F14]/95 backdrop-blur-xl rounded-2xl border border-white/12 p-5 text-center">
-                      <div className="w-12 h-12 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[#E5B857]">
+                      <div className="w-12 h-12 rounded-full bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center text-[#B45309]">
                         <Camera className="w-6 h-6" />
                       </div>
                       <div>
-                        <p className="text-sm font-extrabold text-white">Caméra indisponible</p>
-                        <p className="text-[11px] text-[#9CA3B8] mt-1">
+                        <p className="text-sm font-extrabold text-[#3F445C]">Caméra indisponible</p>
+                        <p className="text-[11px] text-[#3F445C] mt-1">
                           Active la caméra ou passe en mode Audio React.
                         </p>
                       </div>
@@ -1767,10 +1768,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                     />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-black text-white font-mono tabular-nums">
+                    <span className="text-3xl font-black text-[#08051B] font-mono tabular-nums">
                       00:{remainingSec.toString().padStart(2, '0')}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5B857]">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#B45309]">
                       {isRecording ? 'En direct' : 'Audio React.'}
                     </span>
                   </div>
@@ -1796,7 +1797,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   )}
                 </div>
 
-                <p className="text-xs font-bold text-[#A3A9BA] text-center max-w-[280px] truncate">
+                <p className="text-xs font-bold text-[#3F445C] text-center max-w-[280px] truncate">
                   {activeTarget.kind === 'TOPIC'
                     ? `Sujet · ${activeTarget.title}`
                     : `${activeTarget.title} — ${activeTarget.entityName}`}
@@ -1806,7 +1807,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
 
             {/* Barre de progression carmin ultra-fine en haut de l'écran pendant la prise */}
             {isRecording && (
-              <div className="absolute top-0 inset-x-0 h-1.5 bg-white/15 z-50">
+              <div className="absolute top-0 inset-x-0 h-1.5 bg-[#E4E7F4] z-50">
                 <div
                   className="h-full bg-[#EF233C] transition-all duration-100"
                   style={{ width: `${progressPct}%` }}
@@ -1817,10 +1818,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
             {/* Compte à rebours avant démarrage */}
             {countdownRemaining > 0 && (
               <div className="absolute inset-0 z-50 bg-black/65 backdrop-blur-xs flex flex-col items-center justify-center gap-2">
-                <span className="text-8xl font-black text-white tabular-nums">
+                <span className="text-8xl font-black text-[#08051B] tabular-nums">
                   {countdownRemaining}
                 </span>
-                <span className="text-xs font-bold text-[#E5B857]">Prépare ton React.…</span>
+                <span className="text-xs font-bold text-[#B45309]">Prépare ton React.…</span>
               </div>
             )}
           </div>
@@ -1848,14 +1849,14 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 onClick={() => setIsTrackPickerOpen(true)}
                 className="max-w-[60%] min-h-[38px] px-3.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-xl border border-white/20 flex items-center gap-2 transition cursor-pointer"
               >
-                <Music2 className="w-3.5 h-3.5 text-[#E5B857] shrink-0" aria-hidden="true" />
-                <span className="text-xs font-extrabold text-white truncate">
+                <Music2 className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-extrabold text-[#08051B] truncate">
                   {activeTarget.title}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-white/70 shrink-0" aria-hidden="true" />
+                <ChevronDown className="w-3.5 h-3.5 text-[#08051B]/70 shrink-0" aria-hidden="true" />
               </button>
             ) : (
-              <div className="px-3.5 py-1.5 rounded-full bg-[#EF233C] text-white font-mono text-xs font-black flex items-center gap-2">
+              <div className="px-3.5 py-1.5 rounded-full bg-[#EF233C] text-[#08051B] font-mono text-xs font-black flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 <span>00:{Math.floor(recordedSeconds).toString().padStart(2, '0')} / {maxDurationChoice}s</span>
               </div>
@@ -1888,14 +1889,14 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 className="flex flex-col items-center gap-1 cursor-pointer group"
                 aria-label="Basculer Vidéo ou Audio"
               >
-                <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 group-hover:border-white/40 text-white flex items-center justify-center transition">
+                <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-[#D5DAEE] group-hover:border-white/40 text-white flex items-center justify-center transition">
                   {mediaFormat === 'VIDEO_1_1' ? (
-                    <Headphones className="w-5 h-5 text-[#E5B857]" />
+                    <Headphones className="w-5 h-5 text-[#B45309]" />
                   ) : (
                     <Video className="w-5 h-5 text-[#EF233C]" />
                   )}
                 </span>
-                <span className="text-[10px] font-bold text-white/90">
+                <span className="text-[10px] font-bold text-[#08051B]/90">
                   {mediaFormat === 'VIDEO_1_1' ? 'Audio' : 'Vidéo'}
                 </span>
               </button>
@@ -1907,10 +1908,10 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   className="flex flex-col items-center gap-1 cursor-pointer group"
                   aria-label="Basculer la caméra avant ou arrière"
                 >
-                  <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-white/15 group-hover:border-white/40 text-white flex items-center justify-center transition">
+                  <span className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-xl border border-[#D5DAEE] group-hover:border-white/40 text-white flex items-center justify-center transition">
                     <RefreshCw className="w-5 h-5" />
                   </span>
-                  <span className="text-[10px] font-bold text-white/90">Caméra</span>
+                  <span className="text-[10px] font-bold text-[#08051B]/90">Caméra</span>
                 </button>
               )}
 
@@ -1925,12 +1926,12 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   className={`w-11 h-11 rounded-full backdrop-blur-xl border flex items-center justify-center transition ${
                     videoConfigOpen
                       ? 'bg-white border-white text-[#080A0F]'
-                      : 'bg-black/55 border-white/15 group-hover:border-white/40 text-white'
+                      : 'bg-black/55 border-[#D5DAEE] group-hover:border-white/40 text-white'
                   }`}
                 >
                   <Settings className="w-5 h-5" />
                 </span>
-                <span className="text-[10px] font-bold text-white/90">Studio</span>
+                <span className="text-[10px] font-bold text-[#08051B]/90">Studio</span>
               </button>
             </div>
           )}
@@ -2005,7 +2006,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                 />
               </button>
 
-              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-black/55 border border-white/15 text-[10.5px] font-mono font-bold text-[#CBD5E1]">
+              <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-black/55 border border-[#D5DAEE] text-[10.5px] font-mono font-bold text-[#CBD5E1]">
                 {maxDurationChoice}s · 1:1
               </span>
             </div>
@@ -2036,11 +2037,11 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
         return (
           <div className="relative w-full h-full bg-[#080A0D] flex flex-col overflow-hidden">
             {/* Header éditeur */}
-            <div className="shrink-0 px-3.5 py-2.5 border-b border-white/[0.08] bg-[#0D1015] flex items-center justify-between gap-2">
+            <div className="shrink-0 px-3.5 py-2.5 border-b border-[#E2E5F1] bg-[#0D1015] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleRestartTrend}
-                className="min-h-[36px] px-3 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[36px] px-3 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Refaire</span>
@@ -2054,7 +2055,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   onClick={triggerSaveToGallery}
                   aria-label="Télécharger le React"
                   title="Télécharger"
-                  className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] flex items-center justify-center cursor-pointer"
                 >
                   {savedToGalleryDone ? (
                     <Check className="w-4 h-4 text-[#22E545]" />
@@ -2081,7 +2082,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
             <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3">
               <div className="max-w-md mx-auto space-y-3 pb-4">
                 {/* Aperçu carré 1080×1080 */}
-                <div className="relative w-full max-w-[360px] mx-auto aspect-square rounded-[22px] overflow-hidden border border-white/[0.14] bg-[#0D1015] flex items-center justify-center">
+                <div className="relative w-full max-w-[360px] mx-auto aspect-square rounded-[22px] overflow-hidden border border-[#D5DAEE] bg-[#0D1015] flex items-center justify-center">
                   <button
                     type="button"
                     onClick={handleTogglePreviewPlayPause}
@@ -2147,12 +2148,12 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                       }`}
                     >
                       <span
-                        className={`px-3.5 py-1.5 rounded-xl bg-black/75 border border-white/15 text-sm font-black tracking-tight text-center ${
+                        className={`px-3.5 py-1.5 rounded-xl bg-black/75 border border-[#D5DAEE] text-sm font-black tracking-tight text-center ${
                           textOverlay.color === 'REACT_GREEN'
                             ? 'text-[#22E545]'
                             : textOverlay.color === 'GOLD'
-                              ? 'text-[#F2C45A]'
-                              : 'text-white'
+                              ? 'text-[#B45309]'
+                              : 'text-[#08051B]'
                         }`}
                       >
                         {textOverlay.text}
@@ -2171,8 +2172,8 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                           : stk.style === 'GOLD'
                             ? 'bg-[#F2C45A] border-[#F2C45A] text-[#141008]'
                             : stk.style === 'RED'
-                              ? 'bg-[#EF233C] border-[#EF233C] text-white'
-                              : 'bg-[#0E1117]/90 border-white/25 text-white'
+                              ? 'bg-[#EF233C] border-[#EF233C] text-[#08051B]'
+                              : 'bg-[#0E1117]/90 border-[#CBD0E4] text-[#08051B]'
                       }`}
                     >
                       {stk.label}
@@ -2194,7 +2195,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                   )}
 
                   {/* Barre de lecture intégrée */}
-                  <div className="absolute bottom-2 inset-x-2 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0A0C10]/85 border border-white/15">
+                  <div className="absolute bottom-2 inset-x-2 z-20 flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0A0C10]/85 border border-[#D5DAEE]">
                     <button
                       type="button"
                       onClick={handleTogglePreviewPlayPause}
@@ -2221,7 +2222,7 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
                       aria-label="Barre de lecture React"
                       className="min-w-0 w-0 flex-1 h-1.5 rounded-full accent-[#22E545] bg-white/25 cursor-pointer"
                     />
-                    <span className="text-[10px] font-mono font-bold text-white tabular-nums shrink-0">
+                    <span className="text-[10px] font-mono font-bold text-[#08051B] tabular-nums shrink-0">
                       {formatPreviewTime(previewCurrentTime)}/{formatPreviewTime(activeTrimEnd)}
                     </span>
                   </div>

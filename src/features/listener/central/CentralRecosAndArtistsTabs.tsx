@@ -88,7 +88,7 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   hubTeamRoleFilter === f.id
                     ? 'bg-amber-400 text-[#080A0F] font-bold'
-                    : 'bg-white/[0.06] text-zinc-300 hover:bg-white/10'
+                    : 'bg-[#EEF0F8] text-[#3F445C] hover:bg-[#E4E7F4]'
                 }`}
               >
                 {f.label}
@@ -103,11 +103,11 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                 <div key={ent.key} className="depth-3d-parent py-1">
                   <div
                     onClick={() => openUserEntitySheet(ent.name, ent.role)}
-                    className="depth-3d-card relative flex items-center justify-between p-3 rounded-2xl border bg-[#07090E]/90 hover:bg-white/[0.08] border-white/10 text-left transition cursor-pointer select-none"
+                    className="depth-3d-card relative flex items-center justify-between p-3 rounded-2xl border bg-white/95 hover:bg-[#E4E7F4] border-[#E2E5F1] text-left transition cursor-pointer select-none"
                   >
                     <div className="depth-3d-glass" />
                     <div className="depth-3d-content flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/10">
+                      <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1]">
                         <CoverArtwork
                           artworkType={ent.artworkType}
                           coverUrl={ent.cover}
@@ -117,16 +117,16 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-white truncate">{ent.name}</span>
+                          <span className="text-xs font-bold text-[#08051B] truncate">{ent.name}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shrink-0 ${
                               ent.role === 'ARTIST'
-                                ? 'bg-amber-400/20 text-amber-300'
+                                ? 'bg-[#FEF6E4] text-[#B45309]'
                                 : ent.role === 'LABEL'
-                                  ? 'bg-[#e11d38]/20 text-rose-300'
+                                  ? 'bg-[#e11d38]/20 text-[#BE1847]'
                                   : ent.role === 'BEATMAKER'
-                                    ? 'bg-emerald-500/20 text-emerald-300'
-                                    : 'bg-sky-500/20 text-sky-300'
+                                    ? 'bg-[#E9FBF7] text-[#0F766E]'
+                                    : 'bg-[#ECFAFE] text-[#0369A1]'
                             }`}
                           >
                             {ent.role === 'ARTIST'
@@ -140,13 +140,13 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
                                     : 'INGÉ SON'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#A3A9BA] truncate mt-0.5 tabular-nums">
+                        <p className="text-[11px] text-[#3F445C] truncate mt-0.5 tabular-nums">
                           {ent.primaryMetricLabel} : {ent.primaryMetricValue}
                         </p>
                       </div>
                     </div>
                     <div className="depth-3d-actions shrink-0 ml-2">
-                      <span className="text-xs font-bold text-amber-300">Ouvrir →</span>
+                      <span className="text-xs font-bold text-[#B45309]">Ouvrir →</span>
                     </div>
                   </div>
                 </div>

@@ -142,11 +142,11 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
   ];
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2">
+    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E2E5F1] font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2">
         <div className="flex items-center gap-2">
-          <Server className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-          <span className="text-xs font-bold tracking-wider uppercase text-[#F5F2EB]">
+          <Server className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+          <span className="text-xs font-bold tracking-wider uppercase text-[#08051B]">
             Télémétrie Serveur Réelle (/api/admin/telemetry)
           </span>
         </div>
@@ -156,7 +156,7 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
             type="button"
             onClick={() => void fetchLiveTelemetry()}
             disabled={loading}
-            className="min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[#F5F2EB] text-xs font-bold cursor-pointer transition disabled:opacity-50"
+            className="min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] text-xs font-bold cursor-pointer transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Actualiser</span>
@@ -166,7 +166,7 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
             type="button"
             onClick={handleClearCache}
             disabled={clearing}
-            className="min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold cursor-pointer transition disabled:opacity-50"
+            className="min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] text-xs font-bold cursor-pointer transition disabled:opacity-50"
             title="Purger les clés réelles du cache localStorage (v3/v2)"
           >
             {clearing ? (
@@ -182,19 +182,19 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
       {telemetryError && (
         <div
           role="alert"
-          className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs"
+          className="p-2.5 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-xs"
         >
           {telemetryError}
         </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div className="md:col-span-4 p-4 rounded-xl bg-[#080A0F] border border-white/[0.06] flex flex-col items-center justify-center text-center">
-          <span className="text-xs text-[#A3A9BA] uppercase tracking-wider">Uptime Process API</span>
-          <span className="text-2xl font-black text-emerald-400 my-1 tracking-tight tabular-nums">
+        <div className="md:col-span-4 p-4 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col items-center justify-center text-center">
+          <span className="text-xs text-[#5E6582] uppercase tracking-wider">Uptime Process API</span>
+          <span className="text-2xl font-black text-[#0D9488] my-1 tracking-tight tabular-nums">
             {telemetry ? `${Math.floor(telemetry.uptimeSeconds / 60)}m ${telemetry.uptimeSeconds % 60}s` : 'Hors-ligne'}
           </span>
-          <span className="text-xs text-[#A3A9BA]">
+          <span className="text-xs text-[#5E6582]">
             {telemetry ? `Latence mesurée : ${telemetry.measuredLatencyMs} ms` : 'En attente de connexion'}
           </span>
         </div>
@@ -203,10 +203,10 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
           {services.map((srv) => (
             <div
               key={srv.name}
-              className="p-2.5 rounded-xl bg-[#080A0F] border border-white/[0.06] flex flex-col justify-between"
+              className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-extrabold text-[#F5F2EB] truncate" title={srv.name}>
+                <span className="text-xs font-extrabold text-[#08051B] truncate" title={srv.name}>
                   {srv.name}
                 </span>
                 <span
@@ -214,17 +214,17 @@ export const SquaredUpObservabilityCard: React.FC<SquaredUpObservabilityCardProp
                   aria-hidden="true"
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-[#A3A9BA] mt-2">
+              <div className="flex items-center justify-between text-xs text-[#5E6582] mt-2">
                 <span>{srv.status}</span>
-                <span className="text-emerald-300 font-bold tabular-nums">{srv.latency}</span>
+                <span className="text-[#0F766E] font-bold tabular-nums">{srv.latency}</span>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="p-2.5 rounded-xl bg-[#080A0F] border border-white/[0.06] flex items-center justify-between text-xs">
-        <span className="text-[#A3A9BA] truncate">Base Cloud : {supabaseHealthMsg}</span>
+      <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-between text-xs">
+        <span className="text-[#5E6582] truncate">Base Cloud : {supabaseHealthMsg}</span>
       </div>
     </div>
   );

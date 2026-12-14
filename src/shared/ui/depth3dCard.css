@@ -22,12 +22,11 @@
 
 @media (hover: hover) and (pointer: fine) {
   .depth-3d-parent:hover .depth-3d-card {
-    transform: rotate3d(0.5, -0.6, 0, 14deg) translate3d(0, -6px, 14px);
+    transform: rotate3d(0.5, -0.6, 0, 10deg) translate3d(0, -5px, 12px);
     box-shadow:
-      0 32px 64px -16px rgba(0, 0, 0, 0.9),
-      0 14px 28px -8px rgba(0, 0, 0, 0.65),
-      0 0 28px -6px var(--card-glow, rgba(222, 27, 52, 0.3));
-    border-color: rgba(255, 255, 255, 0.38) !important;
+      0 20px 44px -12px rgba(8, 5, 27, 0.16),
+      0 8px 18px -6px rgba(84, 72, 238, 0.16);
+    border-color: #5448EE !important;
   }
 }
 
@@ -77,8 +76,8 @@
   box-shadow: -8px 8px 18px 0px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  background: var(--circle-tint, rgba(222, 27, 52, 0.15));
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--circle-tint, rgba(84, 72, 238, 0.1));
+  border: 1px solid rgba(84, 72, 238, 0.16);
   transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.35s ease;
   opacity: 0.65;
 }

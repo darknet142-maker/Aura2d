@@ -164,12 +164,12 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
       className="space-y-3"
     >
       {/* 1. Studio React. éditorial (Noir DROP + Blanc pur + Carmin Live) */}
-      <section className="drop-luxury-sheen rounded-2xl bg-[#090B0F] border border-white/[0.09] p-4 space-y-3">
+      <section className="drop-luxury-sheen rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-black tracking-tight text-white">
+          <span className="text-xs font-black tracking-tight text-[#08051B]">
             Studio React<span className="text-[#EF233C]">.</span>
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-mono font-bold text-[#CBD5E1]">
+          <span className="px-2 py-0.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-[10px] font-mono font-bold text-[#2E2A68]">
             1080×1080 · 30s
           </span>
         </div>
@@ -179,9 +179,9 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           onClick={() => {
             if (currentTrackTarget.trackId) onOpenTrackSheet(currentTrackTarget.trackId);
           }}
-          className="w-full flex items-center gap-3 text-left rounded-xl hover:bg-white/[0.04] p-1 -m-1 transition cursor-pointer"
+          className="w-full flex items-center gap-3 text-left rounded-xl hover:bg-[#E4E7F4] p-1 -m-1 transition cursor-pointer"
         >
-          <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/12 shrink-0">
+          <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#E2E5F1] shrink-0">
             <CoverArtwork
               artworkType={currentTrackTarget.artworkType}
               coverUrl={currentTrackTarget.cover}
@@ -190,10 +190,10 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-extrabold text-white truncate">
+            <p className="text-xs font-extrabold text-[#3F445C] truncate">
               {currentTrackTarget.title}
             </p>
-            <p className="text-[11px] text-[#8E95A8] truncate">
+            <p className="text-[11px] text-[#5E6582] truncate">
               {currentTrackTarget.entityName}
               {currentTrackTarget.genre ? ` · ${currentTrackTarget.genre}` : ''}
             </p>
@@ -212,9 +212,9 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           <button
             type="button"
             onClick={() => onOpenCameraStudio('VOICE_OPINION_NO_MUSIC', currentTrackTarget)}
-            className="w-full min-h-[38px] px-3 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-bold text-[#E6E8EE] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+            className="w-full min-h-[38px] px-3 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#2E2A68] inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
           >
-            <Mic className="w-3.5 h-3.5 text-[#E5B857] shrink-0" aria-hidden="true" />
+            <Mic className="w-3.5 h-3.5 text-[#B45309] shrink-0" aria-hidden="true" />
             <span>Parler d&apos;abord / Sujet libre</span>
           </button>
         </div>
@@ -224,14 +224,14 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
       {seriesCatalog.length > 0 && (
         <section
           data-testid="sidebar-react-series-section"
-          className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-4 space-y-2.5"
+          className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#E5B857]" aria-hidden="true" />
+            <h3 className="text-xs font-extrabold text-[#2E2A68] inline-flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
               <span>Séries React. ({seriesCatalog.length})</span>
             </h3>
-            <span className="text-[10px] font-bold text-[#E5B857]">max 5 ép.</span>
+            <span className="text-[10px] font-bold text-[#B45309]">max 5 ép.</span>
           </div>
 
           <div className="space-y-2">
@@ -247,28 +247,28 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                   key={series.seriesId}
                   type="button"
                   onClick={() => onOpenSeriesViewer?.(series, series.resumeEpisodeIndex)}
-                  className="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-white/[0.15] transition space-y-1.5 cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] hover:border-[#5448EE]/45 transition space-y-1.5 cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-white truncate">
+                    <span className="text-xs font-extrabold text-[#08051B] truncate">
                       {series.seriesTitle}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.08] text-[#F5DA8D] text-[9.5px] font-black shrink-0 tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#B45309] text-[9.5px] font-black shrink-0 tabular-nums">
                       {series.totalPublished} ép.
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-[#8E95A8] truncate">
+                  <p className="text-[10.5px] text-[#5E6582] truncate">
                     {series.authorName} · {series.target.title}
                   </p>
                   <div className="flex items-center justify-between gap-2 text-[10px] font-semibold">
-                    <span className="text-[#E5B857]">
+                    <span className="text-[#B45309]">
                       {series.watchedCount > 0 ? `Reprendre Ép. ${resumeEpNum}` : 'Regarder Ép. 1'}
                     </span>
-                    <span className="text-[#94A3B8] tabular-nums">
+                    <span className="text-[#5E6582] tabular-nums">
                       {series.watchedCount}/{series.totalPublished}
                     </span>
                   </div>
-                  <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-1 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
                     <div
                       className="h-full bg-[#E5B857] rounded-full transition-all"
                       style={{ width: `${pct}%` }}
@@ -282,9 +282,9 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
       )}
 
       {/* 2. Tendances & Hashtags (style X What's Happening) */}
-      <section className="rounded-2xl bg-[#090B0F] border border-white/[0.08] p-4 space-y-2.5">
+      <section className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
+          <h3 className="text-xs font-extrabold text-[#2E2A68] inline-flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5 text-[#EF233C]" aria-hidden="true" />
             <span>Tendances React.</span>
           </h3>
@@ -292,7 +292,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
             <button
               type="button"
               onClick={() => onSelectHashtag(null)}
-              className="text-[10.5px] font-bold text-[#E5B857] hover:underline cursor-pointer"
+              className="text-[10.5px] font-bold text-[#B45309] hover:underline cursor-pointer"
             >
               Effacer
             </button>
@@ -310,7 +310,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                 className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${
                   isSelected
                     ? 'bg-white border-white text-[#080A0F]'
-                    : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.07] text-[#E6E8EE]'
+                    : 'bg-[#F4F5FA] hover:bg-[#E4E7F4] border-[#E2E5F1] text-[#2E2A68]'
                 }`}
               >
                 <Hash className="w-3 h-3 opacity-75 shrink-0" aria-hidden="true" />
@@ -326,14 +326,14 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
 
       {/* 3. Sons du catalogue à débattre & réagir */}
       {debatedTracks.length > 0 && (
-        <section className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-3">
+        <section className="rounded-[22px] bg-white border border-[#E2E5F1] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-extrabold text-white">Sons à réagir</h3>
+            <h3 className="text-xs font-extrabold text-[#2E2A68]">Sons à réagir</h3>
             {activeTrackFilterId && (
               <button
                 type="button"
                 onClick={() => onSelectTrackFilter(null)}
-                className="text-[10.5px] font-bold text-[#F2C45A] hover:underline cursor-pointer"
+                className="text-[10.5px] font-bold text-[#B45309] hover:underline cursor-pointer"
               >
                 Tous
               </button>
@@ -364,14 +364,14 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                   className={`rounded-2xl p-2 border transition flex items-center gap-2.5 ${
                     isFiltered
                       ? 'bg-[#F2C45A]/10 border-[#F2C45A]/50'
-                      : 'bg-[#10121A] border-white/[0.05] hover:border-white/[0.12]'
+                      : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => onPlaySpecificTrack(albumIndex, trackIndex)}
                     aria-label={`Écouter ${track.title}`}
-                    className="relative w-10 h-10 rounded-lg overflow-hidden border border-white/10 shrink-0 group cursor-pointer"
+                    className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#E2E5F1] shrink-0 group cursor-pointer"
                   >
                     <CoverArtwork
                       artworkType={track.artworkType}
@@ -380,7 +380,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                       artist={track.artist}
                     />
                     <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
-                      <Play className="w-3.5 h-3.5 text-white fill-current ml-0.5" />
+                      <Play className="w-3.5 h-3.5 text-[#08051B] fill-current ml-0.5" />
                     </span>
                   </button>
 
@@ -390,11 +390,11 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                       onClick={() =>
                         onSelectTrackFilter(isFiltered ? null : track.id)
                       }
-                      className="block max-w-full truncate text-left text-xs font-bold text-white hover:text-[#F2C45A] cursor-pointer"
+                      className="block max-w-full truncate text-left text-xs font-bold text-[#08051B] hover:text-[#B45309] cursor-pointer"
                     >
                       {track.title}
                     </button>
-                    <p className="text-[10.5px] text-[#8E95A8] truncate tabular-nums">
+                    <p className="text-[10.5px] text-[#5E6582] truncate tabular-nums">
                       {track.artist} · {formatCompactPlays(track.realPlays || 0)} écoutes
                       {reactionsCount > 0 ? ` · ${reactionsCount} réact` : ''}
                     </p>
@@ -405,7 +405,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                     onClick={() => onOpenCameraStudio('DROP_MUSIC_30S', target)}
                     aria-label={`Filmer un Réact 1080×1080 sur ${track.title}`}
                     title="Réact 1080×1080"
-                    className="w-8 h-8 rounded-full bg-[#13100B] hover:bg-[#1E180F] border border-[#E5B857]/60 flex items-center justify-center text-[#DE1B34] shrink-0 cursor-pointer transition"
+                    className="w-8 h-8 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E5B857]/60 flex items-center justify-center text-[#5448EE] shrink-0 cursor-pointer transition"
                   >
                     <Video className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                   </button>
@@ -417,17 +417,17 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
       )}
 
       {/* 4. Top Éclaireurs réels & Transparence du Fil */}
-      <section className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-3">
+      <section className="rounded-[22px] bg-white border border-[#E2E5F1] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-[#F2C45A]" aria-hidden="true" />
+          <h3 className="text-xs font-extrabold text-[#2E2A68] inline-flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
             <span>Éclaireurs actifs</span>
           </h3>
           {onOpenScoutsRankings && (
             <button
               type="button"
               onClick={onOpenScoutsRankings}
-              className="text-[10.5px] font-bold text-[#F2C45A] hover:underline cursor-pointer"
+              className="text-[10.5px] font-bold text-[#B45309] hover:underline cursor-pointer"
             >
               Classement
             </button>
@@ -435,7 +435,7 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
         </div>
 
         {activeScouts.length === 0 ? (
-          <p className="text-[11px] text-[#8E95A8] leading-relaxed">
+          <p className="text-[11px] text-[#5E6582] leading-relaxed">
             Aucun compteur gonflé : publiez le premier avis ou Réact 1080×1080 pour apparaître en tête des Éclaireurs DROP.
           </p>
         ) : (
@@ -445,18 +445,18 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
                 key={scout.id}
                 type="button"
                 onClick={() => onOpenUserProfile(scout.id)}
-                className="w-full rounded-xl bg-[#10121A] hover:bg-[#161925] border border-white/[0.05] px-2.5 py-2 flex items-center justify-between gap-2 text-left transition cursor-pointer"
+                className="w-full rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] px-2.5 py-2 flex items-center justify-between gap-2 text-left transition cursor-pointer"
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-5 text-[11px] font-mono font-bold text-[#F2C45A] shrink-0">
+                  <span className="w-5 text-[11px] font-mono font-bold text-[#B45309] shrink-0">
                     #{index + 1}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{scout.name}</p>
+                    <p className="text-xs font-bold text-[#3F445C] truncate">{scout.name}</p>
                     <p className="text-[10px] text-[#7D8498] truncate">{scout.handle}</p>
                   </div>
                 </div>
-                <span className="text-[10.5px] font-mono font-bold text-[#C9CED9] shrink-0 tabular-nums">
+                <span className="text-[10.5px] font-mono font-bold text-[#5E6582] shrink-0 tabular-nums">
                   {scout.postsCount} post{scout.postsCount > 1 ? 's' : ''}
                 </span>
               </button>
@@ -464,15 +464,15 @@ export const FilDiscoverySidebar: React.FC<FilDiscoverySidebarProps> = ({
           </div>
         )}
 
-        <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
-          <span className="text-[10.5px] text-[#8E95A8] inline-flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+        <div className="pt-2 border-t border-[#E2E5F1] flex items-center justify-between gap-2">
+          <span className="text-[10.5px] text-[#5E6582] inline-flex items-center gap-1">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488] shrink-0" aria-hidden="true" />
             <span>Fil 100 % humain • Zéro bot</span>
           </span>
           <button
             type="button"
             onClick={onOpenTasteModal}
-            className="text-[10.5px] font-bold text-[#C9CED9] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+            className="text-[10.5px] font-bold text-[#5E6582] hover:text-[#08051B] inline-flex items-center gap-1 cursor-pointer"
           >
             <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
             <span>Goûts</span>

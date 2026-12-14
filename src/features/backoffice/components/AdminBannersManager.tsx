@@ -56,16 +56,16 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
   const [newBannerExternalUrl, setNewBannerExternalUrl] = useState<string>('');
 
   return (
-    <div className="flex-1 w-full bg-[#0D1017] border border-white/[0.08] rounded-2xl p-4 overflow-y-auto flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+    <div className="flex-1 w-full bg-white border border-[#E2E5F1] rounded-2xl p-4 overflow-y-auto flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3">
         <div>
-          <h3 className="text-sm font-extrabold text-[#F5F2EB] flex items-center gap-2">
-            <Layers className="w-4 h-4 text-amber-400" />
+          <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+            <Layers className="w-4 h-4 text-[#D97706]" />
             <span>
               Gestionnaire des Bannières Slideshow « Central » (Haut &amp; Bas)
             </span>
           </h3>
-          <p className="text-xs text-[#A3A9BA]">
+          <p className="text-xs text-[#3F445C]">
             Importez vos visuels manuellement depuis votre appareil (sans texte superposé), réglez la vitesse de défilement et choisissez la redirection au clic.
           </p>
         </div>
@@ -82,9 +82,9 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
       </div>
 
       {/* 1. RÉGLAGES GLOBAUX DE TIMING, VITESSE DE TRANSITION ET ACTIVATION */}
-      <div className="p-3.5 rounded-2xl bg-[#07080C] border border-amber-500/30 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.07] cursor-pointer">
-          <span className="text-xs font-bold text-[#F5F2EB]">Bannière Haut</span>
+      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#F59E0B]/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
+          <span className="text-xs font-bold text-[#08051B]">Bannière Haut</span>
           <input
             type="checkbox"
             checked={adBannerSettings.enableTopBanner}
@@ -98,8 +98,8 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           />
         </label>
 
-        <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.07] cursor-pointer">
-          <span className="text-xs font-bold text-[#F5F2EB]">Bannière Bas</span>
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
+          <span className="text-xs font-bold text-[#08051B]">Bannière Bas</span>
           <input
             type="checkbox"
             checked={adBannerSettings.enableBottomBanner}
@@ -113,10 +113,10 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           />
         </label>
 
-        <div className="p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.07] flex flex-col gap-1">
+        <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] flex flex-col gap-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#A3A9BA]">Timing par slide</span>
-            <span className="font-mono font-bold text-amber-300">
+            <span className="text-[#5E6582]">Timing par slide</span>
+            <span className="font-mono font-bold text-[#B45309]">
               {adBannerSettings.slideIntervalSec}s
             </span>
           </div>
@@ -136,10 +136,10 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           />
         </div>
 
-        <div className="p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.07] flex flex-col gap-1">
+        <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] flex flex-col gap-1">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#A3A9BA]">Vitesse défilement</span>
-            <span className="font-mono font-bold text-emerald-400">
+            <span className="text-[#5E6582]">Vitesse défilement</span>
+            <span className="font-mono font-bold text-[#0D9488]">
               {adBannerSettings.transitionDurationMs} ms
             </span>
           </div>
@@ -159,8 +159,8 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           />
         </div>
 
-        <label className="flex items-center justify-between p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.07] cursor-pointer">
-          <span className="text-xs font-bold text-[#F5F2EB]">Pause au toucher</span>
+        <label className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-[#E2E5F1] cursor-pointer">
+          <span className="text-xs font-bold text-[#08051B]">Pause au toucher</span>
           <input
             type="checkbox"
             checked={adBannerSettings.pauseOnTouch}
@@ -176,14 +176,14 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
       </div>
 
       {/* 2. FORMULAIRE D'AJOUT D'UNE NOUVELLE SLIDE */}
-      <div className="p-4 rounded-2xl bg-[#07080C] border border-white/[0.08] flex flex-col gap-3">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+      <div className="p-4 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] flex flex-col gap-3">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-[#B45309]">
           + Ajouter une nouvelle slide publicitaire (Upload d'image depuis l'appareil)
         </span>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-start">
           <div className="flex flex-col gap-2">
-            <label className="w-full aspect-video rounded-xl border-2 border-dashed border-amber-500/40 hover:border-amber-400 bg-[#0D1017] flex flex-col items-center justify-center gap-1.5 cursor-pointer overflow-hidden relative transition">
+            <label className="w-full aspect-video rounded-xl border-2 border-dashed border-[#F59E0B]/40 hover:border-amber-400 bg-white flex flex-col items-center justify-center gap-1.5 cursor-pointer overflow-hidden relative transition">
               {newBannerImageUrl ? (
                 <img
                   src={newBannerImageUrl}
@@ -192,11 +192,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                 />
               ) : (
                 <>
-                  <Upload className="w-5 h-5 text-amber-400" />
-                  <span className="text-xs font-bold text-[#F5F2EB] text-center px-2">
+                  <Upload className="w-5 h-5 text-[#D97706]" />
+                  <span className="text-xs font-bold text-[#08051B] text-center px-2">
                     Choisir une image Full HD (1920×1080)
                   </span>
-                  <span className="text-[10px] text-[#A3A9BA]">
+                  <span className="text-[10px] text-[#5E6582]">
                     Format 16:9 Full HD • JPG, PNG, WebP (Sans texte)
                   </span>
                 </>
@@ -225,7 +225,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
               />
             </label>
             {newBannerFileName && (
-              <span className="text-[11px] font-mono text-emerald-400 truncate">
+              <span className="text-[11px] font-mono text-[#0D9488] truncate">
                 Fichier : {newBannerFileName}
               </span>
             )}
@@ -233,7 +233,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
           <div className="flex flex-col gap-2.5">
             <div>
-              <label className="block text-[11px] text-[#A3A9BA] mb-1">
+              <label className="block text-[11px] text-[#5E6582] mb-1">
                 Emplacement dans « Central »
               </label>
               <select
@@ -241,7 +241,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                 onChange={(e) =>
                   setNewBannerPlacement(e.target.value as AdBannerPlacement)
                 }
-                className="w-full bg-[#0D1017] border border-white/[0.1] rounded-xl px-3 py-2 text-xs font-semibold text-[#F5F2EB]"
+                className="w-full bg-white border border-[#D5DAEE] rounded-xl px-3 py-2 text-xs font-semibold text-[#08051B]"
               >
                 <option value="BOTH">Haut &amp; Bas de Central</option>
                 <option value="TOP">Bannière Haut uniquement</option>
@@ -250,7 +250,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#A3A9BA] mb-1">
+              <label className="block text-[11px] text-[#5E6582] mb-1">
                 Action au clic sur l'image
               </label>
               <select
@@ -258,7 +258,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                 onChange={(e) =>
                   setNewBannerRedirectType(e.target.value as AdBannerRedirectType)
                 }
-                className="w-full bg-[#0D1017] border border-white/[0.1] rounded-xl px-3 py-2 text-xs font-semibold text-[#F5F2EB]"
+                className="w-full bg-white border border-[#D5DAEE] rounded-xl px-3 py-2 text-xs font-semibold text-[#08051B]"
               >
                 <option value="NONE">Aucune redirection (Image seule)</option>
                 <option value="TRACK">Rediriger vers une Chanson de l'app</option>
@@ -271,13 +271,13 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           <div className="flex flex-col justify-between gap-2.5 h-full">
             {newBannerRedirectType === 'TRACK' && (
               <div>
-                <label className="block text-[11px] text-amber-300 mb-1">
+                <label className="block text-[11px] text-[#B45309] mb-1">
                   Chanson cible au clic
                 </label>
                 <select
                   value={newBannerTargetTrackId}
                   onChange={(e) => setNewBannerTargetTrackId(e.target.value)}
-                  className="w-full bg-[#0D1017] border border-amber-500/30 rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-white border border-[#F59E0B]/45 rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 >
                   {allTracksFlat.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -290,13 +290,13 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
             {newBannerRedirectType === 'ALBUM' && (
               <div>
-                <label className="block text-[11px] text-emerald-300 mb-1">
+                <label className="block text-[11px] text-[#0F766E] mb-1">
                   Projet / Album cible au clic
                 </label>
                 <select
                   value={newBannerTargetAlbumId}
                   onChange={(e) => setNewBannerTargetAlbumId(e.target.value)}
-                  className="w-full bg-[#0D1017] border border-emerald-500/30 rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-white border border-[#0D9488]/30 rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 >
                   {catalogue.map((alb) => (
                     <option key={alb.id} value={alb.id}>
@@ -309,7 +309,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
             {newBannerRedirectType === 'EXTERNAL' && (
               <div>
-                <label className="block text-[11px] text-sky-300 mb-1">
+                <label className="block text-[11px] text-[#0369A1] mb-1">
                   Lien externe de destination au clic
                 </label>
                 <input
@@ -317,13 +317,13 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                   value={newBannerExternalUrl}
                   onChange={(e) => setNewBannerExternalUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full bg-[#0D1017] border border-sky-500/30 rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-white border border-[#35CCF0]/55 rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 />
               </div>
             )}
 
             {newBannerRedirectType === 'NONE' && (
-              <div className="p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-[11px] text-[#A3A9BA]">
+              <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] text-[11px] text-[#5E6582]">
                 L'image défilera dans la bannière sans action au clic.
               </div>
             )}
@@ -376,12 +376,12 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
       {/* 3. LISTE DES SLIDES ENREGISTRÉES */}
       <div className="flex flex-col gap-2.5">
-        <span className="text-xs font-bold text-[#F5F2EB]">
+        <span className="text-xs font-bold text-[#08051B]">
           Slides actives dans le Slideshow ({adBanners.length})
         </span>
 
         {adBanners.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-[#07080C] border border-white/[0.06] text-xs text-[#A3A9BA]">
+          <div className="p-6 text-center rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] text-xs text-[#5E6582]">
             Aucune bannière enregistrée. Importez une image ci-dessus pour démarrer le slideshow.
           </div>
         ) : (
@@ -389,19 +389,19 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
             {adBanners.map((slide, sIdx) => (
               <div
                 key={slide.id}
-                className={`p-3 rounded-2xl bg-[#07080C] border flex flex-col gap-2.5 ${
+                className={`p-3 rounded-2xl bg-[#F4F5FA] border flex flex-col gap-2.5 ${
                   slide.active
-                    ? 'border-white/[0.12]'
-                    : 'border-white/[0.05] opacity-60'
+                    ? 'border-[#D5DAEE]'
+                    : 'border-[#E2E5F1] opacity-60'
                 }`}
               >
-                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#07090E] border border-white/10">
+                <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#EEF0F8] border border-[#E2E5F1]">
                   <img
                     src={slide.imageUrl}
                     alt=""
                     className="w-full h-full object-cover"
                   />
-                  <label className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-[#07090E]/75 hover:bg-[#07090E] text-[10px] font-bold text-amber-300 border border-white/15 cursor-pointer backdrop-blur-sm">
+                  <label className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-[#EEF0F8]/75 hover:bg-[#EEF0F8] text-[10px] font-bold text-[#B45309] border border-[#D5DAEE] cursor-pointer backdrop-blur-sm">
                     Remplacer l'image (1920×1080)
                     <input
                       type="file"
@@ -447,7 +447,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                         )
                       )
                     }
-                    className="bg-[#0D1017] border border-white/[0.1] rounded-lg px-2 py-1.5 text-[11px] text-[#F5F2EB]"
+                    className="bg-white border border-[#D5DAEE] rounded-lg px-2 py-1.5 text-[11px] text-[#08051B]"
                   >
                     <option value="BOTH">Haut &amp; Bas</option>
                     <option value="TOP">Haut seul</option>
@@ -468,7 +468,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                         )
                       )
                     }
-                    className="bg-[#0D1017] border border-white/[0.1] rounded-lg px-2 py-1.5 text-[11px] text-[#F5F2EB]"
+                    className="bg-white border border-[#D5DAEE] rounded-lg px-2 py-1.5 text-[11px] text-[#08051B]"
                   >
                     <option value="NONE">Sans lien</option>
                     <option value="TRACK">Lien Chanson</option>
@@ -489,7 +489,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                         )
                       )
                     }
-                    className="w-full bg-[#0D1017] border border-amber-500/30 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300"
+                    className="w-full bg-white border border-[#F59E0B]/45 rounded-lg px-2.5 py-1.5 text-[11px] text-[#B45309]"
                   >
                     <option value="">Choisir une chanson...</option>
                     {allTracksFlat.map((t) => (
@@ -512,7 +512,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                         )
                       )
                     }
-                    className="w-full bg-[#0D1017] border border-emerald-500/30 rounded-lg px-2.5 py-1.5 text-[11px] text-emerald-300"
+                    className="w-full bg-white border border-[#0D9488]/30 rounded-lg px-2.5 py-1.5 text-[11px] text-[#0F766E]"
                   >
                     <option value="">Choisir un projet...</option>
                     {catalogue.map((alb) => (
@@ -537,12 +537,12 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                       )
                     }
                     placeholder="https://..."
-                    className="w-full bg-[#0D1017] border border-sky-500/30 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-300"
+                    className="w-full bg-white border border-[#35CCF0]/55 rounded-lg px-2.5 py-1.5 text-[11px] text-[#0369A1]"
                   />
                 )}
 
-                <div className="flex items-center justify-between pt-1 border-t border-white/[0.06]">
-                  <label className="flex items-center gap-1.5 text-[11px] text-[#F5F2EB] cursor-pointer">
+                <div className="flex items-center justify-between pt-1 border-t border-[#E2E5F1]">
+                  <label className="flex items-center gap-1.5 text-[11px] text-[#08051B] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={slide.active}
@@ -576,7 +576,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                           }));
                         })
                       }
-                      className="p-1 rounded bg-white/[0.05] text-[#A3A9BA] disabled:opacity-30"
+                      className="p-1 rounded bg-[#EEF0F8] text-[#5E6582] disabled:opacity-30"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -595,7 +595,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                           }));
                         })
                       }
-                      className="p-1 rounded bg-white/[0.05] text-[#A3A9BA] disabled:opacity-30"
+                      className="p-1 rounded bg-[#EEF0F8] text-[#5E6582] disabled:opacity-30"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -606,7 +606,7 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
                           prev.filter((item) => item.id !== slide.id)
                         )
                       }
-                      className="p-1 rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500/25"
+                      className="p-1 rounded bg-[#FFF0F4] text-[#E0285A] hover:bg-[#FFE0E9]"
                       title="Supprimer cette bannière"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

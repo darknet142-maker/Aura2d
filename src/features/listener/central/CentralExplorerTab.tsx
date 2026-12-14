@@ -110,7 +110,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           {/* 1. RANGÉE CARRÉE DÉFILANTE : CATÉGORIES MÉTIERS & GENRES */}
                           <section className="space-y-2.5">
                             <div className="flex items-center justify-between px-0.5">
-                              <h3 className="text-sm font-extrabold text-white tracking-tight text-balance">
+                              <h3 className="text-sm font-extrabold text-[#2E2A68] tracking-tight text-balance">
                                 Catégories &amp; Métiers
                               </h3>
                               <button
@@ -123,7 +123,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     accentColor: '#f59e0b',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-zinc-300 hover:text-white transition"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#3F445C] hover:text-[#08051B] transition"
                               >
                                 <span>Tout voir</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       '--card-glow': `${catCard.color}44`,
                                       '--circle-tint': `${catCard.color}25`,
                                     } as React.CSSProperties}
-                                    className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none block"
+                                    className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] text-left shadow-lg cursor-pointer bg-white select-none block"
                                   >
                                     {/* Base Artwork */}
                                     <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
@@ -243,7 +243,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
 
                                     {/* Couche 3 : Titre flottant en 3D */}
                                     <div className="depth-3d-content absolute bottom-3 left-3 right-3">
-                                      <span className="text-sm sm:text-base font-extrabold text-white leading-tight block drop-shadow">
+                                      <span className="text-sm sm:text-base font-extrabold text-[#08051B] leading-tight block drop-shadow">
                                         {catCard.title}
                                       </span>
                                     </div>
@@ -281,7 +281,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         '--card-glow': `${gColor}44`,
                                         '--circle-tint': `${gColor}25`,
                                       } as React.CSSProperties}
-                                      className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 text-left shadow-lg cursor-pointer bg-[#0D1017] select-none block"
+                                      className="depth-3d-card group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] text-left shadow-lg cursor-pointer bg-white select-none block"
                                     >
                                       {genreTrack && (
                                         <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
@@ -322,7 +322,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
 
                                       {/* Couche 3 : Titre flottant en 3D */}
                                       <div className="depth-3d-content absolute bottom-3 left-3 right-3">
-                                        <span className="text-sm sm:text-base font-extrabold text-white leading-tight block drop-shadow">
+                                        <span className="text-sm sm:text-base font-extrabold text-[#08051B] leading-tight block drop-shadow">
                                           {genre}
                                         </span>
                                       </div>
@@ -337,14 +337,14 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           <section className="space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                               <div className="flex items-center gap-2">
-                                <h3 className="text-sm font-extrabold text-[#F5F2EB] tracking-tight text-balance">
+                                <h3 className="text-sm font-extrabold text-[#2E2A68] tracking-tight text-balance">
                                   Drops en Vedette
                                 </h3>
                                 {hubGenreFilter && hubGenreFilter !== 'ALL' && (
                                   <button
                                     type="button"
                                     onClick={() => setHubGenreFilter('ALL')}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DE1B34]/20 border border-[#DE1B34]/45 text-xs font-bold text-[#F5F2EB] hover:bg-[#DE1B34]/35 transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4E0FC] border border-[#5448EE]/45 text-xs font-bold text-[#08051B] hover:bg-[#D8D2FA] transition cursor-pointer"
                                     aria-label={`Réinitialiser le filtre de genre ${hubGenreFilter}`}
                                   >
                                     <span>{hubGenreFilter}</span>
@@ -361,7 +361,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     accentColor: '#DE1B34',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-[#A3A9BA] hover:text-[#F5F2EB] transition"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#5E6582] hover:text-[#08051B] transition"
                               >
                                 <span>Tout voir</span>
                                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -417,7 +417,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           '--card-glow': `${cardColor}44`,
                                           '--circle-tint': `${cardColor}25`,
                                         } as React.CSSProperties}
-                                        className="depth-3d-card group relative w-64 sm:w-72 aspect-[16/9] rounded-2xl overflow-hidden border border-white/15 text-left cursor-pointer shadow-xl bg-[#0D1017] select-none"
+                                        className="depth-3d-card group relative w-64 sm:w-72 aspect-[16/9] rounded-2xl overflow-hidden border border-[#D5DAEE] text-left cursor-pointer shadow-xl bg-white select-none"
                                       >
                                         <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                                           <CoverArtwork
@@ -453,7 +453,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                             entityArtist={t.artist}
                                             playsCount={t.realPlays}
                                           />
-                                          <span className="w-8 h-8 rounded-full bg-[#e11d38] text-white flex items-center justify-center font-bold text-xs shadow-lg">
+                                          <span className="w-8 h-8 rounded-full bg-[#e11d38] text-[#08051B] flex items-center justify-center font-bold text-xs shadow-lg">
                                             {isThisPlaying ? (
                                               <Pause className="w-4 h-4 fill-current" />
                                             ) : (
@@ -471,7 +471,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                 e.stopPropagation();
                                                 openUserTrackSheet(t.id);
                                               }}
-                                              className="text-sm sm:text-base font-extrabold text-white hover:text-amber-300 truncate drop-shadow block max-w-full text-left transition-colors"
+                                              className="text-sm sm:text-base font-extrabold text-[#08051B] hover:text-[#B45309] truncate drop-shadow block max-w-full text-left transition-colors"
                                             >
                                               {t.title}
                                             </button>
@@ -481,7 +481,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                 e.stopPropagation();
                                                 openUserEntitySheet(t.artist, 'ARTIST');
                                               }}
-                                              className="text-xs font-bold text-amber-300 hover:underline truncate block max-w-full text-left"
+                                              className="text-xs font-bold text-[#B45309] hover:underline truncate block max-w-full text-left"
                                             >
                                               {t.artist}
                                             </button>
@@ -492,7 +492,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                               e.stopPropagation();
                                               openUserTrackSheet(t.id);
                                             }}
-                                            className="px-2 py-1 rounded-lg bg-[#07090E]/80 hover:bg-amber-400 hover:text-[#080A0F] border border-white/20 text-[10px] font-bold text-white shrink-0 transition"
+                                            className="px-2 py-1 rounded-lg bg-[#08051B]/55 hover:bg-amber-400 hover:text-[#080A0F] border border-[#CBD0E4] text-[10px] font-bold text-white shrink-0 transition"
                                           >
                                             Fiche
                                           </button>
@@ -514,10 +514,10 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                             <section className="space-y-2.5">
                               <div className="flex items-center justify-between px-0.5">
                                 <div className="flex items-center gap-2">
-                                  <h3 className="text-sm font-extrabold text-cyan-300 tracking-tight text-balance">
+                                  <h3 className="text-sm font-extrabold text-[#0284C7] tracking-tight text-balance">
                                     Beats &amp; Instrumentales
                                   </h3>
-                                  <span className="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-[9px] font-mono font-bold">
+                                  <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-cyan-400/35 text-[#0284C7] text-[9px] font-mono font-bold">
                                     Téléchargement Direct
                                   </span>
                                 </div>
@@ -531,7 +531,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       accentColor: '#06b6d4',
                                     })
                                   }
-                                  className="px-2.5 py-1 rounded-full bg-cyan-500/15 hover:bg-cyan-400 hover:text-black text-[11px] font-bold text-cyan-300 transition"
+                                  className="px-2.5 py-1 rounded-full bg-[#ECFAFE] hover:bg-cyan-400 hover:text-black text-[11px] font-bold text-[#0284C7] transition"
                                 >
                                   + Voir tous les Beats
                                 </button>
@@ -589,14 +589,14 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
 
                                           {/* Couche 3 : Contenu & métadonnées */}
                                           <div className="depth-3d-content flex items-center gap-3">
-                                            <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/15 shrink-0">
+                                            <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-[#D5DAEE] shrink-0">
                                               <CoverArtwork
                                                 artworkType={t.artworkType}
                                                 coverUrl={t.cover}
                                                 title={t.title}
                                                 artist={t.artist}
                                               />
-                                              <span className="absolute inset-0 bg-[#07090E]/45 flex items-center justify-center text-white font-bold text-xs">
+                                              <span className="absolute inset-0 bg-[#EEF0F8]/45 flex items-center justify-center text-[#08051B] font-bold text-xs">
                                                 {isThisPlaying ? (
                                                   <Pause className="w-4 h-4 fill-current" />
                                                 ) : (
@@ -611,7 +611,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                   e.stopPropagation();
                                                   openUserTrackSheet(t.id);
                                                 }}
-                                                className="text-xs sm:text-sm font-extrabold text-white hover:text-amber-300 truncate block max-w-full text-left transition-colors"
+                                                className="text-xs sm:text-sm font-extrabold text-[#08051B] hover:text-[#B45309] truncate block max-w-full text-left transition-colors"
                                               >
                                                 {t.title}
                                               </button>
@@ -624,20 +624,20 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                     'BEATMAKER'
                                                   );
                                                 }}
-                                                className="text-[11px] text-cyan-300 hover:underline font-bold truncate block max-w-full text-left"
+                                                className="text-[11px] text-[#0284C7] hover:underline font-bold truncate block max-w-full text-left"
                                               >
                                                 Prod. {t.beatmakerName || t.artist}
                                               </button>
                                               <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                                <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-[9px] font-mono font-bold">
+                                                <span className="px-1.5 py-0.5 rounded bg-[#ECFAFE] text-[#0284C7] text-[9px] font-mono font-bold">
                                                   {t.bpm || 120} BPM
                                                 </span>
                                                 {t.musicalKey && (
-                                                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[9px] font-mono font-bold">
+                                                  <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#3F445C] text-[9px] font-mono font-bold">
                                                     {t.musicalKey}
                                                   </span>
                                                 )}
-                                                <span className="text-[9px] font-mono text-emerald-300/90 truncate">
+                                                <span className="text-[9px] font-mono text-[#0F766E]/90 truncate">
                                                   {t.dropContentId}
                                                 </span>
                                               </div>
@@ -645,7 +645,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           </div>
 
                                           {/* Couche 4 : Boutons d'actions au 1er plan */}
-                                          <div className="depth-3d-actions flex items-center gap-2 pt-1 border-t border-white/10">
+                                          <div className="depth-3d-actions flex items-center gap-2 pt-1 border-t border-[#E2E5F1]">
                                             <button
                                               type="button"
                                               onClick={(e) => {
@@ -656,7 +656,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                   'bg-emerald-400'
                                                 );
                                               }}
-                                              className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
+                                              className="flex-1 py-1.5 px-3 rounded-xl bg-[#E9FBF7] hover:bg-emerald-500/30 border border-[#0D9488]/30 text-[#0F766E] font-bold text-[11px] flex items-center justify-center gap-1.5 transition"
                                             >
                                               <span>Beat Protégé DRP2</span>
                                             </button>
@@ -666,7 +666,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                                 e.stopPropagation();
                                                 openUserTrackSheet(t.id);
                                               }}
-                                              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white transition"
+                                              className="px-2.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[10px] font-bold text-[#08051B] transition"
                                             >
                                               Fiche
                                             </button>
@@ -682,7 +682,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           {/* 3. RANGÉE CIRCULAIRE : ARTISTES & TALENTS */}
                           <section className="space-y-2.5">
                             <div className="flex items-center justify-between px-0.5">
-                              <h3 className="text-sm font-extrabold text-white tracking-tight">
+                              <h3 className="text-sm font-extrabold text-[#2E2A68] tracking-tight">
                                 Artistes &amp; Talents
                               </h3>
                               <button
@@ -694,7 +694,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     accentColor: '#f59e0b',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-zinc-300 hover:text-white transition"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#3F445C] hover:text-[#08051B] transition"
                               >
                                 <span>Tout voir</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -734,10 +734,10 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                                       </div>
-                                      <span className="text-xs font-extrabold text-white truncate max-w-full">
+                                      <span className="text-xs font-extrabold text-[#08051B] truncate max-w-full">
                                         {ent.name}
                                       </span>
-                                      <span className="text-[10.5px] font-mono text-[#A3A9BA] truncate max-w-full tabular-nums">
+                                      <span className="text-[10.5px] font-mono text-[#5E6582] truncate max-w-full tabular-nums">
                                         {formatCompactPlays(ent.totalPlays)}{' '}
                                         {ent.totalPlays === 1 ? 'écoute' : 'écoutes'}
                                       </span>
@@ -750,13 +750,13 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           {/* 4. RANGÉE CARRÉE COLORÉE : MES PLAYLISTS & FAVORIS */}
                           <section className="space-y-2.5">
                             <div className="flex items-center justify-between px-0.5">
-                              <h3 className="text-sm font-extrabold text-white tracking-tight">
+                              <h3 className="text-sm font-extrabold text-[#2E2A68] tracking-tight">
                                 Mes Playlists &amp; Favoris
                               </h3>
                               <button
                                 type="button"
                                 onClick={() => setHubTab('PROFIL')}
-                                className="px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-emerald-400 hover:text-black text-[11px] font-bold text-emerald-300 transition"
+                                className="px-2.5 py-1 rounded-full bg-[#EEF0F8] hover:bg-emerald-400 hover:text-black text-[11px] font-bold text-[#0F766E] transition"
                               >
                                 + Gérer dans Mon Profil
                               </button>
@@ -767,17 +767,17 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                               <button
                                 type="button"
                                 onClick={() => setHubTab('PROFIL')}
-                                className="group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-rose-400/40 shrink-0 text-left transition-transform active:scale-95 shadow-lg"
+                                className="group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-[#FF4775]/40 shrink-0 text-left transition-transform active:scale-95 shadow-lg"
                                 style={{
                                   background:
                                     'linear-gradient(135deg, #e11d38 0%, #4c0519 100%)',
                                 }}
                               >
-                                <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center text-xs font-bold">
+                                <span className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#DCE0F2] text-[#08051B] flex items-center justify-center text-xs font-bold">
                                   ♥
                                 </span>
                                 <div className="absolute bottom-3 left-3 right-3">
-                                  <span className="text-sm sm:text-base font-extrabold text-white block leading-tight">
+                                  <span className="text-sm sm:text-base font-extrabold text-[#08051B] block leading-tight">
                                     Mes Likes
                                   </span>
                                   <span className="text-[11px] text-rose-100/90 font-mono">
@@ -810,7 +810,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         setHubTab('PROFIL');
                                       }
                                     }}
-                                    className="group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-white/15 hover:border-amber-400 shrink-0 text-left transition-transform active:scale-95 shadow-lg"
+                                    className="group relative w-32 h-32 sm:w-36 sm:h-36 aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] hover:border-amber-400 shrink-0 text-left transition-transform active:scale-95 shadow-lg"
                                     style={{
                                       background: `linear-gradient(135deg, ${
                                         pl.colorTheme || '#f59e0b'
@@ -841,10 +841,10 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                       <Play className="w-3 h-3 fill-current ml-0.5" />
                                     </span>
                                     <div className="absolute bottom-3 left-3 right-3">
-                                      <span className="text-sm font-extrabold text-white truncate block drop-shadow">
+                                      <span className="text-sm font-extrabold text-[#08051B] truncate block drop-shadow">
                                         {pl.name}
                                       </span>
-                                      <span className="text-[10px] text-white/80 font-mono">
+                                      <span className="text-[10px] text-[#08051B]/80 font-mono">
                                         {pl.trackIds.length} titre
                                         {pl.trackIds.length > 1 ? 's' : ''}
                                       </span>
@@ -858,7 +858,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                           {/* 5. RANGÉE PROJETS & ALBUMS EN CARTES COLORÉES */}
                           <section className="space-y-2.5">
                             <div className="flex items-center justify-between px-0.5">
-                              <h3 className="text-sm font-extrabold text-white tracking-tight">
+                              <h3 className="text-sm font-extrabold text-[#2E2A68] tracking-tight">
                                 Projets &amp; Albums
                               </h3>
                               <button
@@ -870,7 +870,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                     accentColor: '#06b6d4',
                                   })
                                 }
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-xs font-semibold text-zinc-300 hover:text-white transition"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#3F445C] hover:text-[#08051B] transition"
                               >
                                 <span>Tout voir</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -902,7 +902,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                         handlePlayOrToggleSpecificTrack(aIdx, 0);
                                       }
                                     }}
-                                    className="group relative aspect-square rounded-2xl overflow-hidden border border-white/15 hover:border-amber-400 cursor-pointer transition-transform active:scale-[0.98] shadow-lg"
+                                    className="group relative aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] hover:border-amber-400 cursor-pointer transition-transform active:scale-[0.98] shadow-lg"
                                   >
                                     <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                                       <CoverArtwork
@@ -933,7 +933,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                             e.stopPropagation();
                                             openUserTrackSheet(firstTrack.id);
                                           }}
-                                          className="text-sm font-extrabold text-white hover:text-amber-300 truncate drop-shadow block max-w-full text-left transition-colors"
+                                          className="text-sm font-extrabold text-[#08051B] hover:text-[#B45309] truncate drop-shadow block max-w-full text-left transition-colors"
                                         >
                                           {alb.albumTitle}
                                         </button>
@@ -943,7 +943,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                             e.stopPropagation();
                                             openUserEntitySheet(alb.artist, 'ARTIST');
                                           }}
-                                          className="text-xs text-amber-300 hover:underline font-semibold truncate block max-w-full text-left"
+                                          className="text-xs text-[#B45309] hover:underline font-semibold truncate block max-w-full text-left"
                                         >
                                           {alb.artist}
                                         </button>
@@ -954,7 +954,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                                           e.stopPropagation();
                                           openUserTrackSheet(firstTrack.id);
                                         }}
-                                        className="px-2 py-1 rounded-lg bg-[#07090E]/75 hover:bg-amber-400 hover:text-[#080A0F] border border-white/20 text-[10px] font-bold text-white shrink-0 transition"
+                                        className="px-2 py-1 rounded-lg bg-[#08051B]/55 hover:bg-amber-400 hover:text-[#080A0F] border border-[#CBD0E4] text-[10px] font-bold text-white shrink-0 transition"
                                       >
                                         Album
                                       </button>

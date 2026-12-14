@@ -77,6 +77,7 @@ export const SessionTakeoverModal: React.FC<SessionTakeoverModalProps> = ({
   return (
     <main
       role="alertdialog"
+      data-dark-surface="true"
       aria-modal="true"
       aria-labelledby="takeover-dialog-title"
       aria-describedby="takeover-dialog-desc"

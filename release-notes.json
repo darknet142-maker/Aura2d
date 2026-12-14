@@ -1,8 +1,8 @@
 {
   "changelog": [
-    "Protection anti-déconnexion hors-ligne : votre session reste active même en cas de coupure réseau",
-    "Nouvelle carte Hors-Connexion claire avec vérification réseau et mode réduit",
-    "Suppression définitive de compte utilisateur réservée exclusivement au Super Administrateur",
-    "Correctifs de sécurité et fiabilisation du renouvellement silencieux de session"
+    "Refonte complète du thème lumineux inspiré de Truth Social (Indigo #5448EE, surfaces blanches nettes et accents Coral/Bleu/Vert)",
+    "Nouvelle hiérarchie typographique par couleur distinguant clairement titres, sous-titres, paragraphes et métadonnées",
+    "Harmonisation complète du lecteur, de React., du profil, de Drop Business, du portail BUGADA et de l'espace Admin",
+    "Correctifs de sécurité et amélioration globale de la lisibilité et du contraste WCAG 2.2 AA"
   ]
 }

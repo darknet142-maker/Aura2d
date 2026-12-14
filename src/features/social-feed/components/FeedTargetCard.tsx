@@ -64,7 +64,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
     isPreviewPlaying && previewMaxSec > 0 ? Math.min(1, previewElapsedSec / previewMaxSec) : 0;
 
   return (
-    <div className="rounded-[18px] bg-[#101319] border border-white/[0.1] p-3.5 space-y-3">
+    <div className="rounded-[18px] bg-[#EEF0F8] border border-[#D5DAEE] p-3.5 space-y-3">
       {/* Ligne supérieure : Pochette + Métadonnées + Bouton circulaire doré (+) */}
       <div className="flex items-center gap-3">
         <button
@@ -77,7 +77,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
                 : `Écouter un extrait de 30 secondes de ${target.title}`
               : `Ouvrir la fiche de ${target.title}`
           }
-          className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden border border-white/15 cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
+          className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden border border-[#D5DAEE] cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#F2C45A]"
         >
           <CoverArtwork
             artworkType={target.artworkType}
@@ -91,7 +91,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
               className={`absolute left-1 bottom-1 w-6 h-6 rounded-full flex items-center justify-center border transition ${
                 isPreviewPlaying
                   ? 'bg-[#F2C45A] border-[#FFE8A3] text-[#141008]'
-                  : 'bg-black/70 border-white/25 text-white group-hover:border-[#F2C45A]'
+                  : 'bg-black/70 border-[#CBD0E4] text-white group-hover:border-[#F2C45A]'
               }`}
             >
               {isPreviewPlaying ? (
@@ -104,19 +104,19 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium text-[#8E95A8]">{KIND_LABEL[target.kind]}</p>
+          <p className="text-[11px] font-medium text-[#5E6582]">{KIND_LABEL[target.kind]}</p>
           <button
             type="button"
             onClick={onOpenTarget}
-            className="block max-w-full truncate text-left text-[15px] font-extrabold text-white hover:text-[#F2C45A] transition-colors cursor-pointer"
+            className="block max-w-full truncate text-left text-[15px] font-extrabold text-[#08051B] hover:text-[#B45309] transition-colors cursor-pointer"
           >
             {target.title}
           </button>
-          <p className="truncate text-xs text-[#A3A9BA]">
+          <p className="truncate text-xs text-[#3F445C]">
             <button
               type="button"
               onClick={onOpenArtist}
-              className="hover:text-white cursor-pointer"
+              className="hover:text-[#08051B] cursor-pointer"
             >
               {target.entityName}
             </button>
@@ -150,7 +150,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
                 : 'Ajouter aux favoris'
               : 'Écouter en entier'
           }
-          className="w-11 h-11 shrink-0 rounded-full p-[3px] border border-[#E5B857]/75 bg-[#15130E] hover:border-[#FFE08A] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
+          className="w-11 h-11 shrink-0 rounded-full p-[3px] border border-[#E5B857]/75 bg-[#EEF0F8] hover:border-[#FFE08A] flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C45A]"
         >
           <span
             className={`w-full h-full rounded-full flex items-center justify-center transition-colors ${
@@ -207,7 +207,7 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
                       ? isPreviewPlaying
                         ? 'bg-gradient-to-t from-[#D99B2E] via-[#F2C45A] to-[#FFE8A3]'
                         : 'bg-gradient-to-t from-[#B78223]/75 via-[#E5B857]/85 to-[#F8D986]/90'
-                      : 'bg-white/[0.16]'
+                      : 'bg-[#E4E7F4]'
                   }`}
                   style={{ height: `${Math.max(18, Math.min(100, Math.round(amp * 100)))}%` }}
                 />
@@ -215,14 +215,14 @@ export const FeedTargetCard: React.FC<FeedTargetCardProps> = ({
             })}
           </div>
 
-          <span className="shrink-0 text-[11px] font-mono text-[#9CA3B8] tabular-nums">
+          <span className="shrink-0 text-[11px] font-mono text-[#5E6582] tabular-nums">
             {formatTime(isPreviewPlaying ? previewElapsedSec : 0)} / {formatTime(previewMaxSec)}
           </span>
 
           <button
             type="button"
             onClick={onPlayFull}
-            className="shrink-0 text-[11px] font-bold text-[#F2C45A] hover:text-[#FFE099] transition-colors cursor-pointer min-h-[32px]"
+            className="shrink-0 text-[11px] font-bold text-[#B45309] hover:text-[#FFE099] transition-colors cursor-pointer min-h-[32px]"
           >
             Écouter
           </button>

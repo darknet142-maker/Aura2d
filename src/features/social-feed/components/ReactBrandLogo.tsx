@@ -65,17 +65,17 @@ export const ReactBrandLogo: React.FC<ReactBrandLogoProps> = ({
       <ReactBrandMark className={`${markSize} shrink-0`} />
       <div className="flex flex-col leading-none">
         <div className="inline-flex items-baseline gap-1.5">
-          <span className={`${textSize} font-black tracking-[-0.03em] text-white`}>
+          <span className={`${textSize} font-black tracking-[-0.03em] text-[#08051B]`}>
             React<span className="text-[#EF233C]">.</span>
           </span>
           {showByDrop && (
-            <span className="text-[10px] font-bold tracking-wider uppercase text-[#8E95A8]">
-              par <span className="text-[#E5B857]">DROP</span>
+            <span className="text-[10px] font-bold tracking-wider uppercase text-[#5E6582]">
+              par <span className="text-[#B45309]">DROP</span>
             </span>
           )}
         </div>
         {showTagline && (
-          <span className="text-[11px] font-medium text-[#8E95A8] mt-1">
+          <span className="text-[11px] font-medium text-[#5E6582] mt-1">
             Réagis en direct sur le son. <span className="text-[#E5E8F0]">Enregistre. Partage.</span>
           </span>
         )}

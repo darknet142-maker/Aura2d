@@ -10,7 +10,7 @@ export interface DropEntitySignatureProps {
  * [Logo DROP en mini], une entité de Mmedia Universe
  */
 export const DropEntitySignature: React.FC<DropEntitySignatureProps> = ({
-  className = 'text-[9.5px] text-[#8E96A8]',
+  className = 'text-[9.5px] text-[#5E6582]',
   logoClassName = 'h-[8.5px] w-auto',
 }) => (
   <span

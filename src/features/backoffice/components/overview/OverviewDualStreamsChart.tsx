@@ -97,23 +97,23 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3 font-mono">
+    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
       {/* 1. Header & Sélecteurs de Période */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+            <Activity className="w-4 h-4 text-[#0D9488]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
               Activité de la Plateforme — Télémétrie d&apos;Écoutes &amp; Séparation Hermétique
             </h3>
           </div>
-          <span className="text-[10.5px] text-[#A3A9BA]">
+          <span className="text-[10.5px] text-[#5E6582]">
             Distinction étanche : les streams sponsorisés ne génèrent aucune redevance pour les ayants droit BUGADA.
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#07090E] p-1 rounded-xl border border-white/10 text-[10.5px]">
+          <div className="flex items-center gap-1 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-[10.5px]">
             {(['24H', '7D', '30D', '12M'] as const).map((r) => (
               <button
                 key={r}
@@ -124,7 +124,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
                 }}
                 className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${range === r
                     ? 'bg-emerald-500 text-[#080A0F] font-extrabold shadow-sm'
-                    : 'text-[#A3A9BA] hover:text-white'
+                    : 'text-[#5E6582] hover:text-[#08051B]'
                   }`}
               >
                 {r === '24H' ? '24 Heures' : r === '7D' ? '7 Jours' : r === '30D' ? '30 Jours' : '1 An'}
@@ -135,7 +135,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
           <button
             type="button"
             onClick={() => onNavigateToSpace('01_CATALOGUE')}
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white cursor-pointer transition"
+            className="p-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] cursor-pointer transition"
             title="Inspecter le catalogue musical"
           >
             <ArrowUpRight className="w-4 h-4" />
@@ -144,12 +144,12 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
       </div>
 
       {/* 2. Bandeau Synthétique Interactif */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl bg-[#07090E] border border-white/[0.06]">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
         <div className="md:col-span-4">
-          <span className="text-[10px] text-[#A3A9BA] uppercase block">
+          <span className="text-[10px] text-[#5E6582] uppercase block">
             Tranche : {activePt.label} ({activePt.subLabel})
           </span>
-          <span className="text-lg font-black text-[#F8FAFC] tabular-nums">
+          <span className="text-lg font-black text-[#08051B] tabular-nums">
             {total.toLocaleString('fr-FR')} Streams
           </span>
         </div>
@@ -157,26 +157,26 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
         <div className="md:col-span-4 flex items-center gap-2.5">
           <div className="w-3 h-3 rounded-full bg-emerald-400 shrink-0" />
           <div className="text-[10.5px]">
-            <span className="text-emerald-300 font-bold block tabular-nums">
+            <span className="text-[#0F766E] font-bold block tabular-nums">
               {activePt.organic.toLocaleString('fr-FR')} Organiques ({orgPct}%)
             </span>
-            <span className="text-[#A3A9BA] text-[9.5px]">Assiette redevances BUGADA 12% &amp; Master 48%</span>
+            <span className="text-[#5E6582] text-[9.5px]">Assiette redevances BUGADA 12% &amp; Master 48%</span>
           </div>
         </div>
 
         <div className="md:col-span-4 flex items-center gap-2.5">
           <div className="w-3 h-3 rounded-full bg-amber-400 shrink-0" />
           <div className="text-[10.5px]">
-            <span className="text-amber-300 font-bold block tabular-nums">
+            <span className="text-[#B45309] font-bold block tabular-nums">
               {activePt.sponsored.toLocaleString('fr-FR')} Sponsorisés ({100 - orgPct}%)
             </span>
-            <span className="text-amber-400/80 text-[9.5px]">100% Jetons Partenaires • 0 Franc Sortant</span>
+            <span className="text-[#D97706]/80 text-[9.5px]">100% Jetons Partenaires • 0 Franc Sortant</span>
           </div>
         </div>
       </div>
 
       {/* 3. Courbes SVG Interactives avec Gradient & Scrubber */}
-      <div className="relative w-full h-48 bg-[#07090E] rounded-xl border border-white/[0.05] p-2 flex items-center justify-center overflow-hidden">
+      <div className="relative w-full h-48 bg-[#EEF0F8] rounded-xl border border-[#E2E5F1] p-2 flex items-center justify-center overflow-hidden">
         <svg viewBox="0 0 700 150" className="w-full h-full" preserveAspectRatio="none">
           <defs>
             <linearGradient id={`${chartId}-orgGrad`} x1="0" y1="0" x2="0" y2="1">
@@ -245,7 +245,7 @@ export const OverviewDualStreamsChart: React.FC<OverviewDualStreamsChartProps> =
         </svg>
 
         {/* Labels axe X */}
-        <div className="absolute bottom-1 left-3 right-3 flex justify-between text-[9px] text-[#A3A9BA]/70 pointer-events-none">
+        <div className="absolute bottom-1 left-3 right-3 flex justify-between text-[9px] text-[#5E6582]/70 pointer-events-none">
           {data.map((d) => (
             <span key={d.label}>{d.label}</span>
           ))}

@@ -24,7 +24,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
     pending: {
       label: 'En attente d’importation audio',
       badge: 'EN ATTENTE',
-      color: 'text-[#A3A9BA] bg-[#121622] border-white/10',
+      color: 'text-[#A3A9BA] bg-[#EEF0F8] border-white/10',
       icon: Clock,
     },
     processing: {
@@ -66,7 +66,7 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
   }
 
   return (
-    <div className="p-3 rounded-2xl bg-[#07090E] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+    <div className="p-3 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div className="flex items-start sm:items-center gap-2.5 min-w-0">
         <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${statusConfig.color}`}>
           <IconComp className={`w-4 h-4 ${status === 'processing' ? 'animate-spin' : ''}`} />
@@ -75,24 +75,24 @@ export const AnalysisStatus: React.FC<AnalysisStatusProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`px-2 py-0.5 rounded-md border text-[9px] font-mono font-extrabold ${statusConfig.color}`}>{statusConfig.badge}</span>
             {confidencePct !== null && status !== 'failed' && (
-              <span className="px-2 py-0.5 rounded-md bg-[#121622] border border-white/10 text-[9px] font-mono font-bold text-[#F8FAFC]">
+              <span className="px-2 py-0.5 rounded-md bg-[#EEF0F8] border border-[#E2E5F1] text-[9px] font-mono font-bold text-[#08051B]">
                 Confiance : {(analysis!.bpmConfidence || 0).toFixed(2)} ({confidencePct}%)
               </span>
             )}
-            {analysis?.algorithmVersion && <span className="text-[9px] font-mono text-[#A3A9BA] truncate">{analysis.algorithmVersion}</span>}
+            {analysis?.algorithmVersion && <span className="text-[9px] font-mono text-[#5E6582] truncate">{analysis.algorithmVersion}</span>}
           </div>
-          <p className="text-[11px] text-[#A3A9BA] mt-1 break-words">{statusConfig.label}</p>
+          <p className="text-[11px] text-[#3F445C] mt-1 break-words">{statusConfig.label}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
         {status === 'processing' && onCancel && (
-          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onCancel} className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-[10px] font-bold">
+          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onCancel} className="px-2.5 py-1.5 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] text-[10px] font-bold">
             Annuler
           </motion.button>
         )}
         {status !== 'processing' && onReanalyze && (
-          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onReanalyze} className="px-2.5 py-1.5 rounded-xl bg-[#121622] hover:bg-[#191F2E] border border-white/10 text-[#F8FAFC] text-[10px] font-bold flex items-center gap-1">
+          <motion.button type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={onReanalyze} className="px-2.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] text-[10px] font-bold flex items-center gap-1">
             <RefreshCw className="w-3 h-3" />
             <span>Réanalyser</span>
           </motion.button>

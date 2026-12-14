@@ -671,30 +671,30 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
   return (
     <div className="flex flex-col gap-4 w-full text-xs">
       {/* En-tête Console Modération + Raccourcis Speed-Queue */}
-      <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <ShieldAlert className="w-4 h-4 text-[#DE1B34] shrink-0" />
-            <h2 className="text-sm font-extrabold text-white">
+            <ShieldAlert className="w-4 h-4 text-[#5448EE] shrink-0" />
+            <h2 className="text-sm font-extrabold text-[#08051B]">
               Console de Modération &amp; Réclamations Unifiée
             </h2>
             {rules.zeroToleranceMode && (
-              <span className="px-2 py-0.5 rounded-full bg-[#DE1B34] text-white text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-[#5448EE] text-white text-[10px] font-extrabold">
                 MODE ZÉRO TOLÉRANCE ACTIF
               </span>
             )}
           </div>
-          <p className="text-[11px] text-[#A3A9BA]">
-            Triage rapide clavier : <kbd className="px-1 rounded bg-white/10 text-white">J</kbd>/
-            <kbd className="px-1 rounded bg-white/10 text-white">K</kbd> naviguer ·{' '}
-            <kbd className="px-1 rounded bg-white/10 text-white">I</kbd> ignorer ·{' '}
-            <kbd className="px-1 rounded bg-white/10 text-white">R</kbd> retirer ·{' '}
-            <kbd className="px-1 rounded bg-white/10 text-white">S</kbd> retirer + suspendre
+          <p className="text-[11px] text-[#3F445C]">
+            Triage rapide clavier : <kbd className="px-1 rounded bg-[#EEF0F8] text-[#08051B]">J</kbd>/
+            <kbd className="px-1 rounded bg-[#EEF0F8] text-[#08051B]">K</kbd> naviguer ·{' '}
+            <kbd className="px-1 rounded bg-[#EEF0F8] text-[#08051B]">I</kbd> ignorer ·{' '}
+            <kbd className="px-1 rounded bg-[#EEF0F8] text-[#08051B]">R</kbd> retirer ·{' '}
+            <kbd className="px-1 rounded bg-[#EEF0F8] text-[#08051B]">S</kbd> retirer + suspendre
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="inline-flex rounded-xl bg-[#07090E] border border-white/10 p-0.5">
+          <div className="inline-flex rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-0.5">
             {(['OPEN', 'ALL'] as const).map((f) => (
               <button
                 key={f}
@@ -704,7 +704,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   setSelectedIds({});
                 }}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition ${
-                  statusFilter === f ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+                  statusFilter === f ? 'bg-[#5448EE] text-white' : 'text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 {f === 'OPEN' ? 'À traiter' : 'Tout voir'}
@@ -718,7 +718,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               triggerAdminInboxRefresh();
             }}
             aria-label="Actualiser les files de modération"
-            className="min-h-[36px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Actualiser</span>
@@ -730,13 +730,13 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         <div
           role="status"
           aria-live="polite"
-          className="px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 flex items-center justify-between gap-2"
+          className="px-4 py-2.5 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] flex items-center justify-between gap-2"
         >
           <span>{notice}</span>
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="text-emerald-300 hover:text-white cursor-pointer"
+            className="text-[#0F766E] hover:text-[#08051B] cursor-pointer"
             aria-label="Fermer la notification"
           >
             <X className="w-3.5 h-3.5" />
@@ -765,8 +765,8 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               }}
               className={`min-h-[40px] px-3.5 rounded-xl font-bold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer border transition ${
                 active
-                  ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                  : 'bg-[#0D1017] border-white/10 text-[#A3A9BA] hover:text-white'
+                  ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                  : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               {t.icon}
@@ -775,10 +775,10 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold tabular-nums ${
                     active
-                      ? 'bg-white text-[#DE1B34]'
+                      ? 'bg-white text-[#5448EE]'
                       : t.id === 'HISTORY'
-                        ? 'bg-white/10 text-[#CBD5E1]'
-                        : 'bg-[#DE1B34] text-white'
+                        ? 'bg-[#EEF0F8] text-[#2E2A68]'
+                        : 'bg-[#5448EE] text-white'
                   }`}
                 >
                   {t.count}
@@ -791,7 +791,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
 
       {/* Barre de recherche, tri avancé, filtres & bascule Liste / Grille */}
       {(activeTab === 'FEED_REPORTS' || activeTab === 'COMMENT_REPORTS') && (
-        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-3 space-y-2.5">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-3 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[200px]">
               <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -801,7 +801,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher auteur, motif, lien/script, texte, titre…"
                 aria-label="Rechercher dans les signalements"
-                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-[#F2C45A]"
+                className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] placeholder-[#64748B] focus:outline-none focus:border-[#F2C45A]"
               />
             </div>
 
@@ -809,7 +809,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               value={reasonFilter}
               onChange={(e) => setReasonFilter(e.target.value)}
               aria-label="Filtrer par motif"
-              className="min-h-[38px] px-3 rounded-xl bg-[#07090E] border border-white/10 text-xs text-[#E2E8F0] focus:outline-none focus:border-[#F2C45A] cursor-pointer"
+              className="min-h-[38px] px-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#2E2A68] focus:outline-none focus:border-[#F2C45A] cursor-pointer"
             >
               <option value="ALL">Tous les motifs</option>
               <option value="LINK_OR_SCRIPT">Liens &amp; Scripts censurés (Auto)</option>
@@ -827,7 +827,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                 value={mediaFilter}
                 onChange={(e) => setMediaFilter(e.target.value as 'ALL' | 'VIDEO' | 'TEXT' | 'CENSORED')}
                 aria-label="Filtrer par format média"
-                className="min-h-[38px] px-3 rounded-xl bg-[#07090E] border border-white/10 text-xs text-[#E2E8F0] focus:outline-none focus:border-[#F2C45A] cursor-pointer"
+                className="min-h-[38px] px-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#2E2A68] focus:outline-none focus:border-[#F2C45A] cursor-pointer"
               >
                 <option value="ALL">Tous formats</option>
                 <option value="VIDEO">Vidéos 1080×1080</option>
@@ -836,26 +836,26 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               </select>
             )}
 
-            <div className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] rounded-xl bg-[#07090E] border border-white/10">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#F2C45A] shrink-0" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 min-h-[38px] rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as ModerationSortKey)}
                 aria-label="Trier les signalements"
-                className="bg-transparent text-xs text-[#E2E8F0] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs text-[#2E2A68] focus:outline-none cursor-pointer"
               >
-                <option value="NEWEST" className="bg-[#0D1017]">Plus récents</option>
-                <option value="OLDEST" className="bg-[#0D1017]">Plus anciens</option>
-                <option value="MOST_REPORTED" className="bg-[#0D1017]">Plus signalés (Urgence)</option>
-                <option value="MOST_STRIKES" className="bg-[#0D1017]">Récidivistes (Strikes)</option>
-                <option value="AUTHOR_AZ" className="bg-[#0D1017]">Auteur (A → Z)</option>
+                <option value="NEWEST" className="bg-white">Plus récents</option>
+                <option value="OLDEST" className="bg-white">Plus anciens</option>
+                <option value="MOST_REPORTED" className="bg-white">Plus signalés (Urgence)</option>
+                <option value="MOST_STRIKES" className="bg-white">Récidivistes (Strikes)</option>
+                <option value="AUTHOR_AZ" className="bg-white">Auteur (A → Z)</option>
               </select>
             </div>
 
             <div
               role="group"
               aria-label="Mode d'affichage Liste ou Grille"
-              className="inline-flex items-center p-1 rounded-xl bg-[#07090E] border border-white/10"
+              className="inline-flex items-center p-1 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]"
             >
               <button
                 type="button"
@@ -865,7 +865,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                 className={`min-h-[30px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-bold transition cursor-pointer ${
                   viewMode === 'LIST'
                     ? 'bg-[#F2C45A] text-[#080A0F]'
-                    : 'text-[#94A3B8] hover:text-white'
+                    : 'text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 <LayoutList className="w-3.5 h-3.5" />
@@ -879,7 +879,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                 className={`min-h-[30px] px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-bold transition cursor-pointer ${
                   viewMode === 'GRID'
                     ? 'bg-[#F2C45A] text-[#080A0F]'
-                    : 'text-[#94A3B8] hover:text-white'
+                    : 'text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -888,14 +888,14 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#E2E8F0] hover:text-white cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[#2E2A68] hover:text-[#08051B] cursor-pointer"
             >
               {selectedCount > 0 ? (
-                <CheckSquare className="w-4 h-4 text-[#F2C45A]" />
+                <CheckSquare className="w-4 h-4 text-[#B45309]" />
               ) : (
                 <Square className="w-4 h-4 text-[#64748B]" />
               )}
@@ -916,7 +916,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       ? handleBulkFeedResolve('DISMISSED')
                       : handleBulkCommentResolve('DISMISSED'))
                   }
-                  className="min-h-[34px] px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                  className="min-h-[34px] px-3 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
                 >
                   Ignorer en masse ({selectedCount})
                 </button>
@@ -928,7 +928,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       ? handleBulkFeedResolve('POST_REMOVED')
                       : handleBulkCommentResolve('COMMENT_REMOVED'))
                   }
-                  className="min-h-[34px] px-3 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[34px] px-3 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Retirer en masse ({selectedCount})</span>
@@ -944,10 +944,10 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         <ListRowsSkeleton rows={4} label="Chargement des signalements..." />
       ) : activeTab === 'FEED_REPORTS' ? (
         visibleFeedReports.length === 0 ? (
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
-            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-bold text-white">Aucun signalement React/Vidéo en attente</p>
-            <p className="text-xs text-[#A3A9BA]">
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-[#0D9488] mx-auto" />
+            <p className="text-sm font-bold text-[#3F445C]">Aucun signalement React/Vidéo en attente</p>
+            <p className="text-xs text-[#3F445C]">
               Dès qu’un utilisateur signale une publication ou une vidéo réact 1080×1080, elle apparaît ici instantanément.
             </p>
           </div>
@@ -955,11 +955,9 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
           <div
             data-testid="moderation-feed-container"
             data-view-mode={viewMode}
-            className={
-              viewMode === 'GRID'
+            className={viewMode === 'GRID'
                 ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'
-                : 'space-y-3'
-            }
+                : 'space-y-3'}
           >
             {visibleFeedReports.map((rep, idx) => {
               const isSelected = Boolean(selectedIds[rep.id]);
@@ -975,10 +973,10 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   key={rep.id}
                   onMouseEnter={() => setFocusedIndex(idx)}
                   onFocusCapture={() => setFocusedIndex(idx)}
-                  className={`rounded-2xl bg-[#0D1017] border p-4 space-y-3 transition flex flex-col justify-between ${
+                  className={`rounded-2xl bg-white border p-4 space-y-3 transition flex flex-col justify-between ${
                     isFocused
                       ? 'border-[#F2C45A]/70'
-                      : 'border-white/[0.08] hover:border-white/20'
+                      : 'border-[#E2E5F1] hover:border-[#5448EE]/45'
                   }`}
                 >
                   <div className="space-y-2.5">
@@ -990,7 +988,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           e.stopPropagation();
                           setSelectedIds((prev) => ({ ...prev, [rep.id]: !prev[rep.id] }));
                         }}
-                        className="mt-0.5 text-[#F2C45A] cursor-pointer shrink-0"
+                        className="mt-0.5 text-[#B45309] cursor-pointer shrink-0"
                       >
                         {isSelected ? (
                           <CheckSquare className="w-4 h-4" />
@@ -1001,45 +999,45 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
 
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-full bg-[#DE1B34]/20 border border-[#DE1B34]/45 text-rose-200 font-bold text-[10.5px]">
+                          <span className="px-2 py-0.5 rounded-full bg-[#E4E0FC] border border-[#5448EE]/45 text-[#BE1847] font-bold text-[10.5px]">
                             {REASON_LABELS[rep.reasonId] || rep.reasonId}
                           </span>
                           {hasCensored && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/45 text-amber-200 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-amber-400/45 text-[#B45309] font-bold text-[10px]">
                               Censure auto active
                             </span>
                           )}
                           {(rep.distinctReportersCount ?? 0) > 1 && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/45 text-amber-200 font-mono font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-amber-400/45 text-[#B45309] font-mono font-bold text-[10px]">
                               {rep.distinctReportersCount} signalements
                             </span>
                           )}
                           {snap?.hiddenByModeration && (
-                            <span className="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/45 text-purple-200 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-[#EEECFD] border border-purple-400/45 text-[#5448EE] font-bold text-[10px]">
                               Auto-masqué
                             </span>
                           )}
                           {(rep.authorStrikesCount ?? 0) > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 font-mono font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/25 text-[#BE1847] font-mono font-bold text-[10px]">
                               {rep.authorStrikesCount} strike(s)
                             </span>
                           )}
-                          <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                          <span className="text-[10.5px] text-[#5E6582] font-mono">
                             {formatTimeFr(rep.createdAtIso)}
                           </span>
                         </div>
 
-                        <p className="text-xs text-[#CBD5E1]">
-                          Signalé par <strong className="text-white">{rep.reporterName}</strong> ·
+                        <p className="text-xs text-[#3F445C]">
+                          Signalé par <strong className="text-[#08051B]">{rep.reporterName}</strong> ·
                           Auteur :{' '}
-                          <strong className="text-white">
+                          <strong className="text-[#08051B]">
                             {snap?.authorName || 'Compte'} ({snap?.authorHandle || '@inconnu'})
                           </strong>{' '}
-                          · Titre : <strong className="text-[#F2C45A]">{snap?.targetTitle || rep.postId}</strong>
+                          · Titre : <strong className="text-[#B45309]">{snap?.targetTitle || rep.postId}</strong>
                         </p>
 
                         {snap?.caption && (
-                          <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-[#F8FAFC] break-words line-clamp-3">
+                          <p className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#3F445C] break-words line-clamp-3">
                             <CensoredSafeText text={snap.caption} />
                           </p>
                         )}
@@ -1059,11 +1057,11 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                     <button
                       type="button"
                       onClick={() => setInspectedTarget({ kind: 'FEED', report: rep })}
-                      className="min-h-[36px] px-3 rounded-xl bg-[#F2C45A]/15 hover:bg-[#F2C45A]/25 border border-[#F2C45A]/45 text-[#F2C45A] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#F2C45A]/15 hover:bg-[#F2C45A]/25 border border-[#F2C45A]/45 text-[#B45309] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Consulter en détail</span>
@@ -1075,7 +1073,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           type="button"
                           disabled={busyId === rep.id}
                           onClick={() => void resolveFeedReport(rep.id, 'DISMISSED', false)}
-                          className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
                         >
                           Ignorer (I)
                         </button>
@@ -1083,7 +1081,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           type="button"
                           disabled={busyId === rep.id}
                           onClick={() => void resolveFeedReport(rep.id, 'POST_REMOVED', false)}
-                          className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Retirer (R)</span>
@@ -1092,14 +1090,14 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           type="button"
                           disabled={busyId === rep.id}
                           onClick={() => void resolveFeedReport(rep.id, 'POST_REMOVED', true)}
-                          className="min-h-[36px] px-3 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/45 text-rose-200 font-bold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-xl bg-rose-950 hover:bg-rose-900 border border-rose-500/45 text-[#BE1847] font-bold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Ban className="w-3.5 h-3.5" />
                           <span>Suspendre (S)</span>
                         </button>
                       </div>
                     ) : (
-                      <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                      <span className="px-2.5 py-1 rounded-full bg-[#EEF0F8] text-[#2E2A68] font-bold text-[10.5px]">
                         {rep.status === 'POST_REMOVED'
                           ? 'Contenu retiré'
                           : rep.status === 'APPROVED_RESTORED'
@@ -1117,19 +1115,17 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         )
       ) : activeTab === 'COMMENT_REPORTS' ? (
         visibleCommentReports.length === 0 ? (
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
-            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-bold text-white">Aucun commentaire signalé en attente</p>
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-[#0D9488] mx-auto" />
+            <p className="text-sm font-bold text-[#3F445C]">Aucun commentaire signalé en attente</p>
           </div>
         ) : (
           <div
             data-testid="moderation-comments-container"
             data-view-mode={viewMode}
-            className={
-              viewMode === 'GRID'
+            className={viewMode === 'GRID'
                 ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'
-                : 'space-y-2.5'
-            }
+                : 'space-y-2.5'}
           >
             {visibleCommentReports.map((rep) => {
               const isSelected = Boolean(selectedIds[rep.id]);
@@ -1141,7 +1137,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               return (
                 <div
                   key={rep.id}
-                  className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-col justify-between gap-3"
+                  className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
                     <button
@@ -1150,7 +1146,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       onClick={() =>
                         setSelectedIds((prev) => ({ ...prev, [rep.id]: !prev[rep.id] }))
                       }
-                      className="mt-0.5 text-[#F2C45A] cursor-pointer shrink-0"
+                      className="mt-0.5 text-[#B45309] cursor-pointer shrink-0"
                     >
                       {isSelected ? (
                         <CheckSquare className="w-4 h-4" />
@@ -1160,33 +1156,33 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                     </button>
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-[#FEF6E4] text-[#B45309] font-bold text-[10px]">
                           {REASON_LABELS[rep.reasonId] || rep.reasonId}
                         </span>
                         {hasCensored && (
-                          <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] text-[#BE1847] font-bold text-[10px]">
                             Lien / Script intercepté
                           </span>
                         )}
-                        <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                        <span className="text-[10.5px] text-[#5E6582] font-mono">
                           {formatTimeFr(rep.createdAtIso)}
                         </span>
                       </div>
-                      <p className="text-xs text-[#CBD5E1]">
-                        Auteur : <strong className="text-white">{rep.commentAuthorName}</strong> ·
-                        Signalé par <strong className="text-white">{rep.reporterName}</strong> · Sur « {rep.postTitle} »
+                      <p className="text-xs text-[#3F445C]">
+                        Auteur : <strong className="text-[#08051B]">{rep.commentAuthorName}</strong> ·
+                        Signalé par <strong className="text-[#08051B]">{rep.reporterName}</strong> · Sur « {rep.postTitle} »
                       </p>
-                      <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-white break-words">
+                      <p className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#3F445C] break-words">
                         <CensoredSafeText text={rep.commentBody} />
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                     <button
                       type="button"
                       onClick={() => setInspectedTarget({ kind: 'COMMENT', report: rep })}
-                      className="min-h-[36px] px-3 rounded-xl bg-[#F2C45A]/15 hover:bg-[#F2C45A]/25 border border-[#F2C45A]/45 text-[#F2C45A] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#F2C45A]/15 hover:bg-[#F2C45A]/25 border border-[#F2C45A]/45 text-[#B45309] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Consulter en détail</span>
@@ -1198,7 +1194,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           type="button"
                           disabled={busyId === rep.id}
                           onClick={() => void resolveCommentReport(rep.id, 'DISMISSED')}
-                          className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
                         >
                           Ignorer
                         </button>
@@ -1206,13 +1202,13 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                           type="button"
                           disabled={busyId === rep.id}
                           onClick={() => void resolveCommentReport(rep.id, 'COMMENT_REMOVED')}
-                          className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold cursor-pointer"
+                          className="min-h-[36px] px-3 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-bold cursor-pointer"
                         >
                           Supprimer
                         </button>
                       </div>
                     ) : (
-                      <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                      <span className="px-2.5 py-1 rounded-full bg-[#EEF0F8] text-[#2E2A68] font-bold text-[10.5px]">
                         {rep.status}
                       </span>
                     )}
@@ -1224,32 +1220,32 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         )
       ) : activeTab === 'PRO_REPORTS' ? (
         visibleProReports.length === 0 ? (
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
-            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-bold text-white">Aucun signalement Pro / Avis en attente</p>
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-[#0D9488] mx-auto" />
+            <p className="text-sm font-bold text-[#3F445C]">Aucun signalement Pro / Avis en attente</p>
           </div>
         ) : (
           <div className="space-y-2.5">
             {visibleProReports.map((rep) => (
               <div
                 key={rep.id}
-                className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 flex flex-wrap items-start justify-between gap-3"
+                className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-wrap items-start justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-full bg-[#DE1B34]/20 text-rose-200 font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-full bg-[#E4E0FC] text-[#BE1847] font-bold text-[10px]">
                       {rep.targetType} · {rep.reason}
                     </span>
-                    <span className="text-[10.5px] text-[#8E95A8] font-mono">
+                    <span className="text-[10.5px] text-[#5E6582] font-mono">
                       {formatTimeFr(rep.createdAtIso)}
                     </span>
                   </div>
-                  <p className="text-xs text-[#CBD5E1]">
-                    Portail visé : <strong className="text-white">{rep.reportedPortalName}</strong>{' '}
-                    · Signalé par <strong className="text-white">{rep.reporterName}</strong>
+                  <p className="text-xs text-[#3F445C]">
+                    Portail visé : <strong className="text-[#08051B]">{rep.reportedPortalName}</strong>{' '}
+                    · Signalé par <strong className="text-[#08051B]">{rep.reporterName}</strong>
                   </p>
                   {rep.details && (
-                    <p className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] text-xs text-white">
+                    <p className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#3F445C]">
                       {rep.details}
                     </p>
                   )}
@@ -1260,7 +1256,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       type="button"
                       disabled={busyId === rep.id}
                       onClick={() => void resolveProReport(rep.id, 'DISMISSED', false)}
-                      className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
                     >
                       Ignorer
                     </button>
@@ -1276,13 +1272,13 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       type="button"
                       disabled={busyId === rep.id}
                       onClick={() => void resolveProReport(rep.id, 'RESOLVED_ACTION_TAKEN', true)}
-                      className="min-h-[36px] px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-bold cursor-pointer"
                     >
                       Suspendre portail
                     </button>
                   </div>
                 ) : (
-                  <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#CBD5E1] font-bold text-[10.5px]">
+                  <span className="px-2.5 py-1 rounded-full bg-[#EEF0F8] text-[#2E2A68] font-bold text-[10.5px]">
                     {rep.status}
                   </span>
                 )}
@@ -1292,10 +1288,10 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         )
       ) : activeTab === 'CREDIT_DISPUTES' ? (
         openCreditDisputes.length === 0 ? (
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.07] p-8 text-center space-y-1.5">
-            <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-bold text-white">Aucune contestation de crédits ouverte</p>
-            <p className="text-xs text-[#A3A9BA]">
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-1.5">
+            <CheckCircle2 className="w-7 h-7 text-[#0D9488] mx-auto" />
+            <p className="text-sm font-bold text-[#3F445C]">Aucune contestation de crédits ouverte</p>
+            <p className="text-xs text-[#3F445C]">
               Toutes les réclamations Beatmaker / Ingé son / Parolier / Featuring apparaissent ici automatiquement.
             </p>
           </div>
@@ -1304,19 +1300,19 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
             {openCreditDisputes.map((d) => (
               <div
                 key={`${d.trackId}-${d.creditId}`}
-                className="rounded-2xl bg-[#0D1017] border border-amber-400/30 p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl bg-white border border-[#F59E0B]/40 p-4 flex flex-wrap items-center justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <FileWarning className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span className="font-extrabold text-white">
+                    <FileWarning className="w-4 h-4 text-[#D97706] shrink-0" />
+                    <span className="font-extrabold text-[#08051B]">
                       {d.trackTitle} — {d.artist}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-bold text-[10px]">
+                    <span className="px-2 py-0.5 rounded-full bg-[#FEF6E4] text-[#B45309] font-bold text-[10px]">
                       {d.role} : {d.entityName}
                     </span>
                   </div>
-                  <p className="text-xs text-[#CBD5E1]">Motif : {d.reason}</p>
+                  <p className="text-xs text-[#3F445C]">Motif : {d.reason}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -1326,7 +1322,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                       setNotice(`Contestation sur « ${d.trackTitle} » clôturée (crédit maintenu).`);
                       triggerAdminInboxRefresh();
                     }}
-                    className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold cursor-pointer"
                   >
                     Maintenir l&apos;artiste
                   </button>
@@ -1347,14 +1343,14 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
           </div>
         )
       ) : activeTab === 'AUTOMATIONS' ? (
-        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-5 space-y-5">
-          <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-5">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#E2E5F1]">
             <div>
-              <h3 className="text-sm font-extrabold text-white inline-flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-[#F2C45A]" />
+              <h3 className="text-sm font-extrabold text-[#2E2A68] inline-flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-[#B45309]" />
                 <span>Moteur d’Automatismes de Modération (Temps réel serveur)</span>
               </h3>
-              <p className="text-[11px] text-[#A3A9BA] mt-0.5">
+              <p className="text-[11px] text-[#3F445C] mt-0.5">
                 Dernière mise à jour : {formatTimeFr(rules.updatedAtIso)} par {rules.updatedBy}
               </p>
             </div>
@@ -1362,18 +1358,18 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               type="button"
               disabled={savingRules}
               onClick={() => void handleSaveRules(rules)}
-              className="min-h-[40px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-extrabold cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-extrabold cursor-pointer disabled:opacity-50"
             >
               {savingRules ? 'Enregistrement…' : 'Enregistrer les règles'}
             </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-2 block">
-              <span className="text-xs font-extrabold text-white block">
+            <label className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-4 space-y-2 block">
+              <span className="text-xs font-extrabold text-[#08051B] block">
                 Seuil d’auto-masquage (signalements distincts)
               </span>
-              <span className="text-[11px] text-[#A3A9BA] block">
+              <span className="text-[11px] text-[#5E6582] block">
                 Masque automatiquement une publication, vidéo ou commentaire dès ce nombre de signaleurs différents.
               </span>
               <input
@@ -1387,15 +1383,15 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                     autoHideReportThreshold: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
                   }))
                 }
-                className="w-28 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-white font-mono font-bold"
+                className="w-28 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] font-mono font-bold"
               />
             </label>
 
-            <label className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-2 block">
-              <span className="text-xs font-extrabold text-white block">
+            <label className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-4 space-y-2 block">
+              <span className="text-xs font-extrabold text-[#08051B] block">
                 Seuil de suspension préventive (strikes)
               </span>
-              <span className="text-[11px] text-[#A3A9BA] block">
+              <span className="text-[11px] text-[#5E6582] block">
                 Suspend automatiquement un compte après ce nombre de contenus retirés pour infraction confirmée.
               </span>
               <input
@@ -1412,7 +1408,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                     ),
                   }))
                 }
-                className="w-28 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-white font-mono font-bold"
+                className="w-28 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] font-mono font-bold"
               />
             </label>
 
@@ -1421,21 +1417,21 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               onClick={() =>
                 setRules((prev) => ({ ...prev, blockExternalLinks: !prev.blockExternalLinks }))
               }
-              className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-white/20"
+              className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:border-[#5448EE]/45"
             >
               <div>
-                <span className="text-xs font-extrabold text-white block">
+                <span className="text-xs font-extrabold text-[#08051B] block">
                   Blocage automatique des liens externes (anti-phishing)
                 </span>
-                <span className="text-[11px] text-[#A3A9BA]">
+                <span className="text-[11px] text-[#5E6582]">
                   Refuse automatiquement les URL http/www dans React et les commentaires.
                 </span>
               </div>
               <span
                 className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
                   rules.blockExternalLinks
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                    : 'bg-white/10 text-[#94A3B8]'
+                    ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
+                    : 'bg-[#EEF0F8] text-[#5E6582]'
                 }`}
               >
                 {rules.blockExternalLinks ? 'ACTIF' : 'INACTIF'}
@@ -1449,22 +1445,22 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
               }
               className={`rounded-xl border p-4 flex items-center justify-between gap-3 text-left cursor-pointer ${
                 rules.zeroToleranceMode
-                  ? 'bg-[#DE1B34]/15 border-[#DE1B34]/50'
-                  : 'bg-[#07090E] border-white/[0.07] hover:border-white/20'
+                  ? 'bg-[#EEECFD] border-[#5448EE]/50'
+                  : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
               }`}
             >
               <div>
-                <span className="text-xs font-extrabold text-white inline-flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#DE1B34]" />
+                <span className="text-xs font-extrabold text-[#08051B] inline-flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#5448EE]" />
                   <span>Mode Zéro Tolérance (anti-raid spam)</span>
                 </span>
-                <span className="text-[11px] text-[#A3A9BA] block mt-0.5">
+                <span className="text-[11px] text-[#5E6582] block mt-0.5">
                   Masque préventivement dès le 1er signalement en attendant validation Admin.
                 </span>
               </div>
               <span
                 className={`px-3 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${
-                  rules.zeroToleranceMode ? 'bg-[#DE1B34] text-white' : 'bg-white/10 text-[#94A3B8]'
+                  rules.zeroToleranceMode ? 'bg-[#5448EE] text-white' : 'bg-[#EEF0F8] text-[#5E6582]'
                 }`}
               >
                 {rules.zeroToleranceMode ? 'ON' : 'OFF'}
@@ -1473,15 +1469,15 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
           </div>
 
           {/* Liste noire mots-clés */}
-          <div className="rounded-xl bg-[#07090E] border border-white/[0.07] p-4 space-y-3">
-            <span className="text-xs font-extrabold text-white block">
+          <div className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-4 space-y-3">
+            <span className="text-xs font-extrabold text-[#08051B] block">
               Mots-clés bloqués automatiquement ({rules.blockedKeywords.length})
             </span>
             <div className="flex flex-wrap gap-1.5">
               {rules.blockedKeywords.map((kw) => (
                 <span
                   key={kw}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/15 text-xs text-white"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
                 >
                   <span>{kw}</span>
                   <button
@@ -1493,7 +1489,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                         blockedKeywords: prev.blockedKeywords.filter((k) => k !== kw),
                       }))
                     }
-                    className="text-[#94A3B8] hover:text-rose-300 cursor-pointer"
+                    className="text-[#5E6582] hover:text-[#BE1847] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1519,7 +1515,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   }
                 }}
                 placeholder="Ajouter un mot interdit (ex: scam)…"
-                className="flex-1 px-3 py-2 rounded-xl bg-[#111521] border border-white/15 text-xs text-white"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
               <button
                 type="button"
@@ -1533,7 +1529,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                     setNewKeyword('');
                   }
                 }}
-                className="min-h-[36px] px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Ajouter</span>
@@ -1543,8 +1539,8 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         </div>
       ) : activeTab === 'PUBLICATIONS_MANAGER' ? (
         /* Gestion complète de toutes les Publications & Séries Réact de la plateforme */
-        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/[0.07]">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E2E5F1]">
             <div className="flex items-center gap-1.5 flex-wrap">
               {(
                 [
@@ -1574,7 +1570,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
                     pubFilter === f.id
                       ? 'bg-[#E5B857] text-[#090A0E]'
-                      : 'bg-white/[0.05] text-[#A3A9BA] hover:text-white'
+                      : 'bg-[#EEF0F8] text-[#5E6582] hover:text-[#08051B]'
                   }`}
                 >
                   {f.label}
@@ -1603,7 +1599,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
 
             if (filtered.length === 0) {
               return (
-                <p className="text-center py-8 text-[#A3A9BA]">
+                <p className="text-center py-8 text-[#3F445C]">
                   Aucune publication ou série ne correspond à ce filtre.
                 </p>
               );
@@ -1618,19 +1614,19 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                   return (
                     <div
                       key={post.id}
-                      className="rounded-xl bg-[#07090E] border border-white/[0.08] p-3.5 flex flex-wrap items-start justify-between gap-3"
+                      className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-3.5 flex flex-wrap items-start justify-between gap-3"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-extrabold text-white">{post.authorName}</span>
-                          <span className="text-[11px] text-[#8E95A8]">{post.authorHandle}</span>
+                          <span className="font-extrabold text-[#08051B]">{post.authorName}</span>
+                          <span className="text-[11px] text-[#5E6582]">{post.authorHandle}</span>
                           {post.series && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/20 border border-[#E5B857]/40 text-[#F5DA8D] text-[10px] font-black">
+                            <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/20 border border-[#E5B857]/40 text-[#B45309] text-[10px] font-black">
                               SÉRIE « {post.series.seriesTitle} » · Ép. {post.series.episodeNumber}
                             </span>
                           )}
                           {post.hiddenByModeration && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#FEF6E4] text-[#B45309] text-[10px] font-bold">
                               Masquée
                             </span>
                           )}
@@ -1638,15 +1634,15 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                             {formatTimeFr(post.createdAtIso)}
                           </span>
                         </div>
-                        <p className="text-xs text-[#E2E8F0] line-clamp-2">
+                        <p className="text-xs text-[#3F445C] line-clamp-2">
                           <CensoredSafeText text={post.caption || '(Sans texte)'} />
                         </p>
-                        <div className="flex items-center gap-3 text-[11px] text-[#94A3B8]">
+                        <div className="flex items-center gap-3 text-[11px] text-[#5E6582]">
                           <span>Œuvre : {post.target?.title || '—'}</span>
                           <span>J’aime : {post.likedByUserIds?.length ?? 0}</span>
                           <span>Commentaires : {post.comments?.length ?? 0}</span>
                           {voiceCount > 0 && (
-                            <span className="text-[#E5B857] inline-flex items-center gap-1 font-bold">
+                            <span className="text-[#B45309] inline-flex items-center gap-1 font-bold">
                               <Mic className="w-3 h-3" />
                               {voiceCount} note{voiceCount > 1 ? 's' : ''} vocale
                               {voiceCount > 1 ? 's' : ''}
@@ -1682,16 +1678,16 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                               setBusyId(null);
                             }
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[11px] font-bold text-[#08051B] inline-flex items-center gap-1 cursor-pointer"
                         >
                           {post.hiddenByModeration ? (
                             <>
-                              <Eye className="w-3.5 h-3.5 text-emerald-300" />
+                              <Eye className="w-3.5 h-3.5 text-[#0F766E]" />
                               <span>Rétablir</span>
                             </>
                           ) : (
                             <>
-                              <EyeOff className="w-3.5 h-3.5 text-amber-300" />
+                              <EyeOff className="w-3.5 h-3.5 text-[#B45309]" />
                               <span>Masquer</span>
                             </>
                           )}
@@ -1715,7 +1711,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                               setBusyId(null);
                             }
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-[11px] font-bold text-rose-200 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[11px] font-bold text-[#BE1847] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Supprimer</span>
@@ -1743,7 +1739,7 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
                                 setBusyId(null);
                               }
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-[11px] font-extrabold text-white inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-[11px] font-extrabold text-white inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Layers className="w-3.5 h-3.5" />
                             <span>Suppr. série</span>
@@ -1759,35 +1755,35 @@ export const AdminModerationWorkspace: React.FC<AdminModerationWorkspaceProps> =
         </div>
       ) : (
         /* Historique & Audit des décisions */
-        <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-2.5">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5">
           {decisions.length === 0 ? (
-            <p className="text-center py-6 text-[#A3A9BA]">
+            <p className="text-center py-6 text-[#3F445C]">
               Aucune décision de modération enregistrée pour l’instant.
             </p>
           ) : (
             decisions.map((d) => (
               <div
                 key={d.id}
-                className="rounded-xl bg-[#07090E] border border-white/[0.06] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+                className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         d.automated
-                          ? 'bg-purple-500/20 text-purple-200 border border-purple-400/35'
-                          : 'bg-sky-500/20 text-sky-200 border border-sky-400/35'
+                          ? 'bg-[#EEECFD] text-[#5448EE] border border-[#5448EE]/30'
+                          : 'bg-[#ECFAFE] text-[#0369A1] border border-[#35CCF0]/55'
                       }`}
                     >
                       {d.automated ? 'AUTO' : 'ADMIN'} · {d.actorName}
                     </span>
-                    <span className="font-mono text-[10.5px] text-[#F2C45A] font-bold">
+                    <span className="font-mono text-[10.5px] text-[#B45309] font-bold">
                       {d.action}
                     </span>
                   </div>
-                  <p className="text-xs text-[#E2E8F0]">{d.summary}</p>
+                  <p className="text-xs text-[#3F445C]">{d.summary}</p>
                 </div>
-                <span className="text-[10.5px] font-mono text-[#8E95A8] shrink-0">
+                <span className="text-[10.5px] font-mono text-[#5E6582] shrink-0">
                   {formatTimeFr(d.createdAtIso)}
                 </span>
               </div>

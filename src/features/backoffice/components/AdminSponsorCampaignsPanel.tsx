@@ -35,15 +35,15 @@ export const AdminSponsorCampaignsPanel: React.FC<AdminSponsorCampaignsPanelProp
 
   return (
     <div className="flex-1 w-full overflow-y-auto space-y-3.5 pr-0.5 text-xs">
-      <div className="rounded-2xl bg-[#0D1017] border border-white/10 p-4 space-y-3 shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-400 shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex items-center justify-center text-[#D97706] shrink-0">
               <Building2 className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-[#F8FAFC]">Espace Partenaires &amp; Campagnes Sponsorisées</h2>
-              <p className="text-[11px] text-[#A3A9BA]">Budgets de jetons préfinancés par les labels, producteurs et artistes certifiés.</p>
+              <h2 className="text-sm font-extrabold text-[#08051B]">Espace Partenaires &amp; Campagnes Sponsorisées</h2>
+              <p className="text-[11px] text-[#3F445C]">Budgets de jetons préfinancés par les labels, producteurs et artistes certifiés.</p>
             </div>
           </div>
           <button
@@ -60,28 +60,28 @@ export const AdminSponsorCampaignsPanel: React.FC<AdminSponsorCampaignsPanelProp
           {sponsors.map((sp) => {
             const w = getOrCreateSponsorWallet(sp.id);
             return (
-              <div key={sp.id} className="p-3 rounded-xl bg-[#131722] border border-white/10 space-y-1.5 flex flex-col justify-between">
+              <div key={sp.id} className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-1.5 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-bold text-[#F8FAFC] truncate">{sp.name}</span>
-                    {sp.isVerified && <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                    <span className="font-bold text-[#08051B] truncate">{sp.name}</span>
+                    {sp.isVerified && <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />}
                   </div>
-                  <span className="text-[9px] uppercase tracking-wider text-amber-400/80 font-mono font-bold block">{sp.role}</span>
+                  <span className="text-[9px] uppercase tracking-wider text-[#D97706]/80 font-mono font-bold block">{sp.role}</span>
                 </div>
-                <div className="text-[11px] text-[#A3A9BA] space-y-0.5 pt-1 border-t border-white/5">
+                <div className="text-[11px] text-[#5E6582] space-y-0.5 pt-1 border-t border-[#E8EBF5]">
                   <div className="flex justify-between">
                     <span>Dispo :</span>
-                    <strong className="text-amber-400 font-mono">{w.remainingAvailableTokens.toLocaleString()} jetons</strong>
+                    <strong className="text-[#D97706] font-mono">{w.remainingAvailableTokens.toLocaleString()} jetons</strong>
                   </div>
                   <div className="flex justify-between">
                     <span>Réservé :</span>
-                    <strong className="text-white font-mono">{w.reservedCampaignTokens.toLocaleString()} jetons</strong>
+                    <strong className="text-[#08051B] font-mono">{w.reservedCampaignTokens.toLocaleString()} jetons</strong>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleQuickFund(sp.id)}
-                  className="w-full py-1 mt-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-bold text-amber-300 cursor-pointer transition"
+                  className="w-full py-1 mt-1 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10px] font-bold text-[#B45309] cursor-pointer transition"
                 >
                   + Recharge Rapide 100K
                 </button>
@@ -91,28 +91,28 @@ export const AdminSponsorCampaignsPanel: React.FC<AdminSponsorCampaignsPanelProp
         </div>
       </div>
 
-      <div className="rounded-2xl bg-[#0D1017] border border-white/10 p-4 space-y-3 shadow-lg">
-        <h3 className="text-sm font-extrabold text-[#F8FAFC] flex items-center gap-2">
-          <Layers className="w-4 h-4 text-amber-400" />
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3 shadow-lg">
+        <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+          <Layers className="w-4 h-4 text-[#D97706]" />
           <span>Campagnes Sponsorisées Actives &amp; Réservations</span>
         </h3>
         <div className="space-y-2">
           {campaigns.map((camp) => {
             const percent = camp.totalBudgetTokens > 0 ? Math.round((camp.distributedTokens / camp.totalBudgetTokens) * 100) : 0;
             return (
-              <div key={camp.id} className="p-3 rounded-xl bg-[#131722] border border-white/10 flex flex-wrap items-center justify-between gap-3">
+              <div key={camp.id} className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#F8FAFC] truncate">{camp.title}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">{camp.status}</span>
+                    <span className="font-bold text-[#08051B] truncate">{camp.title}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0D9488]">{camp.status}</span>
                   </div>
-                  <p className="text-[11px] text-[#A3A9BA]">
-                    {camp.targetArtistName} • {camp.missionType} • Récompense : <strong className="text-amber-300">{camp.rewardPerMission} jetons</strong>
+                  <p className="text-[11px] text-[#3F445C]">
+                    {camp.targetArtistName} • {camp.missionType} • Récompense : <strong className="text-[#B45309]">{camp.rewardPerMission} jetons</strong>
                   </p>
                 </div>
                 <div className="text-right text-[11px] shrink-0">
-                  <div className="text-[#F8FAFC] font-extrabold font-mono">{camp.distributedTokens.toLocaleString()} / {camp.totalBudgetTokens.toLocaleString()} jetons</div>
-                  <div className="text-[10px] text-[#A3A9BA]">{percent}% budget distribué</div>
+                  <div className="text-[#08051B] font-extrabold font-mono">{camp.distributedTokens.toLocaleString()} / {camp.totalBudgetTokens.toLocaleString()} jetons</div>
+                  <div className="text-[10px] text-[#5E6582]">{percent}% budget distribué</div>
                 </div>
               </div>
             );

@@ -91,7 +91,7 @@ export const ImmersivePlayerScreen: React.FC<ImmersivePlayerScreenProps> = ({
     return (
       <main
         id="app-viewport"
-        className="relative z-10 h-full w-full flex flex-col bg-transparent text-[#F5F2EB] overflow-hidden"
+        className="relative z-10 h-full w-full flex flex-col bg-transparent text-[#08051B] overflow-hidden"
       >
         <AppScreenSkeleton label="Initialisation du catalogue DROP..." />
       </main>

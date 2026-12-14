@@ -37,12 +37,12 @@ export const StudioLevelSlider: React.FC<StudioLevelSliderProps> = ({
     <div className={`studio-slider-container ${className}`}>
       {(label || showValue || icon) && (
         <div className="w-full flex items-center justify-between text-xs px-1">
-          <div className="flex items-center gap-1.5 font-semibold text-[#F8FAFC]">
+          <div className="flex items-center gap-1.5 font-semibold text-[#08051B]">
             {icon}
             {label && <span>{label}</span>}
           </div>
           {showValue && (
-            <span className="font-mono font-bold text-amber-400 text-xs tabular-nums">
+            <span className="font-mono font-bold text-[#D97706] text-xs tabular-nums">
               {Math.round(value)}{unit}
             </span>
           )}

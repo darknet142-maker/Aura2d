@@ -71,13 +71,13 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
   };
 
   return (
-    <section className="rounded-3xl bg-[#0D1017] border border-white/[0.1] p-5 sm:p-6 space-y-5 max-w-4xl mx-auto">
+    <section className="rounded-3xl bg-white border border-[#D5DAEE] p-5 sm:p-6 space-y-5 max-w-4xl mx-auto">
       {lockedFeatureLabel && !isProActive && (
-        <div className="flex items-center gap-2 text-xs text-[#CBD5E1] pb-3 border-b border-white/[0.07]">
-          <Lock className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-xs text-[#2E2A68] pb-3 border-b border-[#E2E5F1]">
+          <Lock className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
           <span>
-            <strong className="text-white">{lockedFeatureLabel}</strong> fait partie de l’offre{' '}
-            <strong className="text-amber-300">{spec.productName}</strong>. Votre espace gratuit reste entièrement fonctionnel pour vos usages essentiels.
+            <strong className="text-[#08051B]">{lockedFeatureLabel}</strong> fait partie de l’offre{' '}
+            <strong className="text-[#B45309]">{spec.productName}</strong>. Votre espace gratuit reste entièrement fonctionnel pour vos usages essentiels.
           </span>
         </div>
       )}
@@ -86,14 +86,14 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <DropProDBadge size={20} label={spec.productName} />
-            <h3 className="text-base sm:text-lg font-black text-white">{spec.productName}</h3>
+            <h3 className="text-base sm:text-lg font-black text-[#2E2A68]">{spec.productName}</h3>
             {isProActive && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10.5px] font-bold text-emerald-300">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[10.5px] font-bold text-[#0F766E]">
                 Actif ({currentTier === 'PRO_ANNUAL' ? 'Annuel' : 'Mensuel'})
               </span>
             )}
           </div>
-          <p className="text-xs text-[#9AA2B5]">
+          <p className="text-xs text-[#5E6582]">
             {isProActive && expiresAtIso
               ? `Renouvellement prévu le ${new Date(expiresAtIso).toLocaleDateString('fr-FR')}. Votre badge « D » est actif.`
               : 'Choisissez votre rythme mensuel ou annuel. Aucun engagement caché.'}
@@ -104,13 +104,13 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
         <div
           role="group"
           aria-label="Période de facturation Pro"
-          className="inline-flex items-center p-1 rounded-xl bg-[#07090E] border border-white/10 text-xs"
+          className="inline-flex items-center p-1 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs"
         >
           <button
             type="button"
             onClick={() => setBilling('PRO_MONTHLY')}
             className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition ${
-              billing === 'PRO_MONTHLY' ? 'bg-white/15 text-white' : 'text-[#9AA2B5] hover:text-white'
+              billing === 'PRO_MONTHLY' ? 'bg-[#E4E7F4] text-[#08051B]' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             Mensuel
@@ -119,7 +119,7 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
             type="button"
             onClick={() => setBilling('PRO_ANNUAL')}
             className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer transition flex items-center gap-1.5 ${
-              billing === 'PRO_ANNUAL' ? 'bg-amber-400 text-[#07090F]' : 'text-[#9AA2B5] hover:text-white'
+              billing === 'PRO_ANNUAL' ? 'bg-amber-400 text-[#07090F]' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <span>Annuel</span>
@@ -130,15 +130,15 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Plan Gratuit */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#07090E] border border-white/[0.07] space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <h4 className="text-sm font-extrabold text-white">Standard (Gratuit)</h4>
-              <p className="text-[11px] text-[#8C93A6] mt-0.5">{spec.freeSummary}</p>
+              <h4 className="text-sm font-extrabold text-[#2E2A68]">Standard (Gratuit)</h4>
+              <p className="text-[11px] text-[#5E6582] mt-0.5">{spec.freeSummary}</p>
             </div>
-            <strong className="text-lg font-black text-white shrink-0">0 FCFA</strong>
+            <strong className="text-lg font-black text-[#08051B] shrink-0">0 FCFA</strong>
           </div>
-          <ul className="space-y-2 pt-2 border-t border-white/[0.06] text-xs text-[#A3A9BA]">
+          <ul className="space-y-2 pt-2 border-t border-[#E2E5F1] text-xs text-[#5E6582]">
             {spec.freeFeatures.map((feat) => (
               <li key={feat} className="flex items-start gap-2">
                 <Check className="w-3.5 h-3.5 text-[#7C8498] shrink-0 mt-0.5" aria-hidden="true" />
@@ -149,32 +149,32 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
         </div>
 
         {/* Plan Pro */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#111521] border border-amber-400/35 flex flex-col justify-between gap-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#EEF0F8] border border-[#F59E0B]/40 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h4 className="text-sm font-extrabold text-amber-200 flex items-center gap-1.5">
+                <h4 className="text-sm font-extrabold text-[#B45309] flex items-center gap-1.5">
                   <DropProDBadge size={16} />
                   <span>{spec.productName}</span>
                 </h4>
-                <p className="text-[11px] text-[#CBD5E1] mt-0.5">
+                <p className="text-[11px] text-[#3F445C] mt-0.5">
                   {billing === 'PRO_ANNUAL' ? spec.annualSavingsLabel : 'Facturation mensuelle souple'}
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <strong className="text-xl font-black text-amber-300 tabular-nums block leading-none">
+                <strong className="text-xl font-black text-[#B45309] tabular-nums block leading-none">
                   {selectedPrice.toLocaleString('fr-FR')} F
                 </strong>
-                <span className="text-[10.5px] text-[#9AA2B5]">
+                <span className="text-[10.5px] text-[#5E6582]">
                   {billing === 'PRO_ANNUAL' ? '/ an' : '/ mois'}
                 </span>
               </div>
             </div>
 
-            <ul className="space-y-2 pt-2 border-t border-white/[0.08] text-xs text-[#E2E8F0]">
+            <ul className="space-y-2 pt-2 border-t border-[#E2E5F1] text-xs text-[#2E2A68]">
               {spec.proFeatures.map((feat) => (
                 <li key={feat} className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 text-[#0D9488] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{feat}</span>
                 </li>
               ))}
@@ -182,7 +182,7 @@ export const ProPlanUpgradePanel: React.FC<ProPlanUpgradePanelProps> = ({
           </div>
 
           {errorMsg && (
-            <p role="alert" className="text-xs text-rose-300 font-semibold">
+            <p role="alert" className="text-xs text-[#BE1847] font-semibold">
               {errorMsg}
             </p>
           )}

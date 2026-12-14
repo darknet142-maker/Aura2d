@@ -59,18 +59,18 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
       data-testid="react-studio-series-drawer"
       className="fixed inset-0 z-[180] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#101216] border border-white/[0.12] overflow-hidden flex flex-col max-h-[88dvh] shadow-2xl">
+      <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#EEF0F8] border border-[#D5DAEE] overflow-hidden flex flex-col max-h-[88dvh] shadow-2xl">
         {/* Header */}
-        <div className="px-4 pt-4 pb-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="px-4 pt-4 pb-3 border-b border-[#E2E5F1] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-7 h-7 rounded-full bg-white text-[#080A0F] flex items-center justify-center shrink-0">
               <Layers className="w-4 h-4 text-[#EF233C]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-white truncate">
+              <h2 className="text-sm font-extrabold text-[#08051B] truncate">
                 Mes épisodes ({completedCount}/{MAX_REACT_SERIES_EPISODES})
               </h2>
-              <p className="text-[11px] text-[#9CA3B8] truncate">
+              <p className="text-[11px] text-[#3F445C] truncate">
                 Jusqu&apos;à {MAX_REACT_SERIES_EPISODES} épisodes successifs de 30 s
               </p>
             </div>
@@ -79,7 +79,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
             type="button"
             onClick={onClose}
             aria-label="Fermer la gestion des épisodes"
-            className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -87,10 +87,10 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
 
         <div className="p-4 space-y-3.5 overflow-y-auto">
           {/* Activation du mode Série */}
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#161920] border border-white/[0.08] p-3">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] p-3">
             <div className="min-w-0">
-              <p className="text-xs font-extrabold text-white">Mode React en série</p>
-              <p className="text-[11px] text-[#9CA3B8]">
+              <p className="text-xs font-extrabold text-[#3F445C]">Mode React en série</p>
+              <p className="text-[11px] text-[#3F445C]">
                 Enchaîne jusqu&apos;à 5 parties liées de 30 secondes
               </p>
             </div>
@@ -101,7 +101,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
               data-testid="react-series-drawer-switch"
               onClick={() => onToggleSeriesEnabled(!seriesEnabled)}
               className={`w-12 h-7 rounded-full p-1 transition cursor-pointer shrink-0 ${
-                seriesEnabled ? 'bg-[#E5B857]' : 'bg-white/15'
+                seriesEnabled ? 'bg-[#E5B857]' : 'bg-[#E4E7F4]'
               }`}
             >
               <span
@@ -122,12 +122,12 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                 onChange={(e) => onChangeSeriesTitle(e.target.value)}
                 placeholder="Nom de ta série (ex. Mon décryptage en 3 parties)"
                 aria-label="Nom de la série React"
-                className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#1A1D24] border border-white/[0.1] text-xs font-semibold text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+                className="w-full min-h-[42px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs font-semibold text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#22E545]"
               />
 
               {existingCreatorSeries.length > 0 && !activeSeriesContext && (
                 <div className="space-y-1">
-                  <span className="text-[10.5px] font-bold text-[#9CA3B8]">
+                  <span className="text-[10.5px] font-bold text-[#5E6582]">
                     Ou poursuivre une série existante :
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -139,7 +139,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                           key={s.seriesId}
                           type="button"
                           onClick={() => onSelectExistingSeries(s)}
-                          className="px-2.5 py-1 rounded-lg bg-[#1A1D24] hover:bg-[#22E545]/15 border border-white/10 hover:border-[#22E545] text-[11px] font-bold text-white transition cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#22E545]/15 border border-[#E2E5F1] hover:border-[#22E545] text-[11px] font-bold text-[#08051B] transition cursor-pointer"
                         >
                           {s.seriesTitle} · Ép. {s.nextEpisodeNumber}/{MAX_REACT_SERIES_EPISODES}
                         </button>
@@ -165,14 +165,14 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                   data-testid={`react-series-slot-${epNum}`}
                   className={`rounded-2xl p-2.5 border flex items-center justify-between gap-3 transition ${
                     isCompleted || isCurrent
-                      ? 'bg-white/[0.07] border-[#E5B857]'
+                      ? 'bg-[#EEF0F8] border-[#E5B857]'
                       : isWithinPlan
-                        ? 'bg-[#15181F] border-white/[0.08]'
-                        : 'bg-[#12141A] border-white/[0.04] opacity-60'
+                        ? 'bg-[#EEF0F8] border-[#E2E5F1]'
+                        : 'bg-[#EEF0F8] border-[#E2E5F1] opacity-60'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-[#1E222B] border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] overflow-hidden flex items-center justify-center shrink-0">
                       {isCompleted && currentThumbnailUrl ? (
                         <img
                           src={currentThumbnailUrl}
@@ -180,16 +180,16 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-xs font-black text-[#9CA3B8] tabular-nums">
+                        <span className="text-xs font-black text-[#5E6582] tabular-nums">
                           {epNum}
                         </span>
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-white truncate">
+                      <p className="text-xs font-extrabold text-[#3F445C] truncate">
                         Épisode {epNum} — 00:30
                       </p>
-                      <p className="text-[11px] text-[#9CA3B8] truncate">
+                      <p className="text-[11px] text-[#3F445C] truncate">
                         {isCompleted
                           ? 'Enregistré'
                           : isCurrent
@@ -216,7 +216,7 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
                         }
                       }}
                       aria-label={`Préparer l'épisode ${epNum}`}
-                      className="w-7 h-7 rounded-full bg-white/[0.08] hover:bg-[#22E545] hover:text-[#051808] text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+                      className="w-7 h-7 rounded-full bg-[#EEF0F8] hover:bg-[#22E545] hover:text-[#051808] text-[#08051B] flex items-center justify-center shrink-0 transition cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -235,9 +235,9 @@ export const ReactStudioSeriesDrawer: React.FC<ReactStudioSeriesDrawerProps> = (
               onToggleSeriesEnabled(true);
               onChangePlannedEpisodes(Math.min(MAX_REACT_SERIES_EPISODES, safeMax + 1));
             }}
-            className="w-full min-h-[44px] rounded-full bg-[#191D26] hover:bg-[#212733] disabled:opacity-45 border border-white/[0.12] text-xs font-extrabold text-white inline-flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full min-h-[44px] rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] disabled:opacity-45 border border-[#D5DAEE] text-xs font-extrabold text-[#08051B] inline-flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4 text-[#E5B857]" aria-hidden="true" />
+            <PlusCircle className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
             <span>
               {safeMax >= MAX_REACT_SERIES_EPISODES && seriesEnabled
                 ? 'Maximum atteint (5/5 épisodes)'

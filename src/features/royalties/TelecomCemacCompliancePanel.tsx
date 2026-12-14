@@ -109,17 +109,17 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
     <div className="space-y-3.5">
       {/* 1. INFRASTRUCTURE MOBILE MONEY : PUSH STK, IDEMPOTENCE & SMART DUNNING */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="bg-[#07080C] border border-emerald-500/30 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+        <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 block">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#0D9488] block">
                 Orchestration API Airtel (*150#) &amp; Moov (*555#)
               </span>
-              <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
+              <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
                 Testeur Push STK Asynchrone &amp; Boucle Webhook Signée
               </h4>
             </div>
-            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#E9FBF7] text-[#0F766E] font-mono text-[10px]">
               Settlement J+1 (T+1)
             </span>
           </div>
@@ -129,13 +129,13 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
               type="text"
               value={stkPhone}
               onChange={(e) => setStkPhone(e.target.value)}
-              className="bg-[#0D1017] border border-white/15 rounded-xl px-2.5 py-1.5 text-white font-mono text-xs"
+              className="bg-white border border-[#D5DAEE] rounded-xl px-2.5 py-1.5 text-[#08051B] font-mono text-xs"
               aria-label="Numéro Mobile Money"
             />
             <select
               value={stkOperator}
               onChange={(e) => setStkOperator(e.target.value as 'AIRTEL' | 'MOOV')}
-              className="bg-[#0D1017] border border-white/15 rounded-xl px-2.5 py-1.5 text-white font-mono text-xs"
+              className="bg-white border border-[#D5DAEE] rounded-xl px-2.5 py-1.5 text-[#08051B] font-mono text-xs"
               aria-label="Opérateur Mobile Money"
             >
               <option value="AIRTEL">Airtel Money (65% part M-Money)</option>
@@ -151,7 +151,7 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
           </div>
 
           {stkState !== 'IDLE' && (
-            <div className="p-2.5 rounded-xl bg-[#0D1017] border border-emerald-500/35 text-[11px] font-mono text-emerald-200">
+            <div className="p-2.5 rounded-xl bg-white border border-[#0D9488]/30 text-[11px] font-mono text-[#0F766E]">
               {stkState === 'POLLING'
                 ? `En attente de saisie PIN sur ${stkPhone} (fenêtre 90s) • Vérification active idempotente...`
                 : `✓ Webhook HMAC-SHA256 reçu (${stkOperator}) : 1 500 FCFA encaissés (frais 30 FCFA • net 1 470 FCFA).`}
@@ -159,29 +159,29 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
           )}
 
           <div className="grid grid-cols-3 gap-2 pt-1 text-[10.5px] font-mono">
-            <div className="p-2 rounded-lg bg-[#0D1017] border border-white/[0.05]">
-              <span className="text-zinc-400 block">Collection M-Money</span>
-              <strong className="text-white">1,5% à 2,0%</strong>
+            <div className="p-2 rounded-lg bg-white border border-[#E2E5F1]">
+              <span className="text-[#5E6582] block">Collection M-Money</span>
+              <strong className="text-[#08051B]">1,5% à 2,0%</strong>
             </div>
-            <div className="p-2 rounded-lg bg-[#0D1017] border border-white/[0.05]">
-              <span className="text-zinc-400 block">Batch Payout Artistes</span>
-              <strong className="text-amber-300">0,5% à 1,0% (déduit)</strong>
+            <div className="p-2 rounded-lg bg-white border border-[#E2E5F1]">
+              <span className="text-[#5E6582] block">Batch Payout Artistes</span>
+              <strong className="text-[#B45309]">0,5% à 1,0% (déduit)</strong>
             </div>
-            <div className="p-2 rounded-lg bg-[#0D1017] border border-white/[0.05]">
-              <span className="text-zinc-400 block">Crédit d&apos;appel (DCB)</span>
-              <strong className="text-rose-300">30% à 50% (sur net)</strong>
+            <div className="p-2 rounded-lg bg-white border border-[#E2E5F1]">
+              <span className="text-[#5E6582] block">Crédit d&apos;appel (DCB)</span>
+              <strong className="text-[#BE1847]">30% à 50% (sur net)</strong>
             </div>
           </div>
         </div>
 
         {/* MOTEUR DE RELANCE INTELLIGENTE (SMART DUNNING) */}
-        <div className="bg-[#07080C] border border-amber-400/30 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+        <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                 Anti-Churn Prépayé (98,18 % de SIM prépayées au Gabon)
               </span>
-              <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
+              <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
                 Séquence Smart Dunning &amp; Période de Grâce Hors-Ligne (48h)
               </h4>
             </div>
@@ -200,7 +200,7 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
                   className={`px-2 py-1 rounded-lg font-mono text-[10px] font-bold border ${
                     dunningSimDay === step.id
                       ? 'bg-amber-400 text-[#07080C] border-amber-300'
-                      : 'bg-[#0D1017] text-zinc-400 border-white/10'
+                      : 'bg-white text-[#5E6582] border-[#E2E5F1]'
                   }`}
                 >
                   {step.label}
@@ -209,7 +209,7 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#0D1017] border border-white/[0.07] text-xs text-zinc-200 space-y-1">
+          <div className="p-3 rounded-xl bg-white border border-[#E2E5F1] text-xs text-[#3F445C] space-y-1">
             {dunningSimDay === 'J_MINUS_2' && (
               <p>
                 <strong>Notification Push + WhatsApp (J-2) :</strong> « Ton Pass Premium DROP expire dans 48h.
@@ -220,13 +220,13 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
               <p>
                 <strong>Relance Soirée (Jour J à 20h00 — heure de pointe recharge) :</strong> Déclenchement Push
                 STK hors appel téléphonique. En cas de solde insuffisant, activation automatique de la{' '}
-                <strong className="text-emerald-300">période de grâce de 48 heures</strong> maintenant le cache hors-ligne.
+                <strong className="text-[#0F766E]">période de grâce de 48 heures</strong> maintenant le cache hors-ligne.
               </p>
             )}
             {dunningSimDay === 'J_PLUS_3' && (
               <p>
                 <strong>Filet de sécurité (J+3) :</strong> Proposition de bascule temporaire sur un{' '}
-                <strong className="text-amber-300">Pass 7 Jours à 500 FCFA</strong> (25 titres hors-ligne conservés)
+                <strong className="text-[#B45309]">Pass 7 Jours à 500 FCFA</strong> (25 titres hors-ligne conservés)
                 pour éviter la perte sèche de l&apos;abonné.
               </p>
             )}
@@ -236,54 +236,54 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
 
       {/* 2. CONFORMITÉ CEMAC (BEAC / CENTIF-GABON / CNPDCP) & ARCHITECTURE CDN */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="bg-[#07080C] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 space-y-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400 block">
+        <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 sm:p-4 space-y-2">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0284C7] block">
             Conformité Réglementaire CEMAC (BEAC R-2018/02, CENTIF-Gabon &amp; CNPDCP)
           </span>
-          <div className="space-y-1.5 text-xs text-zinc-300">
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+          <div className="space-y-1.5 text-xs text-[#3F445C]">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Compte Marchand Business KYB (RCCM + NIF)</span>
-              <span className="font-mono text-emerald-300 font-bold">Plafond 100 M FCFA/mois (Anti-Smurfing)</span>
+              <span className="font-mono text-[#0F766E] font-bold">Plafond 100 M FCFA/mois (Anti-Smurfing)</span>
             </div>
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Plafonds KYC Particuliers BEAC (Niv. 1 / 2 / 3)</span>
-              <span className="font-mono text-zinc-400">1 M / 5 M / 20 M FCFA cumul mensuel</span>
+              <span className="font-mono text-[#5E6582]">1 M / 5 M / 20 M FCFA cumul mensuel</span>
             </div>
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Protection Données CNPDCP Gabon</span>
-              <span className="font-mono text-amber-300">Consentement explicite &amp; Notification 72h</span>
+              <span className="font-mono text-[#B45309]">Consentement explicite &amp; Notification 72h</span>
             </div>
           </div>
         </div>
 
-        <div className="bg-[#07080C] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 space-y-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 block">
+        <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 sm:p-4 space-y-2">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0D9488] block">
             Maîtrise du Budget CDN ({formatFcfa(550000)}/mois pour 127 000 auditeurs en An 3)
           </span>
-          <div className="space-y-1.5 text-xs text-zinc-300">
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+          <div className="space-y-1.5 text-xs text-[#3F445C]">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Cloud public classique (110 To @ 51 FCFA/Go)</span>
-              <span className="font-mono text-rose-400 line-through">5 610 000 FCFA / mois</span>
+              <span className="font-mono text-[#E0285A] line-through">5 610 000 FCFA / mois</span>
             </div>
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Cloudflare R2 (0 Egress) + Peering GAB-IX Libreville</span>
-              <span className="font-mono text-emerald-300 font-bold">180 000 à 550 000 FCFA / mois</span>
+              <span className="font-mono text-[#0F766E] font-bold">180 000 à 550 000 FCFA / mois</span>
             </div>
-            <div className="p-2 rounded-xl bg-[#0D1017] border border-white/[0.05] flex justify-between">
+            <div className="p-2 rounded-xl bg-white border border-[#E2E5F1] flex justify-between">
               <span>Smart Client Caching (50 titres favoris en mémoire)</span>
-              <span className="font-mono text-amber-300">-65% à -80% de bande passante</span>
+              <span className="font-mono text-[#B45309]">-65% à -80% de bande passante</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* 3. FEUILLE DE ROUTE EXÉCUTIVE EN 8 PRIORITÉS (SECTION 7 DE L'AUDIT) */}
-      <div className="bg-[#07080C] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+      <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309]">
             Feuille de Route Stratégique &amp; Recommandations Actionnables (8 Piliers)
           </span>
-          <span className="text-[11px] font-mono text-emerald-300">
+          <span className="text-[11px] font-mono text-[#0F766E]">
             {roadmap.filter((r) => r.completed).length} / {roadmap.length} verrous actifs
           </span>
         </div>
@@ -295,26 +295,26 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
               onClick={() => toggleRoadmapItem(item.id)}
               className={`p-2.5 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-1.5 ${
                 item.completed
-                  ? 'bg-emerald-500/[0.07] border-emerald-500/35'
-                  : 'bg-[#0D1017] border-white/[0.07]'
+                  ? 'bg-emerald-500/[0.07] border-[#0D9488]/30'
+                  : 'bg-white border-[#E2E5F1]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] text-amber-300 font-bold">
+                <span className="font-mono text-[10px] text-[#B45309] font-bold">
                   {item.priority} • {item.domain}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded font-mono text-[9.5px] font-bold ${
                     item.completed
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'bg-white/10 text-zinc-400'
+                      ? 'bg-[#E9FBF7] text-[#0F766E]'
+                      : 'bg-[#EEF0F8] text-[#5E6582]'
                   }`}
                 >
                   {item.completed ? '✓ ACTIF' : 'À PLANIFIER'}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-200 leading-snug">{item.action}</p>
-              <p className="text-[10px] text-emerald-300/90 font-mono">{item.impact}</p>
+              <p className="text-[11px] text-[#3F445C] leading-snug">{item.action}</p>
+              <p className="text-[10px] text-[#0F766E]/90 font-mono">{item.impact}</p>
             </div>
           ))}
         </div>

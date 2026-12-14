@@ -185,13 +185,13 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
 
   return (
     <div className="space-y-4 font-mono text-xs">
-      <div className="p-4 rounded-2xl bg-[#0D1017] border border-emerald-400/25 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-4 rounded-2xl bg-white border border-[#0D9488]/30 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-emerald-300 flex items-center gap-2">
+          <h3 className="text-sm font-black text-[#0F766E] flex items-center gap-2">
             <Landmark className="w-4 h-4" />
             <span>Portail Exclusif BUGADA ({bugadaUrl})</span>
           </h3>
-          <p className="text-[11px] text-[#A3A9BA] mt-0.5">
+          <p className="text-[11px] text-[#3F445C] mt-0.5">
             Interface dédiée aux inspecteurs &amp; agents de répartition du BUGADA (100 % anonymisée, zéro exposition de compte auditeur).
           </p>
         </div>
@@ -200,7 +200,7 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
             href="/bugada"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-bold inline-flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-[#E9FBF7] hover:bg-[#D2F7EE] border border-[#0D9488]/30 text-[#0F766E] font-bold inline-flex items-center gap-1.5"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Ouvrir /bugada</span>
@@ -209,7 +209,7 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className="px-3 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -218,15 +218,15 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
       </div>
 
       {createdPack && (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-[#E9FBF7] border border-[#0D9488]/30 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <strong className="text-emerald-300 flex items-center gap-1.5">
+            <strong className="text-[#0F766E] flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" /> Accès officiel BUGADA prêt à transmettre
             </strong>
-            <p className="text-white">
-              Lien : <span className="text-sky-300">{createdPack.url}</span> · Code :{' '}
-              <strong className="text-amber-300">{createdPack.accessCode}</strong> · Mot de passe :{' '}
-              <strong className="text-amber-300">{createdPack.password}</strong>
+            <p className="text-[#3F445C]">
+              Lien : <span className="text-[#0369A1]">{createdPack.url}</span> · Code :{' '}
+              <strong className="text-[#B45309]">{createdPack.accessCode}</strong> · Mot de passe :{' '}
+              <strong className="text-[#B45309]">{createdPack.password}</strong>
             </p>
           </div>
           <button
@@ -244,10 +244,10 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
         <div className="lg:col-span-7 space-y-4">
           <form
             onSubmit={handleCreateAccount}
-            className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3"
+            className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3"
           >
-            <h4 className="font-extrabold text-white flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-amber-400" />
+            <h4 className="font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4 text-[#D97706]" />
               Créer un Accès Inspecteur / Agent BUGADA
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -257,7 +257,7 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
                 placeholder="Code accès (ex. BUGADA-DIR-01)"
-                className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white uppercase outline-none"
+                className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] uppercase outline-none"
               />
               <input
                 type="text"
@@ -265,14 +265,14 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
                 value={officerName}
                 onChange={(e) => setOfficerName(e.target.value)}
                 placeholder="Nom de l’agent ou direction BUGADA"
-                className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white outline-none"
+                className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] outline-none"
               />
               <input
                 type="text"
                 value={officerRole}
                 onChange={(e) => setOfficerRole(e.target.value)}
                 placeholder="Fonction (ex. Direction de la Répartition)"
-                className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white outline-none"
+                className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] outline-none"
               />
               <input
                 type="text"
@@ -280,7 +280,7 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mot de passe robuste"
-                className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-amber-300 font-bold outline-none"
+                className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#B45309] font-bold outline-none"
               />
             </div>
             <button
@@ -293,21 +293,21 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
             </button>
           </form>
 
-          <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] divide-y divide-white/[0.06]">
-            <div className="p-3 font-extrabold text-white">
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] divide-y divide-[#E8EBF5]">
+            <div className="p-3 font-extrabold text-[#08051B]">
               Comptes d’accès BUGADA actifs ({accounts.length})
             </div>
             {accounts.length === 0 ? (
-              <p className="p-4 text-[#9AA2B5]">Aucun compte BUGADA créé pour le moment.</p>
+              <p className="p-4 text-[#5E6582]">Aucun compte BUGADA créé pour le moment.</p>
             ) : (
               accounts.map((a) => (
                 <div key={a.id} className="p-3 flex items-center justify-between gap-2">
                   <div>
-                    <strong className="text-emerald-300">{a.accessCode}</strong>{' '}
-                    <span className="text-white font-bold">— {a.officerName}</span>
-                    <span className="block text-[10.5px] text-[#9AA2B5]">{a.officerRole}</span>
+                    <strong className="text-[#0F766E]">{a.accessCode}</strong>{' '}
+                    <span className="text-[#08051B] font-bold">— {a.officerName}</span>
+                    <span className="block text-[10.5px] text-[#5E6582]">{a.officerRole}</span>
                   </div>
-                  <span className="text-[10.5px] text-[#8C93A6]">
+                  <span className="text-[10.5px] text-[#5E6582]">
                     {a.lastLoginAtIso
                       ? `Dernière connexion : ${new Date(a.lastLoginAtIso).toLocaleString('fr-FR')}`
                       : 'Jamais connecté'}
@@ -318,37 +318,37 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col min-h-[360px]">
-          <div className="p-3.5 border-b border-white/[0.08] font-extrabold text-white flex items-center gap-1.5">
-            <MessageSquare className="w-4 h-4 text-emerald-400" />
+        <div className="lg:col-span-5 rounded-2xl bg-white border border-[#E2E5F1] flex flex-col min-h-[360px]">
+          <div className="p-3.5 border-b border-[#E2E5F1] font-extrabold text-[#08051B] flex items-center gap-1.5">
+            <MessageSquare className="w-4 h-4 text-[#0D9488]" />
             <span>Liaison Officielle BUGADA ↔ DROP ({messages.length})</span>
           </div>
           <div className="flex-1 p-3.5 space-y-2 max-h-[260px] overflow-y-auto">
             {messages.length === 0 ? (
-              <p className="text-[#9AA2B5]">Aucune correspondance BUGADA pour le moment.</p>
+              <p className="text-[#5E6582]">Aucune correspondance BUGADA pour le moment.</p>
             ) : (
               messages.map((m) => (
                 <div
                   key={m.id}
                   className={`p-2.5 rounded-xl space-y-0.5 ${
                     m.senderRole === 'DROP_ADMIN'
-                      ? 'bg-sky-500/15 border border-sky-400/30'
-                      : 'bg-[#07090E] border border-white/10'
+                      ? 'bg-[#ECFAFE] border border-[#35CCF0]/55'
+                      : 'bg-[#EEF0F8] border border-[#E2E5F1]'
                   }`}
                 >
-                  <strong className="text-white block">{m.senderName}</strong>
-                  <span className="text-amber-300 text-[10.5px] block">{m.subject}</span>
-                  <p className="text-[#CBD5E1]">{m.body}</p>
+                  <strong className="text-[#08051B] block">{m.senderName}</strong>
+                  <span className="text-[#B45309] text-[10.5px] block">{m.subject}</span>
+                  <p className="text-[#3F445C]">{m.body}</p>
                 </div>
               ))
             )}
           </div>
-          <form onSubmit={handleSendLiaison} className="p-3 border-t border-white/[0.08] space-y-2">
+          <form onSubmit={handleSendLiaison} className="p-3 border-t border-[#E2E5F1] space-y-2">
             <input
               type="text"
               value={replySubject}
               onChange={(e) => setReplySubject(e.target.value)}
-              className="w-full px-3 py-1.5 rounded-xl bg-[#07090E] border border-white/10 text-white outline-none"
+              className="w-full px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] outline-none"
             />
             <div className="flex gap-2">
               <input
@@ -356,12 +356,12 @@ export const AdminBugadaAccessPanel: React.FC<AdminBugadaAccessPanelProps> = ({ 
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
                 placeholder="Répondre au BUGADA..."
-                className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white outline-none"
+                className="flex-1 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] outline-none"
               />
               <button
                 type="submit"
                 disabled={sendingMsg || !replyBody.trim()}
-                className="px-3 py-2 rounded-xl bg-[#DE1B34] text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-xl bg-[#5448EE] text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Envoyer</span>

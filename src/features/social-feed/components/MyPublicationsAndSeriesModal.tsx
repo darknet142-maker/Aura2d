@@ -130,15 +130,15 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
       description="Modifiez vos séries Réact, éditez ou supprimez vos publications et suivez vos signalements"
       overlayClassName="fixed inset-0 flex items-center justify-center p-2.5 sm:p-5 bg-black/82 backdrop-blur-md overflow-y-auto"
       zIndex={205}
-      contentClassName="w-full max-w-2xl max-h-[88dvh] rounded-[24px] bg-[#0B0D14] border border-white/[0.12] shadow-2xl flex flex-col overflow-hidden text-white focus:outline-none my-auto"
+      contentClassName="w-full max-w-2xl max-h-[88dvh] rounded-[24px] bg-white border border-[#D5DAEE] shadow-2xl flex flex-col overflow-hidden text-[#08051B] focus:outline-none my-auto"
     >
       {/* En-tête */}
-      <div className="px-5 py-4 border-b border-white/[0.08] bg-[#0E111B] flex items-center justify-between gap-3 shrink-0">
+      <div className="px-5 py-4 border-b border-[#E2E5F1] bg-white flex items-center justify-between gap-3 shrink-0">
         <div className="min-w-0">
-          <h3 className="text-sm sm:text-base font-extrabold text-white truncate">
+          <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68] truncate">
             Gestion des Publications &amp; Séries
           </h3>
-          <p className="text-[11.5px] text-[#94A3B8] truncate">
+          <p className="text-[11.5px] text-[#3F445C] truncate">
             {mySeries.length} série{mySeries.length > 1 ? 's' : ''} · {myPosts.length} publication
             {myPosts.length > 1 ? 's' : ''} · {myReports.length} signalement
             {myReports.length > 1 ? 's' : ''}
@@ -148,14 +148,14 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
           type="button"
           onClick={onClose}
           aria-label="Fermer le gestionnaire"
-          className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-[#CBD5E1] hover:text-white flex items-center justify-center shrink-0 cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Onglets */}
-      <div className="px-5 py-2.5 border-b border-white/[0.07] bg-[#090B11] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+      <div className="px-5 py-2.5 border-b border-[#E2E5F1] bg-white flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
         {(
           [
             { id: 'SERIES', label: `Mes Séries (${mySeries.length})`, icon: Layers },
@@ -173,7 +173,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
               className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
                 active
                   ? 'bg-[#E5B857] text-[#090A0E]'
-                  : 'bg-white/[0.04] text-[#94A3B8] hover:text-white'
+                  : 'bg-[#F4F5FA] text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -188,10 +188,10 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
         {activeTab === 'SERIES' && (
           <>
             {mySeries.length === 0 ? (
-              <div className="rounded-2xl bg-[#10131C] border border-white/[0.07] p-8 text-center space-y-2">
-                <Layers className="w-6 h-6 text-[#E5B857] mx-auto" />
-                <p className="text-sm font-bold text-white">Aucune Série Réact créée</p>
-                <p className="text-xs text-[#8E95A8] max-w-sm mx-auto">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-2">
+                <Layers className="w-6 h-6 text-[#B45309] mx-auto" />
+                <p className="text-sm font-bold text-[#3F445C]">Aucune Série Réact créée</p>
+                <p className="text-xs text-[#5E6582] max-w-sm mx-auto">
                   Ouvrez le Studio Réact 1080×1080 et activez « Mode Série (Épisodes 30s) » pour
                   publier plusieurs épisodes qui s’enchaînent automatiquement.
                 </p>
@@ -204,7 +204,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                   <div
                     key={series.seriesId}
                     data-testid={`manager-series-card-${series.seriesId}`}
-                    className="rounded-2xl bg-[#10131C] border border-[#E5B857]/30 p-4 space-y-3"
+                    className="rounded-2xl bg-white border border-[#E5B857]/30 p-4 space-y-3"
                   >
                     {isEditing ? (
                       <div className="space-y-2.5">
@@ -214,10 +214,10 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                           value={seriesTitleDraft}
                           onChange={(e) => setSeriesTitleDraft(e.target.value)}
                           aria-label="Nouveau titre de la série"
-                          className="w-full rounded-xl bg-[#080A10] border border-[#E5B857]/50 px-3 py-2 text-xs font-bold text-white focus:outline-none"
+                          className="w-full rounded-xl bg-white border border-[#E5B857]/50 px-3 py-2 text-xs font-bold text-[#08051B] focus:outline-none"
                         />
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] text-[#94A3B8]">Épisodes prévus :</span>
+                          <span className="text-[11px] text-[#5E6582]">Épisodes prévus :</span>
                           <div className="flex items-center gap-1">
                             {([null, 2, 3, 4, 5, 6] as const).map((n) => (
                               <button
@@ -227,7 +227,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                                 className={`px-2 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
                                   seriesPlannedDraft === n
                                     ? 'bg-[#E5B857] text-[#090A0E]'
-                                    : 'bg-white/[0.08] text-[#CBD5E1]'
+                                    : 'bg-[#EEF0F8] text-[#2E2A68]'
                                 }`}
                               >
                                 {n === null ? 'Libre' : n}
@@ -239,7 +239,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                           <button
                             type="button"
                             onClick={() => setEditingSeriesId(null)}
-                            className="px-3 py-1.5 rounded-lg bg-white/[0.08] text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-[#EEF0F8] text-xs font-semibold text-[#2E2A68] cursor-pointer"
                           >
                             Annuler
                           </button>
@@ -264,15 +264,15 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-sm font-extrabold text-white truncate">
+                              <h4 className="text-sm font-extrabold text-[#2E2A68] truncate">
                                 {series.seriesTitle}
                               </h4>
-                              <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/20 text-[#F5DA8D] text-[10px] font-black">
+                              <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/20 text-[#B45309] text-[10px] font-black">
                                 {series.totalPublished}
                                 {series.plannedTotal ? ` / ${series.plannedTotal}` : ''} ép.
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#94A3B8] mt-0.5">
+                            <p className="text-[11px] text-[#3F445C] mt-0.5">
                               Sur « {series.target.title} » · {series.totalLikes} j’aime ·{' '}
                               {series.totalComments} commentaires
                             </p>
@@ -287,7 +287,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                                 setSeriesPlannedDraft(series.plannedTotal);
                               }}
                               aria-label={`Renommer la série ${series.seriesTitle}`}
-                              className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+                              className="w-8 h-8 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center cursor-pointer"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -297,7 +297,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                                 setConfirmDeleteSeriesId(isConfirmDelete ? null : series.seriesId)
                               }
                               aria-label={`Supprimer la série ${series.seriesTitle}`}
-                              className="w-8 h-8 rounded-lg bg-rose-500/12 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer"
+                              className="w-8 h-8 rounded-lg bg-rose-500/12 hover:bg-[#FFE0E9] text-[#BE1847] flex items-center justify-center cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -314,9 +314,9 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                                 onClose();
                                 onOpenSeriesViewer(series, idx);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#080A10] hover:bg-white/[0.08] border border-white/10 text-[11px] font-semibold text-[#E2E8F0] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[11px] font-semibold text-[#2E2A68] inline-flex items-center gap-1 shrink-0 cursor-pointer"
                             >
-                              <Play className="w-3 h-3 text-[#E5B857] fill-current" />
+                              <Play className="w-3 h-3 text-[#B45309] fill-current" />
                               <span>
                                 Ép. {ep.series?.episodeNumber ?? idx + 1}
                                 {ep.series?.episodeTitle ? ` · ${ep.series.episodeTitle}` : ''}
@@ -325,7 +325,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                           ))}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#E2E5F1]">
                           <button
                             type="button"
                             onClick={() => {
@@ -345,7 +345,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
 
                           {isConfirmDelete && (
                             <div className="flex items-center gap-2">
-                              <span className="text-[11px] text-rose-300 font-semibold">
+                              <span className="text-[11px] text-[#BE1847] font-semibold">
                                 Supprimer les {series.totalPublished} épisodes ?
                               </span>
                               <button
@@ -354,7 +354,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                                   await onDeleteSeries(series.seriesId);
                                   setConfirmDeleteSeriesId(null);
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#DE1B34] text-white text-[11px] font-bold cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#5448EE] text-white text-[11px] font-bold cursor-pointer"
                               >
                                 Confirmer
                               </button>
@@ -373,7 +373,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
         {activeTab === 'POSTS' && (
           <>
             {myPosts.length === 0 ? (
-              <div className="rounded-2xl bg-[#10131C] border border-white/[0.07] p-8 text-center text-xs text-[#8E95A8]">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center text-xs text-[#5E6582]">
                 Vous n’avez pas encore publié sur React.
               </div>
             ) : (
@@ -384,20 +384,20 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                 return (
                   <div
                     key={post.id}
-                    className="rounded-2xl bg-[#10131C] border border-white/[0.08] p-3.5 space-y-2.5"
+                    className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-extrabold text-white truncate">
+                          <span className="text-xs font-extrabold text-[#08051B] truncate">
                             {post.target.title}
                           </span>
                           {post.series && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#E5B857]/18 text-[#F5DA8D] text-[10px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-[#E5B857]/18 text-[#B45309] text-[10px] font-bold">
                               {post.series.seriesTitle} · Ép. {post.series.episodeNumber}
                             </span>
                           )}
-                          <span className="text-[10.5px] text-[#6B7285]">
+                          <span className="text-[10.5px] text-[#5E6582]">
                             · {formatRelativeTimeFr(post.createdAtIso)}
                           </span>
                         </div>
@@ -412,7 +412,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                             setPostEpTitleDraft(post.series?.episodeTitle || '');
                           }}
                           aria-label="Modifier cette publication"
-                          className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -422,7 +422,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                             setConfirmDeletePostId(isConfirmDelete ? null : post.id)
                           }
                           aria-label="Supprimer cette publication"
-                          className="w-8 h-8 rounded-lg bg-rose-500/12 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer"
+                          className="w-8 h-8 rounded-lg bg-rose-500/12 hover:bg-[#FFE0E9] text-[#BE1847] flex items-center justify-center cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -438,7 +438,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                             value={postEpTitleDraft}
                             onChange={(e) => setPostEpTitleDraft(e.target.value)}
                             placeholder="Titre de l’épisode (optionnel)"
-                            className="w-full rounded-lg bg-[#080A10] border border-white/15 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#E5B857]"
+                            className="w-full rounded-lg bg-white border border-[#D5DAEE] px-2.5 py-1.5 text-xs text-[#08051B] focus:outline-none focus:border-[#E5B857]"
                           />
                         )}
                         <textarea
@@ -446,13 +446,13 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                           maxLength={400}
                           value={postCaptionDraft}
                           onChange={(e) => setPostCaptionDraft(e.target.value)}
-                          className="w-full rounded-lg bg-[#080A10] border border-[#E5B857]/45 px-2.5 py-1.5 text-xs text-white focus:outline-none resize-none"
+                          className="w-full rounded-lg bg-white border border-[#E5B857]/45 px-2.5 py-1.5 text-xs text-[#08051B] focus:outline-none resize-none"
                         />
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={() => setEditingPostId(null)}
-                            className="px-2.5 py-1 rounded-lg bg-white/[0.08] text-[11px] font-semibold text-[#CBD5E1] cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] text-[11px] font-semibold text-[#2E2A68] cursor-pointer"
                           >
                             Annuler
                           </button>
@@ -477,10 +477,10 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                       <p className="text-xs text-[#D4D8E3] line-clamp-2">{post.caption}</p>
                     )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06] text-[11px] text-[#94A3B8]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#E2E5F1] text-[11px] text-[#5E6582]">
                       <div className="flex items-center gap-3 tabular-nums">
                         <span className="inline-flex items-center gap-1">
-                          <Heart className="w-3 h-3 text-rose-400" />
+                          <Heart className="w-3 h-3 text-[#E0285A]" />
                           {post.likedByUserIds.length}
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -488,7 +488,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                           {post.comments.length}
                         </span>
                         {voiceNotesCount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[#E5B857]">
+                          <span className="inline-flex items-center gap-1 text-[#B45309]">
                             <Mic className="w-3 h-3" />
                             {voiceNotesCount} voc.
                           </span>
@@ -506,7 +506,7 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                             onDeletePost(post.id);
                             setConfirmDeletePostId(null);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#DE1B34] text-white text-[11px] font-bold cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-[#5448EE] text-white text-[11px] font-bold cursor-pointer"
                         >
                           Confirmer la suppression
                         </button>
@@ -522,14 +522,14 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
         {activeTab === 'REPORTS' && (
           <>
             {loadingReports ? (
-              <p className="text-xs text-[#8E95A8] text-center py-8">
+              <p className="text-xs text-[#5E6582] text-center py-8">
                 Chargement de vos signalements depuis la base de données…
               </p>
             ) : myReports.length === 0 ? (
-              <div className="rounded-2xl bg-[#10131C] border border-white/[0.07] p-8 text-center space-y-1.5">
-                <Flag className="w-5 h-5 text-[#94A3B8] mx-auto" />
-                <p className="text-sm font-bold text-white">Aucun signalement soumis</p>
-                <p className="text-xs text-[#8E95A8]">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-8 text-center space-y-1.5">
+                <Flag className="w-5 h-5 text-[#5E6582] mx-auto" />
+                <p className="text-sm font-bold text-[#3F445C]">Aucun signalement soumis</p>
+                <p className="text-xs text-[#5E6582]">
                   Tous vos signalements de publications, séries, commentaires ou notes vocales
                   apparaîtront ici avec leur statut en temps réel.
                 </p>
@@ -540,12 +540,12 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                 return (
                   <div
                     key={rep.id}
-                    className="rounded-2xl bg-[#10131C] border border-white/[0.08] p-3.5 space-y-2"
+                    className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-extrabold text-white truncate">
+                      <span className="text-xs font-extrabold text-[#08051B] truncate">
                         {rep.label}{' '}
-                        <span className="text-[10.5px] font-mono text-[#6B7285]">
+                        <span className="text-[10.5px] font-mono text-[#5E6582]">
                           #{rep.id.slice(-6).toUpperCase()}
                         </span>
                       </span>
@@ -555,17 +555,17 @@ export const MyPublicationsAndSeriesModal: React.FC<MyPublicationsAndSeriesModal
                         {st.label}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#94A3B8]">
-                      Motif : <strong className="text-[#E2E8F0]">{rep.reasonId}</strong> ·{' '}
+                    <p className="text-[11px] text-[#3F445C]">
+                      Motif : <strong className="text-[#2E2A68]">{rep.reasonId}</strong> ·{' '}
                       {formatRelativeTimeFr(rep.createdAtIso)}
                     </p>
                     {rep.reporterExplanation && (
-                      <p className="text-[11.5px] text-[#CBD5E1] bg-[#080A10] border border-white/[0.07] rounded-lg px-2.5 py-2">
+                      <p className="text-[11.5px] text-[#3F445C] bg-white border border-[#E2E5F1] rounded-lg px-2.5 py-2">
                         « {rep.reporterExplanation} »
                       </p>
                     )}
                     {rep.adminNote && (
-                      <p className="text-[11px] text-emerald-300">
+                      <p className="text-[11px] text-[#0F766E]">
                         Réponse modération : {rep.adminNote}
                       </p>
                     )}

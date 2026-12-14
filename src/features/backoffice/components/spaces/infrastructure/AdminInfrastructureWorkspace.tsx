@@ -12,12 +12,12 @@ export const AdminInfrastructureWorkspace: React.FC<AdminInfrastructureWorkspace
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <div className="flex items-center gap-2 p-1 rounded-xl bg-[#0D1017] border border-white/10 w-fit text-xs">
+      <div className="flex items-center gap-2 p-1 rounded-xl bg-white border border-[#E2E5F1] w-fit text-xs">
         <button
           type="button"
           onClick={() => setSubTab('METRICS')}
           className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${
-            subTab === 'METRICS' ? 'bg-[#DE1B34] text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+            subTab === 'METRICS' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
           }`}
         >
           Observabilité &amp; Disponibilité (100.00%)
@@ -26,7 +26,7 @@ export const AdminInfrastructureWorkspace: React.FC<AdminInfrastructureWorkspace
           type="button"
           onClick={() => setSubTab('ENTITIES')}
           className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${
-            subTab === 'ENTITIES' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-[#A3A9BA] hover:text-white'
+            subTab === 'ENTITIES' ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30' : 'text-[#5E6582] hover:text-[#08051B]'
           }`}
         >
           Base de Données Métiers &amp; Entités SQL

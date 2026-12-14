@@ -35,7 +35,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
   onNotifyProRequired,
 }) => {
   return (
-    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-1.5 mt-1 pt-1.5 border-t border-white/[0.07]">
+    <div className="relative z-10 flex items-center justify-between gap-2 px-1 sm:px-1.5 mt-1 pt-1.5 border-t border-[#E2E5F1]">
       {/* 1. Ajouter à une sélection / Playlist */}
       <button
         type="button"
@@ -66,7 +66,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
       <button
         type="button"
         onClick={onOpenTrendStudio}
-        className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-[#DE1B34] hover:bg-[#c5172e] text-white border border-white/15 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="relative flex items-center justify-center w-12 h-12 rounded-2xl bg-[#5448EE] hover:bg-[#4336DF] text-white border border-[#D5DAEE] active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         aria-label="Lancer l'enregistrement d'une vidéo Trend 30s"
         title="Créer une vidéo Trend de 30 secondes"
       >
@@ -74,7 +74,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
           <DropVideoStudioIcon className="w-5 h-5" />
           <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-white" />
         </span>
-        <span className="absolute -bottom-1 px-1.5 py-[1.5px] rounded-full bg-[#07090E] text-amber-300 text-[8.5px] font-mono font-bold leading-none border border-amber-400/40">
+        <span className="absolute -bottom-1 px-1.5 py-[1.5px] rounded-full bg-[#EEF0F8] text-[#B45309] text-[8.5px] font-mono font-bold leading-none border border-[#F59E0B]/40">
           30s
         </span>
       </button>
@@ -106,7 +106,7 @@ export const PlayerUtilityDock: React.FC<PlayerUtilityDockProps> = ({
         }}
         className={`utility-pill relative ${
           !isPro ? 'opacity-40 grayscale cursor-not-allowed' : ''
-        } ${isDownloadedOffline ? 'text-emerald-400' : ''}`}
+        } ${isDownloadedOffline ? 'text-[#0D9488]' : ''}`}
         aria-label="Télécharger pour écoute hors-ligne"
         title={
           isPro

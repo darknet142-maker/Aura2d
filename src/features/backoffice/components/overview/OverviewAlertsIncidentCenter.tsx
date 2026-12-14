@@ -66,7 +66,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '01_MODERATION',
       icon: (
         <ShieldAlert
-          className={`w-3.5 h-3.5 ${moderationTotal > 0 ? 'text-rose-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${moderationTotal > 0 ? 'text-[#E0285A]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -84,7 +84,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '04_PARTNERS',
       icon: (
         <Building2
-          className={`w-3.5 h-3.5 ${partnersTotal > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${partnersTotal > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -101,7 +101,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '03_LISTENERS',
       icon: (
         <BadgeCheck
-          className={`w-3.5 h-3.5 ${blueBadgesTotal > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${blueBadgesTotal > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -119,7 +119,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '08_SECURITY',
       icon: (
         <ShieldCheck
-          className={`w-3.5 h-3.5 ${securityTotal > 0 ? 'text-rose-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${securityTotal > 0 ? 'text-[#E0285A]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -136,7 +136,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '01_CATALOGUE',
       icon: (
         <Music
-          className={`w-3.5 h-3.5 ${incompleteTracks > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${incompleteTracks > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -153,7 +153,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '07_INFRASTRUCTURE',
       icon: (
         <RefreshCw
-          className={`w-3.5 h-3.5 ${pendingSyncCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+          className={`w-3.5 h-3.5 ${pendingSyncCount > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
         />
       ),
     },
@@ -175,7 +175,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       space: '07_INFRASTRUCTURE',
       icon: (
         <Server
-          className={`w-3.5 h-3.5 ${apiReachable ? 'text-emerald-400' : 'text-rose-400'}`}
+          className={`w-3.5 h-3.5 ${apiReachable ? 'text-[#0D9488]' : 'text-[#E0285A]'}`}
         />
       ),
     },
@@ -189,27 +189,27 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
       : alerts.filter((a) => (filter === 'WARNING' ? a.type === 'warning' : a.type === 'success'));
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
         <div className="flex items-center gap-2">
           <AlertTriangle
-            className={`w-4 h-4 ${warningCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}
+            className={`w-4 h-4 ${warningCount > 0 ? 'text-[#D97706]' : 'text-[#0D9488]'}`}
           />
-          <h3 className="text-xs font-bold tracking-wider uppercase text-[#F8FAFC]">
+          <h3 className="text-xs font-bold tracking-wider uppercase text-[#2E2A68]">
             Centre d&apos;Alertes Plateforme
           </h3>
           <span
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold border tabular-nums ${
               warningCount > 0
-                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                ? 'bg-[#FEF6E4] text-[#D97706] border-[#F59E0B]/40'
+                : 'bg-[#E9FBF7] text-[#0D9488] border-[#0D9488]/30'
             }`}
           >
             {warningCount > 0 ? `${warningCount} à traiter` : 'Tout est à jour'}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#07090E] p-1 rounded-xl border border-white/10 text-[10px]">
+        <div className="flex items-center gap-1 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-[10px]">
           {(['ALL', 'WARNING', 'SUCCESS'] as const).map((mode) => (
             <button
               key={mode}
@@ -217,8 +217,8 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
               onClick={() => setFilter(mode)}
               className={`px-2 py-0.5 rounded-lg cursor-pointer transition tabular-nums ${
                 filter === mode
-                  ? 'bg-white/15 text-white font-bold'
-                  : 'text-[#A3A9BA] hover:text-white'
+                  ? 'bg-[#E4E7F4] text-[#08051B] font-bold'
+                  : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               {mode === 'ALL'
@@ -233,7 +233,7 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
 
       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <div className="p-4 rounded-xl bg-[#07090E] border border-white/[0.05] text-center text-[11px] text-[#94A3B8]">
+          <div className="p-4 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[11px] text-[#5E6582]">
             Aucune alerte dans cette catégorie.
           </div>
         ) : (
@@ -242,31 +242,31 @@ export const OverviewAlertsIncidentCenter: React.FC<OverviewAlertsIncidentCenter
               key={alt.id}
               type="button"
               onClick={() => onNavigateToSpace(alt.space)}
-              className="w-full p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Ouvrir l'espace dédié : ${alt.space}`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 rounded-lg bg-white/[0.04] shrink-0 border border-white/[0.06]">
+                <div className="p-2 rounded-lg bg-[#F4F5FA] shrink-0 border border-[#E2E5F1]">
                   {alt.icon}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#F8FAFC] truncate">{alt.label}</span>
+                    <span className="font-bold text-xs text-[#08051B] truncate">{alt.label}</span>
                     <span
                       className={`px-1.5 py-0.2 rounded text-[9px] font-bold shrink-0 border ${
                         alt.type === 'warning'
-                          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                          : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          ? 'bg-[#FEF6E4] text-[#D97706] border-[#F59E0B]/40'
+                          : 'bg-[#E9FBF7] text-[#0D9488] border-[#0D9488]/30'
                       }`}
                     >
                       {alt.status}
                     </span>
                   </div>
-                  <p className="text-[10px] text-[#A3A9BA] truncate mt-0.5">{alt.details}</p>
+                  <p className="text-[10px] text-[#3F445C] truncate mt-0.5">{alt.details}</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0 text-[#A3A9BA] group-hover:text-emerald-400 transition-colors">
+              <div className="flex items-center gap-1 shrink-0 text-[#5E6582] group-hover:text-[#0D9488] transition-colors">
                 <span className="text-[10px] hidden sm:inline">{alt.actionLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>

@@ -99,7 +99,7 @@ const RadiantAuthBackdrop: React.FC = () => (
  * Enveloppe sculptée haute joaillerie (liseré champagne-or + reflets violet/ambre fidèles au visuel DROP).
  */
 const LuxuryAuthCardShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="relative w-full max-w-[404px] pt-5 sm:pt-6">
+  <div data-dark-surface="true" className="relative w-full max-w-[404px] pt-5 sm:pt-6">
     {/* Halo externe discret (aucune saturation excessive) */}
     <div
       aria-hidden="true"
@@ -256,7 +256,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     return (
       <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-end lg:items-center justify-center lg:justify-end px-4 py-8 sm:px-8 lg:px-14 xl:px-24 overflow-y-auto">
         <RadiantAuthBackdrop />
-        <header className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
+        <header data-dark-surface="true" className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
           <DropOfficialLogo className="h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
         </header>
 

@@ -14,14 +14,14 @@ export const AdminStudioWorkspace: React.FC<AdminStudioWorkspaceProps> = ({ ctrl
   return (
     <div className="flex flex-col gap-4 w-full">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-[#0D1017] border border-white/10 text-xs">
+        <div className="flex items-center gap-2 p-1 rounded-xl bg-white border border-[#E2E5F1] text-xs">
           <button
             type="button"
             onClick={() => setActiveView('CONSOLE_WIZARD')}
             className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${
               activeView === 'CONSOLE_WIZARD'
-                ? 'bg-[#DE1B34] text-white shadow-sm'
-                : 'text-[#A3A9BA] hover:text-white'
+                ? 'bg-[#5448EE] text-white shadow-sm'
+                : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             Console Studio &amp; Assistant Upload
@@ -31,8 +31,8 @@ export const AdminStudioWorkspace: React.FC<AdminStudioWorkspaceProps> = ({ ctrl
             onClick={() => setActiveView('CONSOLE_ONLY')}
             className={`px-3.5 py-1.5 rounded-lg font-bold cursor-pointer transition ${
               activeView === 'CONSOLE_ONLY'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                : 'text-[#A3A9BA] hover:text-white'
+                ? 'bg-[#ECFAFE] text-[#0284C7] border border-cyan-500/40'
+                : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             Monitoring Télémétrie Seul
@@ -43,7 +43,7 @@ export const AdminStudioWorkspace: React.FC<AdminStudioWorkspaceProps> = ({ ctrl
           <button
             type="button"
             onClick={ctrl.handleLoadStudioOpusMasterPreset}
-            className="px-3 py-1.5 rounded-xl bg-[#07090E] border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20 text-xs font-mono font-bold cursor-pointer transition"
+            className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#0D9488]/30 text-[#0F766E] hover:bg-[#E9FBF7] text-xs font-mono font-bold cursor-pointer transition"
           >
             Charger Preset Studio Opus (-14 LUFS)
           </button>

@@ -155,22 +155,22 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
   return (
     <div className="space-y-4">
       {/* 1. Bandeau Guichet Unique DROP × BUGADA + Boutons d'Action Symétriques */}
-      <div className="rounded-2xl bg-gradient-to-br from-amber-500/15 via-slate-900 to-emerald-500/10 border border-amber-500/30 p-4 sm:p-5 space-y-3">
+      <div className="rounded-2xl bg-gradient-to-br from-amber-500/15 via-slate-900 to-emerald-500/10 border border-[#F59E0B]/40 p-4 sm:p-5 space-y-3">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-8 space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-bold">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[11px] font-bold">
               <Building2 className="w-3.5 h-3.5 shrink-0" />
               <span>VERTICALE B2B HORECA • GUICHET UNIQUE DROP × BUGADA</span>
             </div>
-            <h3 className="text-base sm:text-lg font-black text-white">
+            <h3 className="text-base sm:text-lg font-black text-[#2E2A68]">
               Offre Professionnelle Bars, Maquis, Snacks, Restaurants &amp; Hôtels
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
               Conforme à l&apos;<strong>Ordonnance n°0011/PR/2024</strong> et au{' '}
               <strong>Décret n°0282/PR/MCJSA</strong> (campagne nationale de contrôle BUGADA &amp;
               suivi GMC-SA). Chaque Pack Pro ventile <strong>60 % du net</strong> en{' '}
-              <span className="text-emerald-300 font-bold">48 % Master Direct</span> et{' '}
-              <span className="text-amber-300 font-bold">
+              <span className="text-[#0F766E] font-bold">48 % Master Direct</span> et{' '}
+              <span className="text-[#B45309] font-bold">
                 12 % Redevance Communication Publique BUGADA
               </span>
               .
@@ -200,18 +200,18 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
         </div>
 
         {savedNotice && (
-          <div className="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-medium flex items-center justify-between gap-2">
+          <div className="px-3.5 py-2 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-xs font-medium flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#0D9488] shrink-0" />
               {savedNotice}
             </span>
           </div>
         )}
 
         {inspectQrModalOpen && (
-          <div className="rounded-2xl bg-slate-950/90 border border-emerald-500/40 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div className="rounded-2xl bg-slate-950/90 border border-[#0D9488]/30 p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
             <div className="md:col-span-2 space-y-1.5">
-              <div className="flex items-center gap-2 text-emerald-400 text-xs font-black">
+              <div className="flex items-center gap-2 text-[#0D9488] text-xs font-black">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>MACARON OFFICIEL « ÉTABLISSEMENT PARTENAIRE DROP × BUGADA » VÉRIFIÉ</span>
               </div>
@@ -225,9 +225,9 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                 TAB-LENOVO-LB-9941A.
               </p>
             </div>
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-center">
-              <p className="text-[10px] uppercase font-bold text-emerald-300">Statut Inspection</p>
-              <p className="text-sm font-black text-white mt-0.5">CONFORME &amp; À JOUR</p>
+            <div className="rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 p-3 text-center">
+              <p className="text-[10px] uppercase font-bold text-[#0F766E]">Statut Inspection</p>
+              <p className="text-sm font-black text-[#3F445C] mt-0.5">CONFORME &amp; À JOUR</p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 Quittance 12% BUGADA &amp; 48% Master payée
               </p>
@@ -239,7 +239,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
       {/* 2. Comparateur de Dilution User-Centric (Cartes symétriques Mobile/Tablette + Tableau Desktop) */}
       <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-3">
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+          <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] uppercase tracking-wider">
             1. Mathématique des Boucles en User-Centric : Pourquoi l&apos;abonnement B2C (1 500
             FCFA) est interdit aux Bars
           </h4>
@@ -259,8 +259,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white">{row.profile}</span>
-                  <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-black">
+                  <span className="text-xs font-bold text-[#08051B]">{row.profile}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#FEF6E4] text-[#B45309] text-[10px] font-black">
                     {row.volumeVsB2c}
                   </span>
                 </div>
@@ -273,19 +273,19 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
               </div>
 
               <div className="space-y-1.5 pt-2 border-t border-slate-800/80 text-[11px]">
-                <div className="flex items-center justify-between text-rose-300">
+                <div className="flex items-center justify-between text-[#BE1847]">
                   <span>Sur tarif 1 500 FCFA :</span>
                   <span className="font-bold">
                     {row.dilutedRoyaltyAt1500WithoutVat.toFixed(2)} FCFA/titre
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-emerald-400">
+                <div className="flex items-center justify-between text-[#0D9488]">
                   <span>Avec Pack Pro :</span>
                   <span className="font-black">
                     {row.restoredRoyaltyWithoutVat.toFixed(2)} FCFA/titre
                   </span>
                 </div>
-                <div className="text-[10px] font-semibold text-sky-300 pt-0.5">
+                <div className="text-[10px] font-semibold text-[#0369A1] pt-0.5">
                   → {row.recommendedPack}
                 </div>
               </div>
@@ -298,7 +298,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
       <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] uppercase tracking-wider">
               2. Grille Tarifaire « Packs DROP Pro (S / M / L) » &amp; Économie Unitaire
             </h4>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -311,8 +311,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             onClick={() => setShowWithVat((v) => !v)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer shrink-0 ${
               showWithVat
-                ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
-                : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309]'
+                : 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
             }`}
           >
             {showWithVat
@@ -342,7 +342,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-500/20 text-sky-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#ECFAFE] text-[#0369A1]">
                       {pack.id.replace('_', ' ')} ({pack.multiplierVsB2c}x B2C)
                     </span>
                     <span className="text-[11px] text-slate-400 font-semibold">
@@ -350,25 +350,25 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                       titres
                     </span>
                   </div>
-                  <h5 className="text-sm font-black text-white">{pack.name}</h5>
+                  <h5 className="text-sm font-black text-[#08051B]">{pack.name}</h5>
                   <p className="text-[11px] text-slate-400 mt-1">{pack.targetVenues}</p>
 
                   <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-3 gap-1.5 text-center">
                     <div className="rounded-lg bg-slate-900 p-2">
                       <p className="text-[10px] text-slate-400">Semaine</p>
-                      <p className="text-[11px] font-bold text-white">
+                      <p className="text-[11px] font-bold text-[#3F445C]">
                         {formatFcfa(pack.weeklyPriceFcfa)}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-sky-500/20 border border-sky-500/30 p-2">
-                      <p className="text-[10px] text-sky-300 font-bold">Mois</p>
-                      <p className="text-[11px] font-black text-white">
+                    <div className="rounded-lg bg-[#ECFAFE] border border-[#35CCF0]/55 p-2">
+                      <p className="text-[10px] text-[#0369A1] font-bold">Mois</p>
+                      <p className="text-[11px] font-black text-[#3F445C]">
                         {formatFcfa(pack.monthlyPriceFcfa)}
                       </p>
                     </div>
                     <div className="rounded-lg bg-slate-900 p-2">
-                      <p className="text-[10px] text-emerald-400">Année (-17%)</p>
-                      <p className="text-[11px] font-bold text-white">
+                      <p className="text-[10px] text-[#0D9488]">Année (-17%)</p>
+                      <p className="text-[11px] font-bold text-[#3F445C]">
                         {formatFcfa(pack.annualPriceFcfa)}
                       </p>
                     </div>
@@ -378,23 +378,23 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                 <div className="mt-3 space-y-1 text-xs pt-2 border-t border-slate-800/60">
                   <div className="flex justify-between text-slate-300">
                     <span>Base nette (après 2% Mobile Money) :</span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-[#08051B]">
                       {formatFcfa(Math.round(metrics.netBase))}
                     </span>
                   </div>
-                  <div className="flex justify-between text-emerald-300">
+                  <div className="flex justify-between text-[#0F766E]">
                     <span>• Master Direct (48% net) :</span>
                     <span className="font-bold">
                       {formatFcfa(Math.round(metrics.masterDirect48))}
                     </span>
                   </div>
-                  <div className="flex justify-between text-amber-300">
+                  <div className="flex justify-between text-[#B45309]">
                     <span>• Redevance BUGADA (12% net) :</span>
                     <span className="font-bold">
                       {formatFcfa(Math.round(metrics.bugadaPublicPerf12))}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sky-300">
+                  <div className="flex justify-between text-[#0369A1]">
                     <span>• Marge Plateforme DROP (40% net) :</span>
                     <span className="font-bold">
                       {formatFcfa(Math.round(metrics.platformShare40))}
@@ -402,7 +402,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                   </div>
                   <div className="flex justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/60">
                     <span>Rémunération / titre joué :</span>
-                    <span className="font-bold text-emerald-400">
+                    <span className="font-bold text-[#0D9488]">
                       {metrics.perTrackRoyaltyFcfa.toFixed(2)} FCFA / titre
                     </span>
                   </div>
@@ -416,8 +416,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
         <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
+              <p className="text-xs font-bold text-[#3F445C] flex items-center gap-1.5">
+                <Smartphone className="w-4 h-4 text-[#0284C7] shrink-0" />
                 <span>
                   Verrouillage Matériel (1 Licence = 1 Device ID actif) &amp; Remise
                   Multi-Établissements
@@ -429,7 +429,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                 <strong>-25 % dès le 3e établissement</strong>.
               </p>
             </div>
-            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-black text-center shrink-0">
+            <span className="px-3 py-1.5 rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-xs font-black text-center shrink-0">
               {selectedPack.id.replace('_', ' ')} : {formatFcfa(discountedMonthlyTtc)} / mois
             </span>
           </div>
@@ -461,8 +461,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
       <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Radio className="w-4 h-4 text-amber-400 shrink-0" />
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] uppercase tracking-wider flex items-center gap-2">
+              <Radio className="w-4 h-4 text-[#D97706] shrink-0" />
               <span>
                 3. Mode « Jukebox Social &amp; Dédicace par QR Code de Table » + Sponsoring CHR
                 Année 1
@@ -496,10 +496,10 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
           <div className="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                <Coins className="w-4 h-4 text-[#D97706] shrink-0" />
                 <span>Votes Jukebox &amp; Dédicaces / Bar / Mois</span>
               </span>
-              <span className="text-xs sm:text-sm font-black text-amber-300 shrink-0">
+              <span className="text-xs sm:text-sm font-black text-[#B45309] shrink-0">
                 {formatFcfa(monthlyTipPerVenue)} / mois
               </span>
             </div>
@@ -516,19 +516,19 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-center">
               <div className="rounded-lg bg-slate-900 p-2.5">
                 <p className="text-[10px] text-slate-400">Flux Jukebox Annuel</p>
-                <p className="text-xs font-black text-white">
+                <p className="text-xs font-black text-[#3F445C]">
                   {formatFcfa(annualJukeboxTipVolume)}
                 </p>
               </div>
-              <div className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 p-2.5">
-                <p className="text-[10px] text-emerald-300 font-bold">Net Artistes (90%)</p>
-                <p className="text-xs font-black text-emerald-300">
+              <div className="rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 p-2.5">
+                <p className="text-[10px] text-[#0F766E] font-bold">Net Artistes (90%)</p>
+                <p className="text-xs font-black text-[#0F766E]">
                   +{formatFcfa(annualArtistsNet90)}
                 </p>
               </div>
-              <div className="rounded-lg bg-sky-500/15 border border-sky-500/30 p-2.5">
-                <p className="text-[10px] text-sky-300 font-bold">Net Plateforme (8%)</p>
-                <p className="text-xs font-black text-sky-300">
+              <div className="rounded-lg bg-[#ECFAFE] border border-[#35CCF0]/55 p-2.5">
+                <p className="text-[10px] text-[#0369A1] font-bold">Net Plateforme (8%)</p>
+                <p className="text-xs font-black text-[#0369A1]">
                   +{formatFcfa(annualPlatformNet8)}
                 </p>
               </div>
@@ -546,7 +546,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                   onClick={() => setEnableBeverageSponsorY1((v) => !v)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 ${
                     enableBeverageSponsorY1
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
                       : 'bg-slate-900 text-slate-400 border border-slate-800'
                   }`}
                 >
@@ -559,11 +559,11 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                 aux maquis partenaires.
               </p>
             </div>
-            <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2.5 flex items-center justify-between gap-2">
+            <div className="rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 p-2.5 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-300">
                 Revenu net Sponsoring Année 1 (après 15% frais directs) :
               </span>
-              <span className="text-xs sm:text-sm font-black text-emerald-400 shrink-0">
+              <span className="text-xs sm:text-sm font-black text-[#0D9488] shrink-0">
                 +{formatFcfa(annualSponsorNet85)} / an
               </span>
             </div>
@@ -576,8 +576,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
         {/* Bloc Anti-Boucle Muette Nocturne & Sécurité Hors-Ligne */}
         <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] uppercase tracking-wider flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#0D9488] shrink-0" />
               <span>4. Bouclier Anti-« Boucle Muette Nocturne » &amp; Audit HMAC</span>
             </h4>
             <button
@@ -585,8 +585,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
               onClick={() => setZeroVolumeGuardEnabled((v) => !v)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                 zeroVolumeGuardEnabled
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                  ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
+                  : 'bg-[#FFF0F4] text-[#BE1847] border border-[#FF4775]/40'
               }`}
             >
               {zeroVolumeGuardEnabled ? (
@@ -608,21 +608,21 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">
-              <p className="text-[11px] font-bold text-emerald-300">
+            <div className="rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 p-3">
+              <p className="text-[11px] font-bold text-[#0F766E]">
                 Diffusion Légitime 12h/j (7 200 titres)
               </p>
-              <p className="text-base font-black text-white mt-1">
+              <p className="text-base font-black text-[#3F445C] mt-1">
                 0,8167 FCFA / titre <span className="text-xs font-normal text-slate-400">(HT)</span>
               </p>
               <p className="text-[11px] text-slate-400">0,6895 FCFA / titre avec TVA 18%</p>
             </div>
-            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3">
-              <p className="text-[11px] font-bold text-rose-300 flex items-center gap-1">
+            <div className="rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 p-3">
+              <p className="text-[11px] font-bold text-[#BE1847] flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Avec 12h Boucle Muette (14 400
                 titres)
               </p>
-              <p className="text-base font-black text-rose-300 mt-1">
+              <p className="text-base font-black text-[#BE1847] mt-1">
                 0,4083 FCFA / titre <span className="text-xs font-normal">(-50%)</span>
               </p>
               <p className="text-[11px] text-slate-400">0,3448 FCFA / titre avec TVA 18%</p>
@@ -631,7 +631,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
 
           <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488] shrink-0 mt-0.5" />
               <span>
                 <strong>Vérification matérielle Audio :</strong> Toute lecture à{' '}
                 <code>volume == 0</code> est marquée <code>MUTED_INVALID</code> et exclue du pot
@@ -639,14 +639,14 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488] shrink-0 mt-0.5" />
               <span>
                 <strong>Anti-Clock Rollback :</strong> Horloge monotone processeur{' '}
                 <code>SystemClock.elapsedRealtime()</code> + chiffrement AES-128.
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488] shrink-0 mt-0.5" />
               <span>
                 <strong>Heartbeat 30 jours &amp; HMAC-SHA256 :</strong> Plafond physique de 24h/24h
                 par appareil et synchronisation mensuelle obligatoire (&lt; 200 Ko).
@@ -658,11 +658,11 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
         {/* Console Mode Jukebox Pro & Catalogue Mixte 60% Gabon / 40% Panafricain */}
         <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-sky-400 shrink-0" />
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] uppercase tracking-wider flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[#0284C7] shrink-0" />
               <span>5. Console « Mode Jukebox Pro » &amp; Catalogue Mixte CHR</span>
             </h4>
-            <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#ECFAFE] text-[#0369A1] text-[11px] font-bold">
               60% Gabon / 40% Hits Panafricains
             </span>
           </div>
@@ -679,8 +679,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             {/* Crossfade Auto-DJ */}
             <div className="rounded-xl bg-slate-950 p-3 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
-                <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Disc3 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <p className="text-xs font-bold text-[#3F445C] flex items-center gap-1.5">
+                  <Disc3 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
                   <span>Fondu Enchaîné Automatique (Crossfade Auto-DJ)</span>
                 </p>
                 <p className="text-[11px] text-slate-400">
@@ -716,8 +716,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             {/* Dayparting & Auto-Pause Fermeture */}
             <div className="rounded-xl bg-slate-950 p-3 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
-                <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <p className="text-xs font-bold text-[#3F445C] flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                   <span>Programmation Horaire &amp; Auto-Pause Fermeture</span>
                 </p>
                 <p className="text-[11px] text-slate-400">
@@ -730,7 +730,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                   onClick={() => setDaypartingEnabled((v) => !v)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
                     daypartingEnabled
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
                       : 'bg-slate-900 text-slate-400'
                   }`}
                 >
@@ -741,7 +741,7 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
                   onClick={() => setAutoPauseClosingEnabled((v) => !v)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
                     autoPauseClosingEnabled
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/45'
                       : 'bg-slate-900 text-slate-400'
                   }`}
                 >
@@ -753,8 +753,8 @@ export const B2bHorecaBugadaPanel: React.FC<B2bHorecaBugadaPanelProps> = ({
             {/* Jingle Vocal Personnalisé */}
             <div className="rounded-xl bg-slate-950 p-3 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
-                <p className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Radio className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <p className="text-xs font-bold text-[#3F445C] flex items-center gap-1.5">
+                  <Radio className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />
                   <span>Jingle Vocal Promo de l&apos;Établissement (Hors-Ligne)</span>
                 </p>
                 <p className="text-[11px] text-slate-400">

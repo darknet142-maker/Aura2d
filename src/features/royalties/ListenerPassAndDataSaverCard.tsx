@@ -134,17 +134,17 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
   return (
     <div className="space-y-3.5">
       {/* 1. OFFRES OFFICIELLES & PLAFOND ANTI-CANNIBALISATION */}
-      <div className="bg-[#07080C] border border-emerald-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-xs font-mono uppercase tracking-wider text-emerald-400 block">
+            <span className="text-xs font-mono uppercase tracking-wider text-[#0D9488] block">
               Simulateur Tarifaire Officiel DROP × BUGADA
             </span>
-            <h4 className="text-sm font-bold text-[#F5F2EB]">
+            <h4 className="text-sm font-bold text-[#2E2A68]">
               Comparer les formules Mobile Money &amp; Cache Hors-Ligne (activation via Checkout)
             </h4>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10.5px]">
+          <span className="px-2.5 py-1 rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] font-mono text-[10.5px]">
             Cache hors-ligne :{' '}
             {activeOffer.offlineTrackCap === null
               ? `${offlineDownloadedCount} / Illimité`
@@ -163,23 +163,23 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
                 onClick={() => onSelectPlan(planId)}
                 className={`p-3 rounded-xl border text-left transition flex flex-col justify-between gap-2 ${
                   active
-                    ? 'bg-emerald-500/15 border-emerald-400 text-white'
-                    : 'bg-[#0D1017] border-white/[0.08] text-zinc-300 hover:border-white/25'
+                    ? 'bg-[#E9FBF7] border-emerald-400 text-[#08051B]'
+                    : 'bg-white border-[#E2E5F1] text-[#3F445C] hover:border-[#5448EE]/45'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-[#F5F2EB]">{offer.label}</span>
-                    <span className="font-mono text-xs font-extrabold text-amber-300">
+                    <span className="text-xs font-bold text-[#08051B]">{offer.label}</span>
+                    <span className="font-mono text-xs font-extrabold text-[#B45309]">
                       {formatFcfa(offer.priceTtc)}
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-zinc-400 mt-1 leading-snug">{offer.pitch}</p>
+                  <p className="text-[10.5px] text-[#5E6582] mt-1 leading-snug">{offer.pitch}</p>
                 </div>
-                <ul className="space-y-1 pt-1.5 border-t border-white/[0.07]">
+                <ul className="space-y-1 pt-1.5 border-t border-[#E2E5F1]">
                   {offer.features.map((feat, i) => (
-                    <li key={i} className="text-[10px] text-zinc-300 flex items-start gap-1.5">
-                      <span className="text-emerald-400 font-bold">✓</span>
+                    <li key={i} className="text-[10px] text-[#3F445C] flex items-start gap-1.5">
+                      <span className="text-[#0D9488] font-bold">✓</span>
                       <span>{feat}</span>
                     </li>
                   ))}
@@ -190,8 +190,8 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
         </div>
 
         {/* Canal de paiement : Mobile Money (2%) vs Crédit d'appel DCB (40%) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
-          <span className="text-[11px] font-mono text-zinc-400">Canal d&apos;encaissement :</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
+          <span className="text-[11px] font-mono text-[#5E6582]">Canal d&apos;encaissement :</span>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(PAYMENT_CHANNEL_LABELS) as PaymentChannel[]).map((ch) => (
               <button
@@ -200,8 +200,8 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
                 onClick={() => onSelectPaymentChannel(ch)}
                 className={`px-2.5 py-1 rounded-lg border text-[10.5px] font-mono transition ${
                   paymentChannel === ch
-                    ? 'bg-amber-400/20 border-amber-400 text-amber-200 font-bold'
-                    : 'bg-[#0D1017] border-white/10 text-zinc-400 hover:text-white'
+                    ? 'bg-[#FEF6E4] border-amber-400 text-[#B45309] font-bold'
+                    : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 {PAYMENT_CHANNEL_LABELS[ch]} ({formatPercent(settings.paymentFeeRate[ch])})
@@ -212,17 +212,17 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
       </div>
 
       {/* 2. BOUCLIER CONTRE LA « TAXE DATA » & CODEC OPUS 32 KBPS */}
-      <div className="bg-[#07080C] border border-amber-400/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-[#F4F5FA] border border-[#F59E0B]/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
               Économiseur de Forfait Internet Mobile
             </span>
-            <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
               Pourquoi le Premium + Cache Hors-Ligne coûte moins cher que le Gratuit
             </h4>
           </div>
-          <span className="px-2 py-0.5 rounded bg-amber-400/15 text-amber-300 font-mono text-[10.5px]">
+          <span className="px-2 py-0.5 rounded bg-[#FEF6E4] text-[#B45309] font-mono text-[10.5px]">
             {monthlyListenHours}h d&apos;écoute / mois
           </span>
         </div>
@@ -237,27 +237,27 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
                 onClick={() => onSelectAudioProfile(prof.id)}
                 className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between gap-1 ${
                   active
-                    ? 'bg-amber-400/15 border-amber-400 text-white'
-                    : 'bg-[#0D1017] border-white/[0.07] text-zinc-300 hover:border-white/20'
+                    ? 'bg-[#FEF6E4] border-amber-400 text-[#08051B]'
+                    : 'bg-white border-[#E2E5F1] text-[#3F445C] hover:border-[#5448EE]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] font-bold">{prof.label}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-mono text-[9.5px]">
+                  <span className="px-1.5 py-0.5 rounded bg-[#FEF6E4] text-[#B45309] font-mono text-[9.5px]">
                     {prof.badge}
                   </span>
                 </div>
-                <p className="text-[10px] text-zinc-400 leading-snug">{prof.desc}</p>
+                <p className="text-[10px] text-[#5E6582] leading-snug">{prof.desc}</p>
               </button>
             );
           })}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <div className="p-2.5 rounded-xl bg-[#0D1017] border border-white/[0.06] space-y-1.5">
-            <label className="text-[10.5px] font-mono text-zinc-400 flex justify-between">
+          <div className="p-2.5 rounded-xl bg-white border border-[#E2E5F1] space-y-1.5">
+            <label className="text-[10.5px] font-mono text-[#5E6582] flex justify-between">
               <span>Temps d&apos;écoute mensuel :</span>
-              <strong className="text-white">{monthlyListenHours} heures / mois</strong>
+              <strong className="text-[#08051B]">{monthlyListenHours} heures / mois</strong>
             </label>
             <input
               type="range"
@@ -271,7 +271,7 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
             <select
               value={selectedBundleId}
               onChange={(e) => setSelectedBundleId(e.target.value)}
-              className="w-full bg-[#07080C] border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white"
+              className="w-full bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2.5 py-1.5 text-[11px] text-[#08051B]"
             >
               {TELECOM_BUNDLES.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -281,16 +281,16 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
             </select>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-[#0D1017] border border-emerald-500/25 flex flex-col justify-between gap-1 text-[11px]">
-            <div className="flex justify-between text-zinc-400">
+          <div className="p-2.5 rounded-xl bg-white border border-[#0D9488]/30 flex flex-col justify-between gap-1 text-[11px]">
+            <div className="flex justify-between text-[#5E6582]">
               <span>Flux classique 128 kbps ({standardStreamGb.toFixed(2)} Go) :</span>
-              <span className="font-mono text-rose-300 font-bold">{formatFcfa(standardDataCostFcfa)} de data</span>
+              <span className="font-mono text-[#BE1847] font-bold">{formatFcfa(standardDataCostFcfa)} de data</span>
             </div>
-            <div className="flex justify-between text-zinc-300">
+            <div className="flex justify-between text-[#3F445C]">
               <span>Flux DROP sélectionné ({currentStreamGb.toFixed(2)} Go) :</span>
-              <span className="font-mono text-amber-300 font-bold">{formatFcfa(opusDataCostFcfa)} de data</span>
+              <span className="font-mono text-[#B45309] font-bold">{formatFcfa(opusDataCostFcfa)} de data</span>
             </div>
-            <div className="flex justify-between text-emerald-300 pt-1 border-t border-white/10 font-bold">
+            <div className="flex justify-between text-[#0F766E] pt-1 border-t border-[#E2E5F1] font-bold">
               <span>En Cache Hors-Ligne (Wi-Fi / Airtel Nuit) :</span>
               <span className="font-mono">0 à {formatFcfa(offlineNightCostFcfa)} / mois</span>
             </div>
@@ -299,29 +299,29 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
       </div>
 
       {/* 3. TRANSPARENCE USER-CENTRIC : « OÙ VONT MES 1 500 FCFA ? » */}
-      <div className="bg-[#07080C] border border-white/[0.1] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+      <div className="bg-[#F4F5FA] border border-[#D5DAEE] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400 block">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#0284C7] block">
               Modèle User-Centric Transparent (60 % Ayants Droit / 40 % Plateforme)
             </span>
-            <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB]">
+            <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68]">
               Répartition exacte de votre forfait ({formatFcfa(activeOffer.priceTtc)})
             </h4>
           </div>
-          <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono text-[10.5px]">
+          <span className="px-2 py-0.5 rounded bg-[#ECFAFE] text-[#0369A1] font-mono text-[10.5px]">
             Pot artistes : {formatFcfaPrecise(netBreakdown.rightsHoldersPool)}
           </span>
         </div>
 
         {activeOffer.priceTtc === 0 ? (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#5E6582]">
             En formule Gratuite, vos écoutes sont rémunérées via le fonds publicitaire mutualisé. Passez au{' '}
-            <strong className="text-emerald-300">Premium (1 500 FCFA)</strong> pour que 60 % de votre abonnement
+            <strong className="text-[#0F766E]">Premium (1 500 FCFA)</strong> pour que 60 % de votre abonnement
             financent directement les artistes gabonais que vous écoutez.
           </p>
         ) : userCentricShares.length === 0 ? (
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#5E6582]">
             Aucune écoute certifiée sur la période : conformément à la convention BUGADA, les {formatFcfaPrecise(netBreakdown.rightsHoldersPool)}{' '}
             de votre pot sont reversés au prorata du Catalogue National Gabonais.
           </p>
@@ -330,22 +330,22 @@ export const ListenerPassAndDataSaverCard: React.FC<ListenerPassAndDataSaverCard
             {userCentricShares.map((item) => (
               <div
                 key={item.artist}
-                className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-[#0D1017] border border-white/[0.06] text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white border border-[#E2E5F1] text-xs"
               >
                 <div className="min-w-0">
-                  <span className="font-bold text-white">{item.artist}</span>
-                  <span className="text-[10.5px] font-mono text-zinc-400 ml-2">
+                  <span className="font-bold text-[#08051B]">{item.artist}</span>
+                  <span className="text-[10.5px] font-mono text-[#5E6582] ml-2">
                     ({item.streams} écoutes • {formatPercent(item.weight)} de votre panier)
                   </span>
                 </div>
                 <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className="text-emerald-300" title="48 % Master Direct (Artiste & Producteur)">
+                  <span className="text-[#0F766E]" title="48 % Master Direct (Artiste & Producteur)">
                     Master: {formatFcfaPrecise(item.masterDirect48)}
                   </span>
-                  <span className="text-amber-300" title="12 % Droits d'Auteur BUGADA (Parolier & Beatmaker)">
+                  <span className="text-[#B45309]" title="12 % Droits d'Auteur BUGADA (Parolier & Beatmaker)">
                     BUGADA: {formatFcfaPrecise(item.bugadaAuthorship12)}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-white/10 text-white font-bold">
+                  <span className="px-2 py-0.5 rounded bg-[#EEF0F8] text-[#08051B] font-bold">
                     {formatFcfaPrecise(item.cappedAmount)}
                   </span>
                 </div>

@@ -68,35 +68,35 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="absolute inset-0 z-40 bg-[#07090E]/80 backdrop-blur-md flex flex-col justify-end p-4"
+      className="absolute inset-0 z-40 bg-[#EEF0F8]/80 backdrop-blur-md flex flex-col justify-end p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full bg-zinc-900/95 border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
+        className="w-full bg-zinc-900/95 border border-[#D5DAEE] rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
       >
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
               <DropOfficialLogo className="h-4 w-auto max-w-[80px]" />
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-base font-bold text-[#08051B]">
                 Recommander à la communauté
               </h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#5E6582]">
               Propulsez « {currentTrack.title} » dans React. et boostez son score d&apos;explosion
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition active:scale-95"
+            className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B]/70 hover:text-[#08051B] flex items-center justify-center transition active:scale-95"
             aria-label="Fermer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/5 border border-white/10">
+        <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1]">
           <div
             onClick={onOpenTrackSheet}
             title="Ouvrir la fiche du titre"
@@ -112,14 +112,14 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
           <div className="min-w-0 flex-1">
             <p
               onClick={onOpenTrackSheet}
-              className="text-sm font-bold text-white hover:text-amber-300 truncate cursor-pointer transition"
+              className="text-sm font-bold text-[#3F445C] hover:text-[#B45309] truncate cursor-pointer transition"
             >
               {currentTrack.title}
             </p>
-            <p className="text-xs text-zinc-400 truncate">
+            <p className="text-xs text-[#5E6582] truncate">
               <span
                 onClick={onOpenArtistProfile}
-                className="hover:text-amber-300 hover:underline cursor-pointer transition"
+                className="hover:text-[#B45309] hover:underline cursor-pointer transition"
               >
                 {currentTrack.artist}
               </span>{' '}
@@ -130,7 +130,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+          <label className="block text-xs font-semibold text-[#3F445C] mb-1.5">
             Message ou pourquoi écouter ce titre (optionnel)
           </label>
           <input
@@ -138,7 +138,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
             value={recommendNote}
             onChange={(e) => setRecommendNote(e.target.value)}
             placeholder="Ex: Le drop à 1:16 et le mix sont incroyables..."
-            className="w-full bg-[#07090E]/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+            className="w-full bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#5448EE]"
           />
         </div>
 
@@ -146,16 +146,16 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
         <button
           type="button"
           onClick={() => void handleShareTrackLink()}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.14] text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B] font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
         >
           {linkCopied ? (
             <>
-              <Check className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <Check className="w-4 h-4 text-[#0D9488] shrink-0" aria-hidden="true" />
               <span>Lien copié &amp; partage comptabilisé</span>
             </>
           ) : (
             <>
-              <Share2 className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <Share2 className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
               <span>Partager le lien du titre</span>
             </>
           )}
@@ -181,9 +181,9 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
                 onClose();
                 onOpenVoiceOpinionStudio();
               }}
-              className="py-3 px-3.5 rounded-2xl bg-[#131722] hover:bg-white/10 border border-white/15 text-[#F8FAFC] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+              className="py-3 px-3.5 rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#08051B] font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
             >
-              <Mic className="w-4 h-4 text-amber-400 shrink-0" />
+              <Mic className="w-4 h-4 text-[#D97706] shrink-0" />
               <span>Avis Micro (Sans Musique)</span>
             </button>
           )}
@@ -205,7 +205,7 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
           <button
             type="button"
             onClick={onViewFeed}
-            className="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs transition"
+            className="py-3 px-4 rounded-2xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-semibold text-xs transition"
           >
             Voir React. ({communityRecommendationsCount})
           </button>

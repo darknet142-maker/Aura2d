@@ -107,12 +107,12 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
   return (
 <div className="flex flex-col gap-3">
             {/* Sélecteur Type d'œuvre */}
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-amber-300">
+                <div className="text-xs font-bold text-[#B45309]">
                   Nature de la publication : Chanson Vocale ou Beat / Instrumentale
                 </div>
-                <div className="text-[11px] text-[#A3A9BA]">
+                <div className="text-[11px] text-[#5E6582]">
                   En mode Beat / Instrumentale, le bouton « Télécharger le Beat » est activé dans
                   Central et les champs voix/paroles deviennent facultatifs.
                 </div>
@@ -126,8 +126,8 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                     !newIsInstrumental
-                      ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                      : 'bg-[#07080C] border-white/10 text-[#A3A9BA]'
+                      ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                      : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]'
                   }`}
                 >
                   Chanson Vocale
@@ -142,7 +142,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                     newIsInstrumental
                       ? 'bg-amber-400 text-[#07080C] border-amber-300'
-                      : 'bg-[#07080C] border-amber-500/40 text-amber-300'
+                      : 'bg-[#F4F5FA] border-[#F59E0B]/45 text-[#B45309]'
                   }`}
                 >
                   Beat / Instrumentale ⬇
@@ -152,7 +152,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] text-[#A3A9BA] mb-1">
+                <label className="block text-[11px] text-[#5E6582] mb-1">
                   Titre de l'œuvre ou du Beat *
                 </label>
                 <input
@@ -160,13 +160,13 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="Ex: Souverain du Komo / Akanda 808 Beat"
-                  className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-[#A3A9BA]">Artiste Principal *</label>
+                  <label className="text-[11px] text-[#5E6582]">Artiste Principal *</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -175,7 +175,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                       );
                       setInlineNewEntityValue('');
                     }}
-                    className="text-[10px] font-bold text-emerald-400 hover:underline"
+                    className="text-[10px] font-bold text-[#0D9488] hover:underline"
                   >
                     + Nouvel artiste dans la BDD
                   </button>
@@ -186,7 +186,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     onChange={(e) => {
                       if (e.target.value) setNewArtist(e.target.value);
                     }}
-                    className="w-1/2 bg-[#07080C] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-[#F5F2EB]"
+                    className="w-1/2 bg-[#F4F5FA] border border-[#D5DAEE] rounded-xl px-2.5 py-2 text-xs text-[#08051B]"
                   >
                     <option value="">Choisir dans la liste ({entityDb.artists.length})</option>
                     {entityDb.artists.map((art) => (
@@ -200,7 +200,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     value={newArtist}
                     onChange={(e) => setNewArtist(e.target.value)}
                     placeholder="Ou saisir un nom..."
-                    className="w-1/2 bg-[#07080C] border border-white/[0.08] rounded-xl px-2.5 py-2 text-xs text-[#F5F2EB]"
+                    className="w-1/2 bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-2.5 py-2 text-xs text-[#08051B]"
                   />
                 </div>
                 {inlineNewEntityField === 'artist' && (
@@ -210,7 +210,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                       value={inlineNewEntityValue}
                       onChange={(e) => setInlineNewEntityValue(e.target.value)}
                       placeholder="Nom du nouvel artiste à sauvegarder..."
-                      className="flex-1 bg-[#07080C] border border-emerald-500/40 rounded-lg px-2.5 py-1 text-xs text-[#F5F2EB]"
+                      className="flex-1 bg-[#F4F5FA] border border-[#0D9488]/30 rounded-lg px-2.5 py-1 text-xs text-[#08051B]"
                     />
                     <button
                       type="button"
@@ -232,7 +232,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-sky-300">
+                  <label className="text-[11px] text-[#0369A1]">
                     Artistes en Featuring (optionnel)
                   </label>
                   <select
@@ -248,7 +248,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                         setNewFeaturingInput([...currentList, val].join(', '));
                       }
                     }}
-                    className="bg-[#07080C] border border-sky-500/30 rounded-lg px-2 py-0.5 text-[10px] text-sky-200"
+                    className="bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-lg px-2 py-0.5 text-[10px] text-[#0369A1]"
                   >
                     <option value="">+ Ajouter depuis la BDD</option>
                     {entityDb.artists
@@ -265,12 +265,12 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   value={newFeaturingInput}
                   onChange={(e) => setNewFeaturingInput(e.target.value)}
                   placeholder="Ex: Eboloko, Ng Bling"
-                  className="w-full bg-[#07080C] border border-sky-500/30 rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-[#F4F5FA] border border-[#35CCF0]/55 rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-sky-300 mb-1">
+                <label className="block text-[11px] text-[#0369A1] mb-1">
                   Contrat de Partage Featuring
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -279,8 +279,8 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     onClick={() => setNewFeaturingSplitMode('70_30')}
                     className={`py-2 px-2 rounded-xl text-[11px] font-mono border transition-colors ${
                       newFeaturingSplitMode === '70_30'
-                        ? 'bg-sky-500/20 border-sky-500/50 text-sky-200 font-bold'
-                        : 'bg-[#07080C] border-white/[0.08] text-[#A3A9BA]'
+                        ? 'bg-[#ECFAFE] border-sky-500/50 text-[#0369A1] font-bold'
+                        : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]'
                     }`}
                   >
                     70% Lead / 30% Feat
@@ -290,8 +290,8 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     onClick={() => setNewFeaturingSplitMode('50_50')}
                     className={`py-2 px-2 rounded-xl text-[11px] font-mono border transition-colors ${
                       newFeaturingSplitMode === '50_50'
-                        ? 'bg-sky-500/20 border-sky-500/50 text-sky-200 font-bold'
-                        : 'bg-[#07080C] border-white/[0.08] text-[#A3A9BA]'
+                        ? 'bg-[#ECFAFE] border-sky-500/50 text-[#0369A1] font-bold'
+                        : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582]'
                     }`}
                   >
                     50% / 50% Co-Lead
@@ -300,7 +300,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#A3A9BA] mb-1">
+                <label className="block text-[11px] text-[#5E6582] mb-1">
                   Durée totale (MM:SS) *
                 </label>
                 <input
@@ -308,11 +308,11 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   value={newDurationFormatted}
                   onChange={(e) => setNewDurationFormatted(e.target.value)}
                   placeholder="03:00"
-                  className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 text-xs font-mono text-[#F59E0B]"
+                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-3 py-2 text-xs font-mono text-[#F59E0B]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-emerald-300 mb-1">
+                <label className="block text-[11px] text-[#0F766E] mb-1">
                   Quota Écoutes Territoire : {newGabonTerritoryPct}%
                 </label>
                 <input
@@ -325,7 +325,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#A3A9BA] mb-1">
+                <label className="block text-[11px] text-[#5E6582] mb-1">
                   Projet / Album / Beat Tape
                 </label>
                 <input
@@ -333,7 +333,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   value={newAlbum}
                   onChange={(e) => setNewAlbum(e.target.value)}
                   placeholder="Ex: Bantou Ntcham Vol. 2 / Libreville Beat Tape"
-                  className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-[#F5F2EB]"
+                  className="w-full bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl px-3 py-2 text-xs text-[#08051B]"
                 />
               </div>
             </div>
@@ -360,21 +360,21 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
             />
 
             {/* MODULE DE SAISIE MANUELLE : ÉNERGIE ACOUSTIQUE & GROOVE */}
-            <div className="rounded-2xl bg-[#0D1017] border border-amber-400/25 p-3.5 space-y-3">
+            <div className="rounded-2xl bg-white border border-[#F59E0B]/40 p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-[#F8FAFC]">
+                <span className="text-xs font-extrabold text-[#08051B]">
                   Dynamique Acoustique &amp; Groove (Saisie Manuelle)
                 </span>
-                <span className="text-[10px] font-mono text-[#A3A9BA]">
+                <span className="text-[10px] font-mono text-[#5E6582]">
                   Calibrage direct (0 – 100%)
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {/* ÉNERGIE ACOUSTIQUE */}
-                <div className="p-3 rounded-xl bg-[#07090E] border border-white/10 space-y-2">
+                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-[#DE1B34] flex items-center gap-1.5">
+                    <label className="text-[11px] font-bold text-[#5448EE] flex items-center gap-1.5">
                       <span>Énergie acoustique</span>
                     </label>
                     <div className="flex items-center gap-1">
@@ -387,9 +387,9 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                           const v = Math.min(100, Math.max(0, Number(e.target.value) || 0));
                           setNewAcousticEnergy(v);
                         }}
-                        className="w-14 bg-white/5 border border-white/15 rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-[#F8FAFC]"
+                        className="w-14 bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-[#08051B]"
                       />
-                      <span className="text-xs text-[#A3A9BA] font-mono">%</span>
+                      <span className="text-xs text-[#5E6582] font-mono">%</span>
                     </div>
                   </div>
                   <input
@@ -400,17 +400,17 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     onChange={(e) => setNewAcousticEnergy(Number(e.target.value))}
                     className="w-full accent-[#DE1B34] cursor-pointer"
                   />
-                  <div className="flex justify-between text-[9.5px] font-mono text-[#A3A9BA]">
+                  <div className="flex justify-between text-[9.5px] font-mono text-[#5E6582]">
                     <span>0% Doux / Intimiste</span>
-                    <span className="text-[#DE1B34] font-semibold">{newAcousticEnergy}%</span>
+                    <span className="text-[#5448EE] font-semibold">{newAcousticEnergy}%</span>
                     <span>100% Impact Massif</span>
                   </div>
                 </div>
 
                 {/* INDICE DE GROOVE */}
-                <div className="p-3 rounded-xl bg-[#07090E] border border-white/10 space-y-2">
+                <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                    <label className="text-[11px] font-bold text-[#D97706] flex items-center gap-1.5">
                       <span>Indice Groove</span>
                     </label>
                     <div className="flex items-center gap-1">
@@ -423,9 +423,9 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                           const v = Math.min(100, Math.max(0, Number(e.target.value) || 0));
                           setNewGroove(v);
                         }}
-                        className="w-14 bg-white/5 border border-white/15 rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-[#F8FAFC]"
+                        className="w-14 bg-[#F4F5FA] border border-[#D5DAEE] rounded-lg px-2 py-0.5 text-xs font-mono font-bold text-center text-[#08051B]"
                       />
-                      <span className="text-xs text-[#A3A9BA] font-mono">%</span>
+                      <span className="text-xs text-[#5E6582] font-mono">%</span>
                     </div>
                   </div>
                   <input
@@ -436,17 +436,17 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     onChange={(e) => setNewGroove(Number(e.target.value))}
                     className="w-full accent-amber-400 cursor-pointer"
                   />
-                  <div className="flex justify-between text-[9.5px] font-mono text-[#A3A9BA]">
+                  <div className="flex justify-between text-[9.5px] font-mono text-[#5E6582]">
                     <span>0% Rigide / Linéaire</span>
-                    <span className="text-amber-400 font-semibold">{newGroove}%</span>
+                    <span className="text-[#D97706] font-semibold">{newGroove}%</span>
                     <span>100% Bounce &amp; Danse</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#07080C] border border-white/[0.07] rounded-xl p-3 flex flex-col gap-2">
-              <span className="text-[11px] text-[#A3A9BA]">
+            <div className="bg-[#F4F5FA] border border-[#E2E5F1] rounded-xl p-3 flex flex-col gap-2">
+              <span className="text-[11px] text-[#5E6582]">
                 Genre / Style Musical *
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -463,8 +463,8 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs ${
                       newCategory === cat
-                        ? 'bg-[#DE1B34] text-white font-bold'
-                        : 'bg-[#0D1017] text-[#A3A9BA]'
+                        ? 'bg-[#5448EE] text-white font-bold'
+                        : 'bg-white text-[#5E6582]'
                     }`}
                   >
                     {cat}
@@ -477,12 +477,12 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   value={customCategoryInput}
                   onChange={(e) => setCustomCategoryInput(e.target.value)}
                   placeholder="Nouveau genre (ex: Ikokou Moderne, Afro-Trap LBV)..."
-                  className="flex-1 min-w-0 bg-[#0D1017] border border-white/[0.08] rounded-lg px-2.5 py-1 text-xs text-[#F5F2EB]"
+                  className="flex-1 min-w-0 bg-white border border-[#E2E5F1] rounded-lg px-2.5 py-1 text-xs text-[#08051B]"
                 />
                 <button
                   type="button"
                   onClick={handleAddCategory}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.06] text-xs text-[#F5F2EB] shrink-0"
+                  className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] text-xs text-[#08051B] shrink-0"
                 >
                   + Ajouter
                 </button>
@@ -490,7 +490,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
             </div>
 
             {!isWizardStep2Valid && (
-              <div className="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+              <div className="px-3 py-2 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 text-[11px] text-[#B45309]">
                 Veuillez renseigner le Titre, l&apos;Artiste Principal et confirmer un BPM chirurgical valide (zéro BPM fictif par défaut) pour débloquer l&apos;étape 3.
               </div>
             )}

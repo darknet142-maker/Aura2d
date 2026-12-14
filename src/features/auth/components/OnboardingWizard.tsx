@@ -343,25 +343,25 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={SPRING_SNAPPY}
-          className="w-full max-w-md rounded-3xl bg-[#0D1017] border border-white/[0.1] p-8 text-center flex flex-col items-center gap-4 shadow-[0_24px_64px_rgba(6,8,14,0.92)]"
+          className="w-full max-w-md rounded-3xl bg-white border border-[#D5DAEE] p-8 text-center flex flex-col items-center gap-4 shadow-[0_24px_64px_rgba(6,8,14,0.92)]"
         >
           <motion.div
             initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={SPRING_SNAPPY}
-            className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400"
+            className="w-16 h-16 rounded-2xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center text-[#0D9488]"
           >
             <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
           </motion.div>
           <div className="space-y-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#F5F2EB]">
+            <h1 className="text-2xl font-bold tracking-tight text-[#08051B]">
               Bienvenue, @{username.trim().toLowerCase().replace(/^@+/, '')}
             </h1>
-            <p className="text-sm text-[#A3A9BA]">
+            <p className="text-sm text-[#3F445C]">
               Votre espace Drop est calibré selon vos {selectedGenres.length} univers sonores.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-amber-400 font-medium pt-1">
+          <div className="flex items-center gap-2 text-xs text-[#D97706] font-medium pt-1">
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             <span>Ouverture du lecteur studio...</span>
           </div>
@@ -372,20 +372,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
   return (
     <main className="relative z-10 flex-1 w-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-3xl bg-[#0D1017]/95 border border-white/[0.09] shadow-[0_24px_70px_rgba(6,8,14,0.94)] backdrop-blur-xl overflow-hidden flex flex-col max-h-[92dvh]">
+      <div className="w-full max-w-2xl rounded-3xl bg-white/95 border border-[#E2E5F1] shadow-[0_24px_70px_rgba(6,8,14,0.94)] backdrop-blur-xl overflow-hidden flex flex-col max-h-[92dvh]">
         {/* En-tête & Barre de progression 3 étapes */}
-        <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-white/[0.07] space-y-4 shrink-0">
+        <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-[#E2E5F1] space-y-4 shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <DropOfficialLogo className="h-[20px] w-auto max-w-[110px] shrink-0" />
-              <span className="text-xs font-medium text-[#A3A9BA] px-2.5 py-1 rounded-full bg-[#131824] border border-white/[0.08] whitespace-nowrap">
+              <span className="text-xs font-medium text-[#5E6582] px-2.5 py-1 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] whitespace-nowrap">
                 Étape {step} sur 3
               </span>
             </div>
             <button
               type="button"
               onClick={() => void onSwitchAccount()}
-              className="min-h-[38px] px-3 rounded-xl text-xs font-medium text-[#A3A9BA] hover:text-[#F5F2EB] hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition"
+              className="min-h-[38px] px-3 rounded-xl text-xs font-medium text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] inline-flex items-center gap-1.5 transition"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Changer de compte</span>
@@ -403,7 +403,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
             {[1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden"
+                className="h-1.5 rounded-full bg-[#EEF0F8] overflow-hidden"
               >
                 <motion.div
                   initial={false}
@@ -411,7 +411,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   transition={{ duration: 0.28, ease: EASE_OUT_CURVE }}
                   style={{ transformOrigin: 'left center' }}
                   className={`h-full w-full rounded-full ${
-                    idx < step ? 'bg-[#F59E0B]' : 'bg-[#DE1B34]'
+                    idx < step ? 'bg-[#F59E0B]' : 'bg-[#5448EE]'
                   }`}
                 />
               </div>
@@ -424,7 +424,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
           {combinedError && (
             <div
               role="alert"
-              className="mb-4 p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-[#F5F2EB] font-medium"
+              className="mb-4 p-3 rounded-xl bg-[#EEECFD] border border-[#5448EE]/45 text-xs text-[#08051B] font-medium"
             >
               {combinedError}
             </div>
@@ -442,26 +442,26 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 className="space-y-5"
               >
                 <div className="space-y-1">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F2EB]">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#08051B]">
                     Finalisez votre profil DROP
                   </h1>
-                  <p className="text-sm text-[#A3A9BA]">
+                  <p className="text-sm text-[#3F445C]">
                     Choisissez votre nom d&apos;affichage et votre identifiant unique sur la plateforme.
                   </p>
                 </div>
 
                 {/* Carte identité Google vérifiée + Avatar instantané pré-enregistré */}
-                <div className="p-3.5 rounded-2xl bg-[#131824] border border-white/[0.08] flex items-center gap-3.5">
+                <div className="p-3.5 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center gap-3.5">
                   <DropAvatar
                     avatarId={avatarId}
                     displayName={displayName || user.displayName}
                     size="lg"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#F5F2EB] truncate">
+                    <p className="text-sm font-semibold text-[#3F445C] truncate">
                       {user.email}
                     </p>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium mt-0.5">
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[#0D9488] font-medium mt-0.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       Compte Google vérifié • Avatar instantané hors-ligne
                     </span>
@@ -471,10 +471,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 {/* Galerie compacte des 12 avatars pré-enregistrés */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#CBD5E1]">
+                    <span className="text-xs font-semibold text-[#2E2A68]">
                       Choisissez votre avatar DROP
                     </span>
-                    <span className="text-[11px] text-[#8A93A8]">
+                    <span className="text-[11px] text-[#5E6582]">
                       SVG local • 0 ms
                     </span>
                   </div>
@@ -492,8 +492,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                           onClick={() => setAvatarId(preset.id)}
                           className={`min-h-[44px] p-1.5 rounded-xl border flex items-center justify-center transition ${
                             selected
-                              ? 'bg-[#171D2B] border-[#F59E0B] ring-1 ring-[#F59E0B]/60 scale-[1.03]'
-                              : 'bg-[#07090E] border-white/[0.08] hover:border-white/25'
+                              ? 'bg-[#EEF0F8] border-[#F59E0B] ring-1 ring-[#F59E0B]/60 scale-[1.03]'
+                              : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                           }`}
                         >
                           <DropAvatar avatarId={preset.id} displayName={preset.label} size="sm" />
@@ -508,13 +508,13 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   <div>
                     <label
                       htmlFor={displayNameId}
-                      className="block text-xs font-semibold text-[#CBD5E1] mb-1.5"
+                      className="block text-xs font-semibold text-[#2E2A68] mb-1.5"
                     >
                       Nom affiché
                     </label>
                     <div className="relative">
                       <User
-                        className="w-4 h-4 text-[#A3A9BA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-[#5E6582] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -525,7 +525,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         placeholder="Ex. Kévin Mba"
-                        className="w-full min-h-[48px] bg-[#07090E] border border-white/[0.12] rounded-xl pl-10 pr-4 text-sm text-[#F5F2EB] placeholder:text-[#8A93A8] focus:border-[#F59E0B] transition-colors"
+                        className="w-full min-h-[48px] bg-[#EEF0F8] border border-[#D5DAEE] rounded-xl pl-10 pr-4 text-sm text-[#08051B] placeholder:text-[#5E6582] focus:border-[#F59E0B] transition-colors"
                       />
                     </div>
                   </div>
@@ -535,18 +535,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <label
                         htmlFor={usernameId}
-                        className="text-xs font-semibold text-[#CBD5E1]"
+                        className="text-xs font-semibold text-[#2E2A68]"
                       >
                         Nom d&apos;utilisateur unique
                       </label>
                       {usernameState.status === 'checking' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-[#A3A9BA]">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[#5E6582]">
                           <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
                           Vérification...
                         </span>
                       )}
                       {usernameState.status === 'available' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0D9488]">
                           <Check className="w-3.5 h-3.5" aria-hidden="true" />
                           @{usernameState.normalized} disponible
                         </span>
@@ -576,19 +576,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         }
                         placeholder="votre_pseudo"
                         aria-invalid={usernameState.status === 'unavailable'}
-                        className={`w-full min-h-[48px] bg-[#07090E] border rounded-xl pl-10 pr-4 text-sm font-medium text-[#F5F2EB] placeholder:text-[#8A93A8] transition-colors ${
+                        className={`w-full min-h-[48px] bg-[#EEF0F8] border rounded-xl pl-10 pr-4 text-sm font-medium text-[#08051B] placeholder:text-[#5E6582] transition-colors ${
                           usernameState.status === 'available'
                             ? 'border-emerald-500/60 focus:border-emerald-400'
                             : usernameState.status === 'unavailable'
                               ? 'border-[#F43F5E]/70 focus:border-[#F43F5E]'
-                              : 'border-white/[0.12] focus:border-[#F59E0B]'
+                              : 'border-[#D5DAEE] focus:border-[#F59E0B]'
                         }`}
                       />
                     </div>
 
                     {/* Suggestions rapides en 1 clic */}
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#8A93A8] mr-1">Suggestions :</span>
+                      <span className="text-[11px] text-[#5E6582] mr-1">Suggestions :</span>
                       {suggestions.map((sug) => (
                         <button
                           key={sug}
@@ -597,14 +597,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                           className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
                             username === sug
                               ? 'bg-[#F59E0B]/15 border-[#F59E0B]/60 text-[#FCD34D]'
-                              : 'bg-[#131824] border-white/[0.08] text-[#CBD5E1] hover:border-white/25'
+                              : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#2E2A68] hover:border-[#5448EE]/45'
                           }`}
                         >
                           @{sug}
                         </button>
                       ))}
                     </div>
-                    <p className="mt-2 text-[11px] text-[#8A93A8]">
+                    <p className="mt-2 text-[11px] text-[#5E6582]">
                       Le nom d&apos;utilisateur est ensuite verrouillé pendant 6 mois (modifiable tous les 180 jours).
                     </p>
                   </div>
@@ -624,18 +624,18 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               >
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div className="space-y-1">
-                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F2EB]">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#08051B]">
                       Qu&apos;aimez-vous écouter ?
                     </h1>
-                    <p className="text-sm text-[#A3A9BA]">
+                    <p className="text-sm text-[#3F445C]">
                       Sélectionnez au moins 2 univers pour personnaliser votre accueil et vos Drops.
                     </p>
                   </div>
                   <span
                     className={`text-xs font-semibold px-3 py-1 rounded-full border ${
                       canAdvanceStep2
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                        : 'bg-[#131824] border-white/[0.1] text-[#A3A9BA]'
+                        ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
+                        : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#5E6582]'
                     }`}
                   >
                     {selectedGenres.length} sélectionné{selectedGenres.length > 1 ? 's' : ''}
@@ -656,8 +656,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                         aria-pressed={active}
                         className={`min-h-[68px] p-3.5 rounded-2xl border text-left flex items-start justify-between gap-2.5 transition-colors ${
                           active
-                            ? 'bg-[#171D2B] border-[#F59E0B] shadow-[0_0_0_1px_rgba(245,158,11,0.25)]'
-                            : 'bg-[#111520] border-white/[0.08] hover:border-white/20'
+                            ? 'bg-[#EEF0F8] border-[#F59E0B] shadow-[0_0_0_1px_rgba(245,158,11,0.25)]'
+                            : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                         }`}
                       >
                         <div className="flex items-start gap-2.5 min-w-0">
@@ -665,14 +665,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                               active
                                 ? 'bg-[#F59E0B]/20 text-[#FBBF24]'
-                                : 'bg-[#080A0F] text-[#A3A9BA]'
+                                : 'bg-[#F4F5FA] text-[#5E6582]'
                             }`}
                           >
                             <Icon className="w-4 h-4" aria-hidden="true" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#F5F2EB] truncate">{label}</p>
-                            <p className="text-[11px] text-[#A3A9BA] leading-snug mt-0.5">
+                            <p className="text-sm font-bold text-[#3F445C] truncate">{label}</p>
+                            <p className="text-[11px] text-[#3F445C] leading-snug mt-0.5">
                               {subtitle}
                             </p>
                           </div>
@@ -681,7 +681,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                           className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border transition-colors ${
                             active
                               ? 'bg-[#F59E0B] border-[#F59E0B] text-[#080A0F]'
-                              : 'border-white/20 bg-transparent'
+                              : 'border-[#CBD0E4] bg-transparent'
                           }`}
                         >
                           {active && <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />}
@@ -704,10 +704,10 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 className="space-y-5"
               >
                 <div className="space-y-1">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F5F2EB]">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#08051B]">
                     Calibrez votre studio
                   </h1>
-                  <p className="text-sm text-[#A3A9BA]">
+                  <p className="text-sm text-[#3F445C]">
                     Suivez vos artistes favoris et réglez votre expérience audio (modifiable à tout moment).
                   </p>
                 </div>
@@ -716,7 +716,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 {catalogArtists.length > 0 && (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5">
+                      <span className="text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5">
                         <Headphones className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
                         Artistes sur DROP (optionnel)
                       </span>
@@ -739,8 +739,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                             aria-pressed={selected}
                             className={`p-2.5 rounded-2xl border flex flex-col items-center text-center gap-2 transition-colors ${
                               selected
-                                ? 'bg-[#171D2B] border-[#F59E0B]'
-                                : 'bg-[#111520] border-white/[0.08] hover:border-white/20'
+                                ? 'bg-[#EEF0F8] border-[#F59E0B]'
+                                : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                             }`}
                           >
                             <div className="relative">
@@ -754,7 +754,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                                   }`}
                                 />
                               ) : (
-                                <div className="w-14 h-14 rounded-full bg-[#1B202E] flex items-center justify-center text-xs font-bold text-[#F5F2EB]">
+                                <div className="w-14 h-14 rounded-full bg-[#E4E7F4] flex items-center justify-center text-xs font-bold text-[#08051B]">
                                   {getInitials(art.name)}
                                 </div>
                               )}
@@ -765,8 +765,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                               )}
                             </div>
                             <div className="min-w-0 w-full">
-                              <p className="text-xs font-bold text-[#F5F2EB] truncate">{art.name}</p>
-                              <p className="text-[10px] text-[#8A93A8] truncate">{art.category}</p>
+                              <p className="text-xs font-bold text-[#3F445C] truncate">{art.name}</p>
+                              <p className="text-[10px] text-[#5E6582] truncate">{art.category}</p>
                             </div>
                           </motion.button>
                         );
@@ -777,8 +777,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
 
                 {/* Signature Acoustique */}
                 <div className="space-y-2">
-                  <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5">
-                    <Volume2 className="w-3.5 h-3.5 text-[#DE1B34]" aria-hidden="true" />
+                  <span className="text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5">
+                    <Volume2 className="w-3.5 h-3.5 text-[#5448EE]" aria-hidden="true" />
                     Énergie acoustique préférée
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -792,12 +792,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                           aria-pressed={active}
                           className={`min-h-[56px] p-3 rounded-xl border text-left transition-colors ${
                             active
-                              ? 'bg-[#DE1B34]/15 border-[#DE1B34] text-[#F5F2EB]'
-                              : 'bg-[#111520] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
+                              ? 'bg-[#EEECFD] border-[#5448EE] text-[#08051B]'
+                              : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                           }`}
                         >
-                          <p className="text-xs font-bold text-[#F5F2EB]">{opt.label}</p>
-                          <p className="text-[11px] text-[#A3A9BA] mt-0.5">{opt.desc}</p>
+                          <p className="text-xs font-bold text-[#3F445C]">{opt.label}</p>
+                          <p className="text-[11px] text-[#3F445C] mt-0.5">{opt.desc}</p>
                         </button>
                       );
                     })}
@@ -807,7 +807,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                 {/* Qualité Audio & Mode de découverte */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5">
                       <Gauge className="w-3.5 h-3.5 text-[#F59E0B]" aria-hidden="true" />
                       Qualité streaming par défaut
                     </span>
@@ -833,20 +833,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                             aria-disabled={locked}
                             className={`min-h-[44px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                               active
-                                ? 'bg-[#171D2B] border-[#F59E0B] text-[#F5F2EB]'
+                                ? 'bg-[#EEF0F8] border-[#F59E0B] text-[#08051B]'
                                 : locked
-                                  ? 'bg-[#0C0F18] border-white/[0.06] text-[#8A93A8] opacity-80'
-                                  : 'bg-[#111520] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
+                                  ? 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] opacity-80'
+                                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                             }`}
                           >
-                            <span className="text-xs font-semibold text-[#F5F2EB] inline-flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-[#08051B] inline-flex items-center gap-1.5">
                               {q.label}
                               {q.requiresPremium && (
                                 <span
                                   className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${
                                     locked
-                                      ? 'bg-amber-400/10 border border-amber-400/30 text-amber-300'
-                                      : 'bg-amber-400/20 border border-amber-400/40 text-amber-200'
+                                      ? 'bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309]'
+                                      : 'bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309]'
                                   }`}
                                 >
                                   {locked && <Lock className="w-2.5 h-2.5" aria-hidden="true" />}
@@ -854,7 +854,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                                 </span>
                               )}
                             </span>
-                            <span className="text-[11px] text-[#8A93A8] shrink-0">{q.desc}</span>
+                            <span className="text-[11px] text-[#5E6582] shrink-0">{q.desc}</span>
                           </button>
                         );
                       })}
@@ -862,8 +862,8 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5">
-                      <Compass className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                    <span className="text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5">
+                      <Compass className="w-3.5 h-3.5 text-[#0D9488]" aria-hidden="true" />
                       Boussole de découverte
                     </span>
                     <div className="flex flex-col gap-1.5">
@@ -877,12 +877,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                             aria-pressed={active}
                             className={`min-h-[44px] px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors ${
                               active
-                                ? 'bg-[#171D2B] border-emerald-400/70 text-[#F5F2EB]'
-                                : 'bg-[#111520] border-white/[0.08] text-[#A3A9BA] hover:text-[#F5F2EB]'
+                                ? 'bg-[#EEF0F8] border-emerald-400/70 text-[#08051B]'
+                                : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                             }`}
                           >
-                            <span className="text-xs font-semibold text-[#F5F2EB]">{d.label}</span>
-                            <span className="text-[11px] text-[#8A93A8] text-right">{d.desc}</span>
+                            <span className="text-xs font-semibold text-[#08051B]">{d.label}</span>
+                            <span className="text-[11px] text-[#5E6582] text-right">{d.desc}</span>
                           </button>
                         );
                       })}
@@ -895,19 +895,19 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         </div>
 
         {/* Barre d'actions pied de carte */}
-        <div className="px-5 sm:px-7 py-4 border-t border-white/[0.07] bg-[#0B0E15] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 sm:px-7 py-4 border-t border-[#E2E5F1] bg-[#F4F5FA] flex items-center justify-between gap-3 shrink-0">
           {step > 1 ? (
             <button
               type="button"
               onClick={goBack}
               disabled={isSubmitting}
-              className="min-h-[46px] px-4 rounded-xl bg-[#131824] hover:bg-[#1B202E] border border-white/[0.1] text-sm font-semibold text-[#F5F2EB] inline-flex items-center gap-2 transition"
+              className="min-h-[46px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-sm font-semibold text-[#08051B] inline-flex items-center gap-2 transition"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Retour</span>
             </button>
           ) : (
-            <div className="text-xs text-[#8A93A8] hidden sm:block">
+            <div className="text-xs text-[#5E6582] hidden sm:block">
               Moins de 20 secondes pour personnaliser DROP
             </div>
           )}
@@ -919,7 +919,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               transition={SPRING_SNAPPY}
               onClick={goNext}
               disabled={step === 1 ? !canAdvanceStep1 : !canAdvanceStep2}
-              className="ml-auto min-h-[46px] px-6 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-45 disabled:cursor-not-allowed text-sm font-bold text-[#F5F2EB] inline-flex items-center gap-2 transition"
+              className="ml-auto min-h-[46px] px-6 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-45 disabled:cursor-not-allowed text-sm font-bold text-white inline-flex items-center gap-2 transition"
             >
               <span>Continuer</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -931,7 +931,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
               transition={SPRING_SNAPPY}
               onClick={() => void handleFinish()}
               disabled={isSubmitting}
-              className="ml-auto min-h-[46px] px-6 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-60 text-sm font-bold text-[#F5F2EB] inline-flex items-center gap-2 transition"
+              className="ml-auto min-h-[46px] px-6 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-60 text-sm font-bold text-white inline-flex items-center gap-2 transition"
             >
               {isSubmitting ? (
                 <>

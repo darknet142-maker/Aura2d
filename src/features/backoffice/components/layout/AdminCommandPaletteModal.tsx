@@ -168,8 +168,8 @@ export const AdminCommandPaletteModal: React.FC<AdminCommandPaletteModalProps> =
         onClick={onClose}
         className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
       />
-      <div className="relative z-10 w-full max-w-xl bg-[#0F131B] border border-[#242C3D] rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#1E2534]">
+      <div className="relative z-10 w-full max-w-xl bg-white border border-[#E2E5F1] rounded-2xl shadow-2xl overflow-hidden">
+        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#E2E5F1]">
           <Search size={16} className="text-[#D4AF37] shrink-0" />
           <input
             ref={inputRef}
@@ -177,13 +177,13 @@ export const AdminCommandPaletteModal: React.FC<AdminCommandPaletteModalProps> =
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Aller vers un espace, chercher un utilisateur, un titre ou un signalement..."
-            className="flex-1 bg-transparent text-sm text-[#F8FAFC] placeholder-[#64748B] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#08051B] placeholder-[#64748B] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer la recherche globale"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#94A3B8] hover:text-white hover:bg-[#1A2130] transition-colors"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] transition-colors"
           >
             <X size={15} />
           </button>
@@ -213,11 +213,11 @@ export const AdminCommandPaletteModal: React.FC<AdminCommandPaletteModalProps> =
                   onClick={item.onSelect}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
                     selected
-                      ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-white'
-                      : 'border border-transparent text-[#CBD5E1] hover:bg-[#171C28]'
+                      ? 'bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#08051B]'
+                      : 'border border-transparent text-[#2E2A68] hover:bg-[#E4E7F4]'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#161B26] border border-[#242C3D] flex items-center justify-center shrink-0 text-[#94A3B8]">
+                  <div className="w-8 h-8 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-center shrink-0 text-[#5E6582]">
                     <Icon size={15} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -227,7 +227,7 @@ export const AdminCommandPaletteModal: React.FC<AdminCommandPaletteModalProps> =
                         {item.group}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#94A3B8] truncate">{item.subtitle}</p>
+                    <p className="text-[11px] text-[#3F445C] truncate">{item.subtitle}</p>
                   </div>
                   {item.badgeCount && item.badgeCount > 0 && (
                     <span
@@ -247,9 +247,9 @@ export const AdminCommandPaletteModal: React.FC<AdminCommandPaletteModalProps> =
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[#1E2534] bg-[#0B0E14] flex items-center justify-between text-[10px] text-[#64748B]">
+        <div className="px-4 py-2 border-t border-[#E2E5F1] bg-[#F4F5FA] flex items-center justify-between text-[10px] text-[#64748B]">
           <span>↑↓ Naviguer · Entrée Ouvrir · Échap Fermer</span>
-          <span className="font-bold text-[#94A3B8]">
+          <span className="font-bold text-[#5E6582]">
             {inbox.totalPending > 0
               ? `${inbox.totalPending} élément(s) en attente`
               : 'Inbox à zéro'}

@@ -17,20 +17,20 @@ export const OverviewStudioAndCatalogueSpotlight: React.FC<OverviewStudioAndCata
   const topTracks = tracks.slice(0, 4);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 font-mono text-xs text-[#F8FAFC]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 font-mono text-xs text-[#08051B]">
       {/* 1. Moniteur Studio & Mastering Broadcast (-14.0 LUFS Target) */}
-      <div className="lg:col-span-6 p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col justify-between space-y-3">
-        <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+      <div className="lg:col-span-6 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between space-y-3">
+        <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
           <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-cyan-400" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+            <Radio className="w-4 h-4 text-[#0284C7]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
               Console Mastering &amp; DSP Studio
             </h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigateToSpace('02_STUDIO')}
-            className="flex items-center gap-1 text-[10.5px] text-cyan-300 hover:text-white transition cursor-pointer"
+            className="flex items-center gap-1 text-[10.5px] text-[#0284C7] hover:text-[#08051B] transition cursor-pointer"
           >
             <span>Ouvrir Console</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -38,51 +38,51 @@ export const OverviewStudioAndCatalogueSpotlight: React.FC<OverviewStudioAndCata
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="p-2 rounded-xl bg-[#07090E] border border-white/[0.06]">
-            <span className="text-[9px] uppercase text-[#A3A9BA] block">Integrated</span>
-            <span className="text-sm font-extrabold text-emerald-400">-14.0</span>
-            <span className="text-[8.5px] text-[#A3A9BA] block">LUFS Target</span>
+          <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+            <span className="text-[9px] uppercase text-[#5E6582] block">Integrated</span>
+            <span className="text-sm font-extrabold text-[#0D9488]">-14.0</span>
+            <span className="text-[8.5px] text-[#5E6582] block">LUFS Target</span>
           </div>
-          <div className="p-2 rounded-xl bg-[#07090E] border border-white/[0.06]">
-            <span className="text-[9px] uppercase text-[#A3A9BA] block">Peak L/R</span>
-            <span className="text-sm font-extrabold text-amber-400">-0.3 dB</span>
-            <span className="text-[8.5px] text-emerald-400 block">Normalisé</span>
+          <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+            <span className="text-[9px] uppercase text-[#5E6582] block">Peak L/R</span>
+            <span className="text-sm font-extrabold text-[#D97706]">-0.3 dB</span>
+            <span className="text-[8.5px] text-[#0D9488] block">Normalisé</span>
           </div>
-          <div className="p-2 rounded-xl bg-[#07090E] border border-white/[0.06]">
-            <span className="text-[9px] uppercase text-[#A3A9BA] block">Stereo Width</span>
-            <span className="text-sm font-extrabold text-cyan-400">29.7%</span>
-            <span className="text-[8.5px] text-cyan-300 block">Corr. 0.97</span>
+          <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+            <span className="text-[9px] uppercase text-[#5E6582] block">Stereo Width</span>
+            <span className="text-sm font-extrabold text-[#0284C7]">29.7%</span>
+            <span className="text-[8.5px] text-[#0284C7] block">Corr. 0.97</span>
           </div>
-          <div className="p-2 rounded-xl bg-[#07090E] border border-white/[0.06]">
-            <span className="text-[9px] uppercase text-[#A3A9BA] block">Format Audio</span>
-            <span className="text-sm font-extrabold text-[#F8FAFC]">Opus 320k</span>
-            <span className="text-[8.5px] text-emerald-400 block">Broadcast</span>
+          <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+            <span className="text-[9px] uppercase text-[#5E6582] block">Format Audio</span>
+            <span className="text-sm font-extrabold text-[#08051B]">Opus 320k</span>
+            <span className="text-[8.5px] text-[#0D9488] block">Broadcast</span>
           </div>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.06] flex items-center justify-between">
-          <span className="text-[10px] text-[#A3A9BA]">
+        <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between">
+          <span className="text-[10px] text-[#5E6582]">
             DSP Ingestion Pipeline : Transcodage sans perte &amp; DRM AES-256 actif
           </span>
-          <span className="px-2 py-0.5 rounded text-[9.5px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="px-2 py-0.5 rounded text-[9.5px] font-bold bg-[#E9FBF7] text-[#0D9488] border border-[#0D9488]/30">
             100% Conforme
           </span>
         </div>
       </div>
 
       {/* 2. Top Titres Diffusés (Distinction Organique / Sponsorisé) */}
-      <div className="lg:col-span-6 p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col justify-between space-y-3">
-        <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+      <div className="lg:col-span-6 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between space-y-3">
+        <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
           <div className="flex items-center gap-2">
-            <Disc3 className="w-4 h-4 text-[#DE1B34]" />
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+            <Disc3 className="w-4 h-4 text-[#5448EE]" />
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
               Top Titres — Répartition Écoutes
             </h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigateToSpace('01_CATALOGUE')}
-            className="flex items-center gap-1 text-[10.5px] text-[#DE1B34] hover:text-[#FF4D64] transition cursor-pointer"
+            className="flex items-center gap-1 text-[10.5px] text-[#5448EE] hover:text-[#FF4D64] transition cursor-pointer"
           >
             <span>Voir Catalogue</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -91,7 +91,7 @@ export const OverviewStudioAndCatalogueSpotlight: React.FC<OverviewStudioAndCata
 
         <div className="space-y-1.5">
           {topTracks.length === 0 ? (
-            <div className="p-3 rounded-xl bg-[#07090E] border border-white/[0.06] text-center text-[#A3A9BA] text-xs">
+            <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[#5E6582] text-xs">
               Aucune piste disponible dans le catalogue
             </div>
           ) : (
@@ -104,29 +104,29 @@ export const OverviewStudioAndCatalogueSpotlight: React.FC<OverviewStudioAndCata
                 <div
                   key={t.id}
                   onClick={() => onSelectTrack?.(t.id)}
-                  className="flex items-center justify-between p-2 rounded-xl bg-[#07090E] hover:bg-white/[0.04] border border-white/[0.06] cursor-pointer transition group"
+                  className="flex items-center justify-between p-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] cursor-pointer transition group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-[10px] font-bold text-emerald-400 w-4 shrink-0">
+                    <span className="text-[10px] font-bold text-[#0D9488] w-4 shrink-0">
                       #{idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-[#F8FAFC] truncate group-hover:text-emerald-300 transition">
+                      <p className="text-[11px] font-bold text-[#3F445C] truncate group-hover:text-[#0F766E] transition">
                         {t.title}
                       </p>
-                      <span className="text-[9.5px] text-[#A3A9BA] truncate block">
+                      <span className="text-[9.5px] text-[#5E6582] truncate block">
                         {t.artist} • {t.category}
                       </span>
                     </div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[11px] font-bold text-[#F8FAFC] tabular-nums block">
+                    <span className="text-[11px] font-bold text-[#08051B] tabular-nums block">
                       {plays.toLocaleString('fr-FR')} plays
                     </span>
-                    <span className="text-[9px] text-[#A3A9BA] tabular-nums">
-                      <span className="text-emerald-400">{org} org.</span> •{' '}
-                      <span className="text-amber-400">{spon} spon.</span>
+                    <span className="text-[9px] text-[#5E6582] tabular-nums">
+                      <span className="text-[#0D9488]">{org} org.</span> •{' '}
+                      <span className="text-[#D97706]">{spon} spon.</span>
                     </span>
                   </div>
                 </div>

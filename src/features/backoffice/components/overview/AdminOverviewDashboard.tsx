@@ -79,17 +79,17 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
   const pendingSyncOps = syncSnapshot.queue.length;
 
   return (
-    <div className="flex-1 w-full overflow-y-auto space-y-4 pr-0.5 text-xs text-[#F8FAFC] font-mono">
+    <div className="flex-1 w-full overflow-y-auto space-y-4 pr-0.5 text-xs text-[#08051B] font-mono">
       {/* 1. Entête de supervision temps réel */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
         <div>
           <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-emerald-400" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-[#F8FAFC]">
+            <Radio className="w-4 h-4 text-[#0D9488]" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[#08051B]">
               Vue d&apos;Ensemble — Tour de Contrôle Broadcast
             </h2>
           </div>
-          <p className="text-[10.5px] text-[#A3A9BA]">
+          <p className="text-[10.5px] text-[#3F445C]">
             Télémétrie en direct • Données réelles consolidées plateforme DROP
           </p>
         </div>
@@ -98,19 +98,19 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigateToSpace('03_LISTENERS')}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#080A0F] border border-white/10 hover:border-emerald-400/40 text-xs font-bold cursor-pointer transition"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] hover:border-[#0D9488]/30 text-xs font-bold cursor-pointer transition"
             title="Voir les utilisateurs connectés en direct et les témoins lumineux"
           >
             <PresenceIndicatorLed isOnline={onlineNowCount > 0} size="sm" />
-            <span className={onlineNowCount > 0 ? 'text-emerald-300' : 'text-[#A3A9BA]'}>
+            <span className={onlineNowCount > 0 ? 'text-[#0F766E]' : 'text-[#5E6582]'}>
               {onlineNowCount} connecté{onlineNowCount > 1 ? 's' : ''} en direct
             </span>
           </button>
           <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#080A0F] border text-xs font-bold ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F5FA] border text-xs font-bold ${
               apiReachable
-                ? 'border-emerald-500/25 text-emerald-400'
-                : 'border-amber-500/30 text-amber-300'
+                ? 'border-[#0D9488]/30 text-[#0D9488]'
+                : 'border-[#F59E0B]/40 text-[#B45309]'
             }`}
           >
             <span
@@ -128,7 +128,7 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
           <button
             type="button"
             onClick={() => onNavigateToSpace('07_INFRASTRUCTURE')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white text-[10.5px] border border-white/10 cursor-pointer transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] text-[10.5px] border border-[#E2E5F1] cursor-pointer transition"
             title="Vérifier la télémétrie réseau"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -147,9 +147,9 @@ export const AdminOverviewDashboard: React.FC<AdminOverviewDashboardProps> = ({
               key={sp.id}
               type="button"
               onClick={() => onNavigateToSpace(sp.id)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#0D1017] hover:bg-white/10 border border-white/[0.07] hover:border-white/20 text-[11px] text-[#A3A9BA] hover:text-white shrink-0 cursor-pointer transition group"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#E4E7F4] border border-[#E2E5F1] hover:border-[#5448EE]/45 text-[11px] text-[#5E6582] hover:text-[#08051B] shrink-0 cursor-pointer transition group"
             >
-              <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#07090E] text-white/80 font-bold border border-white/10">
+              <span className="px-1.5 py-0.5 rounded text-[9.5px] bg-[#EEF0F8] text-[#08051B]/80 font-bold border border-[#E2E5F1]">
                 {sp.code}
               </span>
               <span>{sp.label}</span>

@@ -801,20 +801,20 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
   return (
     <div className="flex flex-col gap-4 w-full text-xs">
       {/* En-tête Studio Portails Partenaires */}
-      <div className="rounded-2xl bg-[#0D1017] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#DE1B34]/25 to-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#DE1B34]/25 to-sky-500/20 border border-[#35CCF0]/55 flex items-center justify-center text-[#0369A1] shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm sm:text-base font-extrabold text-[#F8FAFC]">
+              <h2 className="text-sm sm:text-base font-extrabold text-[#08051B]">
                 Drop Business — Portails Privés Artistes, Labels &amp; Pros
               </h2>
               <DropVerifiedBlueBadge size={16} />
             </div>
-            <p className="text-[11px] text-[#A3A9BA]">
-              Créez un lien <code className="text-sky-300">/studio/nom-artiste</code> protégé par mot de passe : suivi 100% réel des œuvres, revenus FCFA, dépôt d&apos;œuvres &amp; chat direct.
+            <p className="text-[11px] text-[#3F445C]">
+              Créez un lien <code className="text-[#0369A1]">/studio/nom-artiste</code> protégé par mot de passe : suivi 100% réel des œuvres, revenus FCFA, dépôt d&apos;œuvres &amp; chat direct.
             </p>
           </div>
         </div>
@@ -823,7 +823,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[#F8FAFC] font-semibold cursor-pointer transition min-h-[38px]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-semibold cursor-pointer transition min-h-[38px]"
             aria-label="Actualiser les portails et soumissions"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -835,7 +835,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               setSubTab('PORTALS');
               setShowCreateForm((v) => !v);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-extrabold cursor-pointer transition shadow-lg shadow-[#DE1B34]/25 min-h-[38px]"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-extrabold cursor-pointer transition shadow-lg shadow-[#DE1B34]/25 min-h-[38px]"
           >
             <Plus className="w-4 h-4" />
             <span>Créer un Portail Privé</span>
@@ -848,19 +848,19 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
         <div
           role="status"
           aria-live="polite"
-          className="rounded-2xl bg-emerald-500/10 border border-emerald-400/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="rounded-2xl bg-[#E9FBF7] border border-[#0D9488]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 text-emerald-300 font-extrabold text-xs">
+            <div className="flex items-center gap-2 text-[#0F766E] font-extrabold text-xs">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>Accès sécurisé prêt à transmettre à {justCreatedCredentials.entityName}</span>
             </div>
-            <p className="text-[11px] text-[#F8FAFC] break-all">
-              Lien privé : <strong className="text-sky-300">{justCreatedCredentials.url}</strong>
+            <p className="text-[11px] text-[#3F445C] break-all">
+              Lien privé : <strong className="text-[#0369A1]">{justCreatedCredentials.url}</strong>
             </p>
-            <p className="text-[11px] text-[#F8FAFC]">
+            <p className="text-[11px] text-[#3F445C]">
               Mot de passe :{' '}
-              <code className="px-2 py-0.5 rounded bg-black/40 border border-white/15 text-amber-300 font-bold">
+              <code className="px-2 py-0.5 rounded bg-black/40 border border-[#D5DAEE] text-[#B45309] font-bold">
                 {justCreatedCredentials.password}
               </code>
             </p>
@@ -887,7 +887,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
             <button
               type="button"
               onClick={() => setJustCreatedCredentials(null)}
-              className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-[#A3A9BA] hover:text-white cursor-pointer"
+              className="px-2.5 py-2 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] cursor-pointer"
               aria-label="Fermer l’encart d’identifiants"
             >
               Fermer
@@ -944,8 +944,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer transition min-h-[40px] ${
                 active
-                  ? 'bg-[#DE1B34]/20 border-[#DE1B34]/60 text-white shadow-md shadow-[#DE1B34]/15'
-                  : 'bg-[#0D1017] border-white/10 text-[#A3A9BA] hover:text-white hover:border-white/25'
+                  ? 'bg-[#E4E0FC] border-[#5448EE]/60 text-[#08051B] shadow-md shadow-[#DE1B34]/15'
+                  : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B] hover:border-[#5448EE]/45'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -968,17 +968,17 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           {showCreateForm && (
             <form
               onSubmit={handleCreatePortal}
-              className="rounded-2xl bg-[#0D1017] border border-sky-400/35 p-4 sm:p-5 space-y-4 shadow-xl"
+              className="rounded-2xl bg-white border border-[#35CCF0]/55 p-4 sm:p-5 space-y-4 shadow-xl"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                <h3 className="text-sm font-extrabold text-[#F8FAFC] flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-sky-400" />
+              <div className="flex items-center justify-between gap-2 border-b border-[#E2E5F1] pb-3">
+                <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-[#0284C7]" />
                   <span>Nouveau Portail Protégé par Mot de Passe</span>
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
-                  className="text-[11px] text-[#A3A9BA] hover:text-white cursor-pointer"
+                  className="text-[11px] text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                 >
                   Annuler
                 </button>
@@ -986,7 +986,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6]">
+                  <span className="text-[11px] font-semibold text-[#2E2A68]">
                     Nom Artiste / Label / Maison de Disque *
                   </span>
                   <input
@@ -995,16 +995,16 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     value={entityName}
                     onChange={(e) => setEntityName(e.target.value)}
                     placeholder="Ex: Direct Prod, Eboloko, Famous Records..."
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white placeholder-[#687086] focus:outline-none focus:border-sky-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] placeholder-[#687086] focus:outline-none focus:border-sky-400"
                   />
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6]">Type de compte *</span>
+                  <span className="text-[11px] font-semibold text-[#2E2A68]">Type de compte *</span>
                   <select
                     value={entityType}
                     onChange={(e) => setEntityType(e.target.value as PartnerEntityType)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white focus:outline-none focus:border-sky-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] focus:outline-none focus:border-sky-400"
                   >
                     <optgroup label="Créateurs & Producteurs Phonographiques">
                       <option value="ARTIST">Artiste Indépendant</option>
@@ -1026,7 +1026,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6]">
+                  <span className="text-[11px] font-semibold text-[#2E2A68]">
                     Slug du lien (/studio/...)
                   </span>
                   <input
@@ -1034,12 +1034,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     value={customSlug}
                     onChange={(e) => setCustomSlug(e.target.value)}
                     placeholder={slugPreview(entityName) || 'auto-genere'}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-sky-300 placeholder-[#687086] focus:outline-none focus:border-sky-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#0369A1] placeholder-[#687086] focus:outline-none focus:border-sky-400"
                   />
                 </label>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6] block">
+                  <span className="text-[11px] font-semibold text-[#2E2A68] block">
                     Mot de passe du portail *
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1050,12 +1050,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         minLength={6}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full px-3 py-2.5 pr-9 rounded-xl bg-[#07090E] border border-white/15 text-amber-300 font-mono font-bold focus:outline-none focus:border-sky-400"
+                        className="w-full px-3 py-2.5 pr-9 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#B45309] font-mono font-bold focus:outline-none focus:border-sky-400"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#A3A9BA] hover:text-white cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                         aria-label={showNewPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1064,7 +1064,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     <button
                       type="button"
                       onClick={() => setPassword(generateStrongPartnerPassword())}
-                      className="px-2.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[#D3D8E6] font-semibold cursor-pointer shrink-0"
+                      className="px-2.5 py-2.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#2E2A68] font-semibold cursor-pointer shrink-0"
                       title="Générer un mot de passe fort"
                     >
                       Générer
@@ -1073,7 +1073,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 </div>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6]">
+                  <span className="text-[11px] font-semibold text-[#2E2A68]">
                     Email de contact (optionnel)
                   </span>
                   <input
@@ -1081,12 +1081,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="contact@label.ga"
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white placeholder-[#687086] focus:outline-none focus:border-sky-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] placeholder-[#687086] focus:outline-none focus:border-sky-400"
                   />
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[11px] font-semibold text-[#D3D8E6]">
+                  <span className="text-[11px] font-semibold text-[#2E2A68]">
                     Part Royalties Partenaire (%)
                   </span>
                   <input
@@ -1095,7 +1095,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     max={95}
                     value={royaltySplitPct}
                     onChange={(e) => setRoyaltySplitPct(Number(e.target.value) || 60)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white focus:outline-none focus:border-sky-400"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] focus:outline-none focus:border-sky-400"
                   />
                 </label>
               </div>
@@ -1109,22 +1109,22 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 }}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
-                <p className="text-[11px] text-[#A3A9BA]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E5F1]">
+                <p className="text-[11px] text-[#3F445C]">
                   URL finale :{' '}
-                  <code className="text-sky-300">
+                  <code className="text-[#0369A1]">
                     {origin}/studio/{slugPreview(customSlug || entityName) || 'mon-portail'}
                   </code>
                 </p>
                 {createError && (
-                  <p role="alert" className="text-xs font-bold text-rose-400">
+                  <p role="alert" className="text-xs font-bold text-[#E0285A]">
                     {createError}
                   </p>
                 )}
                 <button
                   type="submit"
                   disabled={creating}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-60 text-white font-extrabold cursor-pointer transition"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-60 text-white font-extrabold cursor-pointer transition"
                 >
                   {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
                   <span>Générer le lien sécurisé</span>
@@ -1135,9 +1135,9 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
           {/* Demandes de réinitialisation mot de passe en attente */}
           {passwordResetRequests.some((r) => r.status === 'PENDING') && (
-            <div className="rounded-2xl bg-amber-500/10 border border-amber-400/35 p-4 space-y-2.5">
+            <div className="rounded-2xl bg-[#FEF6E4] border border-[#F59E0B]/40 p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                <h3 className="text-xs font-extrabold text-[#B45309] flex items-center gap-1.5">
                   <KeyRound className="w-4 h-4" aria-hidden="true" />
                   <span>
                     Demandes de réinitialisation mot de passe en attente (
@@ -1151,18 +1151,18 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                   .map((reqItem) => (
                     <div
                       key={reqItem.id}
-                      className="p-3 rounded-xl bg-[#07090E] border border-white/10 flex flex-wrap items-center justify-between gap-3"
+                      className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <strong className="text-xs text-white">{reqItem.entityName}</strong>
-                          <code className="text-[10.5px] text-sky-300">/studio/{reqItem.portalSlug}</code>
-                          <span className="text-[10px] font-mono text-[#8A93A8]">
+                          <strong className="text-xs text-[#08051B]">{reqItem.entityName}</strong>
+                          <code className="text-[10.5px] text-[#0369A1]">/studio/{reqItem.portalSlug}</code>
+                          <span className="text-[10px] font-mono text-[#5E6582]">
                             {new Date(reqItem.createdAtIso).toLocaleString('fr-FR')}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#CBD5E1]">
-                          Contact demandeur : <strong className="text-emerald-300">{reqItem.requesterContact}</strong>
+                        <p className="text-[11px] text-[#3F445C]">
+                          Contact demandeur : <strong className="text-[#0F766E]">{reqItem.requesterContact}</strong>
                           {reqItem.reasonNote ? ` — ${reqItem.reasonNote}` : ''}
                         </p>
                       </div>
@@ -1181,7 +1181,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           type="button"
                           disabled={resolvingResetId === reqItem.id}
                           onClick={() => void handleResolvePasswordReset(reqItem, 'DISMISSED')}
-                          className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#A3A9BA] text-[11px] font-semibold cursor-pointer"
+                          className="min-h-[36px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#5E6582] text-[11px] font-semibold cursor-pointer"
                         >
                           Ignorer
                         </button>
@@ -1194,23 +1194,23 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
           {/* Barre de recherche */}
           <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-[#A3A9BA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Rechercher un artiste, label ou slug..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#0D1017] border border-white/10 text-white placeholder-[#687086] focus:outline-none focus:border-sky-400"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#E2E5F1] text-[#08051B] placeholder-[#687086] focus:outline-none focus:border-sky-400"
             />
           </div>
 
           {loading ? (
             <CardsGridSkeleton count={4} label="Chargement des portails partenaires..." />
           ) : filteredPortals.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-[#0D1017] border border-dashed border-white/15 text-center space-y-2">
+            <div className="p-10 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center space-y-2">
               <Building2 className="w-8 h-8 text-[#687086] mx-auto" />
-              <p className="text-sm font-bold text-[#F8FAFC]">Aucun portail partenaire configuré</p>
-              <p className="text-xs text-[#A3A9BA]">
+              <p className="text-sm font-bold text-[#3F445C]">Aucun portail partenaire configuré</p>
+              <p className="text-xs text-[#3F445C]">
                 Cliquez sur « Créer un Portail Privé » pour générer le lien dédié d&apos;un artiste, d&apos;un label ou d&apos;une maison de disque.
               </p>
             </div>
@@ -1226,7 +1226,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 return (
                   <div
                     key={portal.id}
-                    className="rounded-2xl bg-[#0D1017] border border-white/10 p-4 flex flex-col justify-between gap-3 hover:border-white/20 transition"
+                    className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-col justify-between gap-3 hover:border-[#5448EE]/45 transition"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
@@ -1238,7 +1238,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <h4 className="text-sm font-extrabold text-[#F8FAFC] truncate">
+                              <h4 className="text-sm font-extrabold text-[#2E2A68] truncate">
                                 {portal.entityName}
                               </h4>
                             {(portal.entityType === 'ARTIST' || portal.blueBadgeVerified) && (
@@ -1247,13 +1247,13 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             {(portal.proPlanTier === 'PRO_MONTHLY' || portal.proPlanTier === 'PRO_ANNUAL') && (
                               <DropProDBadge size={16} />
                             )}
-                            <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                               {ENTITY_LABELS[portal.entityType]}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#A3A9BA] truncate mt-0.5">
+                          <p className="text-[11px] text-[#3F445C] truncate mt-0.5">
                             {portal.contactEmail || 'Aucun email'} • Part royalties :{' '}
-                            <strong className="text-emerald-300">{portal.royaltySplitPct}%</strong>
+                            <strong className="text-[#0F766E]">{portal.royaltySplitPct}%</strong>
                           </p>
                           </div>
                         </div>
@@ -1261,8 +1261,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${
                             portal.isActive
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
-                              : 'bg-rose-500/15 text-rose-300 border-rose-400/35'
+                              ? 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
+                              : 'bg-[#FFF0F4] text-[#BE1847] border-[#FF4775]/40'
                           }`}
                         >
                           {portal.isActive ? 'ACTIF' : 'SUSPENDU'}
@@ -1270,16 +1270,16 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                       </div>
 
                       {/* Lien privé protégé */}
-                      <div className="p-2.5 rounded-xl bg-[#07090E] border border-white/10 flex items-center justify-between gap-2">
-                        <code className="text-[11px] text-sky-300 truncate">{portalUrl}</code>
+                      <div className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between gap-2">
+                        <code className="text-[11px] text-[#0369A1] truncate">{portalUrl}</code>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => void handleCopyText(portal.id, portalUrl, 'Lien privé')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#08051B] text-[11px] font-bold cursor-pointer"
                           >
                             {copiedId === portal.id ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-[#0D9488]" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -1289,7 +1289,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             href={`/studio/${encodeURIComponent(portal.slug)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 transition"
+                            className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#ECFAFE] hover:bg-[#D5F3FC] text-[#0369A1] transition"
                             aria-label={`Ouvrir le portail ${portal.entityName} dans un nouvel onglet`}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1298,19 +1298,19 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                       </div>
 
                       {/* Métriques du portail */}
-                      <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-[#A3A9BA]">
+                      <div className="flex flex-wrap items-center gap-2 text-[10.5px] text-[#5E6582]">
                         <span>
-                          Soumissions : <strong className="text-white">{portalSubsCount}</strong>
+                          Soumissions : <strong className="text-[#08051B]">{portalSubsCount}</strong>
                         </span>
                         {pendingCount > 0 && (
-                          <span className="text-amber-300 font-bold">
+                          <span className="text-[#B45309] font-bold">
                             ({pendingCount} à valider)
                           </span>
                         )}
                         <span>•</span>
                         <span>
                           Dernière connexion :{' '}
-                          <strong className="text-white">
+                          <strong className="text-[#08051B]">
                             {portal.lastLoginAtIso
                               ? new Date(portal.lastLoginAtIso).toLocaleString('fr-FR')
                               : 'Jamais connecté'}
@@ -1321,18 +1321,18 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
                     {/* Réinitialisation mot de passe inline */}
                     {resetPwdPortalId === portal.id && (
-                      <div className="p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/35 flex flex-wrap items-center gap-2">
+                      <div className="p-2.5 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex flex-wrap items-center gap-2">
                         <input
                           type="text"
                           value={resetPwdValue}
                           onChange={(e) => setResetPwdValue(e.target.value)}
                           placeholder="Nouveau mot de passe (min 6 car.)"
-                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-[#07090E] border border-white/15 text-amber-300 font-mono text-xs"
+                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] border border-[#D5DAEE] text-[#B45309] font-mono text-xs"
                         />
                         <button
                           type="button"
                           onClick={() => setResetPwdValue(generateStrongPartnerPassword())}
-                          className="px-2 py-1.5 rounded-lg bg-white/10 text-white text-[11px] font-semibold cursor-pointer"
+                          className="px-2 py-1.5 rounded-lg bg-[#EEF0F8] text-[#08051B] text-[11px] font-semibold cursor-pointer"
                         >
                           Aléatoire
                         </button>
@@ -1350,7 +1350,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             setResetPwdPortalId(null);
                             setResetPwdValue('');
                           }}
-                          className="px-2 py-1.5 text-[11px] text-[#A3A9BA] hover:text-white cursor-pointer"
+                          className="px-2 py-1.5 text-[11px] text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                         >
                           Annuler
                         </button>
@@ -1358,7 +1358,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     )}
 
                     {/* Actions du portail */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
@@ -1366,15 +1366,15 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             setSelectedChatPortalId(portal.id);
                             setSubTab('CHAT');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[#F8FAFC] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-semibold cursor-pointer"
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-sky-400" />
+                          <MessageSquare className="w-3.5 h-3.5 text-[#0284C7]" />
                           <span>Discuter</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setDossierPortal(portal)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/30 text-sky-300 font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ECFAFE] hover:bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] font-semibold cursor-pointer"
                         >
                           <FileSearch className="w-3.5 h-3.5" />
                           <span>Dossier &amp; Reprise</span>
@@ -1385,7 +1385,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             setResetPwdPortalId(portal.id);
                             setResetPwdValue(generateStrongPartnerPassword());
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#B45309] font-semibold cursor-pointer"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
                           <span>Nouveau mot de passe</span>
@@ -1400,7 +1400,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             )
                           }
                           aria-label={`Abonnement Pro de ${portal.entityName}`}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#07090E] border border-white/15 text-[#F8FAFC] text-[11px] font-semibold cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] text-[11px] font-semibold cursor-pointer"
                         >
                           <option value="FREE">Gratuit (Base)</option>
                           <option value="PRO_MONTHLY">Pro Mensuel (Badge D)</option>
@@ -1414,8 +1414,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         onClick={() => void handleTogglePortalActive(portal)}
                         className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition ${
                           portal.isActive
-                            ? 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30 text-rose-300'
-                            : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/35 text-emerald-300'
+                            ? 'bg-[#FFF0F4] hover:bg-[#FFF0F4] border-[#FF4775]/40 text-[#BE1847]'
+                            : 'bg-[#E9FBF7] hover:bg-[#D2F7EE] border-[#0D9488]/30 text-[#0F766E]'
                         }`}
                       >
                         {portal.isActive ? 'Suspendre accès' : 'Réactiver accès'}
@@ -1450,8 +1450,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 onClick={() => setSubmissionFilter(f.id)}
                 className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer transition ${
                   submissionFilter === f.id
-                    ? 'bg-sky-500/20 border-sky-400/50 text-white'
-                    : 'bg-[#0D1017] border-white/10 text-[#A3A9BA] hover:text-white'
+                    ? 'bg-[#ECFAFE] border-sky-400/50 text-[#08051B]'
+                    : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 {f.label}
@@ -1460,11 +1460,11 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           </div>
 
           {filteredSubmissions.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-[#0D1017] border border-dashed border-white/15 text-center space-y-2">
+            <div className="p-10 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center space-y-2">
               <FileAudio className="w-8 h-8 text-[#687086] mx-auto" />
-              <p className="text-sm font-bold text-[#F8FAFC]">Aucune œuvre dans cette file</p>
-              <p className="text-xs text-[#A3A9BA]">
-                Dès qu&apos;un artiste ou label soumet un titre depuis son portail <code className="text-sky-300">/studio/:slug</code>, il apparaît ici avec toutes ses métadonnées DROP et son calage Drop.
+              <p className="text-sm font-bold text-[#3F445C]">Aucune œuvre dans cette file</p>
+              <p className="text-xs text-[#3F445C]">
+                Dès qu&apos;un artiste ou label soumet un titre depuis son portail <code className="text-[#0369A1]">/studio/:slug</code>, il apparaît ici avec toutes ses métadonnées DROP et son calage Drop.
               </p>
             </div>
           ) : (
@@ -1479,11 +1479,11 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                 return (
                   <article
                     key={sub.id}
-                    className="rounded-2xl bg-[#0D1017] border border-white/10 p-4 space-y-3 shadow-lg"
+                    className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3 shadow-lg"
                   >
                     <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/15 shrink-0 bg-[#07090E]">
+                        <div className="w-16 h-16 rounded-xl overflow-hidden border border-[#D5DAEE] shrink-0 bg-[#EEF0F8]">
                           <CoverArtwork
                             coverUrl={sub.coverUrl}
                             artworkType="creative_yellow"
@@ -1493,9 +1493,9 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         </div>
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="text-sm font-extrabold text-[#F8FAFC]">{sub.title}</h4>
+                            <h4 className="text-sm font-extrabold text-[#2E2A68]">{sub.title}</h4>
                             {sub.isPriorityQueue && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DE1B34]/15 text-[#FF8C9B] border border-[#DE1B34]/40">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#EEECFD] text-[#FF8C9B] border border-[#5448EE]/40">
                                 <DropProDBadge size={12} />
                                 <span>Prioritaire Pro</span>
                               </span>
@@ -1506,20 +1506,20 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                               {statusMeta.label}
                             </span>
                           </div>
-                          <p className="text-xs text-[#D3D8E6]">
+                          <p className="text-xs text-[#3F445C]">
                             <strong>{sub.artist}</strong>
                             {sub.featuringArtists.length > 0 && (
-                              <span className="text-[#A3A9BA]">
+                              <span className="text-[#5E6582]">
                                 {' '}
                                 feat. {sub.featuringArtists.join(', ')} ({sub.featuringSplitMode.replace('_', '/')})
                               </span>
                             )}{' '}
-                            • Album : <span className="text-[#A3A9BA]">{sub.album}</span> • Genre :{' '}
-                            <span className="text-amber-300 font-semibold">{sub.category}</span>
+                            • Album : <span className="text-[#5E6582]">{sub.album}</span> • Genre :{' '}
+                            <span className="text-[#B45309] font-semibold">{sub.category}</span>
                           </p>
-                          <p className="text-[11px] text-[#A3A9BA]">
+                          <p className="text-[11px] text-[#3F445C]">
                             Portail émetteur :{' '}
-                            <strong className="text-sky-300">
+                            <strong className="text-[#0369A1]">
                               {portal ? `${portal.entityName} (/studio/${portal.slug})` : sub.labelName}
                             </strong>{' '}
                             • Soumis le {new Date(sub.submittedAtIso).toLocaleString('fr-FR')}
@@ -1534,8 +1534,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           onClick={() => handleToggleSubmissionPreview(sub, 'DROP')}
                           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer transition ${
                             isDropPlaying
-                              ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                              : 'bg-[#DE1B34]/15 border-[#DE1B34]/45 text-[#FF7A8C] hover:bg-[#DE1B34]/25'
+                              ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                              : 'bg-[#EEECFD] border-[#5448EE]/45 text-[#FF7A8C] hover:bg-[#E4E0FC]'
                           }`}
                         >
                           {isDropPlaying ? (
@@ -1554,7 +1554,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition ${
                             isFullPlaying
                               ? 'bg-sky-500 border-sky-400 text-[#080A0F]'
-                              : 'bg-white/5 border-white/15 text-[#F8FAFC] hover:bg-white/10'
+                              : 'bg-[#F4F5FA] border-[#D5DAEE] text-[#08051B] hover:bg-[#E4E7F4]'
                           }`}
                         >
                           {isFullPlaying ? (
@@ -1568,38 +1568,38 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     </div>
 
                     {/* Métadonnées complètes BUGADA & Mastering */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-[#07090E] border border-white/[0.07] text-[11px]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[11px]">
                       <div>
                         <span className="text-[#687086] block">Label &amp; Copyright</span>
-                        <strong className="text-[#F8FAFC]">{sub.labelName}</strong>
+                        <strong className="text-[#08051B]">{sub.labelName}</strong>
                       </div>
                       <div>
                         <span className="text-[#687086] block">Beatmaker / Prod.</span>
-                        <strong className="text-[#F8FAFC]">{sub.beatmakerName}</strong>
+                        <strong className="text-[#08051B]">{sub.beatmakerName}</strong>
                       </div>
                       <div>
                         <span className="text-[#687086] block">Ingé Son / Mix / Master</span>
-                        <strong className="text-[#F8FAFC]">
+                        <strong className="text-[#08051B]">
                           {sub.soundEngineerName} / {sub.mixingEngineerName} / {sub.masteringEngineerName}
                         </strong>
                       </div>
                       <div>
                         <span className="text-[#687086] block">Signal &amp; Paroles</span>
-                        <strong className="text-[#F8FAFC]">
+                        <strong className="text-[#08051B]">
                           {sub.audioCodec} • {sub.lufsMasterLevel} LUFS • {sub.bpm} BPM • {sub.lyrics.length} lignes
                         </strong>
                       </div>
                     </div>
 
                     {sub.artistNotes && (
-                      <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-[11px] text-sky-100">
+                      <div className="p-2.5 rounded-xl bg-[#ECFAFE] border border-[#35CCF0]/55 text-[11px] text-sky-100">
                         <strong>Note de l&apos;artiste / label :</strong> {sub.artistNotes}
                       </div>
                     )}
 
                     {/* Zone de décision Admin */}
                     {sub.status !== 'APPROVED_PUBLISHED' ? (
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-white/10">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[#E2E5F1]">
                         <input
                           type="text"
                           value={reviewNotesById[sub.id] ?? sub.adminReviewNote ?? ''}
@@ -1607,7 +1607,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             setReviewNotesById((prev) => ({ ...prev, [sub.id]: e.target.value }))
                           }
                           placeholder="Note Admin optionnelle (ex: Master validé, ou raison de modification)..."
-                          className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/15 text-white placeholder-[#687086] focus:outline-none focus:border-sky-400"
+                          className="flex-1 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] placeholder-[#687086] focus:outline-none focus:border-sky-400"
                         />
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
@@ -1627,7 +1627,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             type="button"
                             disabled={reviewingId === sub.id}
                             onClick={() => void handleReviewSubmission(sub.id, 'REQUEST_CHANGES')}
-                            className="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-300 font-bold cursor-pointer transition"
+                            className="px-3 py-2 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-[#B45309] font-bold cursor-pointer transition"
                           >
                             Demander modifs
                           </button>
@@ -1635,7 +1635,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                             type="button"
                             disabled={reviewingId === sub.id}
                             onClick={() => void handleReviewSubmission(sub.id, 'REJECT')}
-                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold cursor-pointer transition"
+                            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] font-bold cursor-pointer transition"
                           >
                             <XCircle className="w-3.5 h-3.5" />
                             <span>Refuser</span>
@@ -1643,13 +1643,13 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between text-[11px] text-emerald-300 pt-2 border-t border-white/10">
+                      <div className="flex items-center justify-between text-[11px] text-[#0F766E] pt-2 border-t border-[#E2E5F1]">
                         <span className="inline-flex items-center gap-1.5 font-bold">
                           <CheckCircle2 className="w-4 h-4" />
                           Publiée en direct sur DROP (ID piste : {sub.publishedTrackId})
                         </span>
                         {sub.adminReviewNote && (
-                          <span className="text-[#A3A9BA]">Note : {sub.adminReviewNote}</span>
+                          <span className="text-[#5E6582]">Note : {sub.adminReviewNote}</span>
                         )}
                       </div>
                     )}
@@ -1667,8 +1667,8 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       {subTab === 'CHAT' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[460px]">
           {/* Colonne gauche : sélection du partenaire */}
-          <div className="lg:col-span-4 rounded-2xl bg-[#0D1017] border border-white/10 p-3 space-y-2">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#A3A9BA] px-1">
+          <div className="lg:col-span-4 rounded-2xl bg-white border border-[#E2E5F1] p-3 space-y-2">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5E6582] px-1">
               Canaux Partenaires ({portals.length})
             </h3>
             {portals.length === 0 ? (
@@ -1684,13 +1684,13 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                       onClick={() => setSelectedChatPortalId(p.id)}
                       className={`w-full text-left p-3 rounded-xl border cursor-pointer transition ${
                         selected
-                          ? 'bg-sky-500/15 border-sky-400/50 text-white'
-                          : 'bg-[#07090E] border-white/5 text-[#A3A9BA] hover:border-white/20 hover:text-white'
+                          ? 'bg-[#ECFAFE] border-sky-400/50 text-[#08051B]'
+                          : 'bg-[#EEF0F8] border-[#E8EBF5] text-[#5E6582] hover:border-[#5448EE]/45 hover:text-[#08051B]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-extrabold text-xs truncate">{p.entityName}</span>
-                        <span className="text-[10px] text-sky-300 shrink-0">
+                        <span className="text-[10px] text-[#0369A1] shrink-0">
                           {ENTITY_LABELS[p.entityType]}
                         </span>
                       </div>
@@ -1705,17 +1705,17 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
           </div>
 
           {/* Colonne droite : fil de discussion */}
-          <div className="lg:col-span-8 rounded-2xl bg-[#0D1017] border border-white/10 p-4 flex flex-col justify-between gap-3">
+          <div className="lg:col-span-8 rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-col justify-between gap-3">
             {!selectedChatPortal ? (
-              <div className="flex-1 flex items-center justify-center text-[#A3A9BA]">
+              <div className="flex-1 flex items-center justify-center text-[#5E6582]">
                 Sélectionnez un artiste ou label pour consulter et répondre à ses messages.
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E5F1]">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <h4 className="text-sm font-extrabold text-white">
+                      <h4 className="text-sm font-extrabold text-[#2E2A68]">
                         {selectedChatPortal.entityName}
                       </h4>
                       {(selectedChatPortal.entityType === 'ARTIST' ||
@@ -1727,14 +1727,14 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         <DropProDBadge size={16} />
                       )}
                     </div>
-                    <p className="text-[11px] text-[#A3A9BA]">
+                    <p className="text-[11px] text-[#3F445C]">
                       Canal direct chiffré • /studio/{selectedChatPortal.slug}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void loadChatMessages(selectedChatPortal.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-[#F8FAFC] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-xs text-[#08051B] cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${chatLoading ? 'animate-spin' : ''}`} />
                     <span>Actualiser</span>
@@ -1759,22 +1759,22 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           <div
                             className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 border ${
                               isAdminMsg
-                                ? 'bg-sky-500/15 border-sky-400/35 text-white'
-                                : 'bg-[#141925] border-white/10 text-[#F8FAFC]'
+                                ? 'bg-[#ECFAFE] border-[#35CCF0]/55 text-[#08051B]'
+                                : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#08051B]'
                             }`}
                           >
                             <div className="flex items-center gap-1.5 text-[10px] mb-1">
-                              <strong className={isAdminMsg ? 'text-sky-300' : 'text-amber-300'}>
+                              <strong className={isAdminMsg ? 'text-[#0369A1]' : 'text-[#B45309]'}>
                                 {m.senderName}
                               </strong>
                               {isAdminMsg && <DropVerifiedBlueBadge size={12} />}
-                              <span className="px-1.5 py-0.2 rounded bg-white/10 text-[#A3A9BA]">
+                              <span className="px-1.5 py-0.2 rounded bg-[#EEF0F8] text-[#5E6582]">
                                 {m.category}
                               </span>
                               <time
                                 dateTime={m.createdAtIso}
                                 title={new Date(m.createdAtIso).toLocaleString('fr-FR')}
-                                className="text-[#8A93A8] tabular-nums"
+                                className="text-[#5E6582] tabular-nums"
                               >
                                 {new Date(m.createdAtIso).toLocaleString('fr-FR', {
                                   day: '2-digit',
@@ -1797,7 +1797,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
 
                 <form
                   onSubmit={handleSendAdminReply}
-                  className="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2"
+                  className="pt-3 border-t border-[#E2E5F1] flex flex-col sm:flex-row gap-2"
                 >
                   <select
                     value={chatReplyCategory}
@@ -1807,7 +1807,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                       )
                     }
                     aria-label="Catégorie du message"
-                    className="px-2.5 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-[#D3D8E6] text-xs"
+                    className="px-2.5 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#2E2A68] text-xs"
                   >
                     <option value="GENERAL">Assistance générale</option>
                     <option value="SUBMISSION">Validation œuvre</option>
@@ -1820,12 +1820,12 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                     value={chatReplyText}
                     onChange={(e) => setChatReplyText(e.target.value)}
                     placeholder={`Répondre à ${selectedChatPortal.entityName}...`}
-                    className="flex-1 px-3 py-2.5 rounded-xl bg-[#07090E] border border-white/15 text-white placeholder-[#687086] focus:outline-none focus:border-sky-400"
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] placeholder-[#687086] focus:outline-none focus:border-sky-400"
                   />
                   <button
                     type="submit"
                     disabled={sendingReply || !chatReplyText.trim()}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] disabled:opacity-50 text-white font-extrabold cursor-pointer transition"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] disabled:opacity-50 text-white font-extrabold cursor-pointer transition"
                   >
                     {sendingReply ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -1844,10 +1844,10 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
       {subTab === 'REPORTS' && (
         <div className="space-y-3">
           {abuseReports.length === 0 ? (
-            <div className="p-10 rounded-2xl bg-[#0D1017] border border-dashed border-white/15 text-center space-y-2">
-              <ShieldCheck className="w-8 h-8 text-emerald-400 mx-auto" />
-              <p className="text-sm font-bold text-[#F8FAFC]">Aucun signalement d&apos;abus en attente</p>
-              <p className="text-xs text-[#A3A9BA]">
+            <div className="p-10 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center space-y-2">
+              <ShieldCheck className="w-8 h-8 text-[#0D9488] mx-auto" />
+              <p className="text-sm font-bold text-[#3F445C]">Aucun signalement d&apos;abus en attente</p>
+              <p className="text-xs text-[#3F445C]">
                 Tout signalement soumis depuis un profil Pro, une démo 30s ou un chat de collaboration apparaît ici en temps réel.
               </p>
             </div>
@@ -1857,47 +1857,47 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
               return (
                 <article
                   key={rep.id}
-                  className={`rounded-2xl bg-[#0D1017] border p-4 space-y-3 ${
-                    isOpen ? 'border-rose-500/40' : 'border-white/10'
+                  className={`rounded-2xl bg-white border p-4 space-y-3 ${
+                    isOpen ? 'border-[#FF4775]/40' : 'border-[#E2E5F1]'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[10px] font-extrabold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] border border-[#FF4775]/40 text-[#BE1847] text-[10px] font-extrabold">
                           {rep.category.replace(/_/g, ' ')}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-white/10 text-[#CBD5E1] text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#EEF0F8] text-[#2E2A68] text-[10px] font-bold">
                           {rep.targetKind}
                         </span>
-                        <span className="text-[10.5px] text-[#8A93A8]">
+                        <span className="text-[10.5px] text-[#5E6582]">
                           {new Date(rep.createdAtIso).toLocaleString('fr-FR')}
                         </span>
                       </div>
-                      <h4 className="text-sm font-extrabold text-white">
-                        Profil visé : <span className="text-rose-300">{rep.reportedName}</span>{' '}
-                        <span className="text-xs font-normal text-[#A3A9BA]">
+                      <h4 className="text-sm font-extrabold text-[#2E2A68]">
+                        Profil visé : <span className="text-[#BE1847]">{rep.reportedName}</span>{' '}
+                        <span className="text-xs font-normal text-[#5E6582]">
                           (signalé par {rep.reporterName})
                         </span>
                       </h4>
-                      <p className="text-xs text-[#D3D8E6] leading-relaxed whitespace-pre-wrap">
+                      <p className="text-xs text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                         {rep.details}
                       </p>
                     </div>
 
-                    <span className="px-2.5 py-1 rounded-full bg-white/10 text-[10.5px] font-extrabold text-white shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-[#EEF0F8] text-[10.5px] font-extrabold text-[#08051B] shrink-0">
                       {rep.status}
                     </span>
                   </div>
 
                   {isOpen && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E5F1]">
                       {rep.status === 'OPEN' && (
                         <button
                           type="button"
                           disabled={resolvingReportId === rep.id}
                           onClick={() => void handleResolveReport(rep, 'UNDER_REVIEW')}
-                          className="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-[#B45309] text-xs font-bold cursor-pointer"
                         >
                           Passer en examen
                         </button>
@@ -1940,7 +1940,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           <button
                             type="button"
                             onClick={() => setConfirmSuspendReportId(null)}
-                            className="px-2.5 py-1.5 text-xs text-[#94A3B8] hover:text-white cursor-pointer"
+                            className="px-2.5 py-1.5 text-xs text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                           >
                             Annuler
                           </button>
@@ -1950,7 +1950,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                           type="button"
                           disabled={resolvingReportId === rep.id}
                           onClick={() => setConfirmSuspendReportId(rep.id)}
-                          className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-300 text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] text-xs font-bold cursor-pointer"
                         >
                           Suspendre le portail
                         </button>
@@ -1959,7 +1959,7 @@ export const AdminPartnerPortalsPanel: React.FC<AdminPartnerPortalsPanelProps> =
                         type="button"
                         disabled={resolvingReportId === rep.id}
                         onClick={() => void handleResolveReport(rep, 'DISMISSED')}
-                        className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#A3A9BA] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] text-xs font-semibold cursor-pointer"
                       >
                         Classer sans suite
                       </button>

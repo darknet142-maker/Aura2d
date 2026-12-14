@@ -561,18 +561,18 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
   return (
     <section className="space-y-5" aria-label="Drop Match Pro — Souhaits de collaboration">
       {/* En-tête éditorial sobre */}
-      <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5 max-w-2xl">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#B45309]">
             <Handshake className="w-4 h-4" aria-hidden="true" />
             <span>Drop Match Pro — Brisez la glace sans barrière</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+          <h2 className="text-lg sm:text-xl font-black text-[#08051B] tracking-tight">
             {isArtistSide
               ? 'Indiquez avec quels professionnels vous souhaitez travailler'
               : 'Indiquez quels artistes ou labels vous aimeriez accompagner'}
           </h2>
-          <p className="text-xs text-[#A3A9BA] leading-relaxed">
+          <p className="text-xs text-[#3F445C] leading-relaxed">
             {isArtistSide
               ? 'Un réalisateur pour votre prochain clip ? Un beatmaker ou un ingé son précis ? Renseignez son nom ici : il reçoit une notification claire dans son espace DROP et peut ouvrir la discussion en 1 clic.'
               : 'Vous voyez un artiste sur un futur clip, un beat ou un mix ? Renseignez son nom : il est prévenu de votre intérêt (ou matché automatiquement si l’envie est réciproque).'}
@@ -581,7 +581,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
         <div className="flex items-center gap-2 shrink-0">
           {quota && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-[11px] font-bold text-[#E2E8F0]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-[11px] font-bold text-[#2E2A68]">
               {quota.isProActive ? (
                 <>
                   <DropProDBadge size={14} />
@@ -598,7 +598,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
             type="button"
             onClick={() => void loadOverview()}
             aria-label="Actualiser Drop Match"
-            className="min-w-[40px] min-h-[40px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-semibold text-[#2E2A68] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Actualiser</span>
@@ -608,30 +608,30 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
       {/* KPIs rapides */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-[#8A93A8]">Signaux reçus pour vous</p>
-            <p className="text-2xl font-black text-white tabular-nums mt-0.5">{incomingSignals.length}</p>
+            <p className="text-[11px] text-[#5E6582]">Signaux reçus pour vous</p>
+            <p className="text-2xl font-black text-[#3F445C] tabular-nums mt-0.5">{incomingSignals.length}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-300">
+          <div className="w-10 h-10 rounded-xl bg-[#ECFAFE] border border-[#35CCF0]/55 flex items-center justify-center text-[#0369A1]">
             <Bell className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-[#8A93A8]">Matchs mutuels confirmés</p>
-            <p className="text-2xl font-black text-emerald-300 tabular-nums mt-0.5">{mutualCount}</p>
+            <p className="text-[11px] text-[#5E6582]">Matchs mutuels confirmés</p>
+            <p className="text-2xl font-black text-[#0F766E] tabular-nums mt-0.5">{mutualCount}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300">
+          <div className="w-10 h-10 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center text-[#0F766E]">
             <UserCheck className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 flex items-center justify-between">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-[#8A93A8]">Mes souhaits déclarés</p>
-            <p className="text-2xl font-black text-amber-300 tabular-nums mt-0.5">{outgoingWishes.length}</p>
+            <p className="text-[11px] text-[#5E6582]">Mes souhaits déclarés</p>
+            <p className="text-2xl font-black text-[#B45309] tabular-nums mt-0.5">{outgoingWishes.length}</p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300">
+          <div className="w-10 h-10 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex items-center justify-center text-[#B45309]">
             <Send className="w-5 h-5" aria-hidden="true" />
           </div>
         </div>
@@ -642,11 +642,11 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
         {/* Colonne gauche (5 cols) : Déclarer un professionnel souhaité */}
         <form
           onSubmit={handleSubmitWish}
-          className="lg:col-span-5 rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-4 self-start"
+          className="lg:col-span-5 rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4 self-start"
         >
           <div className="flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
-            <h3 className="text-sm font-extrabold text-white">
+            <Plus className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
+            <h3 className="text-sm font-extrabold text-[#2E2A68]">
               {isArtistSide
                 ? 'Ajouter un professionnel souhaité'
                 : 'Ajouter un artiste / label souhaité'}
@@ -656,14 +656,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/40 text-xs text-rose-200 space-y-2"
+              className="p-3 rounded-xl bg-[#EEECFD] border border-[#5448EE]/40 text-xs text-[#BE1847] space-y-2"
             >
               <p>{errorMsg}</p>
               {quotaReachedPrompt && !isProActive && (
                 <button
                   type="button"
                   onClick={onOpenProPlan}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white font-bold cursor-pointer"
                 >
                   <DropProDBadge size={13} />
                   <span>Débloquer les souhaits illimités (DROP Pro)</span>
@@ -675,22 +675,22 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           {/* Mini barre de recherche intelligente — Pros inscrits officiellement sur DROP uniquement */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor={targetInputId} className="block text-xs font-bold text-[#CBD5E1]">
+              <label htmlFor={targetInputId} className="block text-xs font-bold text-[#2E2A68]">
                 {isArtistSide
                   ? 'Sélectionner un professionnel inscrit sur DROP'
                   : 'Sélectionner un artiste ou label inscrit sur DROP'}
               </label>
-              <span className="text-[10px] font-semibold text-[#8A93A8] tabular-nums">
+              <span className="text-[10px] font-semibold text-[#5E6582] tabular-nums">
                 {totalRegisteredCandidates} inscrit{totalRegisteredCandidates > 1 ? 's' : ''}
               </span>
             </div>
 
             {selectedCandidate ? (
-              <div className="p-3 rounded-xl bg-emerald-500/[0.08] border border-emerald-400/40 flex items-center justify-between gap-2.5">
+              <div className="p-3 rounded-xl bg-emerald-500/[0.08] border border-[#0D9488]/30 flex items-center justify-between gap-2.5">
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                    <span className="text-xs font-extrabold text-white truncate">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#0D9488] shrink-0" aria-hidden="true" />
+                    <span className="text-xs font-extrabold text-[#08051B] truncate">
                       {selectedCandidate.entityName}
                     </span>
                     {selectedCandidate.hasBlueBadge && (
@@ -698,7 +698,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     )}
                     {selectedCandidate.hasProDBadge && <DropProDBadge size={14} />}
                   </div>
-                  <p className="text-[11px] text-[#CBD5E1] truncate">
+                  <p className="text-[11px] text-[#3F445C] truncate">
                     {selectedCandidate.professionLabel} · {selectedCandidate.city}
                   </p>
                 </div>
@@ -709,7 +709,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     setTargetQuery('');
                     setShowSuggestions(true);
                   }}
-                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-[11px] font-bold text-white shrink-0 cursor-pointer transition"
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[11px] font-bold text-[#08051B] shrink-0 cursor-pointer transition"
                 >
                   Changer
                 </button>
@@ -718,7 +718,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               <div className="space-y-2">
                 <div className="relative">
                   <Search
-                    className="w-4 h-4 text-[#8A93A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -736,7 +736,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                         : 'Tapez une lettre : nom d’artiste, label, ville…'
                     }
                     autoComplete="off"
-                    className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-sky-400"
+                    className="w-full min-h-[42px] pl-9 pr-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#64748B] focus:outline-none focus:border-sky-400"
                   />
                 </div>
 
@@ -744,16 +744,16 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                   <div
                     role="listbox"
                     aria-label="Professionnels officiellement inscrits sur DROP"
-                    className="rounded-xl bg-[#07090F] border border-white/10 overflow-hidden max-h-52 overflow-y-auto divide-y divide-white/[0.05]"
+                    className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] overflow-hidden max-h-52 overflow-y-auto divide-y divide-[#E8EBF5]"
                   >
                     {filteredCandidates.length === 0 ? (
-                      <div className="px-3.5 py-3 text-[11px] text-[#94A3B8]">
+                      <div className="px-3.5 py-3 text-[11px] text-[#5E6582]">
                         {totalRegisteredCandidates === 0 ? (
                           <span>Aucun autre professionnel actif n’est encore inscrit dans la base DROP.</span>
                         ) : (
                           <span>
                             Aucun membre officiel DROP ne correspond à «{' '}
-                            <strong className="text-white">{targetQuery.trim()}</strong> ». Seuls les pros
+                            <strong className="text-[#08051B]">{targetQuery.trim()}</strong> ». Seuls les pros
                             inscrits dans la base peuvent être sélectionnés.
                           </span>
                         )}
@@ -773,11 +773,11 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                               setShowSuggestions(false);
                               setErrorMsg(null);
                             }}
-                            className="w-full text-left px-3 py-2.5 hover:bg-white/[0.06] flex items-center justify-between gap-2 cursor-pointer transition"
+                            className="w-full text-left px-3 py-2.5 hover:bg-[#E4E7F4] flex items-center justify-between gap-2 cursor-pointer transition"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold text-white truncate">
+                                <span className="text-xs font-bold text-[#08051B] truncate">
                                   {cand.entityName}
                                 </span>
                                 {cand.hasBlueBadge && (
@@ -785,7 +785,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                                 )}
                                 {cand.hasProDBadge && <DropProDBadge size={14} />}
                               </div>
-                              <p className="text-[10.5px] text-[#94A3B8] truncate">
+                              <p className="text-[10.5px] text-[#3F445C] truncate">
                                 {cand.professionLabel} · {cand.city}
                               </p>
                             </div>
@@ -800,7 +800,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     )}
                   </div>
                 )}
-                <p className="text-[10.5px] text-[#8A93A8]">
+                <p className="text-[10.5px] text-[#5E6582]">
                   Base officielle DROP uniquement : sélectionnez un profil dans la liste ci-dessus.
                 </p>
               </div>
@@ -809,14 +809,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Rôle / Besoin */}
           <div className="space-y-1.5">
-            <label htmlFor={roleSelectId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={roleSelectId} className="block text-xs font-bold text-[#2E2A68]">
               Rôle ou type de collaboration souhaité
             </label>
             <select
               id={roleSelectId}
               value={desiredRole}
               onChange={(e) => setDesiredRole(e.target.value as MatchRoleCode)}
-              className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400"
+              className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] focus:outline-none focus:border-sky-400"
             >
               {ROLE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>
@@ -830,14 +830,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 value={customRoleLabel}
                 onChange={(e) => setCustomRoleLabel(e.target.value)}
                 placeholder="Ex : Arrangement guitare live, Sound design..."
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
             )}
           </div>
 
           {/* Portée : Projet à venir ou Titre précis */}
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#CBD5E1]">Pour quel projet ?</span>
+            <span className="block text-xs font-bold text-[#2E2A68]">Pour quel projet ?</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -845,8 +845,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 aria-pressed={projectScope === 'FUTURE_PROJECT'}
                 className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
                   projectScope === 'FUTURE_PROJECT'
-                    ? 'bg-sky-500/15 border-sky-400/50 text-white'
-                    : 'bg-[#07090F] border-white/10 text-[#94A3B8] hover:text-white'
+                    ? 'bg-[#ECFAFE] border-sky-400/50 text-[#08051B]'
+                    : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -864,10 +864,10 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 aria-pressed={projectScope === 'SPECIFIC_TRACK'}
                 className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${
                   publishedTracks.length === 0
-                    ? 'bg-[#07090F] border-white/5 text-[#475569] cursor-not-allowed'
+                    ? 'bg-[#EEF0F8] border-[#E8EBF5] text-[#475569] cursor-not-allowed'
                     : projectScope === 'SPECIFIC_TRACK'
-                      ? 'bg-sky-500/15 border-sky-400/50 text-white cursor-pointer'
-                      : 'bg-[#07090F] border-white/10 text-[#94A3B8] hover:text-white cursor-pointer'
+                      ? 'bg-[#ECFAFE] border-sky-400/50 text-[#08051B] cursor-pointer'
+                      : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B] cursor-pointer'
                 }`}
               >
                 <Music2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -881,7 +881,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 aria-label="Choisir le titre concerné"
                 value={selectedTrackId}
                 onChange={(e) => setSelectedTrackId(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               >
                 {publishedTracks.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -894,7 +894,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Mode de visibilité */}
           <div className="space-y-2">
-            <span className="block text-xs font-bold text-[#CBD5E1]">Comment prévenir cette personne ?</span>
+            <span className="block text-xs font-bold text-[#2E2A68]">Comment prévenir cette personne ?</span>
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
@@ -902,20 +902,20 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 aria-pressed={visibilityMode === 'NOTIFY_DIRECT'}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   visibilityMode === 'NOTIFY_DIRECT'
-                    ? 'bg-emerald-500/10 border-emerald-400/45'
-                    : 'bg-[#07090F] border-white/10 hover:border-white/20'
+                    ? 'bg-[#E9FBF7] border-emerald-400/45'
+                    : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Bell className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                  <span className="text-xs font-bold text-[#08051B] flex items-center gap-1.5">
+                    <Bell className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
                     <span>Notifier directement (Recommandé)</span>
                   </span>
                   {visibilityMode === 'NOTIFY_DIRECT' && (
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                    <Check className="w-4 h-4 text-[#0D9488] shrink-0" aria-hidden="true" />
                   )}
                 </div>
-                <p className="text-[11px] text-[#94A3B8] mt-1">
+                <p className="text-[11px] text-[#3F445C] mt-1">
                   Il reçoit immédiatement une notification claire et peut engager la discussion sans appréhension.
                 </p>
               </button>
@@ -926,20 +926,20 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 aria-pressed={visibilityMode === 'DISCREET_MUTUAL_ONLY'}
                 className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                   visibilityMode === 'DISCREET_MUTUAL_ONLY'
-                    ? 'bg-sky-500/10 border-sky-400/45'
-                    : 'bg-[#07090F] border-white/10 hover:border-white/20'
+                    ? 'bg-[#ECFAFE] border-sky-400/45'
+                    : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <EyeOff className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+                  <span className="text-xs font-bold text-[#08051B] flex items-center gap-1.5">
+                    <EyeOff className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
                     <span>Discret (révélé uniquement si Match Mutuel)</span>
                   </span>
                   {visibilityMode === 'DISCREET_MUTUAL_ONLY' && (
-                    <Check className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+                    <Check className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
                   )}
                 </div>
-                <p className="text-[11px] text-[#94A3B8] mt-1">
+                <p className="text-[11px] text-[#3F445C] mt-1">
                   100 % confidentiel tant que l’autre personne ne vous cite pas aussi dans son espace.
                 </p>
               </button>
@@ -948,7 +948,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Note d'intention optionnelle */}
           <div className="space-y-1.5">
-            <label htmlFor={noteInputId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={noteInputId} className="block text-xs font-bold text-[#2E2A68]">
               Mot d’intention (facultatif)
             </label>
             <textarea
@@ -958,14 +958,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               onChange={(e) => setIntentNote(e.target.value)}
               maxLength={600}
               placeholder="Ex : J’aime ton esthétique visuelle, je te vois bien réaliser le clip de mon prochain single."
-              className="w-full px-3 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-sky-400 resize-none"
+              className="w-full px-3 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#64748B] focus:outline-none focus:border-sky-400 resize-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting || !selectedCandidate}
-            className="w-full min-h-[46px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
+            className="w-full min-h-[46px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer transition disabled:opacity-45 disabled:cursor-not-allowed"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -984,7 +984,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
         {/* Colonne droite (7 cols) : Organisation claire par onglets avec pastilles de compteurs */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D1018] border border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E5F1]">
             {(
               [
                 { id: 'ALL', label: 'Tout voir', count: incomingSignals.length + outgoingWishes.length },
@@ -999,8 +999,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 onClick={() => setRightSection(seg.id)}
                 className={`min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                   rightSection === seg.id
-                    ? 'bg-[#DE1B34] text-white'
-                    : 'text-[#A3A9BA] hover:text-white hover:bg-white/[0.05]'
+                    ? 'bg-[#5448EE] text-white'
+                    : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
                 }`}
               >
                 <span>{seg.label}</span>
@@ -1010,10 +1010,10 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                       rightSection === seg.id
                         ? 'bg-black/30 text-white'
                         : seg.id === 'MUTUAL'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-[#E9FBF7] text-[#0F766E]'
                           : seg.id === 'INCOMING'
-                            ? 'bg-[#DE1B34]/25 text-rose-200'
-                            : 'bg-white/10 text-[#CBD5E1]'
+                            ? 'bg-[#E4E0FC] text-[#BE1847]'
+                            : 'bg-[#EEF0F8] text-[#2E2A68]'
                     }`}
                   >
                     {seg.count}
@@ -1026,14 +1026,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
           {/* Bloc 0 : Matchs Mutuels confirmés mis en avant */}
           {(rightSection === 'ALL' || rightSection === 'MUTUAL') &&
             (overview?.mutualMatches?.length ?? 0) > 0 && (
-              <div className="rounded-2xl bg-gradient-to-br from-emerald-500/[0.11] via-[#0D1018] to-[#0D1018] border border-emerald-400/35 p-4 space-y-3">
+              <div className="rounded-2xl bg-gradient-to-br from-emerald-500/[0.11] via-[#0D1018] to-[#0D1018] border border-[#0D9488]/30 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                    <h3 className="text-sm font-extrabold text-white">
+                    <UserCheck className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
+                    <h3 className="text-sm font-extrabold text-[#2E2A68]">
                       Matchs Mutuels Confirmés
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-black tabular-nums">
                       {mutualCount}
                     </span>
                   </div>
@@ -1045,18 +1045,18 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl bg-[#07090F]/90 border border-emerald-400/30 p-3 flex flex-col justify-between gap-2.5"
+                        className="rounded-xl bg-[#EEF0F8]/90 border border-[#0D9488]/30 p-3 flex flex-col justify-between gap-2.5"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-black text-white truncate">
+                            <span className="text-xs font-black text-[#08051B] truncate">
                               {counterpartName}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9.5px] font-extrabold shrink-0">
+                            <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] text-[#0F766E] text-[9.5px] font-extrabold shrink-0">
                               Match !
                             </span>
                           </div>
-                          <p className="text-[11px] text-amber-200 font-semibold">
+                          <p className="text-[11px] text-[#B45309] font-semibold">
                             {m.desiredRoleLabel}
                             {m.trackTitle ? ` · « ${m.trackTitle} »` : ''}
                           </p>
@@ -1079,15 +1079,15 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Bloc 1 : Notifications & Signaux reçus (qui veut travailler avec vous !) */}
           {(rightSection === 'ALL' || rightSection === 'INCOMING') && (
-          <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3.5">
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-sky-400" aria-hidden="true" />
-                <h3 className="text-sm font-extrabold text-white">
+                <Bell className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
+                <h3 className="text-sm font-extrabold text-[#2E2A68]">
                   Ils veulent collaborer avec vous
                 </h3>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#DE1B34] text-white text-[10px] font-extrabold tabular-nums">
+                  <span className="px-2 py-0.5 rounded-full bg-[#5448EE] text-white text-[10px] font-extrabold tabular-nums">
                     {unreadCount} nouveau{unreadCount > 1 ? 'x' : ''}
                   </span>
                 )}
@@ -1096,7 +1096,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 <button
                   type="button"
                   onClick={() => void handleMarkAllRead()}
-                  className="text-[11px] font-bold text-sky-300 hover:text-sky-200 cursor-pointer"
+                  className="text-[11px] font-bold text-[#0369A1] hover:text-[#0369A1] cursor-pointer"
                 >
                   Tout marquer comme lu
                 </button>
@@ -1104,12 +1104,12 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
             </div>
 
             {incomingSignals.length === 0 && notifications.length === 0 ? (
-              <div className="p-6 rounded-xl bg-[#07090F] border border-dashed border-white/10 text-center space-y-1.5">
+              <div className="p-6 rounded-xl bg-[#EEF0F8] border border-dashed border-[#E2E5F1] text-center space-y-1.5">
                 <Handshake className="w-7 h-7 text-[#64748B] mx-auto" aria-hidden="true" />
-                <p className="text-xs font-bold text-[#E2E8F0]">
+                <p className="text-xs font-bold text-[#3F445C]">
                   Aucun signal reçu pour le moment
                 </p>
-                <p className="text-[11px] text-[#94A3B8] max-w-md mx-auto">
+                <p className="text-[11px] text-[#3F445C] max-w-md mx-auto">
                   Dès qu’un artiste, un label ou un professionnel vous cite dans son espace Drop Match, sa notification apparaît ici avec un bouton pour ouvrir la discussion immédiatement.
                 </p>
               </div>
@@ -1119,21 +1119,21 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                   sig.isIdentityLockedForFree ? (
                     <article
                       key={sig.id}
-                      className="rounded-xl p-4 border border-amber-400/35 bg-gradient-to-br from-amber-500/[0.07] via-[#07090F] to-[#07090F] space-y-3"
+                      className="rounded-xl p-4 border border-[#F59E0B]/40 bg-gradient-to-br from-amber-500/[0.07] via-[#07090F] to-[#07090F] space-y-3"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-[10px] font-extrabold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[10px] font-extrabold">
                               <Lock className="w-3 h-3" aria-hidden="true" />
                               Identité masquée
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                               {sig.desiredRoleLabel}
                             </span>
                           </div>
-                          <p className="text-xs text-white font-bold">
-                            Un(e) <span className="text-amber-300">{sig.requesterRoleHint || 'Professionnel DROP'}</span> souhaite travailler avec vous
+                          <p className="text-xs text-[#3F445C] font-bold">
+                            Un(e) <span className="text-[#B45309]">{sig.requesterRoleHint || 'Professionnel DROP'}</span> souhaite travailler avec vous
                             {sig.trackTitle ? ` sur « ${sig.trackTitle} »` : ''} !
                           </p>
                           <div
@@ -1149,14 +1149,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                        <p className="text-[11px] text-[#94A3B8]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
+                        <p className="text-[11px] text-[#3F445C]">
                           Passez à DROP Pro pour révéler son nom, voir son profil et lui répondre en 1 clic.
                         </p>
                         <button
                           type="button"
                           onClick={onOpenProPlan}
-                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                          className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0"
                         >
                           <DropProDBadge size={14} />
                           <span>Révéler avec DROP Pro</span>
@@ -1168,33 +1168,33 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     key={sig.id}
                     className={`rounded-xl p-4 border space-y-2.5 ${
                       sig.isMutualMatch
-                        ? 'bg-emerald-500/[0.07] border-emerald-400/35'
-                        : 'bg-[#07090F] border-white/[0.08]'
+                        ? 'bg-emerald-500/[0.07] border-[#0D9488]/30'
+                        : 'bg-[#EEF0F8] border-[#E2E5F1]'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-extrabold text-white">
+                          <span className="text-xs font-extrabold text-[#08051B]">
                             {sig.requesterName}
                           </span>
                           {sig.requesterHasProDBadge && <DropProDBadge size={14} />}
                           {sig.isMutualMatch && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-extrabold">
                               Match Mutuel
                             </span>
                           )}
-                          <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                             {sig.desiredRoleLabel}
                           </span>
                         </div>
-                        <p className="text-xs text-[#E2E8F0] leading-relaxed">
+                        <p className="text-xs text-[#3F445C] leading-relaxed">
                           <strong>{sig.requesterName}</strong> vous voit bien pour{' '}
-                          <strong className="text-amber-300">{sig.desiredRoleLabel}</strong>
+                          <strong className="text-[#B45309]">{sig.desiredRoleLabel}</strong>
                           {sig.trackTitle ? (
                             <>
                               {' '}
-                              sur le titre <strong className="text-white">« {sig.trackTitle} »</strong>
+                              sur le titre <strong className="text-[#08051B]">« {sig.trackTitle} »</strong>
                             </>
                           ) : (
                             ' sur un prochain projet'
@@ -1202,7 +1202,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                           .
                         </p>
                         {sig.intentNote && (
-                          <p className="text-[11px] text-[#CBD5E1] italic bg-white/[0.03] px-3 py-2 rounded-lg border border-white/[0.06]">
+                          <p className="text-[11px] text-[#3F445C] italic bg-[#F4F5FA] px-3 py-2 rounded-lg border border-[#E2E5F1]">
                             « {sig.intentNote} »
                           </p>
                         )}
@@ -1220,9 +1220,9 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                           void handleMarkWishViewed(sig.id);
                           setPreviewProfileId(sig.requesterPortalId);
                         }}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
                       >
-                        <Eye className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                        <Eye className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
                         <span>Voir profil &amp; démos</span>
                       </button>
                       <button
@@ -1248,7 +1248,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                           type="button"
                           disabled={busyWishlistId === sig.id}
                           onClick={() => void handleRemoveWish(sig.id)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-[#94A3B8] hover:text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Décliner</span>
@@ -1265,14 +1265,14 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Bloc 1B : Fil de discussion interne ouvert suite à un Drop Match */}
           {activeThreadId && (
-            <div className="rounded-2xl bg-[#0D1018] border border-emerald-400/35 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+            <div className="rounded-2xl bg-white border border-[#0D9488]/30 p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E5F1]">
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-emerald-300">
+                  <p className="text-xs font-extrabold text-[#0F766E]">
                     Discussion interne Drop Match — {activeThread?.serviceType || 'Collaboration'}
                   </p>
                   {activeThread?.trackTitle && (
-                    <p className="text-[11px] text-[#94A3B8]">Titre : « {activeThread.trackTitle} »</p>
+                    <p className="text-[11px] text-[#3F445C]">Titre : « {activeThread.trackTitle} »</p>
                   )}
                 </div>
                 <button
@@ -1282,7 +1282,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     setActiveThread(null);
                   }}
                   aria-label="Fermer le fil de discussion"
-                  className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#94A3B8] hover:text-white flex items-center justify-center cursor-pointer"
+                  className="w-8 h-8 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1295,17 +1295,17 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                   (activeThread?.messages || []).map((m) => (
                     <div
                       key={m.id}
-                      className="rounded-xl bg-[#07090F] border border-white/[0.07] px-3.5 py-2.5 space-y-1"
+                      className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] px-3.5 py-2.5 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                        <span className="font-bold text-white">
+                        <span className="font-bold text-[#08051B]">
                           {m.senderName}{' '}
-                          <span className="text-sky-300 font-semibold">({m.senderRoleLabel})</span>
+                          <span className="text-[#0369A1] font-semibold">({m.senderRoleLabel})</span>
                         </span>
                         <time
                           dateTime={m.createdAtIso}
                           title={new Date(m.createdAtIso).toLocaleString('fr-FR')}
-                          className="text-[#8A93A8] tabular-nums"
+                          className="text-[#5E6582] tabular-nums"
                         >
                           {formatRelativeDateFr(m.createdAtIso)}
                         </time>
@@ -1317,21 +1317,21 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                             <div className="h-2.5 w-36 rounded bg-amber-300/40" />
                           </div>
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                            <span className="text-[11px] font-bold text-amber-200 inline-flex items-center gap-1">
+                            <span className="text-[11px] font-bold text-[#B45309] inline-flex items-center gap-1">
                               <Lock className="w-3 h-3" />
                               Message Pro flouté — passez Pro pour lire et répondre
                             </span>
                             <button
                               type="button"
                               onClick={onOpenProPlan}
-                              className="px-2.5 py-1 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-[10.5px] font-extrabold cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white text-[10.5px] font-extrabold cursor-pointer"
                             >
                               Passer Pro
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-[#E2E8F0] whitespace-pre-wrap">{m.body}</p>
+                        <p className="text-xs text-[#3F445C] whitespace-pre-wrap">{m.body}</p>
                       )}
                     </div>
                   ))
@@ -1339,8 +1339,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               </div>
 
               {activeThread?.hasLockedProMessages ? (
-                <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between gap-3">
-                  <p className="text-xs text-amber-200">
+                <div className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex items-center justify-between gap-3">
+                  <p className="text-xs text-[#B45309]">
                     Abonnement DROP Pro requis pour déchiffrer et répondre à ce fil de discussion.
                   </p>
                   <button
@@ -1358,7 +1358,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                     value={threadReply}
                     onChange={(e) => setThreadReply(e.target.value)}
                     placeholder="Écrivez votre réponse (disponibilités, tarif, idées)..."
-                    className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-emerald-400"
+                    className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#64748B] focus:outline-none focus:border-emerald-400"
                   />
                   <button
                     type="submit"
@@ -1375,18 +1375,18 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
           {/* Bloc 2 : Mes souhaits de collaboration déclarés & suivi temps réel */}
           {(rightSection === 'ALL' || rightSection === 'OUTGOING') && (
-          <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-3.5">
+          <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-white">
+              <h3 className="text-sm font-extrabold text-[#2E2A68]">
                 Suivi de mes Drop Matchs ({outgoingWishes.length})
               </h3>
-              <span className="text-[10.5px] text-[#8A93A8]">
+              <span className="text-[10.5px] text-[#5E6582]">
                 Accusés en temps réel : Envoyé → Reçu → Lu → Réponse
               </span>
             </div>
 
             {outgoingWishes.length === 0 ? (
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[#3F445C]">
                 Aucun professionnel déclaré pour l’instant. Recherchez un membre officiel DROP à gauche pour briser la glace et suivre sa réaction étape par étape.
               </p>
             ) : (
@@ -1429,50 +1429,50 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                   return (
                     <div
                       key={w.id}
-                      className="rounded-xl bg-[#07090F] border border-white/[0.08] p-3.5 space-y-2.5"
+                      className="rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] p-3.5 space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-extrabold text-white">{w.targetName}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px] font-semibold">
+                            <span className="text-xs font-extrabold text-[#08051B]">{w.targetName}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#EEF0F8] text-[#2E2A68] text-[10px] font-semibold">
                               {w.desiredRoleLabel}
                             </span>
                             {stage === 'CONVERSATION_STARTED' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-bold">
                                 <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                                 <span>Discussion ouverte</span>
                               </span>
                             ) : stage === 'MATCHED' ? (
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">
+                              <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-extrabold">
                                 Match Mutuel !
                               </span>
                             ) : stage === 'DECLINED' ? (
-                              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-300 text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-full bg-[#FFF0F4] border border-[#FF4775]/40 text-[#BE1847] text-[10px] font-bold">
                                 Décliné
                               </span>
                             ) : stage === 'DISCREET_WAITING' ? (
-                              <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                                 Confidentiel · En attente de réciprocité
                               </span>
                             ) : stage === 'VIEWED' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10px] font-bold">
                                 <Eye className="w-3 h-3" aria-hidden="true" />
                                 <span>Consulté par {w.targetName}</span>
                               </span>
                             ) : stage === 'DELIVERED' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10px] font-bold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[10px] font-bold">
                                 <CheckCheck className="w-3 h-3" aria-hidden="true" />
                                 <span>Reçu sur son espace</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] text-[#CBD5E1] text-[10px] font-semibold">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF0F8] text-[#2E2A68] text-[10px] font-semibold">
                                 <Check className="w-3 h-3" aria-hidden="true" />
                                 <span>Envoyé</span>
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-[#94A3B8]">
+                          <p className="text-[11px] text-[#3F445C]">
                             {w.trackTitle ? `Titre : « ${w.trackTitle} »` : 'Projet à venir'} ·{' '}
                             {formatRelativeDateFr(w.createdAtIso)}
                           </p>
@@ -1484,7 +1484,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                               type="button"
                               disabled={busyWishlistId === w.id}
                               onClick={() => void handleStartChat(w.id)}
-                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-[#E9FBF7] hover:bg-[#D2F7EE] border border-[#0D9488]/30 text-[#0F766E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Chat</span>
@@ -1495,7 +1495,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                             disabled={busyWishlistId === w.id}
                             onClick={() => void handleRemoveWish(w.id)}
                             aria-label={`Retirer le souhait pour ${w.targetName}`}
-                            className="min-w-[36px] min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer transition"
+                            className="min-w-[36px] min-h-[36px] rounded-xl bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer transition"
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
@@ -1504,13 +1504,13 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
 
                       {/* Suivi visuel détaillé en 4 étapes */}
                       {stage === 'DISCREET_WAITING' ? (
-                        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/[0.05] text-[10.5px] text-[#94A3B8]">
-                          <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E2E5F1] text-[10.5px] text-[#5E6582]">
+                          <span className="inline-flex items-center gap-1 text-[#0F766E] font-semibold">
                             <Check className="w-3 h-3" aria-hidden="true" />
                             Enregistré ({formatRelativeDateFr(w.createdAtIso)})
                           </span>
                           <span aria-hidden="true">→</span>
-                          <span className="inline-flex items-center gap-1 text-sky-300">
+                          <span className="inline-flex items-center gap-1 text-[#0369A1]">
                             <EyeOff className="w-3 h-3" aria-hidden="true" />
                             Invisible tant que {w.targetName} ne vous cite pas à son tour
                           </span>
@@ -1518,13 +1518,13 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                       ) : (
                         <ol
                           aria-label={`Suivi du signal vers ${w.targetName}`}
-                          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.05] text-[10px]"
+                          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-[#E2E5F1] text-[10px]"
                         >
                           <li
                             title={`Envoyé le ${new Date(w.createdAtIso).toLocaleString('fr-FR')}`}
-                            className="px-2 py-1 rounded-lg bg-white/[0.05] border border-white/10 text-[#E2E8F0] flex items-center gap-1 font-semibold"
+                            className="px-2 py-1 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1] text-[#2E2A68] flex items-center gap-1 font-semibold"
                           >
-                            <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                            <Check className="w-3 h-3 text-[#0D9488] shrink-0" aria-hidden="true" />
                             <span className="truncate">Envoyé</span>
                           </li>
                           <li
@@ -1535,8 +1535,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                             }
                             className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
                               isDelivered
-                                ? 'bg-amber-400/10 border-amber-400/30 text-amber-200 font-semibold'
-                                : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                                ? 'bg-[#FEF6E4] border-[#F59E0B]/40 text-[#B45309] font-semibold'
+                                : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#64748B]'
                             }`}
                           >
                             <CheckCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -1552,8 +1552,8 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                             }
                             className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
                               isViewed
-                                ? 'bg-sky-500/15 border-sky-400/35 text-sky-300 font-semibold'
-                                : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                                ? 'bg-[#ECFAFE] border-[#35CCF0]/55 text-[#0369A1] font-semibold'
+                                : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#64748B]'
                             }`}
                           >
                             <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -1567,10 +1567,10 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                             }
                             className={`px-2 py-1 rounded-lg border flex items-center gap-1 ${
                               stage === 'DECLINED'
-                                ? 'bg-rose-500/15 border-rose-400/35 text-rose-300 font-semibold'
+                                ? 'bg-[#FFF0F4] border-[#FF4775]/40 text-[#BE1847] font-semibold'
                                 : isResponded
-                                  ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 font-semibold'
-                                  : 'bg-white/[0.02] border-white/[0.05] text-[#64748B]'
+                                  ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E] font-semibold'
+                                  : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#64748B]'
                             }`}
                           >
                             {stage === 'DECLINED' ? (
@@ -1620,26 +1620,26 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
               exit={prefersReducedMotion ? { scale: 1 } : { scale: 0.94, y: 12, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 320, damping: 24 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-3xl bg-[#0B0E17] border border-emerald-400/45 p-6 text-center space-y-5 shadow-2xl"
+              className="w-full max-w-md rounded-3xl bg-white border border-emerald-400/45 p-6 text-center space-y-5 shadow-2xl"
             >
               <motion.div
                 initial={prefersReducedMotion ? { scale: 1 } : { scale: 0.7 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.08 }}
-                className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center text-emerald-300"
+                className="w-16 h-16 mx-auto rounded-2xl bg-[#E9FBF7] border border-emerald-400/45 flex items-center justify-center text-[#0F766E]"
               >
                 <Handshake className="w-8 h-8" aria-hidden="true" />
               </motion.div>
 
               <div className="space-y-1.5">
-                <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black uppercase tracking-wider">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[11px] font-black uppercase tracking-wider">
                   Match Mutuel Confirmé
                 </span>
-                <h3 className="text-xl font-black text-white">
+                <h3 className="text-xl font-black text-[#2E2A68]">
                   Vous et {celebrationMatch.partnerName} voulez collaborer
                 </h3>
-                <p className="text-xs text-[#CBD5E1]">
-                  Projet : <strong className="text-amber-300">{celebrationMatch.roleLabel}</strong>
+                <p className="text-xs text-[#3F445C]">
+                  Projet : <strong className="text-[#B45309]">{celebrationMatch.roleLabel}</strong>
                   {celebrationMatch.trackTitle ? ` — « ${celebrationMatch.trackTitle} »` : ''}
                 </p>
               </div>
@@ -1656,7 +1656,7 @@ export const PartnerCollaborationMatchHub: React.FC<PartnerCollaborationMatchHub
                 <button
                   type="button"
                   onClick={() => setCelebrationMatch(null)}
-                  className="w-full sm:w-auto min-h-[46px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#CBD5E1] cursor-pointer transition"
+                  className="w-full sm:w-auto min-h-[46px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#2E2A68] cursor-pointer transition"
                 >
                   Plus tard
                 </button>

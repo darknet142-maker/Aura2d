@@ -141,21 +141,21 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3 font-mono">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3 font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E5F1] pb-2.5">
         <div className="flex items-center gap-2">
           <DropDeviceLaptopIcon className="w-4 h-4 shrink-0" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
             Appareils Réels Détectés &amp; Sessions ({devices.length})
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#07090E] border border-white/[0.08]">
+          <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1]">
             <button
               type="button"
               onClick={() => setScope('USER')}
               className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
-                scope === 'USER' ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+                scope === 'USER' ? 'bg-[#5448EE] text-white' : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               Ce compte ({userDevices.length})
@@ -164,13 +164,13 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
               type="button"
               onClick={() => setScope('ALL')}
               className={`px-2 py-1 rounded-md text-[10px] font-bold cursor-pointer transition ${
-                scope === 'ALL' ? 'bg-sky-500 text-[#080A0F]' : 'text-[#A3A9BA] hover:text-white'
+                scope === 'ALL' ? 'bg-sky-500 text-[#080A0F]' : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               Tous comptes ({allPlatformDevices.length})
             </button>
           </div>
-          <span className="text-[10px] text-emerald-400 font-bold inline-flex items-center gap-1">
+          <span className="text-[10px] text-[#0D9488] font-bold inline-flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Télémétrie Réelle</span>
           </span>
@@ -178,7 +178,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             type="button"
             onClick={() => void loadRealDevices()}
             aria-label="Actualiser la liste des appareils"
-            className="min-h-[32px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-[10px] text-[#E2E8F0] inline-flex items-center gap-1 cursor-pointer transition"
+            className="min-h-[32px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[10px] text-[#2E2A68] inline-flex items-center gap-1 cursor-pointer transition"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span className="hidden sm:inline">Actualiser</span>
@@ -189,7 +189,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-200"
+          className="p-3 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-[11px] text-[#BE1847]"
         >
           {errorMsg}
         </div>
@@ -198,11 +198,11 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
       {loading ? (
         <ListRowsSkeleton rows={3} label="Chargement des empreintes matérielles réelles..." />
       ) : devices.length === 0 ? (
-        <div className="p-5 rounded-xl bg-[#07090E] border border-dashed border-white/[0.1] text-center space-y-1">
-          <p className="text-xs font-bold text-[#F5F2EB]">
+        <div className="p-5 rounded-xl bg-[#EEF0F8] border border-dashed border-[#D5DAEE] text-center space-y-1">
+          <p className="text-xs font-bold text-[#3F445C]">
             Aucun appareil encore enregistré pour cet utilisateur
           </p>
-          <p className="text-[11px] text-[#A3A9BA]">
+          <p className="text-[11px] text-[#3F445C]">
             Dès la prochaine connexion de {user.name}, le modèle exact, l&apos;OS, le GPU, l&apos;écran et le navigateur s&apos;afficheront ici automatiquement.
           </p>
         </div>
@@ -230,10 +230,10 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
             return (
               <div
                 key={dev.id}
-                className="p-3.5 rounded-xl bg-[#07090E] border border-white/[0.06] flex flex-wrap items-start justify-between gap-3 text-xs"
+                className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-start justify-between gap-3 text-xs"
               >
                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                  <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] shrink-0">
+                  <div className="p-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] shrink-0">
                     {dev.deviceType === 'MOBILE' || dev.deviceType === 'TABLET' ? (
                       <DropDevicePhoneIcon className="w-5 h-5" />
                     ) : (
@@ -242,16 +242,16 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-[#F8FAFC] break-words">
+                      <span className="font-bold text-[#08051B] break-words">
                         {dev.deviceLabel}
                       </span>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
                           dev.status === 'AUTHORIZED'
                             ? isOnlineNow
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                              : 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30'
-                            : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                              ? 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
+                              : 'bg-[#ECFAFE] text-[#0284C7] border-cyan-400/30'
+                            : 'bg-[#FFF0F4] text-[#BE1847] border-[#FF4775]/40'
                         }`}
                       >
                         {dev.status === 'REVOKED'
@@ -262,34 +262,34 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
                       </span>
                     </div>
 
-                    <p className="text-[11px] text-[#CBD5E1] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <p className="text-[11px] text-[#3F445C] flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span>{osLine}</span>
                       <span aria-hidden="true">•</span>
                       <span>{browserLine}</span>
                       {dev.deviceModel && (
                         <>
                           <span aria-hidden="true">•</span>
-                          <span className="text-amber-300">{dev.deviceModel}</span>
+                          <span className="text-[#B45309]">{dev.deviceModel}</span>
                         </>
                       )}
                     </p>
 
                     {dev.gpuRenderer && (
-                      <p className="text-[10px] text-[#A3A9BA] flex items-center gap-1.5">
-                        <Cpu className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />
+                      <p className="text-[10px] text-[#3F445C] flex items-center gap-1.5">
+                        <Cpu className="w-3 h-3 text-[#D97706] shrink-0" aria-hidden="true" />
                         <span className="truncate">GPU : {dev.gpuRenderer}</span>
                       </p>
                     )}
 
                     {hwSpecs && (
-                      <p className="text-[10px] text-[#8A93A8] flex items-center gap-1.5">
-                        <Monitor className="w-3 h-3 text-cyan-400 shrink-0" aria-hidden="true" />
+                      <p className="text-[10px] text-[#5E6582] flex items-center gap-1.5">
+                        <Monitor className="w-3 h-3 text-[#0284C7] shrink-0" aria-hidden="true" />
                         <span>{hwSpecs}</span>
                       </p>
                     )}
 
-                    <p className="text-[10px] text-[#8A93A8] flex flex-wrap items-center gap-1.5">
-                      <Globe className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                    <p className="text-[10px] text-[#5E6582] flex flex-wrap items-center gap-1.5">
+                      <Globe className="w-3 h-3 text-[#0D9488] shrink-0" aria-hidden="true" />
                       <span>
                         {dev.geoLabel} • IP : {dev.ipMasked} • Vu : {formatRelativeSeen(dev.lastSeenAtIso)}
                       </span>
@@ -303,7 +303,7 @@ export const AuditorDevicesTable: React.FC<AuditorDevicesTableProps> = ({
                       type="button"
                       disabled={revokingId === dev.id}
                       onClick={() => void handleRevoke(dev.id)}
-                      className="min-h-[36px] px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-50 border border-rose-500/30 text-rose-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
+                      className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[#FFF0F4] hover:bg-[#FFE0E9] disabled:opacity-50 border border-[#FF4775]/40 text-[#BE1847] text-[10px] font-bold flex items-center gap-1 cursor-pointer transition"
                       title="Révoquer l'appareil et invalider la clé DRM locale"
                     >
                       <Trash2 className="w-3 h-3" aria-hidden="true" />

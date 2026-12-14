@@ -36,7 +36,7 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
       icon: (
         <span className="inline-flex items-center gap-1.5">
           <PresenceIndicatorLed isOnline={activeListenersCount > 0} size="sm" />
-          <Users className="w-4 h-4 text-[#A3A9BA]" />
+          <Users className="w-4 h-4 text-[#5E6582]" />
         </span>
       ),
     },
@@ -49,7 +49,7 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
       deltaColor: todayStreamsCount > 0 ? 'text-emerald-400' : 'text-[#A3A9BA]',
       footerLabel: `${organicStreams.toLocaleString('fr-FR')} Org.`,
       footerHighlight: `${sponsoredStreams.toLocaleString('fr-FR')} Spon.`,
-      icon: <Activity className="w-4 h-4 text-[#A3A9BA]" />,
+      icon: <Activity className="w-4 h-4 text-[#5E6582]" />,
     },
     {
       id: 'tokens',
@@ -60,7 +60,7 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
       deltaColor: distributedTokensCount > 0 ? 'text-amber-400' : 'text-[#A3A9BA]',
       footerLabel: 'Budget Partenaires',
       footerHighlight: '100% Sponsorisé',
-      icon: <Coins className="w-4 h-4 text-amber-400" />,
+      icon: <Coins className="w-4 h-4 text-[#D97706]" />,
     },
     {
       id: 'finance',
@@ -71,7 +71,7 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
       deltaColor: 'text-[#A3A9BA]',
       footerLabel: 'Streams Sponsorisés',
       footerHighlight: 'Exclus Droits Auteur',
-      icon: <DollarSign className="w-4 h-4 text-[#A3A9BA]" />,
+      icon: <DollarSign className="w-4 h-4 text-[#5E6582]" />,
     },
   ];
 
@@ -83,17 +83,17 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
           whileHover={{ y: -2 }}
           transition={SPRING_SNAPPY}
           onClick={() => onNavigateToSpace(kpi.spaceId)}
-          className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] hover:border-white/20 shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col justify-between cursor-pointer group transition-colors"
+          className="p-4 rounded-2xl bg-white border border-[#E2E5F1] hover:border-[#5448EE]/45 shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col justify-between cursor-pointer group transition-colors"
           title={`Accéder à l'espace : ${kpi.spaceId}`}
         >
-          <div className="flex items-center justify-between text-[#A3A9BA]">
+          <div className="flex items-center justify-between text-[#5E6582]">
             <span className="text-[11px] font-mono uppercase tracking-wider">{kpi.label}</span>
-            <div className="p-1.5 rounded-lg border border-white/10 bg-white/5">
+            <div className="p-1.5 rounded-lg border border-[#E2E5F1] bg-[#F4F5FA]">
               {kpi.icon}
             </div>
           </div>
           <div className="my-2.5 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-mono font-black text-[#F8FAFC] tabular-nums">
+            <span className="text-2xl font-mono font-black text-[#08051B] tabular-nums">
               {kpi.value}
             </span>
             <span className={`text-[11px] font-mono font-bold flex items-center tabular-nums ${kpi.deltaColor}`}>
@@ -101,11 +101,11 @@ export const OverviewTelemetryKpiBar: React.FC<OverviewTelemetryKpiBarProps> = (
               {kpi.delta}
             </span>
           </div>
-          <div className="pt-2 border-t border-white/[0.05] flex items-center justify-between text-[10.5px] font-mono">
-            <span className="text-[#A3A9BA] truncate">{kpi.footerLabel}</span>
+          <div className="pt-2 border-t border-[#E2E5F1] flex items-center justify-between text-[10.5px] font-mono">
+            <span className="text-[#5E6582] truncate">{kpi.footerLabel}</span>
             <div className="flex items-center gap-1">
-              <span className="text-white/80 font-semibold truncate">{kpi.footerHighlight}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-[#A3A9BA] group-hover:text-white shrink-0" />
+              <span className="text-[#08051B]/80 font-semibold truncate">{kpi.footerHighlight}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#08051B] shrink-0" />
             </div>
           </div>
         </motion.div>

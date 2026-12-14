@@ -50,17 +50,17 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
   const totalMissionsTokens = missions.reduce((sum, m) => sum + m.tokensEarned, 0);
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
         <div className="flex items-center gap-2">
-          <Award className="w-4 h-4 text-amber-400" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+          <Award className="w-4 h-4 text-[#D97706]" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
             Missions Partenaires Réalisées ({missions.length})
           </h3>
         </div>
         <div className="flex items-center gap-1.5 text-xs">
-          <span className="text-[#A3A9BA]">Total Gagné :</span>
-          <span className="text-amber-400 font-black tabular-nums">+{totalMissionsTokens} JTN</span>
+          <span className="text-[#5E6582]">Total Gagné :</span>
+          <span className="text-[#D97706] font-black tabular-nums">+{totalMissionsTokens} JTN</span>
         </div>
       </div>
 
@@ -68,22 +68,22 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
         {missions.map((m) => (
           <div
             key={m.id}
-            className="p-3 rounded-xl bg-[#07090E] border border-white/[0.05] flex flex-wrap items-center justify-between gap-3 text-xs"
+            className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3 text-xs"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
+              <div className="p-2 rounded-lg bg-[#FEF6E4] border border-amber-500/20 text-[#D97706] shrink-0">
                 <Coins className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-[#F8FAFC] truncate">{m.title}</span>
-                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-white/5 border border-white/10 text-emerald-400">
+                  <span className="font-bold text-[#08051B] truncate">{m.title}</span>
+                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#F4F5FA] border border-[#E2E5F1] text-[#0D9488]">
                     Complétée
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[10px] text-[#A3A9BA] mt-0.5">
+                <div className="flex items-center gap-2 text-[10px] text-[#5E6582] mt-0.5">
                   <span className="flex items-center gap-1">
-                    <Building2 className="w-3 h-3 text-cyan-400" />
+                    <Building2 className="w-3 h-3 text-[#0284C7]" />
                     {m.partnerName}
                   </span>
                   <span>•</span>
@@ -91,7 +91,7 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
                   {m.ecgValidationSec > 0 && (
                     <>
                       <span>•</span>
-                      <span className="text-emerald-400 font-bold">ECG {m.ecgValidationSec}s</span>
+                      <span className="text-[#0D9488] font-bold">ECG {m.ecgValidationSec}s</span>
                     </>
                   )}
                 </div>
@@ -99,7 +99,7 @@ export const UserCompletedMissionsCard: React.FC<UserCompletedMissionsCardProps>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black text-xs tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] font-black text-xs tabular-nums">
                 +{m.tokensEarned} JTN
               </span>
             </div>

@@ -275,20 +275,20 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
       : 0;
 
   return (
-    <section className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-5">
+    <section className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-            <UploadCloud className="w-4 h-4 text-amber-400" aria-hidden="true" />
+          <h3 className="text-sm sm:text-base font-black text-[#2E2A68] flex items-center gap-2">
+            <UploadCloud className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
             <span>Mon Catalogue de Démos (Extraits 30s &amp; Liens YouTube)</span>
           </h3>
-          <p className="text-xs text-[#94A3B8] max-w-2xl">
+          <p className="text-xs text-[#3F445C] max-w-2xl">
             {preset.demoUploadHint} Uploadez un extrait compressé 30s (Audio Opus, Vidéo 720p, Visuel WebP) ou ajoutez un lien YouTube qui se lit directement dans DROP sans quitter l’application.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] border border-white/10 text-[11px] font-bold text-[#E2E8F0]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[11px] font-bold text-[#2E2A68]">
             {isProActive && <DropProDBadge size={14} />}
             <span>
               {quota.usedCount} / {quota.maxAllowed} démos
@@ -298,7 +298,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
             <button
               type="button"
               onClick={onOpenProPlan}
-              className="px-3 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-[11px] font-extrabold text-white cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-[11px] font-extrabold text-white cursor-pointer"
             >
               Passer à 12 démos Pro
             </button>
@@ -309,10 +309,10 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
       {/* Formulaire d'upload & découpe 30s */}
       <form
         onSubmit={handlePublishDemo}
-        className="p-4 rounded-2xl bg-[#07090F] border border-white/[0.08] space-y-3.5"
+        className="p-4 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-3.5"
       >
         {errorMsg && (
-          <div role="alert" className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
+          <div role="alert" className="p-3 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-xs text-[#BE1847]">
             {errorMsg}
           </div>
         )}
@@ -328,8 +328,8 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
             aria-pressed={sourceMode === 'UPLOAD_30S'}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition ${
               sourceMode === 'UPLOAD_30S'
-                ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                : 'bg-[#0D1018] border-white/10 text-[#94A3B8] hover:text-white'
+                ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <UploadCloud className="w-3.5 h-3.5" aria-hidden="true" />
@@ -344,8 +344,8 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
             aria-pressed={sourceMode === 'YOUTUBE'}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition ${
               sourceMode === 'YOUTUBE'
-                ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                : 'bg-[#0D1018] border-white/10 text-[#94A3B8] hover:text-white'
+                ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -356,7 +356,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {sourceMode === 'UPLOAD_30S' ? (
             <div className="space-y-1.5">
-              <label htmlFor={fileInputId} className="block text-xs font-bold text-[#CBD5E1]">
+              <label htmlFor={fileInputId} className="block text-xs font-bold text-[#2E2A68]">
                 Fichier démo (Audio, Vidéo ou Image — 30s max)
               </label>
               <input
@@ -364,10 +364,10 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
                 type="file"
                 accept="audio/*,video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp"
                 onChange={(e) => void handleFilePicked(e)}
-                className="w-full text-xs text-[#CBD5E1] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer"
+                className="w-full text-xs text-[#2E2A68] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#EEF0F8] file:text-[#08051B] hover:file:bg-[#DCE0F2] cursor-pointer"
               />
               {selectedFile && probe && (
-                <p className="text-[11px] text-emerald-300 font-semibold">
+                <p className="text-[11px] text-[#0F766E] font-semibold">
                   {probe.mediaKind === 'AUDIO'
                     ? 'Audio'
                     : probe.mediaKind === 'VIDEO'
@@ -380,7 +380,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label htmlFor={youtubeInputId} className="block text-xs font-bold text-[#CBD5E1]">
+              <label htmlFor={youtubeInputId} className="block text-xs font-bold text-[#2E2A68]">
                 Lien vidéo YouTube officiel
               </label>
               <input
@@ -389,12 +389,12 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
                 value={youtubeUrl}
                 onChange={(e) => setYoutubeUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."
-                className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                className="w-full min-h-[42px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
               />
               {youtubeUrl.trim().length > 0 && (
                 <p
                   className={`text-[11px] font-semibold ${
-                    parsedYoutubeId ? 'text-emerald-300' : 'text-rose-300'
+                    parsedYoutubeId ? 'text-[#0F766E]' : 'text-[#BE1847]'
                   }`}
                 >
                   {parsedYoutubeId
@@ -406,7 +406,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
           )}
 
           <div className="space-y-1.5">
-            <label htmlFor={titleInputId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={titleInputId} className="block text-xs font-bold text-[#2E2A68]">
               Titre de la démo
             </label>
             <input
@@ -415,14 +415,14 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex : Clip Officiel Afropop 4K, Beat Ntcham 118 BPM, Showreel 2026…"
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
         </div>
 
         {/* Aperçu instantané YouTube in-app avant publication */}
         {sourceMode === 'YOUTUBE' && parsedYoutubeId && (
-          <div className="rounded-xl overflow-hidden border border-white/10 bg-black aspect-video max-w-md">
+          <div className="rounded-xl overflow-hidden border border-[#E2E5F1] bg-black aspect-video max-w-md">
             <iframe
               src={buildYoutubeEmbedUrl(parsedYoutubeId)}
               title="Aperçu vidéo YouTube dans DROP"
@@ -435,13 +435,13 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
 
         {/* Sélecteur d'extrait 30s si le média source dépasse 30 secondes */}
         {probe && maxTrimStart > 0 && (
-          <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 space-y-2">
+          <div className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-amber-200 inline-flex items-center gap-1.5">
+              <span className="font-bold text-[#B45309] inline-flex items-center gap-1.5">
                 <Scissors className="w-3.5 h-3.5" />
                 <span>Découpe automatique 30s : choisissez votre meilleur passage</span>
               </span>
-              <span className="font-mono font-bold text-white tabular-nums">
+              <span className="font-mono font-bold text-[#08051B] tabular-nums">
                 {trimStartSec}s → {Math.min(probe.durationSeconds, trimStartSec + PRO_DEMO_MAX_DURATION_SECONDS)}s
               </span>
             </div>
@@ -459,7 +459,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label htmlFor={tagInputId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={tagInputId} className="block text-xs font-bold text-[#2E2A68]">
               Tag / Spécialité (optionnel)
             </label>
             <input
@@ -468,11 +468,11 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
               value={demoTag}
               onChange={(e) => setDemoTag(e.target.value)}
               placeholder="Ex : Avant/Après, Clip 4K, Afropop, Ntcham, Shoot Studio…"
-              className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+              className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor={descInputId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={descInputId} className="block text-xs font-bold text-[#2E2A68]">
               Note rapide (matériel, style, rôle)
             </label>
             <input
@@ -481,20 +481,20 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ex : Tourné à la Sony FX3 + étalonnage DaVinci, livré en 10 jours"
-              className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+              className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
         </div>
 
         {uploading && (
           <div className="space-y-1.5">
-            <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-2 rounded-full bg-[#EEF0F8] overflow-hidden">
               <div
                 className="h-full bg-gradient-to-r from-[#DE1B34] to-[#F4C97A] transition-all duration-300"
                 style={{ width: `${Math.max(8, compressProgress)}%` }}
               />
             </div>
-            <p className="text-[11px] text-amber-200 font-semibold">
+            <p className="text-[11px] text-[#B45309] font-semibold">
               Découpe 30s &amp; compression intelligente haute qualité en cours… {compressProgress}%
             </p>
           </div>
@@ -506,7 +506,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
             uploading ||
             (sourceMode === 'UPLOAD_30S' ? !selectedFile : !parsedYoutubeId)
           }
-          className="min-h-[44px] px-5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
+          className="min-h-[44px] px-5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
         >
           {uploading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -527,7 +527,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
       {loading ? (
         <CardsGridSkeleton count={4} label="Chargement de votre catalogue de démos..." />
       ) : demos.length === 0 ? (
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-xs text-[#3F445C]">
           Aucune démo publiée. Ajoutez au moins 1 extrait de 30 secondes pour donner immédiatement confiance aux artistes et professionnels qui consultent votre profil.
         </p>
       ) : (
@@ -535,34 +535,34 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
           {demos.map((d) => (
             <div
               key={d.id}
-              className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.08] flex items-center justify-between gap-3"
+              className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between gap-3"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {d.mediaKind === 'AUDIO' ? (
-                    <Music2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                    <Music2 className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
                   ) : d.mediaKind === 'VIDEO' ? (
-                    <Film className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                    <Film className="w-3.5 h-3.5 text-[#0369A1] shrink-0" />
                   ) : d.mediaKind === 'YOUTUBE' ? (
                     <Play className="w-3.5 h-3.5 text-[#FF4D64] shrink-0" />
                   ) : (
-                    <ImageIcon className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                    <ImageIcon className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
                   )}
-                  <span className="text-xs font-extrabold text-white truncate">{d.title}</span>
+                  <span className="text-xs font-extrabold text-[#08051B] truncate">{d.title}</span>
                   {d.mediaKind === 'YOUTUBE' ? (
-                    <span className="px-1.5 py-0.5 rounded bg-[#DE1B34]/20 text-rose-200 text-[10px] font-bold">
+                    <span className="px-1.5 py-0.5 rounded bg-[#E4E0FC] text-[#BE1847] text-[10px] font-bold">
                       YouTube In-App
                     </span>
                   ) : d.durationSeconds > 0 ? (
-                    <span className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-bold text-[#CBD5E1]">
+                    <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[10px] font-bold text-[#2E2A68]">
                       {d.durationSeconds}s
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-[#94A3B8] flex items-center gap-2 flex-wrap">
+                <p className="text-[11px] text-[#3F445C] flex items-center gap-2 flex-wrap">
                   {d.mediaKind !== 'YOUTUBE' && (
                     <>
-                      <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                      <span className="inline-flex items-center gap-1 text-[#0F766E] font-semibold">
                         <CheckCircle2 className="w-3 h-3" />
                         {formatBytesReadable(d.compressedSizeBytes)}
                         {d.savedPercent > 0 ? ` (-${d.savedPercent}%)` : ''}
@@ -574,7 +574,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
                   {d.demoTag && (
                     <>
                       <span>•</span>
-                      <span className="text-sky-300">{d.demoTag}</span>
+                      <span className="text-[#0369A1]">{d.demoTag}</span>
                     </>
                   )}
                 </p>
@@ -585,7 +585,7 @@ export const ProDemoCatalogManager: React.FC<ProDemoCatalogManagerProps> = ({
                 disabled={deletingId === d.id}
                 onClick={() => void handleDeleteDemo(d.id)}
                 aria-label={`Supprimer la démo ${d.title}`}
-                className="min-w-[36px] min-h-[36px] rounded-xl bg-white/[0.05] hover:bg-rose-500/20 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer transition shrink-0"
+                className="min-w-[36px] min-h-[36px] rounded-xl bg-[#EEF0F8] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer transition shrink-0"
               >
                 {deletingId === d.id ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

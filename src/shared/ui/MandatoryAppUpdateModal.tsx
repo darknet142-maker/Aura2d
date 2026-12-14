@@ -107,6 +107,7 @@ export const MandatoryAppUpdateModal: React.FC<MandatoryAppUpdateModalProps> = (
         aria-labelledby="drop-mandatory-update-title"
         aria-describedby="drop-mandatory-update-desc"
         data-testid="drop-mandatory-update-modal"
+        data-dark-surface="true"
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={SPRING_DRAWER}

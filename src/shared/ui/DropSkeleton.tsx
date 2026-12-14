@@ -12,7 +12,7 @@ export interface SkeletonBlockProps {
 export const DropSkeletonBlock: React.FC<SkeletonBlockProps> = ({ className = '' }) => (
   <div
     aria-hidden="true"
-    className={`drop-skeleton-shimmer rounded-xl bg-white/[0.06] border border-white/[0.04] ${className}`}
+    className={`drop-skeleton-shimmer rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] ${className}`}
   />
 );
 
@@ -45,11 +45,11 @@ export const AppScreenSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="flex-1 w-full h-full min-h-[100dvh] bg-[#080A0F] flex items-center justify-center overflow-hidden"
+    className="flex-1 w-full h-full min-h-[100dvh] bg-[#F4F5FA] flex items-center justify-center overflow-hidden"
   >
     <div className="w-full h-full lg:max-w-[1460px] lg:h-[94dvh] lg:px-6 flex items-center justify-center lg:gap-5">
       {/* DECK GAUCHE — Structure exacte du Lecteur 3D */}
-      <div className="w-full max-w-[450px] lg:w-[440px] lg:shrink-0 h-full flex flex-col justify-between px-4 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:rounded-[28px] lg:bg-[#0B0E16]/90 lg:border lg:border-white/[0.08]">
+      <div className="w-full max-w-[450px] lg:w-[440px] lg:shrink-0 h-full flex flex-col justify-between px-4 sm:px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] lg:rounded-[28px] lg:bg-[#F4F5FA]/90 lg:border lg:border-[#E2E5F1]">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 shrink-0">
           <div className="flex items-center gap-1.5">
             <DropSkeletonBlock className="w-11 sm:w-24 h-11 rounded-full" />
@@ -113,8 +113,8 @@ export const AppScreenSkeleton: React.FC<{ label?: string }> = ({
       </div>
 
       {/* DECK DROIT DESKTOP — Console Central */}
-      <div className="hidden lg:flex flex-1 h-full rounded-[28px] bg-[#080A0F]/85 border border-white/[0.08] p-5 flex-col justify-between gap-4 overflow-hidden">
-        <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
+      <div className="hidden lg:flex flex-1 h-full rounded-[28px] bg-[#F4F5FA]/85 border border-[#E2E5F1] p-5 flex-col justify-between gap-4 overflow-hidden">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E2E5F1]">
           <div className="flex items-center gap-2.5">
             <DropSkeletonBlock className="w-20 h-6 rounded-full" />
             <DropSkeletonBlock className="w-16 h-5 rounded-md" />
@@ -154,9 +154,9 @@ export const AuthPortalSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="flex-1 w-full min-h-[100dvh] bg-[#090412] flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24"
+    className="flex-1 w-full min-h-[100dvh] bg-white flex flex-col justify-end lg:justify-center lg:items-end px-4 pb-6 pt-20 sm:px-8 sm:pb-10 lg:py-10 lg:px-14 xl:px-24"
   >
-    <div className="w-full max-w-[404px] mx-auto lg:mx-0 rounded-[28px] bg-[#0E0C14]/90 border border-amber-400/20 p-5 sm:p-6 space-y-5">
+    <div className="w-full max-w-[404px] mx-auto lg:mx-0 rounded-[28px] bg-white/90 border border-amber-400/20 p-5 sm:p-6 space-y-5">
       {/* Haut : portrait buste gauche + marque/titre droite */}
       <div className="grid grid-cols-[120px_1fr] items-center gap-4 pt-2">
         <DropSkeletonBlock className="w-[120px] h-[132px] rounded-2xl" />
@@ -188,7 +188,7 @@ export const AuthPortalSkeleton: React.FC<{ label?: string }> = ({
       </div>
 
       {/* Lien inscription + Signature entité */}
-      <div className="space-y-3 pt-2 border-t border-white/[0.06] flex flex-col items-center">
+      <div className="space-y-3 pt-2 border-t border-[#E2E5F1] flex flex-col items-center">
         <DropSkeletonBlock className="w-56 h-3.5 rounded" />
         <DropSkeletonBlock className="w-44 h-3 rounded" />
       </div>
@@ -226,7 +226,7 @@ export const CentralTabSkeleton: React.FC<{ nested?: boolean }> = ({ nested = fa
 
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {Array.from({ length: 6 }).map((_, idx) => (
-        <div key={idx} className="rounded-2xl bg-white/[0.02] border border-white/[0.05] p-2 space-y-2">
+        <div key={idx} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-2 space-y-2">
           <DropSkeletonBlock className="aspect-square w-full rounded-xl" />
           <DropSkeletonBlock className="h-3.5 w-4/5 rounded" />
           <div className="flex items-center justify-between gap-2">
@@ -252,7 +252,7 @@ export const CentralRankingsSkeleton: React.FC = () => (
     </div>
     <div className="grid grid-cols-3 gap-2.5">
       {Array.from({ length: 3 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3 flex flex-col items-center gap-2">
+        <div key={i} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3 flex flex-col items-center gap-2">
           <DropSkeletonBlock className="w-7 h-5 rounded-full" />
           <DropSkeletonBlock className="w-16 h-16 rounded-2xl" />
           <DropSkeletonBlock className="w-4/5 h-3 rounded" />
@@ -262,7 +262,7 @@ export const CentralRankingsSkeleton: React.FC = () => (
     </div>
     <div className="space-y-2">
       {Array.from({ length: 5 }).map((_, idx) => (
-        <div key={idx} className="rounded-2xl bg-white/[0.02] border border-white/[0.05] p-2.5 flex items-center gap-3">
+        <div key={idx} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-2.5 flex items-center gap-3">
           <DropSkeletonBlock className="w-7 h-7 rounded-lg shrink-0" />
           <DropSkeletonBlock className="w-11 h-11 rounded-xl shrink-0" />
           <div className="flex-1 space-y-1.5 min-w-0">
@@ -282,14 +282,14 @@ export const CentralRankingsSkeleton: React.FC = () => (
  */
 export const CentralAwardsSkeleton: React.FC = () => (
   <div role="status" aria-live="polite" aria-label="Chargement des Awards" className="space-y-4 py-1">
-    <div className="rounded-2xl bg-white/[0.03] border border-amber-400/15 p-4 space-y-2.5">
+    <div className="rounded-2xl bg-[#F4F5FA] border border-amber-400/15 p-4 space-y-2.5">
       <DropSkeletonBlock className="w-28 h-4 rounded-full" />
       <DropSkeletonBlock className="w-3/4 h-6 rounded-lg" />
       <DropSkeletonBlock className="w-full h-3.5 rounded" />
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3.5 space-y-3">
+        <div key={i} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 space-y-3">
           <div className="flex items-center justify-between">
             <DropSkeletonBlock className="w-32 h-4 rounded" />
             <DropSkeletonBlock className="w-8 h-8 rounded-full" />
@@ -327,13 +327,13 @@ export const CentralFilSkeleton: React.FC = () => (
           </div>
         ))}
       </div>
-      <div className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/25 p-3 flex items-center gap-3">
+      <div className="rounded-[22px] bg-white border border-[#E5B857]/25 p-3 flex items-center gap-3">
         <DropSkeletonBlock className="w-10 h-10 rounded-full shrink-0" />
         <DropSkeletonBlock className="h-10 flex-1 rounded-full" />
         <DropSkeletonBlock className="w-24 h-10 rounded-full shrink-0" />
       </div>
       {Array.from({ length: 2 }).map((_, idx) => (
-        <div key={idx} className="rounded-[24px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-3.5">
+        <div key={idx} className="rounded-[24px] bg-white border border-[#E5B857]/25 p-4 space-y-3.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-1">
               <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
@@ -346,7 +346,7 @@ export const CentralFilSkeleton: React.FC = () => (
           </div>
           <DropSkeletonBlock className="w-4/5 h-4 rounded" />
           <DropSkeletonBlock className="w-full max-w-[420px] mx-auto aspect-square rounded-[20px]" />
-          <div className="rounded-[18px] bg-[#10121A] border border-white/[0.06] p-3.5 space-y-3">
+          <div className="rounded-[18px] bg-[#EEF0F8] border border-[#E2E5F1] p-3.5 space-y-3">
             <div className="flex items-center gap-3">
               <DropSkeletonBlock className="w-14 h-14 rounded-xl shrink-0" />
               <div className="space-y-1.5 flex-1">
@@ -372,7 +372,7 @@ export const CentralFilSkeleton: React.FC = () => (
 
     {/* Squelette de la 2e colonne (Sidebar Découverte & Studio 1080×1080) */}
     <div className="hidden md:block space-y-3.5">
-      <div className="rounded-[22px] bg-[#0B0C12] border border-[#E5B857]/25 p-4 space-y-3">
+      <div className="rounded-[22px] bg-white border border-[#E5B857]/25 p-4 space-y-3">
         <div className="flex items-center justify-between">
           <DropSkeletonBlock className="w-24 h-3.5 rounded" />
           <DropSkeletonBlock className="w-16 h-5 rounded-full" />
@@ -386,7 +386,7 @@ export const CentralFilSkeleton: React.FC = () => (
         </div>
         <DropSkeletonBlock className="w-full h-10 rounded-full" />
       </div>
-      <div className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-2.5">
+      <div className="rounded-[22px] bg-white border border-[#E2E5F1] p-4 space-y-2.5">
         <DropSkeletonBlock className="w-28 h-3.5 rounded" />
         <div className="flex flex-wrap gap-1.5">
           <DropSkeletonBlock className="w-20 h-7 rounded-xl" />
@@ -394,7 +394,7 @@ export const CentralFilSkeleton: React.FC = () => (
           <DropSkeletonBlock className="w-16 h-7 rounded-xl" />
         </div>
       </div>
-      <div className="rounded-[22px] bg-[#0B0C12] border border-white/[0.08] p-4 space-y-2.5">
+      <div className="rounded-[22px] bg-white border border-[#E2E5F1] p-4 space-y-2.5">
         <DropSkeletonBlock className="w-28 h-3.5 rounded" />
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex items-center gap-2.5">
@@ -416,7 +416,7 @@ export const CentralFilSkeleton: React.FC = () => (
  */
 export const CentralMissionsSkeleton: React.FC = () => (
   <div role="status" aria-live="polite" aria-label="Chargement des missions" className="space-y-4 py-1">
-    <div className="rounded-2xl bg-white/[0.03] border border-amber-400/15 p-4 flex items-center justify-between gap-3">
+    <div className="rounded-2xl bg-[#F4F5FA] border border-amber-400/15 p-4 flex items-center justify-between gap-3">
       <div className="space-y-2 flex-1">
         <DropSkeletonBlock className="w-28 h-3 rounded" />
         <DropSkeletonBlock className="w-40 h-6 rounded-lg" />
@@ -425,7 +425,7 @@ export const CentralMissionsSkeleton: React.FC = () => (
     </div>
     <div className="space-y-3">
       {Array.from({ length: 3 }).map((_, idx) => (
-        <div key={idx} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4 space-y-3">
+        <div key={idx} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3 flex-1">
               <DropSkeletonBlock className="w-12 h-12 rounded-xl shrink-0" />
@@ -449,7 +449,7 @@ export const CentralMissionsSkeleton: React.FC = () => (
  */
 export const CentralProfileSkeleton: React.FC = () => (
   <div role="status" aria-live="polite" aria-label="Chargement du profil" className="space-y-4 py-1">
-    <div className="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-4 flex items-center gap-3.5">
+    <div className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-4 flex items-center gap-3.5">
       <DropSkeletonBlock className="w-14 h-14 rounded-2xl shrink-0" />
       <div className="space-y-2 flex-1">
         <DropSkeletonBlock className="w-36 h-4 rounded" />
@@ -464,7 +464,7 @@ export const CentralProfileSkeleton: React.FC = () => (
     </div>
     <div className="space-y-2.5">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3.5 flex items-center justify-between gap-3">
+        <div key={i} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3.5 flex items-center justify-between gap-3">
           <div className="space-y-1.5 flex-1">
             <DropSkeletonBlock className="w-36 h-3.5 rounded" />
             <DropSkeletonBlock className="w-48 max-w-full h-3 rounded" />
@@ -489,7 +489,7 @@ export const CentralArtistsSkeleton: React.FC = () => (
     </div>
     <div className="space-y-2.5">
       {Array.from({ length: 5 }).map((_, idx) => (
-        <div key={idx} className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3 flex items-center justify-between gap-3">
+        <div key={idx} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
             <DropSkeletonBlock className="w-11 h-11 rounded-full shrink-0" />
             <div className="space-y-1.5 flex-1">
@@ -515,9 +515,9 @@ export const StudioPortalSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="min-h-[100dvh] w-full bg-[#080A0F] flex flex-col"
+    className="min-h-[100dvh] w-full bg-[#F4F5FA] flex flex-col"
   >
-    <div className="border-b border-white/[0.08] bg-[#0B0E16] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div className="border-b border-[#E2E5F1] bg-[#F4F5FA] px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <DropSkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
         <div className="space-y-1.5">
@@ -532,7 +532,7 @@ export const StudioPortalSkeleton: React.FC<{ label?: string }> = ({
       </div>
     </div>
 
-    <div className="border-b border-white/[0.07] bg-[#0A0D15] px-4 sm:px-6 py-2 flex items-center gap-2 overflow-hidden">
+    <div className="border-b border-[#E2E5F1] bg-white px-4 sm:px-6 py-2 flex items-center gap-2 overflow-hidden">
       {Array.from({ length: 6 }).map((_, i) => (
         <DropSkeletonBlock key={i} className="h-10 w-28 rounded-xl shrink-0" />
       ))}
@@ -540,7 +540,7 @@ export const StudioPortalSkeleton: React.FC<{ label?: string }> = ({
 
     <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
       <div className="max-w-6xl mx-auto space-y-6">
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-2 flex-1 min-w-[200px]">
             <DropSkeletonBlock className="w-32 h-3 rounded-full" />
             <DropSkeletonBlock className="w-64 h-6 rounded-lg" />
@@ -551,7 +551,7 @@ export const StudioPortalSkeleton: React.FC<{ label?: string }> = ({
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-4 space-y-2.5">
+            <div key={i} className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5">
               <div className="flex items-center justify-between">
                 <DropSkeletonBlock className="w-20 h-3 rounded" />
                 <DropSkeletonBlock className="w-7 h-7 rounded-lg" />
@@ -562,8 +562,8 @@ export const StudioPortalSkeleton: React.FC<{ label?: string }> = ({
           ))}
         </div>
 
-        <div className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-4 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+        <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[#E2E5F1]">
             <DropSkeletonBlock className="w-40 h-4 rounded" />
             <DropSkeletonBlock className="w-24 h-8 rounded-xl" />
           </div>
@@ -599,7 +599,7 @@ export const AdminPanelSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="flex-1 w-full bg-[#080A0F] p-4 sm:p-6 space-y-5 overflow-hidden"
+    className="flex-1 w-full bg-[#F4F5FA] p-4 sm:p-6 space-y-5 overflow-hidden"
   >
     <div className="flex items-center gap-2 overflow-hidden">
       {Array.from({ length: 6 }).map((_, i) => (
@@ -609,7 +609,7 @@ export const AdminPanelSkeleton: React.FC<{ label?: string }> = ({
 
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-4 space-y-2.5">
+        <div key={i} className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-2.5">
           <DropSkeletonBlock className="w-24 h-3 rounded" />
           <DropSkeletonBlock className="w-20 h-7 rounded-md" />
           <DropSkeletonBlock className="w-28 h-2.5 rounded" />
@@ -617,8 +617,8 @@ export const AdminPanelSkeleton: React.FC<{ label?: string }> = ({
       ))}
     </div>
 
-    <div className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/[0.06]">
+    <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[#E2E5F1]">
         <DropSkeletonBlock className="h-10 w-64 max-w-full rounded-xl" />
         <div className="flex items-center gap-2">
           <DropSkeletonBlock className="h-9 w-24 rounded-xl" />
@@ -628,7 +628,7 @@ export const AdminPanelSkeleton: React.FC<{ label?: string }> = ({
       {Array.from({ length: 5 }).map((_, idx) => (
         <div
           key={idx}
-          className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.04] last:border-b-0"
+          className="flex items-center justify-between gap-3 py-2 border-b border-[#E2E5F1] last:border-b-0"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <DropSkeletonBlock className="w-9 h-9 rounded-full shrink-0" />
@@ -656,10 +656,10 @@ export const LegalDocumentSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="min-h-[100dvh] w-full bg-[#080A0F] px-4 sm:px-6 py-8"
+    className="min-h-[100dvh] w-full bg-[#F4F5FA] px-4 sm:px-6 py-8"
   >
     <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+      <div className="flex items-center justify-between pb-4 border-b border-[#E2E5F1]">
         <DropSkeletonBlock className="w-24 h-6 rounded-full" />
         <DropSkeletonBlock className="w-28 h-9 rounded-xl" />
       </div>
@@ -668,7 +668,7 @@ export const LegalDocumentSkeleton: React.FC<{ label?: string }> = ({
         <DropSkeletonBlock className="w-44 h-3.5 rounded" />
       </div>
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-5 space-y-2.5">
+        <div key={i} className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-2.5">
           <DropSkeletonBlock className="w-48 h-4 rounded" />
           <DropSkeletonBlock className="w-full h-3 rounded" />
           <DropSkeletonBlock className="w-11/12 h-3 rounded" />
@@ -693,8 +693,8 @@ export const ModalSheetSkeleton: React.FC<{ label?: string; rows?: number }> = (
     aria-label={label}
     className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
   >
-    <div className="w-full max-w-md rounded-[26px] bg-[#0D1018] border border-white/[0.09] p-5 space-y-4">
-      <div className="flex items-center justify-between pb-2 border-b border-white/[0.07]">
+    <div className="w-full max-w-md rounded-[26px] bg-white border border-[#E2E5F1] p-5 space-y-4">
+      <div className="flex items-center justify-between pb-2 border-b border-[#E2E5F1]">
         <div className="space-y-1.5">
           <DropSkeletonBlock className="w-36 h-4 rounded" />
           <DropSkeletonBlock className="w-24 h-2.5 rounded" />
@@ -703,7 +703,7 @@ export const ModalSheetSkeleton: React.FC<{ label?: string; rows?: number }> = (
       </div>
       <div className="space-y-2.5">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="rounded-2xl bg-white/[0.03] border border-white/[0.05] p-3 flex items-center justify-between gap-3">
+          <div key={i} className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-1">
               <DropSkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
               <div className="space-y-1.5 flex-1">
@@ -733,14 +733,14 @@ export const SubscriptionCardSkeleton: React.FC<{ label?: string }> = ({
     aria-label={label}
     className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
   >
-    <div className="w-full max-w-[430px] rounded-[28px] bg-[#0D0D13] border border-amber-400/20 p-5 space-y-3.5">
+    <div className="w-full max-w-[430px] rounded-[28px] bg-white border border-amber-400/20 p-5 space-y-3.5">
       <div className="flex items-center justify-between">
         <DropSkeletonBlock className="w-28 h-6 rounded-full" />
         <DropSkeletonBlock className="w-9 h-9 rounded-full" />
       </div>
       <DropSkeletonBlock className="w-full h-[118px] rounded-2xl" />
       <DropSkeletonBlock className="w-full h-[112px] rounded-2xl" />
-      <div className="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-3 space-y-2.5">
+      <div className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3 space-y-2.5">
         <div className="flex items-center justify-between">
           <DropSkeletonBlock className="w-28 h-4 rounded" />
           <DropSkeletonBlock className="w-24 h-5 rounded-full" />
@@ -767,9 +767,9 @@ export const FullscreenLyricsSkeleton: React.FC<{ label?: string }> = ({
     role="status"
     aria-live="polite"
     aria-label={label}
-    className="fixed inset-0 z-[125] bg-[#080A0F] flex flex-col"
+    className="fixed inset-0 z-[125] bg-[#F4F5FA] flex flex-col"
   >
-    <div className="px-4 sm:px-6 py-3 flex items-center justify-between border-b border-white/10">
+    <div className="px-4 sm:px-6 py-3 flex items-center justify-between border-b border-[#E2E5F1]">
       <div className="flex items-center gap-3">
         <DropSkeletonBlock className="w-10 h-10 rounded-xl" />
         <div className="space-y-1.5">
@@ -812,7 +812,7 @@ export const ListRowsSkeleton: React.FC<{ rows?: number; label?: string; nested?
     {Array.from({ length: rows }).map((_, i) => (
       <div
         key={i}
-        className="rounded-2xl bg-[#0D1018] border border-white/[0.06] p-3.5 flex items-center justify-between gap-3"
+        className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 flex items-center justify-between gap-3"
       >
         <div className="flex items-center gap-3 flex-1 min-w-0">
           <DropSkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
@@ -846,7 +846,7 @@ export const CardsGridSkeleton: React.FC<{ count?: number; label?: string; neste
     {Array.from({ length: count }).map((_, i) => (
       <div
         key={i}
-        className="rounded-2xl bg-[#0D1018] border border-white/[0.06] p-4 space-y-3"
+        className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3"
       >
         <div className="flex items-center gap-3">
           <DropSkeletonBlock className="w-12 h-12 rounded-xl shrink-0" />
@@ -889,7 +889,7 @@ export const RealtimeAnalyticsSkeleton: React.FC<{ label?: string }> = ({
   label = 'Chargement de la télémétrie temps réel...',
 }) => (
   <div role="status" aria-live="polite" aria-label={label} className="space-y-4 w-full">
-    <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 flex flex-wrap items-center justify-between gap-4">
       <div className="space-y-2">
         <DropSkeletonBlock className="w-36 h-3.5 rounded-full" />
         <DropSkeletonBlock className="w-44 h-9 rounded-lg" />
@@ -902,7 +902,7 @@ export const RealtimeAnalyticsSkeleton: React.FC<{ label?: string }> = ({
     </div>
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl bg-[#0D1018] border border-white/[0.07] p-3.5 space-y-2">
+        <div key={i} className="rounded-2xl bg-white border border-[#E2E5F1] p-3.5 space-y-2">
           <DropSkeletonBlock className="w-20 h-3 rounded" />
           <DropSkeletonBlock className="w-16 h-6 rounded" />
         </div>

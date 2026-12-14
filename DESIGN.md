@@ -1,33 +1,27 @@
-# DESIGN.md — Système de Design DROP (+241) • Protocole Taste + Emil Kowalski + Impeccable
+# DESIGN.md — Système de Design DROP × Truth Social Editorial
 
-## 1. Justification de la Direction Artistique (En une phrase)
-> **Direction artistique « Studio Broadcast Obsidienne & Rubis Gabon (+241) »** : Conçue comme une application native de streaming musical et console de mastering `-14.0 LUFS`, l'interface associe des surfaces obsidienne profondes teintées (`#080A0F` / `#0D1017`), des accents identitaires Rubis (`#DE1B34`) et Or Broadcast (`#F59E0B`), une typographie à chasse optique précise et une physique de ressort (`< 240ms`) sans aucun violet générique ni noir pur `#000`.
+## 1. Direction Artistique
+> **Direction artistique « Truth Social Luminous Indigo & Crisp White »** : Une interface lumineuse, vivante, contrastée et immédiatement lisible qui bannit toute atmosphère morose ou sombre. Elle associe un fond porcelaine-indigo clair (`#F4F5FA`), des cartes blanc pur (`#FFFFFF`) nettes, l'accent principal **Truth Primary Indigo (`#5448EE`)**, les accents énergiques **Truth Coral (`#FF4775`)**, **Truth Blue (`#35CCF0`)** et **Truth Green (`#2FEECC` / `#0D9488`)**, et une hiérarchie typographique rigoureuse qui distingue immédiatement titres, sous-titres, paragraphes, labels et métadonnées.
 
-## 2. Tokens de Couleurs & Contrastes (Impeccable Craft Floor)
-- **Surfaces Obsidienne (Zéro `#000000`)** :
-  - Fond racine : `#080A0F`
-  - Panneau primaire : `#0D1017`
-  - Carte / Console : `#07090E`
-  - Surface élevée : `#131824`
-- **Typographie & Contrastes ($\ge 4.8:1$ WCAG AA)** :
-  - Texte primaire : `#F5F2EB` (Ivoire chaud)
-  - Texte secondaire teinté : `#A3A9BA` (Ardoise claire teintée — jamais de gris illisible)
-- **Accents Sémantiques (Zéro Violet/Lavande)** :
-  - Action primaire & Marque DROP : `#DE1B34` (Rubis Gabon)
-  - Zone Drop & Audio `-14.0 LUFS` : `#F59E0B` (Or Broadcast)
-  - Validation ECG & Cloud Sync : `#10B981` (Émeraude Studio)
-  - Télémétrie & Content ID : `#38BDF8` (Cyan Acoustique)
+## 2. Palette Officielle & Contraste WCAG 2.2 AA
+- **Surfaces Lumineuses** :
+  - Fond racine (Canvas) : `#F4F5FA` (Porcelaine Indigo clair)
+  - Cartes, posts, modales, barre latérale (Surface 1) : `#FFFFFF` (Truth White)
+  - Puits secondaires, champs, filtres (Surface 2) : `#EEF0F8` (Brume Indigo douce)
+  - États survolés / puces actives douces (Surface 3) : `#E4E7F4`
+  - Bordures fines : `#E2E5F1` (subtle) / `#CBD0E4` (strong)
+- **Accents Officiels Truth Social** :
+  - Primaire & CTA (`--color-brand-500`) : `#5448EE` (Truth Primary) · Hover `#4336DF` · Fond doux `#EEECFD`
+  - Coral / Likes / Live / Alerte (`--color-coral-500`) : `#FF4775` (Truth Coral) · Hover `#E0285A` · Fond doux `#FFF0F4`
+  - Bleu / Vérification / Info (`--color-truth-blue`) : `#35CCF0` (Truth Blue) · Texte accessible `#0284C7`
+  - Vert / En ligne / Succès / ECG (`--color-truth-green`) : `#2FEECC` (Truth Green) · Texte accessible `#0D9488`
+  - Or VIP / Jetons (`--color-gold-500`) : `#D97706` / `#F59E0B` · Fond doux `#FEF6E4`
+- **Hiérarchie Typographique par Couleur (Plus Jakarta Sans unique)** :
+  - **Titres principaux (`h1`, `h2`)** : `#08051B` (Truth Black — contraste **19.1:1** sur blanc)
+  - **Sous-titres (`h3`, `h4`, noms d'artistes, intertitres)** : `#2E2A68` (Indigo Royal profond — contraste **11.5:1** sur blanc)
+  - **Paragraphes & corps de texte (`p`, descriptions, paroles)** : `#3F445C` (Ardoise éditoriale — contraste **9.1:1** sur blanc)
+  - **Métadonnées, horodatages, @pseudos, compteurs** : `#5E6582` (Indigo-Gris maîtrisé — contraste **5.4:1** WCAG AA)
+  - **Labels de section / badges actifs** : `#5448EE` (Truth Primary) ou `#4D5470` (neutre)
 
-## 3. Ingénierie du Mouvement (Emil Kowalski)
-- **Courbes CSS** :
-  - `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`
-  - `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`
-  - `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)`
-- **Physique de Ressort (`motion/react`)** :
-  - Entrée de vue/carte : `{ type: 'spring', duration: 0.24, bounce: 0.08 }` depuis `{ opacity: 0, scale: 0.97, y: 6 }`
-  - Micro-interaction clic/hover : `{ type: 'spring', duration: 0.16, bounce: 0.12 }` (`< 300ms`)
-
-## 4. Résilience & Crash-Test (`break-ui`)
-- Titres de 80+ caractères contenus via `min-w-0`, `truncate` ou `line-clamp-2` sans jamais pousser les boutons d'action (`shrink-0`) hors de l'écran.
-- Fallback vectoriel et typographique local automatique dans `CoverArtwork` lorsque `coverUrl` est vide ou inaccessible.
-
+## 3. Logo Officiel & Scènes Média Sombres
+- Le logo officiel DROP (`/drop-logo.webp` / `/drop-logo.png`) est rendu en **Truth Black `#08051B`** sur toutes les surfaces claires, et conservé en blanc pur sur les scènes photographiques/vidéo sombres marquées `data-dark-surface="true"`.

@@ -54,8 +54,8 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               onToast(!isShuffle ? 'Lecture aléatoire activée' : 'Lecture aléatoire désactivée');
             }}
             aria-pressed={isShuffle}
-            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#F5F2EB] active:scale-90 transition ${
-              isShuffle ? 'text-amber-400' : 'text-[#F5F2EB]/85'
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#08051B] active:scale-90 transition ${
+              isShuffle ? 'text-[#D97706]' : 'text-[#08051B]/85'
             }`}
             aria-label="Lecture aléatoire"
           >
@@ -68,7 +68,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTrack(-1)}
-            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#F5F2EB] hover:text-amber-200 active:scale-90 transition"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#08051B] hover:text-[#B45309] active:scale-90 transition"
             aria-label="Titre précédent"
           >
             <DropSkipBackIcon className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -104,7 +104,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTrack(1)}
-            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#F5F2EB] hover:text-amber-200 active:scale-90 transition"
+            className="min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center text-[#08051B] hover:text-[#B45309] active:scale-90 transition"
             aria-label="Titre suivant"
           >
             <DropSkipForwardIcon className="w-6 h-6 sm:w-7 sm:h-7" />
@@ -120,8 +120,8 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               else onToast('Répéter ce titre en boucle');
             }}
             aria-pressed={repeatMode > 0}
-            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#F5F2EB] active:scale-90 transition ${
-              repeatMode > 0 ? 'text-amber-400' : 'text-[#F5F2EB]/85'
+            className={`relative min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center hover:text-[#08051B] active:scale-90 transition ${
+              repeatMode > 0 ? 'text-[#D97706]' : 'text-[#08051B]/85'
             }`}
             aria-label={
               repeatMode === 0
@@ -153,10 +153,10 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               }}
               aria-pressed={isMuted}
               aria-label={isMuted ? 'Réactiver le son' : 'Couper le son'}
-              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A3A9BA] hover:text-[#F5F2EB] hover:bg-white/[0.06] transition"
+              className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] transition"
             >
               {isMuted ? (
-                <VolumeX className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
+                <VolumeX className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
               ) : (
                 <Volume2 className="w-4 h-4" aria-hidden="true" />
               )}
@@ -172,7 +172,7 @@ export const PlayerPlaybackDock: React.FC<PlayerPlaybackDockProps> = ({
               aria-valuetext={`${Math.round(masterVolume)} pour cent`}
               className="flex-1 h-1.5 accent-[#DE1B34] cursor-pointer"
             />
-            <span className="w-9 text-right text-xs font-mono text-[#A3A9BA] tabular-nums">
+            <span className="w-9 text-right text-xs font-mono text-[#5E6582] tabular-nums">
               {Math.round(masterVolume)}%
             </span>
           </div>

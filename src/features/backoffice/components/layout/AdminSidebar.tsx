@@ -64,19 +64,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   return (
     <aside
       aria-label="Menu latéral Tour de Contrôle Admin"
-      className={`h-full flex flex-col justify-between bg-[#0D1017] border-r border-white/10 transition-all duration-200 shrink-0 ${
+      className={`h-full flex flex-col justify-between bg-white border-r border-[#E2E5F1] transition-all duration-200 shrink-0 ${
         isCollapsed ? 'w-16' : 'w-64 lg:w-72'
       }`}
     >
       <div className="p-3.5 space-y-3 overflow-y-auto flex-1">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E2E5F1]">
           {!isCollapsed && (
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-white border border-white/15">
+                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#08051B] border border-[#D5DAEE]">
                   DROP
                 </span>
-                <span className="text-xs font-extrabold text-[#F8FAFC] truncate">
+                <span className="text-xs font-extrabold text-[#08051B] truncate">
                   Tour de Contrôle
                 </span>
               </div>
@@ -85,8 +85,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                   data-testid="admin-sidebar-total-pending"
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-mono font-bold tabular-nums ${
                     totalPending > 0
-                      ? 'bg-[#DE1B34]/20 text-rose-200 border border-[#DE1B34]/45'
-                      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-[#E4E0FC] text-[#BE1847] border border-[#5448EE]/45'
+                      : 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30'
                   }`}
                 >
                   {totalPending > 0 ? `${totalPending} à traiter` : '0 en attente'}
@@ -100,7 +100,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
               type="button"
               onClick={onCloseMobileDrawer}
               aria-label="Fermer le menu latéral"
-              className="w-9 h-9 rounded-lg bg-white/5 hover:bg-white/10 text-[#CBD5E1] hover:text-white flex items-center justify-center cursor-pointer transition shrink-0"
+              className="w-9 h-9 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#2E2A68] hover:text-[#08051B] flex items-center justify-center cursor-pointer transition shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -110,7 +110,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 type="button"
                 onClick={onToggleCollapse}
                 aria-label={isCollapsed ? 'Déplier la barre' : 'Replier la barre'}
-                className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-[#A3A9BA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer transition mx-auto shrink-0"
+                className="w-7 h-7 rounded-lg bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] flex items-center justify-center cursor-pointer transition mx-auto shrink-0"
               >
                 {isCollapsed ? (
                   <PanelLeft className="w-4 h-4" />
@@ -155,15 +155,15 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 data-testid={`admin-nav-${space.id}`}
                 className={`relative w-full p-2 rounded-xl text-left flex items-center gap-2.5 transition cursor-pointer ${
                   isActive
-                    ? 'bg-[#DE1B34] text-white font-bold'
+                    ? 'bg-[#5448EE] text-white font-bold'
                     : pendingCount > 0 && isUrgent
-                      ? 'bg-[#DE1B34]/[0.08] border border-[#DE1B34]/25 text-white hover:bg-[#DE1B34]/[0.14]'
-                      : 'bg-transparent text-[#A3A9BA] hover:bg-white/5 hover:text-[#F8FAFC]'
+                      ? 'bg-[#5448EE]/[0.08] border border-[#5448EE]/25 text-white hover:bg-[#5448EE]/[0.14]'
+                      : 'bg-transparent text-[#5E6582] hover:bg-[#F4F5FA] hover:text-[#08051B]'
                 }`}
               >
                 <div
                   className={`relative w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-white/5 text-[#CBD5E1]'
+                    isActive ? 'bg-[#DCE0F2] text-[#08051B]' : 'bg-[#F4F5FA] text-[#2E2A68]'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -171,7 +171,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     <span
                       aria-hidden="true"
                       className={`absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full text-[8.5px] font-mono font-extrabold tabular-nums flex items-center justify-center border border-[#0D1017] ${
-                        isUrgent ? 'bg-[#DE1B34] text-white' : 'bg-[#F2C45A] text-[#141008]'
+                        isUrgent ? 'bg-[#5448EE] text-white' : 'bg-[#F2C45A] text-[#141008]'
                       }`}
                     >
                       {pendingCount > 9 ? '9+' : pendingCount}
@@ -185,7 +185,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                       <span className="text-xs truncate flex items-center gap-1.5">
                         <span
                           className={`font-mono text-[10px] ${
-                            isActive ? 'text-white/80' : 'text-[#A3A9BA]/70'
+                            isActive ? 'text-[#08051B]/80' : 'text-[#5E6582]/70'
                           }`}
                         >
                           {space.code}
@@ -198,9 +198,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                           data-testid={`admin-badge-${space.id}`}
                           className={`min-w-[20px] h-[19px] px-1.5 rounded-full text-[10px] font-mono font-extrabold tabular-nums inline-flex items-center justify-center shrink-0 ${
                             isActive
-                              ? 'bg-white text-[#DE1B34]'
+                              ? 'bg-white text-[#5448EE]'
                               : isUrgent
-                                ? 'bg-[#DE1B34] text-white'
+                                ? 'bg-[#5448EE] text-white'
                                 : 'bg-[#F2C45A] text-[#141008]'
                           }`}
                         >
@@ -210,7 +210,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     </div>
                     <p
                       className={`text-[10px] truncate ${
-                        isActive ? 'text-white/80' : 'text-[#A3A9BA]'
+                        isActive ? 'text-[#3F445C]/80' : 'text-[#3F445C]'
                       }`}
                     >
                       {pendingCount > 0 && detailTooltip ? detailTooltip : space.subtitle}
@@ -223,7 +223,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </nav>
       </div>
 
-      <div className="p-3 border-t border-white/10 bg-[#080A0F] shrink-0">
+      <div className="p-3 border-t border-[#E2E5F1] bg-[#F4F5FA] shrink-0">
         <div
           className={`flex items-center gap-2 ${
             isCollapsed ? 'justify-center' : 'justify-between'
@@ -232,16 +232,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <div className="flex items-center gap-1.5">
             <Radio
               className={`w-3.5 h-3.5 ${
-                isRealtimeConnected ? 'text-emerald-400' : 'text-amber-400'
+                isRealtimeConnected ? 'text-[#0D9488]' : 'text-[#D97706]'
               }`}
             />
             {!isCollapsed && (
-              <span className="text-[10px] font-mono text-[#A3A9BA]">
+              <span className="text-[10px] font-mono text-[#5E6582]">
                 {isRealtimeConnected ? '● Connecté (Live Sync)' : '● Sync serveur'}
               </span>
             )}
           </div>
-          {!isCollapsed && <span className="text-[9px] font-mono text-[#A3A9BA]/60">DROP Admin</span>}
+          {!isCollapsed && <span className="text-[9px] font-mono text-[#5E6582]/60">DROP Admin</span>}
         </div>
       </div>
     </aside>

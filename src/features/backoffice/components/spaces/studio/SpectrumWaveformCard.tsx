@@ -17,23 +17,23 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
     : Array.from({ length: 48 }, (_, i) => Math.sin(i * 0.25) * 0.4 + 0.5);
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)]">
-      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
         <div className="flex items-center gap-2">
-          <AudioWaveform className="w-4 h-4 text-[#DE1B34]" />
-          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#F8FAFC]">
+          <AudioWaveform className="w-4 h-4 text-[#5448EE]" />
+          <span className="text-xs font-mono font-bold tracking-wider uppercase text-[#08051B]">
             Forme d&apos;Onde &amp; Spectre Fréquentiel
           </span>
         </div>
-        <span className="text-[10px] font-mono text-[#A3A9BA]">
+        <span className="text-[10px] font-mono text-[#5E6582]">
           {audioFileName} • {duration}
         </span>
       </div>
 
-      <div className="flex flex-col gap-1.5 bg-[#07090E] p-3 rounded-xl border border-white/[0.06]">
-        <div className="flex items-center justify-between text-[9.5px] font-mono text-[#A3A9BA]">
+      <div className="flex flex-col gap-1.5 bg-[#EEF0F8] p-3 rounded-xl border border-[#E2E5F1]">
+        <div className="flex items-center justify-between text-[9.5px] font-mono text-[#5E6582]">
           <span>WAVEFORM PEAKS</span>
-          <span className="text-emerald-400">Normalisation -14.0 LUFS</span>
+          <span className="text-[#0D9488]">Normalisation -14.0 LUFS</span>
         </div>
         <div className="h-16 flex items-center justify-between gap-1 overflow-hidden px-1">
           {peaks.slice(0, 48).map((peak, idx) => {
@@ -51,13 +51,13 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col gap-1.5 bg-[#07090E] p-3 rounded-xl border border-white/[0.06]">
-        <div className="flex items-center justify-between text-[9.5px] font-mono text-[#A3A9BA]">
+      <div className="flex flex-col gap-1.5 bg-[#EEF0F8] p-3 rounded-xl border border-[#E2E5F1]">
+        <div className="flex items-center justify-between text-[9.5px] font-mono text-[#5E6582]">
           <span className="flex items-center gap-1.5">
-            <BarChart3 className="w-3 h-3 text-cyan-400" />
+            <BarChart3 className="w-3 h-3 text-[#0284C7]" />
             SPECTRUM ANALYZER (50 Hz — 20 kHz)
           </span>
-          <span className="text-cyan-300">Fast Fourier Transform (FFT)</span>
+          <span className="text-[#0284C7]">Fast Fourier Transform (FFT)</span>
         </div>
         <div className="h-12 relative flex items-end justify-between gap-1 pt-2">
           {Array.from({ length: 32 }, (_, i) => {
@@ -72,7 +72,7 @@ export const SpectrumWaveformCard: React.FC<SpectrumWaveformCardProps> = ({
             );
           })}
         </div>
-        <div className="flex justify-between text-[8.5px] font-mono text-[#A3A9BA]/70 pt-1">
+        <div className="flex justify-between text-[8.5px] font-mono text-[#5E6582]/70 pt-1">
           <span>50 Hz</span>
           <span>250 Hz</span>
           <span>1 kHz</span>

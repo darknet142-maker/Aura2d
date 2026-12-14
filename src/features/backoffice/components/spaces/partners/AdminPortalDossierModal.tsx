@@ -190,26 +190,26 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
       onClose={onClose}
       title={portal ? `Dossier & Continuité — ${portal.entityName}` : 'Dossier Portail'}
       overlayClassName="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/82 backdrop-blur-md"
-      contentClassName="relative w-full max-w-4xl rounded-t-[26px] sm:rounded-[26px] bg-[#0B0E17] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#F5F2EB] focus:outline-none"
+      contentClassName="relative w-full max-w-4xl rounded-t-[26px] sm:rounded-[26px] bg-white border border-[#D5DAEE] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#08051B] focus:outline-none"
     >
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#0D1018]">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5F1] bg-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <FileSearch className="w-4 h-4 text-sky-400 shrink-0" />
-            <h3 className="text-sm font-black text-white truncate">
+            <FileSearch className="w-4 h-4 text-[#0284C7] shrink-0" />
+            <h3 className="text-sm font-black text-[#2E2A68] truncate">
               Dossier Chronologique Dormant — {portal?.entityName}
             </h3>
             <span
               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
                 chainVerified
-                  ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                  : 'bg-rose-500/15 border-rose-400/35 text-rose-300'
+                  ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
+                  : 'bg-[#FFF0F4] border-[#FF4775]/40 text-[#BE1847]'
               }`}
             >
               {chainVerified ? 'Chaîne SHA-256 intègre' : 'Anomalie chaîne détectée'}
             </span>
           </div>
-          <p className="text-[11px] text-[#8A93A8] mt-0.5">
+          <p className="text-[11px] text-[#5E6582] mt-0.5">
             Stockage froid : {storageMode || 'COLD'} • {totalEvents} événement{totalEvents > 1 ? 's' : ''} horodaté{totalEvents > 1 ? 's' : ''} • Chargé à la demande (zéro RAM au repos)
           </p>
         </div>
@@ -218,7 +218,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
           type="button"
           onClick={onClose}
           aria-label="Fermer le dossier"
-          className="w-9 h-9 rounded-full text-[#94A3B8] hover:text-white hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -226,14 +226,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
 
       <div className="p-5 overflow-y-auto space-y-5 text-xs">
         {/* Bandeau Continuité : Snapshot signé + Migration vers un compte recréé */}
-        <div className="rounded-2xl bg-[#0D1018] border border-sky-400/25 p-4 space-y-3">
+        <div className="rounded-2xl bg-white border border-[#35CCF0]/55 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h4 className="font-extrabold text-sky-300 flex items-center gap-1.5">
+              <h4 className="font-extrabold text-[#0369A1] flex items-center gap-1.5">
                 <Archive className="w-4 h-4" />
                 <span>Plan de Continuité &amp; Reprise de Compte (Zéro Perte)</span>
               </h4>
-              <p className="text-[11px] text-[#A3A9BA]">
+              <p className="text-[11px] text-[#3F445C]">
                 Exportez un snapshot JSON signé SHA-256 ou transférez tout l’historique, les PDF et le roster vers un nouveau portail si ce compte doit être recréé.
               </p>
             </div>
@@ -241,7 +241,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
               type="button"
               disabled={takingSnapshot}
               onClick={() => void handleExportSnapshot()}
-              className="min-h-[38px] px-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#ECFAFE] hover:bg-[#D5F3FC] border border-[#35CCF0]/55 text-[#0369A1] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {takingSnapshot ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -253,8 +253,8 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
           </div>
 
           {allOtherPortals.length > 0 && (
-            <div className="pt-3 border-t border-white/[0.08] flex flex-wrap items-center gap-2">
-              <ArrowRightLeft className="w-4 h-4 text-amber-300 shrink-0" />
+            <div className="pt-3 border-t border-[#E2E5F1] flex flex-wrap items-center gap-2">
+              <ArrowRightLeft className="w-4 h-4 text-[#B45309] shrink-0" />
               <select
                 value={migrateTargetId}
                 onChange={(e) => {
@@ -262,7 +262,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
                   setConfirmMigrate(false);
                 }}
                 aria-label="Portail cible pour migration de données"
-                className="flex-1 min-w-[200px] min-h-[38px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="flex-1 min-w-[200px] min-h-[38px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               >
                 <option value="">Sélectionner le portail recréé cible…</option>
                 {allOtherPortals.map((p) => (
@@ -275,7 +275,7 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
                 <button
                   type="button"
                   onClick={() => setConfirmMigrate(true)}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 font-bold cursor-pointer"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-[#B45309] font-bold cursor-pointer"
                 >
                   Migrer l’historique
                 </button>
@@ -286,14 +286,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
                     type="button"
                     disabled={migrating}
                     onClick={() => void handleMigrateData()}
-                    className="min-h-[38px] px-3.5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white font-extrabold cursor-pointer"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white font-extrabold cursor-pointer"
                   >
                     {migrating ? 'Transfert…' : 'Confirmer la migration complète'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmMigrate(false)}
-                    className="px-2 py-1 text-[#94A3B8] hover:text-white cursor-pointer"
+                    className="px-2 py-1 text-[#5E6582] hover:text-[#08051B] cursor-pointer"
                   >
                     Annuler
                   </button>
@@ -305,25 +305,25 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
 
         {/* Strikes Sécurité (PDF malveillants / Auto-suspension enquête) */}
         {strikes.length > 0 && (
-          <div className="rounded-2xl bg-rose-500/10 border border-rose-500/35 p-4 space-y-2.5">
-            <h4 className="font-extrabold text-rose-300 flex items-center gap-1.5">
+          <div className="rounded-2xl bg-[#FFF0F4] border border-[#FF4775]/40 p-4 space-y-2.5">
+            <h4 className="font-extrabold text-[#BE1847] flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4" />
               <span>Alertes Sécurité &amp; Enquête ({strikes.length} avertissement{strikes.length > 1 ? 's' : ''})</span>
             </h4>
             <div className="space-y-2">
               {strikes.map((s) => (
-                <div key={s.id} className="p-3 rounded-xl bg-[#07090F] border border-rose-500/25 space-y-1">
+                <div key={s.id} className="p-3 rounded-xl bg-[#EEF0F8] border border-[#FF4775]/40 space-y-1">
                   <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                    <span className="font-extrabold text-rose-300">
+                    <span className="font-extrabold text-[#BE1847]">
                       {s.reasonCode} {s.triggeredAutoSuspension ? '• AUTO-SUSPENSION DÉCLENCHÉE' : ''}
                     </span>
-                    <time dateTime={s.createdAtIso} className="text-[#94A3B8] tabular-nums">
+                    <time dateTime={s.createdAtIso} className="text-[#5E6582] tabular-nums">
                       {new Date(s.createdAtIso).toLocaleString('fr-FR')}
                     </time>
                   </div>
-                  <p className="text-[#F8FAFC]">{s.details}</p>
+                  <p className="text-[#3F445C]">{s.details}</p>
                   {s.detectedSignatures.length > 0 && (
-                    <p className="text-[10px] font-mono text-amber-300">
+                    <p className="text-[10px] font-mono text-[#B45309]">
                       Signatures détectées : {s.detectedSignatures.join(', ')}
                     </p>
                   )}
@@ -336,8 +336,8 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
         {/* Journal Chronologique Horodaté */}
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-extrabold text-white flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <h4 className="font-extrabold text-[#2E2A68] flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
               <span>Historique Chronologique Horodaté</span>
             </h4>
             <input
@@ -345,14 +345,14 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
               placeholder="Filtrer par action (PDF, LOGIN, COLLAB, ROSTER…)"
-              className="min-w-[220px] min-h-[36px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+              className="min-w-[220px] min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
 
           {loading ? (
             <ListRowsSkeleton rows={4} label="Chargement du dossier chronologique..." />
           ) : events.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center text-[#94A3B8]">
+            <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center text-[#5E6582]">
               <AlertTriangle className="w-5 h-5 mx-auto mb-2 text-[#64748B]" />
               Aucun événement enregistré pour ce filtre. Toutes les prochaines actions seront consignées ici avec horodatage et hash SHA-256.
             </div>
@@ -361,25 +361,25 @@ export const AdminPortalDossierModal: React.FC<AdminPortalDossierModalProps> = (
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl bg-[#0D1018] border border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-3 rounded-xl bg-white border border-[#E2E5F1] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#ECFAFE] text-[#0369A1] font-mono text-[10px] font-bold">
                         {ev.actionCode}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-white/10 text-[#CBD5E1] text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#2E2A68] text-[10px] font-bold">
                         {ev.actorRole}
                       </span>
                       <span className="font-mono text-[10px] text-[#64748B]">
                         #{ev.eventHash.slice(0, 10)}
                       </span>
                     </div>
-                    <p className="text-[#E2E8F0]">{ev.summary}</p>
+                    <p className="text-[#3F445C]">{ev.summary}</p>
                   </div>
                   <time
                     dateTime={ev.recordedAtIso}
-                    className="text-[10.5px] text-[#94A3B8] inline-flex items-center gap-1 tabular-nums shrink-0"
+                    className="text-[10.5px] text-[#5E6582] inline-flex items-center gap-1 tabular-nums shrink-0"
                   >
                     <Clock className="w-3 h-3" />
                     {new Date(ev.recordedAtIso).toLocaleString('fr-FR')}

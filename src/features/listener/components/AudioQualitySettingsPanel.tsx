@@ -69,21 +69,21 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
   return (
     <section
       aria-label="Paramètres de qualité audio DROP"
-      className={`rounded-2xl bg-[#0D1018] border border-white/[0.1] ${
+      className={`rounded-2xl bg-white border border-[#D5DAEE] ${
         compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-4'
       }`}
     >
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-sm sm:text-base font-extrabold text-[#F8FAFC] flex items-center gap-2">
-            <Headphones className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+          <h3 className="text-sm sm:text-base font-extrabold text-[#2E2A68] flex items-center gap-2">
+            <Headphones className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
             <span>Qualité audio</span>
           </h3>
-          <span className="text-[10.5px] font-mono text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25">
+          <span className="text-[10.5px] font-mono text-[#0F766E] px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30">
             {isPremiumUser ? 'Toutes qualités débloquées' : 'Contrôle manuel'}
           </span>
         </div>
-        <p className="text-xs text-[#A3A9BA]">
+        <p className="text-xs text-[#3F445C]">
           Choisissez votre expérience d’écoute. DROP applique et conserve votre choix sans modification automatique.
         </p>
       </div>
@@ -92,7 +92,7 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
       <div
         role="tablist"
         aria-label="Contexte de qualité audio"
-        className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#07090E] border border-white/[0.08]"
+        className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1]"
       >
         <button
           type="button"
@@ -104,14 +104,14 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
           }}
           className={`min-h-[44px] px-3 py-2 rounded-xl text-left transition cursor-pointer flex items-center gap-2 ${
             scopeTab === 'STREAMING'
-              ? 'bg-[#DE1B34]/20 border border-[#DE1B34]/55 text-white'
-              : 'border border-transparent text-[#A3A9BA] hover:text-white'
+              ? 'bg-[#E4E0FC] border border-[#5448EE]/55 text-[#08051B]'
+              : 'border border-transparent text-[#5E6582] hover:text-[#08051B]'
           }`}
         >
-          <Radio className="w-4 h-4 text-[#DE1B34] shrink-0" aria-hidden="true" />
+          <Radio className="w-4 h-4 text-[#5448EE] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-[11px] font-extrabold block truncate">Streaming</span>
-            <span className="text-[10px] font-mono text-[#CBD5E1] block truncate">
+            <span className="text-[10px] font-mono text-[#2E2A68] block truncate">
               {streamingSpec.codecLabel}
             </span>
           </div>
@@ -127,14 +127,14 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
           }}
           className={`min-h-[44px] px-3 py-2 rounded-xl text-left transition cursor-pointer flex items-center gap-2 ${
             scopeTab === 'DOWNLOADS'
-              ? 'bg-sky-500/20 border border-sky-400/55 text-white'
-              : 'border border-transparent text-[#A3A9BA] hover:text-white'
+              ? 'bg-[#ECFAFE] border border-sky-400/55 text-[#08051B]'
+              : 'border border-transparent text-[#5E6582] hover:text-[#08051B]'
           }`}
         >
-          <Download className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+          <Download className="w-4 h-4 text-[#0284C7] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="text-[11px] font-extrabold block truncate">Téléchargements</span>
-            <span className="text-[10px] font-mono text-[#CBD5E1] block truncate">
+            <span className="text-[10px] font-mono text-[#2E2A68] block truncate">
               {downloadSpec.codecLabel}
             </span>
           </div>
@@ -145,9 +145,9 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
         <div
           role="status"
           aria-live="polite"
-          className="p-3 rounded-xl bg-amber-400/12 border border-amber-400/35 text-xs text-amber-200 flex items-center gap-2"
+          className="p-3 rounded-xl bg-amber-400/12 border border-[#F59E0B]/40 text-xs text-[#B45309] flex items-center gap-2"
         >
-          <Lock className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+          <Lock className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
           <span>{premiumGateNotice}</span>
         </div>
       )}
@@ -173,32 +173,32 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
               className={`w-full text-left p-3.5 rounded-2xl border transition cursor-pointer flex items-start justify-between gap-3 ${
                 selected
                   ? tier.isLossless
-                    ? 'bg-[#141926] border-amber-400/70'
-                    : 'bg-sky-500/15 border-sky-400/60'
+                    ? 'bg-[#EEF0F8] border-amber-400/70'
+                    : 'bg-[#ECFAFE] border-sky-400/60'
                   : locked
-                    ? 'bg-[#080B12]/70 border-white/[0.06] opacity-75 hover:border-amber-400/35'
-                    : 'bg-[#080B12] border-white/[0.08] hover:border-white/25'
+                    ? 'bg-[#F4F5FA]/70 border-[#E2E5F1] opacity-75 hover:border-[#F59E0B]/45'
+                    : 'bg-[#F4F5FA] border-[#E2E5F1] hover:border-[#5448EE]/45'
               }`}
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs sm:text-sm font-extrabold text-white">
+                  <span className="text-xs sm:text-sm font-extrabold text-[#08051B]">
                     {tier.title}
                   </span>
                   {tier.badge && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-[10px] font-extrabold text-amber-300">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[10px] font-extrabold text-[#B45309]">
                       {locked && <Lock className="w-2.5 h-2.5" aria-hidden="true" />}
                       <span>{tier.badge}</span>
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] font-mono font-bold text-sky-300">
+                <p className="text-[11px] font-mono font-bold text-[#0369A1]">
                   {tier.codecLabel}
                 </p>
-                <p className="text-[11px] text-[#A3A9BA] leading-snug">
+                <p className="text-[11px] text-[#3F445C] leading-snug">
                   {tier.description}
                 </p>
-                <p className="text-[10px] font-mono text-[#8A93A8] pt-0.5">
+                <p className="text-[10px] font-mono text-[#5E6582] pt-0.5">
                   {scopeTab === 'STREAMING'
                     ? `≈ ${formatEstimatedMbFr(tier.mbPerHour)} / heure d’écoute`
                     : `≈ ${formatEstimatedMbFr(estTrackMb)} / titre (3 min 30) • ≈ ${formatEstimatedMbFr(estTrackMb * 12)} / album (12 titres)`}
@@ -208,10 +208,10 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
               <span
                 className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition ${
                   locked
-                    ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
+                    ? 'border-[#F59E0B]/40 bg-[#FEF6E4] text-[#B45309]'
                     : selected
                       ? 'bg-emerald-400 border-emerald-300 text-[#07090F]'
-                      : 'border-white/20 bg-white/[0.03]'
+                      : 'border-[#CBD0E4] bg-[#F4F5FA]'
                 }`}
                 aria-hidden="true"
               >
@@ -227,8 +227,8 @@ export const AudioQualitySettingsPanel: React.FC<AudioQualitySettingsPanelProps>
       </div>
 
       {!compact && (
-        <p className="text-[11px] text-[#8A93A8] leading-relaxed pt-1 border-t border-white/[0.06]">
-          Astuce DROP : écoutez en <strong className="text-[#CBD5E1]">OPUS · 64 kbps</strong> sur données mobiles et téléchargez vos albums en <strong className="text-amber-300">FLAC · Lossless</strong> sur Wi-Fi (Premium). Les masters FLAC/WAV sont archivés sans dégradation cumulative.
+        <p className="text-[11px] text-[#5E6582] leading-relaxed pt-1 border-t border-[#E2E5F1]">
+          Astuce DROP : écoutez en <strong className="text-[#2E2A68]">OPUS · 64 kbps</strong> sur données mobiles et téléchargez vos albums en <strong className="text-[#B45309]">FLAC · Lossless</strong> sur Wi-Fi (Premium). Les masters FLAC/WAV sont archivés sans dégradation cumulative.
         </p>
       )}
     </section>

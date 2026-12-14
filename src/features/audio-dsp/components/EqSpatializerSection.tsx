@@ -35,15 +35,15 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="p-3.5 rounded-2xl bg-[#080A0F] border border-white/[0.09] space-y-3">
+      <div className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Headphones className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Headphones className="w-4 h-4 text-[#0D9488] shrink-0" />
             <div className="min-w-0">
-              <div className="text-xs font-extrabold text-[#F8FAFC] truncate">
+              <div className="text-xs font-extrabold text-[#08051B] truncate">
                 Matrice Stéréo Mid/Side &amp; Acoustique Studio
               </div>
-              <div className="text-[10px] font-mono text-[#A3A9BA] truncate">
+              <div className="text-[10px] font-mono text-[#5E6582] truncate">
                 Ancre Sub &lt; 180 Hz 100% Mono • Décorrélation Haas &amp; Réflexions 3.4 kHz
               </div>
             </div>
@@ -53,8 +53,8 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
             onClick={() => onChangeSpatialConfig({ ...spatialConfig, enabled: !spatialConfig.enabled })}
             className={`px-2.5 py-1.5 rounded-xl border text-[10.5px] font-mono font-bold flex items-center gap-1 shrink-0 ${
               spatialConfig.enabled
-                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                : 'bg-white/[0.05] border-white/10 text-[#A3A9BA]'
+                ? 'bg-[#E9FBF7] border-emerald-400/50 text-[#0F766E]'
+                : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
             }`}
           >
             <Power className="w-3 h-3" />
@@ -64,9 +64,9 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#F8FAFC]">Largeur Scène Stéréo (Mid/Side)</span>
-            <span className="font-mono font-bold text-amber-300">
-              {spatialConfig.stereoWidthPct}% <span className="text-[10px] text-[#A3A9BA]">{widthLabel}</span>
+            <span className="font-semibold text-[#08051B]">Largeur Scène Stéréo (Mid/Side)</span>
+            <span className="font-mono font-bold text-[#B45309]">
+              {spatialConfig.stereoWidthPct}% <span className="text-[10px] text-[#5E6582]">{widthLabel}</span>
             </span>
           </div>
           <input
@@ -81,17 +81,17 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
             className="w-full fat-slider cursor-pointer"
             aria-label="Largeur Stéréo Mid/Side"
           />
-          <div className="flex justify-between text-[9px] font-mono text-[#A3A9BA]">
+          <div className="flex justify-between text-[9px] font-mono text-[#5E6582]">
             <span>0% Mono</span>
             <span>100% Stéréo Native</span>
             <span>180% Panoramique Binaural</span>
           </div>
         </div>
 
-        <div className="space-y-1 pt-1 border-t border-white/[0.07]">
+        <div className="space-y-1 pt-1 border-t border-[#E2E5F1]">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#F8FAFC]">Profondeur &amp; Réflexions Acoustiques</span>
-            <span className="font-mono font-bold text-emerald-300">{spatialConfig.roomAmbiencePct}%</span>
+            <span className="font-semibold text-[#08051B]">Profondeur &amp; Réflexions Acoustiques</span>
+            <span className="font-mono font-bold text-[#0F766E]">{spatialConfig.roomAmbiencePct}%</span>
           </div>
           <input
             type="range"
@@ -109,8 +109,8 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-[11px] font-semibold text-[#A3A9BA] flex items-center gap-1.5">
-          <Radio className="w-3.5 h-3.5 text-amber-300" />
+        <span className="text-[11px] font-semibold text-[#5E6582] flex items-center gap-1.5">
+          <Radio className="w-3.5 h-3.5 text-[#B45309]" />
           <span>Préréglages de Spatialisation ({SPATIAL_AUDIO_PRESETS.length} scènes)</span>
         </span>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -123,17 +123,17 @@ export const EqSpatializerSection: React.FC<EqSpatializerSectionProps> = ({
                 onClick={() => applyPreset(preset)}
                 className={`p-2.5 rounded-xl border text-left min-w-0 ${
                   active
-                    ? 'bg-emerald-500/15 border-emerald-400/60 text-[#F8FAFC]'
-                    : 'bg-[#080A0F] border-white/[0.08] text-[#F8FAFC] hover:border-white/20'
+                    ? 'bg-[#E9FBF7] border-emerald-400/60 text-[#08051B]'
+                    : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold truncate">{preset.name}</span>
-                  <span className="text-[9.5px] font-mono text-emerald-300 shrink-0">
+                  <span className="text-[9.5px] font-mono text-[#0F766E] shrink-0">
                     {preset.stereoWidthPct}% • Salle {preset.roomAmbiencePct}%
                   </span>
                 </div>
-                <p className="text-[10px] text-[#A3A9BA] truncate mt-0.5">{preset.description}</p>
+                <p className="text-[10px] text-[#3F445C] truncate mt-0.5">{preset.description}</p>
               </button>
             );
           })}

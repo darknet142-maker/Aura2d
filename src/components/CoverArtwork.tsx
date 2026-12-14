@@ -58,7 +58,7 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
     if (variant === 'hero') {
       return (
         <div
-          className={`relative w-full h-full overflow-hidden bg-[#0A0D14] select-none ${className}`}
+          className={`relative w-full h-full overflow-hidden bg-white select-none ${className}`}
           style={{ transformStyle: 'preserve-3d' }}
         >
           {/* Couche arrière-plan Depth Map stéréoscopique */}
@@ -117,7 +117,7 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
   if (variant === 'hero') {
     return (
       <div
-        className={`relative w-full h-full overflow-hidden flex items-center justify-center bg-[#090B11] text-[#F5F2EB] select-none ${className}`}
+        className={`relative w-full h-full overflow-hidden flex items-center justify-center bg-[#08051B] text-white select-none ${className}`}
         style={{ transformStyle: 'preserve-3d' }}
         role="img"
         aria-label={`Pochette Studio : ${title}${artist ? ` — ${artist}` : ''}`}
@@ -187,7 +187,7 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden flex flex-col items-center justify-between p-2.5 bg-gradient-to-br from-[#131824] via-[#0D1017] to-[#080A0F] text-[#F5F2EB] select-none ${className}`}
+      className={`relative overflow-hidden flex flex-col items-center justify-between p-2.5 bg-gradient-to-br from-[#131824] via-[#0D1017] to-[#080A0F] text-white select-none ${className}`}
       role="img"
       aria-label={`Pochette Studio : ${title}${artist ? ` — ${artist}` : ''}`}
     >
@@ -213,27 +213,27 @@ export const CoverArtwork: React.FC<CoverArtworkProps> = ({
         <circle cx="100" cy="100" r="4.5" fill={palette.ring} />
       </svg>
 
-      <div className="relative z-10 w-full flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#A3A9BA]">
-        <span className="truncate px-1.5 py-0.5 rounded bg-[#07090E]/85 border border-white/10 text-amber-300 font-bold">
+      <div className="relative z-10 w-full flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#5E6582]">
+        <span className="truncate px-1.5 py-0.5 rounded bg-[#EEF0F8]/85 border border-[#E2E5F1] text-[#B45309] font-bold">
           MASTER BROADCAST
         </span>
-        <span className="shrink-0 text-[#A3A9BA]">HD</span>
+        <span className="shrink-0 text-[#5E6582]">HD</span>
       </div>
 
       <div className="relative z-10 my-auto flex flex-col items-center justify-center">
-        <div className="w-10 h-10 rounded-full bg-[#07090E]/90 border border-amber-500/40 flex items-center justify-center shadow-[0_4px_14px_rgba(222,27,52,0.28)]">
-          <span className="text-xs font-black tracking-tight text-amber-300">
+        <div className="w-10 h-10 rounded-full bg-[#EEF0F8]/90 border border-[#F59E0B]/40 flex items-center justify-center shadow-[0_4px_14px_rgba(222,27,52,0.28)]">
+          <span className="text-xs font-black tracking-tight text-[#B45309]">
             {monogram}
           </span>
         </div>
       </div>
 
-      <div className="relative z-10 w-full min-w-0 bg-[#07090E]/85 border border-white/10 rounded-lg px-2 py-1 text-center">
-        <p className="text-xs font-bold text-[#F5F2EB] truncate leading-tight">
+      <div className="relative z-10 w-full min-w-0 bg-[#EEF0F8]/85 border border-[#E2E5F1] rounded-lg px-2 py-1 text-center">
+        <p className="text-xs font-bold text-[#3F445C] truncate leading-tight">
           {title || 'Piste Studio Sans Titre'}
         </p>
         {artist && (
-          <p className="text-[11px] uppercase tracking-wider text-[#A3A9BA] truncate leading-tight mt-0.5">
+          <p className="text-[11px] uppercase tracking-wider text-[#3F445C] truncate leading-tight mt-0.5">
             {artist}
           </p>
         )}

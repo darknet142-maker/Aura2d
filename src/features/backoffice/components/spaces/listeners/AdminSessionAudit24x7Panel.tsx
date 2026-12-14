@@ -223,15 +223,15 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
   return (
     <div className="space-y-4 font-mono text-xs">
       {/* En-tête + Contrôles 24/7 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
         <div>
           <div className="flex items-center gap-2">
             <PresenceIndicatorLed isOnline={livePresence.onlineCount > 0} size="sm" />
-            <h3 className="text-sm font-extrabold text-[#F8FAFC]">
+            <h3 className="text-sm font-extrabold text-[#2E2A68]">
               Supervision 24/7 — Connexions, Déconnexions &amp; Programme Récompenses
             </h3>
           </div>
-          <p className="text-[11px] text-[#A3A9BA] mt-0.5">
+          <p className="text-[11px] text-[#3F445C] mt-0.5">
             Témoin lumineux temps réel (WebSocket + Postgres), horodatage exact à la seconde (login, heartbeat 15s, fermeture onglet/logout).
           </p>
         </div>
@@ -241,7 +241,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
             type="button"
             onClick={() => void loadData()}
             disabled={refreshing}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#08051B] font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -250,7 +250,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
             type="button"
             onClick={handleExportCsv}
             disabled={!overview || filteredSessions.length === 0}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/40 text-[#B45309] font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -260,52 +260,52 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
 
       {/* KPI Temps Réel 24/7 */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-emerald-500/25">
-          <span className="text-[10px] uppercase text-emerald-300 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-white border border-[#0D9488]/30">
+          <span className="text-[10px] uppercase text-[#0F766E] flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5" />
             En ligne maintenant
           </span>
-          <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
             {Math.max(livePresence.onlineCount, overview?.onlineUsersCount ?? 0)}
           </strong>
-          <span className="text-[10px] text-[#A3A9BA]">
+          <span className="text-[10px] text-[#5E6582]">
             {livePresence.realtimeConnected ? 'Temps réel Supabase actif' : `${overview?.activeSessionsCount ?? 0} session(s) active(s) (≤ 45s)`}
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10px] uppercase text-[#A3A9BA] flex items-center gap-1.5">
-            <LogIn className="w-3.5 h-3.5 text-sky-400" />
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10px] uppercase text-[#5E6582] flex items-center gap-1.5">
+            <LogIn className="w-3.5 h-3.5 text-[#0284C7]" />
             Connexions aujourd’hui
           </span>
-          <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
             {overview?.sessionsTodayCount ?? 0}
           </strong>
-          <span className="text-[10px] text-[#A3A9BA]">
+          <span className="text-[10px] text-[#5E6582]">
             {overview?.totalSessionsLogged ?? 0} au total dans le journal
           </span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10px] uppercase text-[#A3A9BA] flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10px] uppercase text-[#5E6582] flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-[#D97706]" />
             Durée moy. / session
           </span>
-          <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
             {formatDurationCompact(overview?.avgSessionDurationSeconds ?? 0)}
           </strong>
-          <span className="text-[10px] text-[#A3A9BA]">Présence mesurée réelle</span>
+          <span className="text-[10px] text-[#5E6582]">Présence mesurée réelle</span>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-amber-400/25">
-          <span className="text-[10px] uppercase text-amber-300 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-white border border-[#F59E0B]/40">
+          <span className="text-[10px] uppercase text-[#B45309] flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5" />
             Éligibles récompenses
           </span>
-          <strong className="text-2xl font-black text-amber-300 block mt-1 tabular-nums">
+          <strong className="text-2xl font-black text-[#B45309] block mt-1 tabular-nums">
             {overview?.rewardEligibleUsersCount ?? 0}
           </strong>
-          <span className="text-[10px] text-[#A3A9BA]">Argent / Or / Diamant</span>
+          <span className="text-[10px] text-[#5E6582]">Argent / Or / Diamant</span>
         </div>
       </div>
 
@@ -313,14 +313,14 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       {!filterUserId && (
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="w-3.5 h-3.5 text-[#A3A9BA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher un utilisateur, email, appareil ou ville..."
               aria-label="Rechercher dans le journal 24/7"
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white placeholder-[#A3A9BA]/70 focus:outline-none focus:border-amber-400"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] placeholder-[#7A829E]/70 focus:outline-none focus:border-[#5448EE]"
             />
           </div>
           {(
@@ -336,8 +336,8 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
               onClick={() => setStatusFilter(f.id)}
               className={`px-3 py-2 rounded-xl font-bold border cursor-pointer transition ${
                 statusFilter === f.id
-                  ? 'bg-[#DE1B34] border-[#DE1B34] text-white'
-                  : 'bg-[#07090E] border-white/10 text-[#A3A9BA] hover:text-white'
+                  ? 'bg-[#5448EE] border-[#5448EE] text-white'
+                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               {f.label}
@@ -347,16 +347,16 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       )}
 
       {/* Tableau Synthèse Utilisateurs & Données Récompenses */}
-      <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2">
-          <h4 className="font-extrabold text-white">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E2E5F1] flex items-center justify-between gap-2">
+          <h4 className="font-extrabold text-[#2E2A68]">
             Profils d’assiduité &amp; Éligibilité Récompenses ({filteredSummaries.length})
           </h4>
           {selectedLogUserId !== 'ALL' && !filterUserId && (
             <button
               type="button"
               onClick={() => setSelectedLogUserId('ALL')}
-              className="text-[11px] text-amber-300 hover:underline cursor-pointer"
+              className="text-[11px] text-[#B45309] hover:underline cursor-pointer"
             >
               Afficher le journal de tous les utilisateurs
             </button>
@@ -364,14 +364,14 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
         </div>
 
         {filteredSummaries.length === 0 ? (
-          <div className="p-6 text-center text-[#A3A9BA]">
+          <div className="p-6 text-center text-[#5E6582]">
             Aucune session enregistrée pour ce filtre. Les connexions s’affichent en direct dès qu’un membre ouvre DROP.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.08] text-[10px] uppercase text-[#A3A9BA] bg-[#07090E]/70">
+                <tr className="border-b border-[#E2E5F1] text-[10px] uppercase text-[#5E6582] bg-[#EEF0F8]/70">
                   <th className="py-2.5 px-3">Membre &amp; Statut</th>
                   <th className="py-2.5 px-3">Dernière Connexion</th>
                   <th className="py-2.5 px-3">Dernière Déconnexion</th>
@@ -381,13 +381,13 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                   <th className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-[#E8EBF5]">
                 {filteredSummaries.map((u) => {
                   const tier = TIER_STYLES[u.rewardEligibilityTier];
                   return (
                     <tr
                       key={u.userId}
-                      className="cv-auto-row hover:bg-white/[0.03] transition-colors"
+                      className="cv-auto-row hover:bg-[#F4F5FA] transition-colors"
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2">
@@ -397,54 +397,54 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             title={u.isOnlineNow ? 'Connecté en direct' : 'Déconnecté'}
                           />
                           <div className="min-w-0">
-                            <p className="font-bold text-white truncate max-w-[170px]">
+                            <p className="font-bold text-[#3F445C] truncate max-w-[170px]">
                               {u.userName}
                             </p>
-                            <p className="text-[10px] text-[#A3A9BA] truncate max-w-[170px]">
+                            <p className="text-[10px] text-[#3F445C] truncate max-w-[170px]">
                               {u.userEmail || u.userId}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 tabular-nums text-emerald-300">
+                      <td className="py-2.5 px-3 tabular-nums text-[#0F766E]">
                         {formatExactDateTimeFr(u.lastConnectedAtIso)}
                       </td>
                       <td className="py-2.5 px-3 tabular-nums">
                         {u.isOnlineNow ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-bold">
                             Connecté en direct
                           </span>
                         ) : (
                           <div>
-                            <span className="text-zinc-200 block">
+                            <span className="text-[#3F445C] block">
                               {formatExactDateTimeFr(u.lastDisconnectedAtIso)}
                             </span>
-                            <span className="text-[10px] text-[#A3A9BA]">
+                            <span className="text-[10px] text-[#5E6582]">
                               {formatDisconnectReasonFr(u.lastDisconnectReason)}
                             </span>
                           </div>
                         )}
                       </td>
                       <td className="py-2.5 px-3 tabular-nums">
-                        <span className="text-white font-bold block">
+                        <span className="text-[#08051B] font-bold block">
                           {formatDurationCompact(u.totalActiveSecondsLast7Days)} (7j)
                         </span>
-                        <span className="text-[10px] text-[#A3A9BA]">
+                        <span className="text-[10px] text-[#5E6582]">
                           Total : {formatDurationCompact(u.totalActiveSecondsAllTime)} · {u.totalSessionsCount} sess.
                         </span>
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className="inline-flex items-center gap-1 text-amber-300 font-bold">
+                        <span className="inline-flex items-center gap-1 text-[#B45309] font-bold">
                           <Flame className="w-3.5 h-3.5" />
                           {u.currentStreakDays}j (rec. {u.bestStreakDays}j)
                         </span>
-                        <span className="text-[10px] text-[#A3A9BA] block">
+                        <span className="text-[10px] text-[#5E6582] block">
                           {u.favoriteTimeSlotLabel}
                         </span>
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-white tabular-nums">
+                          <span className="font-black text-[#08051B] tabular-nums">
                             {u.loyaltyScore}/100
                           </span>
                           <span
@@ -453,7 +453,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             {tier.label}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#A3A9BA] block mt-0.5 max-w-[210px] truncate">
+                        <span className="text-[10px] text-[#5E6582] block mt-0.5 max-w-[210px] truncate">
                           {u.recommendedRewardNote}
                         </span>
                       </td>
@@ -463,7 +463,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             <button
                               type="button"
                               onClick={() => setSelectedLogUserId(u.userId)}
-                              className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-white text-[10.5px] font-bold cursor-pointer transition"
+                              className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-[10.5px] font-bold cursor-pointer transition"
                             >
                               Historique
                             </button>
@@ -472,7 +472,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             <button
                               type="button"
                               onClick={() => onSelectUser(u.userId)}
-                              className="px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-200 text-[10.5px] font-bold cursor-pointer transition"
+                              className="px-2.5 py-1 rounded-lg bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-[#B45309] text-[10.5px] font-bold cursor-pointer transition"
                             >
                               Fiche 360°
                             </button>
@@ -489,10 +489,10 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
       </div>
 
       {/* Journal Chronologique Détaillé 24/7 */}
-      <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2">
-          <h4 className="font-extrabold text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-400" />
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E2E5F1] flex items-center justify-between gap-2">
+          <h4 className="font-extrabold text-[#2E2A68] flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#D97706]" />
             <span>
               Journal horodaté des connexions &amp; déconnexions ({filteredSessions.length})
             </span>
@@ -500,11 +500,11 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
         </div>
 
         {filteredSessions.length === 0 ? (
-          <div className="p-6 text-center text-[#A3A9BA]">
+          <div className="p-6 text-center text-[#5E6582]">
             Aucun événement de session dans cet historique.
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06] max-h-[420px] overflow-y-auto">
+          <div className="divide-y divide-[#E8EBF5] max-h-[420px] overflow-y-auto">
             {filteredSessions.map((s) => {
               const DeviceIcon =
                 s.deviceType === 'MOBILE'
@@ -515,10 +515,10 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
               return (
                 <div
                   key={s.id}
-                  className="cv-auto-row p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-white/[0.02]"
+                  className="cv-auto-row p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-[#F4F5FA]"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center shrink-0 text-[#CBD5E1]">
+                    <div className="w-8 h-8 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-center shrink-0 text-[#2E2A68]">
                       <DeviceIcon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -533,7 +533,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                           }
                           size="sm"
                         />
-                        <span className="font-bold text-white truncate">
+                        <span className="font-bold text-[#08051B] truncate">
                           {s.userName || s.userEmail || s.userId}
                         </span>
                         <span
@@ -543,8 +543,8 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                               { id: s.userId, email: s.userEmail },
                               livePresence
                             )?.isOnline ?? true)
-                              ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                              : 'bg-white/[0.05] border-white/10 text-[#A3A9BA]'
+                              ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
+                              : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
                           }`}
                         >
                           {s.isOnlineNow &&
@@ -556,7 +556,7 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                             : formatDisconnectReasonFr(s.disconnectReason)}
                         </span>
                       </div>
-                      <p className="text-[10.5px] text-[#A3A9BA] truncate mt-0.5">
+                      <p className="text-[10.5px] text-[#3F445C] truncate mt-0.5">
                         {s.deviceLabel} • {s.osName} / {s.browserName} • {s.geoLabel}
                         {s.networkType ? ` • ${s.networkType.toUpperCase()}` : ''}
                       </p>
@@ -564,17 +564,17 @@ export const AdminSessionAudit24x7Panel: React.FC<AdminSessionAudit24x7PanelProp
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 text-[11px] tabular-nums shrink-0">
-                    <div className="flex items-center gap-1 text-emerald-300">
+                    <div className="flex items-center gap-1 text-[#0F766E]">
                       <LogIn className="w-3.5 h-3.5" />
                       <span>{formatExactDateTimeFr(s.connectedAtIso)}</span>
                     </div>
-                    <div className="flex items-center gap-1 text-rose-300">
+                    <div className="flex items-center gap-1 text-[#BE1847]">
                       <LogOut className="w-3.5 h-3.5" />
                       <span>
                         {s.isOnlineNow ? 'En cours' : formatExactDateTimeFr(s.disconnectedAtIso)}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-white/[0.06] text-amber-200 font-bold">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#EEF0F8] text-[#B45309] font-bold">
                       {formatDurationCompact(s.durationSeconds)}
                     </span>
                   </div>

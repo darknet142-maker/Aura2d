@@ -57,7 +57,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
           <button
             key={id} type="button" onClick={() => setDimension(id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
-              dimension === id ? 'bg-[#DE1B34] text-white' : 'bg-[#0D1017] border border-white/10 text-[#A3A9BA] hover:text-[#F8FAFC]'
+              dimension === id ? 'bg-[#5448EE] text-white' : 'bg-white border border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -67,12 +67,12 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
       </div>
 
       {ownEntry && (
-        <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-400/12 border border-amber-400/35">
+        <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-400/12 border border-[#F59E0B]/40">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-[#F8FAFC] truncate">
-              Votre rang actuel : <span className="text-amber-300">#{ownEntry.ranks[dimension]}</span> en {activeSpec.label}
+            <p className="text-xs font-extrabold text-[#3F445C] truncate">
+              Votre rang actuel : <span className="text-[#B45309]">#{ownEntry.ranks[dimension]}</span> en {activeSpec.label}
             </p>
-            <p className="text-[11px] text-[#A3A9BA] truncate tabular-nums">
+            <p className="text-[11px] text-[#3F445C] truncate tabular-nums">
               {ownEntry.recommendationsCount} recos • {ownEntry.totalLikesGiven} likes • {ownEntry.totalPlays} écoutes • {ownEntry.totalLoops} boucles
             </p>
           </div>
@@ -92,7 +92,7 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
             <button
               key={member.userId} type="button" onClick={() => onOpenUserProfile(member.userId)}
               className={`w-full flex items-center justify-between gap-2.5 p-3 rounded-2xl border text-left transition cursor-pointer ${
-                isMe ? 'bg-[#131722] border-amber-400/45' : 'bg-[#080A0F]/90 hover:bg-[#131722] border-white/10'
+                isMe ? 'bg-[#EEF0F8] border-amber-400/45' : 'bg-white/95 hover:bg-[#EEF0F8] border-[#E2E5F1]'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -105,22 +105,22 @@ export const ScoutsLeaderboardPanel: React.FC<ScoutsLeaderboardPanelProps> = ({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs sm:text-sm font-bold text-[#F8FAFC] truncate">{member.user.name}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-[9.5px] font-bold text-emerald-300 shrink-0">
+                    <span className="text-xs sm:text-sm font-bold text-[#08051B] truncate">{member.user.name}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#E9FBF7] border border-[#0D9488]/30 text-[9.5px] font-bold text-[#0F766E] shrink-0">
                       {member.scoutBadgeLabel}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#A3A9BA] truncate tabular-nums">
+                  <p className="text-[11px] text-[#3F445C] truncate tabular-nums">
                     {member.totalPlays} écoutes • {member.totalLoops} boucles • {member.recommendationsCount} recos
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="px-2.5 py-1 rounded-xl bg-[#131722] border border-white/12 font-mono text-xs font-extrabold text-amber-300 tabular-nums">
+                <span className="px-2.5 py-1 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] font-mono text-xs font-extrabold text-[#B45309] tabular-nums">
                   {primaryValue(member)} {activeSpec.unit}
                 </span>
-                <ChevronRight className="w-4 h-4 text-[#A3A9BA] shrink-0" />
+                <ChevronRight className="w-4 h-4 text-[#5E6582] shrink-0" />
               </div>
             </button>
           );

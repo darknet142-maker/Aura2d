@@ -206,15 +206,15 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
       />
 
       {/* COQUE PRINCIPALE AU PREMIER PLAN : LOGO & TEXTES 100 % VISIBLES */}
-      <div className="relative z-20 rounded-[26px] bg-[#08090D] border border-[#E5B84B]/55 shadow-[0_24px_70px_rgba(0,0,0,0.94),0_0_28px_rgba(232,180,56,0.16)] flex flex-col max-h-[84dvh] text-[#F5F2EB] overflow-hidden">
+      <div className="relative z-20 rounded-[26px] bg-[#F4F5FA] border border-[#E5B84B]/55 shadow-[0_24px_70px_rgba(0,0,0,0.94),0_0_28px_rgba(232,180,56,0.16)] flex flex-col max-h-[84dvh] text-[#08051B] overflow-hidden">
         {/* EN-TÊTE SCULPTÉ : LOGO OFFICIEL DROP + SOLDE + BOUTON FERMER OR */}
-        <div className="relative z-30 flex items-center justify-between gap-2 px-4 pt-4 pb-2.5 bg-gradient-to-b from-[#13141B]/95 via-[#0B0C11]/95 to-transparent border-b border-white/[0.06]">
+        <div className="relative z-30 flex items-center justify-between gap-2 px-4 pt-4 pb-2.5 bg-gradient-to-b from-[#13141B]/95 via-[#0B0C11]/95 to-transparent border-b border-[#E2E5F1]">
           <div className="flex items-center gap-2.5 min-w-0">
             {step === 'PAY' && !receipt ? (
               <button
                 type="button"
                 onClick={() => setStep('SELECT')}
-                className="min-h-[38px] px-2.5 -ml-1 rounded-full text-[#E5E7EB] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 inline-flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
+                className="min-h-[38px] px-2.5 -ml-1 rounded-full text-[#E5E7EB] hover:text-[#08051B] bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] inline-flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Offres</span>
@@ -244,7 +244,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
             type="button"
             onClick={handleCloseAll}
             aria-label="Fermer la fenêtre d'abonnement"
-            className="w-10 h-10 rounded-full bg-[#0D0E14] hover:bg-[#191B24] border border-[#E5B84B]/65 text-[#F5D276] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
+            className="w-10 h-10 rounded-full bg-white hover:bg-[#E4E7F4] border border-[#E5B84B]/65 text-[#F5D276] hover:text-[#08051B] flex items-center justify-center shrink-0 transition cursor-pointer"
           >
             <X className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
           </button>
@@ -253,12 +253,12 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
         {/* CORPS SCROLLABLE */}
         <div className="relative z-10 px-3.5 sm:px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-2.5">
           {receipt ? (
-            <div className="py-6 px-4 rounded-2xl bg-[#101219] border border-emerald-500/35 text-center space-y-3">
+            <div className="py-6 px-4 rounded-2xl bg-[#EEF0F8] border border-[#0D9488]/30 text-center space-y-3">
               <div
                 className={`w-12 h-12 rounded-full flex items-center justify-center mx-auto ${
                   receipt.isPending
-                    ? 'bg-amber-500/15 text-amber-300'
-                    : 'bg-emerald-500/15 text-emerald-400'
+                    ? 'bg-[#FEF6E4] text-[#B45309]'
+                    : 'bg-[#E9FBF7] text-[#0D9488]'
                 }`}
               >
                 {receipt.isPending ? (
@@ -267,12 +267,12 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                   <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
                 )}
               </div>
-              <h4 className="text-sm font-bold text-white">{receipt.label}</h4>
-              <p className="text-xs text-[#A3A9BA]">
-                Référence : <span className="font-semibold text-emerald-300">{receipt.txnId}</span>
+              <h4 className="text-sm font-bold text-[#2E2A68]">{receipt.label}</h4>
+              <p className="text-xs text-[#3F445C]">
+                Référence : <span className="font-semibold text-[#0F766E]">{receipt.txnId}</span>
               </p>
               {receipt.isSandboxMode && (
-                <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-xl p-3 leading-relaxed">
+                <p className="text-xs text-[#B45309]/90 bg-[#FEF6E4] border border-[#F59E0B]/40 rounded-xl p-3 leading-relaxed">
                   Mode Bêta : la passerelle opérateur est en cours d&apos;activation ; la confirmation finale est validée côté serveur.
                 </p>
               )}
@@ -395,7 +395,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                       <Star className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                     </span>
                     <div className="pt-0.5">
-                      <span className="block text-[13.5px] sm:text-[14.5px] font-extrabold text-white leading-tight">
+                      <span className="block text-[13.5px] sm:text-[14.5px] font-extrabold text-[#08051B] leading-tight">
                         Pass 7 jours (Sans publicité)
                       </span>
                     </div>
@@ -406,7 +406,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
 
                   {/* Prix blanc net + période */}
                   <div className="relative z-10 shrink-0 text-right pl-1">
-                    <span className="block text-[14px] sm:text-[15px] font-extrabold text-white tabular-nums whitespace-nowrap">
+                    <span className="block text-[14px] sm:text-[15px] font-extrabold text-[#08051B] tabular-nums whitespace-nowrap">
                       {UNIFIED_PLANS.PASS_7J.priceFcfa.toLocaleString('fr-FR')} FCFA
                     </span>
                     <span className="block text-[9.5px] text-[#C4B5FD]">/ semaine</span>
@@ -427,7 +427,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                       className="w-8 h-7 object-contain shrink-0"
                     />
                     <div className="min-w-0">
-                      <h3 className="text-[12.5px] font-extrabold text-white leading-tight truncate">
+                      <h3 className="text-[12.5px] font-extrabold text-[#2E2A68] leading-tight truncate">
                         Pièces &amp; Pass DROP
                       </h3>
                       <p className="text-[10px] text-[#C4B9A3] truncate">
@@ -454,7 +454,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                         className={`relative overflow-hidden text-left rounded-2xl px-2.5 py-2.5 border transition cursor-pointer flex items-center gap-2 ${
                           selected
                             ? 'bg-gradient-to-br from-[#231B0E] via-[#13131A] to-[#1D160B] border-[#F5CE6B]'
-                            : 'bg-[#0E1016] border-[#E5B84B]/30 hover:border-[#E5B84B]/65'
+                            : 'bg-white border-[#E5B84B]/30 hover:border-[#E5B84B]/65'
                         }`}
                       >
                         {item.tag && (
@@ -471,7 +471,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                           className="w-8 h-7 object-contain shrink-0"
                         />
                         <div className="min-w-0 flex-1 pt-1">
-                          <span className="block text-[12.5px] font-extrabold text-white tabular-nums truncate leading-tight">
+                          <span className="block text-[12.5px] font-extrabold text-[#08051B] tabular-nums truncate leading-tight">
                             {item.headline}
                           </span>
                           <span className="block mt-0.5 text-[10px] text-[#B6B0A4] truncate">
@@ -486,7 +486,7 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
 
               {/* OPTION SÉPARÉE : BADGE BLEU VÉRIFIÉ */}
               {!alreadyHasBlueBadge && (
-                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-2xl bg-[#0D111C] border border-sky-400/30 hover:border-sky-400/50 transition">
+                <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-2xl bg-white border border-[#35CCF0]/55 hover:border-sky-400/50 transition">
                   <input
                     id={blueBadgeCheckboxId}
                     type="checkbox"
@@ -498,12 +498,12 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor={blueBadgeCheckboxId}
-                        className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#F5F2EB] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#08051B] cursor-pointer"
                       >
                         <DropVerifiedBlueBadge className="w-3.5 h-3.5 shrink-0" />
                         <span>Demander le Badge Bleu Vérifié</span>
                       </label>
-                      <span className="text-[10.5px] font-extrabold text-sky-300 tabular-nums shrink-0">
+                      <span className="text-[10.5px] font-extrabold text-[#0369A1] tabular-nums shrink-0">
                         +{BLUE_BADGE_ADDON_PRICE_FCFA.toLocaleString('fr-FR')} FCFA
                       </span>
                     </div>
@@ -535,10 +535,10 @@ export const SubscriptionCheckoutModal: React.FC<SubscriptionCheckoutModalProps>
             </>
           ) : (
             <div className="space-y-3 pt-1">
-              <div className="rounded-2xl bg-[#11131B] border border-[#E5B84B]/35 px-4 py-3 flex items-center justify-between gap-3">
+              <div className="rounded-2xl bg-white border border-[#E5B84B]/35 px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#A3A9BA]">Offre sélectionnée</p>
-                  <p className="text-sm font-bold text-white truncate">
+                  <p className="text-[11px] text-[#3F445C]">Offre sélectionnée</p>
+                  <p className="text-sm font-bold text-[#3F445C] truncate">
                     {activePlan.title}
                     {wantsBlueBadge && !alreadyHasBlueBadge ? ' + Badge Bleu' : ''}
                   </p>

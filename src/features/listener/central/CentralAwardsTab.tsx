@@ -102,7 +102,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                   {hubTab === 'AWARDS' && (
                     <div className="space-y-3.5 animate-fade-in">
                       {/* Sous-Navigation des Awards : 1. Palmarès & Vote Public (+241) | 2. Jury à l'Aveugle (-14 LUFS) | 3. Registre National & QR */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#07090E]/90 border border-white/10 rounded-2xl p-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#EEF0F8]/90 border border-[#E2E5F1] rounded-2xl p-2">
                         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                           {(
                             [
@@ -130,7 +130,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
                                 awardsSubView === sub.id
                                   ? 'bg-amber-400 text-black'
-                                  : 'bg-white/5 text-zinc-300 hover:text-white'
+                                  : 'bg-[#F4F5FA] text-[#3F445C] hover:text-[#08051B]'
                               }`}
                             >
                               {sub.label}
@@ -138,7 +138,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                           ))}
                         </div>
 
-                        <div className="flex items-center gap-2 text-[10.5px] font-mono px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
+                        <div className="flex items-center gap-2 text-[10.5px] font-mono px-2 py-1 rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E]">
                           <span>OTP Vérifié</span>
                           <span>•</span>
                           <span>
@@ -151,14 +151,14 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                       {/* SOUS-VUE 1 : LES 10 CATÉGORIES OFFICIELLES (GRILLES A 50/25/25 & B 50/35/15) + VOTE PUBLIC */}
                       {awardsSubView === 'PALMARES' && (
                         <div className="space-y-3">
-                          <div className="p-2.5 rounded-xl bg-[#07090E]/85 border border-white/10 text-[11px] text-zinc-300 flex flex-wrap items-center justify-between gap-2">
+                          <div className="p-2.5 rounded-xl bg-[#EEF0F8]/85 border border-[#E2E5F1] text-[11px] text-[#3F445C] flex flex-wrap items-center justify-between gap-2">
                             <span>
                               Période d&apos;éligibilité : <strong>1er Nov N-1 – 31 Oct N</strong> •{' '}
-                              <strong className="text-amber-300">
+                              <strong className="text-[#B45309]">
                                 Grille A (Artistique) : 50% Algo / 25% Jury / 25% Public
                               </strong>{' '}
                               •{' '}
-                              <strong className="text-cyan-300">
+                              <strong className="text-[#0284C7]">
                                 Grille B (Artisans) : 50% Algo / 35% Blind Test / 15% Public
                               </strong>
                             </span>
@@ -168,7 +168,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                             {dropAwardsList.map((award) => (
                               <div
                                 key={award.id}
-                                className="p-3.5 rounded-2xl bg-[#07090E]/90 border border-white/10 flex flex-col justify-between gap-3"
+                                className="p-3.5 rounded-2xl bg-[#EEF0F8]/90 border border-[#E2E5F1] flex flex-col justify-between gap-3"
                               >
                                 <div>
                                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -176,8 +176,8 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                       className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                                         award.scoringGrid ===
                                         'GRILLE_B_TECHNIQUE_BLIND'
-                                          ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-400/40'
-                                          : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                                          ? 'bg-cyan-400/20 text-[#0284C7] border border-cyan-400/40'
+                                          : 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/40'
                                       }`}
                                     >
                                       {award.criteriaBadge} (
@@ -192,13 +192,13 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                       />
                                     )}
                                   </div>
-                                  <h4 className="text-sm font-bold text-white mt-1.5">
+                                  <h4 className="text-sm font-bold text-[#2E2A68] mt-1.5">
                                     {award.title}
                                   </h4>
-                                  <p className="text-[11px] text-[#A3A9BA] mt-0.5">
+                                  <p className="text-[11px] text-[#3F445C] mt-0.5">
                                     {award.subtitle}
                                   </p>
-                                  <p className="text-[10px] font-mono text-amber-200/80 mt-1">
+                                  <p className="text-[10px] font-mono text-[#B45309]/80 mt-1">
                                     {award.eligibilityRuleText}
                                   </p>
                                 </div>
@@ -215,7 +215,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                       );
                                     }
                                   }}
-                                  className="p-3 rounded-xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-amber-400/20 transition"
+                                  className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/45 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-[#FEF6E4] transition"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-amber-300/40">
@@ -227,22 +227,22 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                       />
                                     </div>
                                     <div className="min-w-0">
-                                      <span className="text-[10px] font-mono font-bold text-amber-300 block">
+                                      <span className="text-[10px] font-mono font-bold text-[#B45309] block">
                                         LAURÉAT EN TÊTE #1
                                       </span>
-                                      <p className="text-xs font-bold text-white truncate">
+                                      <p className="text-xs font-bold text-[#3F445C] truncate">
                                         {award.winner.name}
                                       </p>
-                                      <p className="text-[10px] text-zinc-300 truncate">
+                                      <p className="text-[10px] text-[#3F445C] truncate">
                                         {award.winner.secondaryName}
                                       </p>
                                     </div>
                                   </div>
                                   <div className="text-right font-mono shrink-0">
-                                    <span className="text-xs font-extrabold text-amber-300 block">
+                                    <span className="text-xs font-extrabold text-[#B45309] block">
                                       {award.winner.scoreLabel}
                                     </span>
-                                    <span className="text-[9.5px] text-zinc-300">
+                                    <span className="text-[9.5px] text-[#3F445C]">
                                       Algo {award.winner.algoScore} | Jury{' '}
                                       {award.winner.juryScore} | Pub{' '}
                                       {award.winner.publicScore}
@@ -257,7 +257,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                     return (
                                       <div
                                         key={`${award.id}-${nom.rank}-${nom.name}`}
-                                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#07090E]/45 border border-white/5 text-xs"
+                                        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF0F8]/45 border border-[#E8EBF5] text-xs"
                                       >
                                         <div
                                           onClick={() => {
@@ -270,29 +270,29 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                               );
                                             }
                                           }}
-                                          className="min-w-0 flex-1 cursor-pointer hover:text-amber-300 transition"
+                                          className="min-w-0 flex-1 cursor-pointer hover:text-[#B45309] transition"
                                         >
                                           <div className="flex items-center gap-1.5">
-                                            <strong className="text-amber-300 font-mono">
+                                            <strong className="text-[#B45309] font-mono">
                                               #{nom.rank}
                                             </strong>
-                                            <span className="text-white font-semibold truncate">
+                                            <span className="text-[#08051B] font-semibold truncate">
                                               {nom.name}
                                             </span>
                                             {nom.blindDossierCode && (
-                                              <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-mono">
+                                              <span className="px-1.5 py-0.5 rounded bg-[#ECFAFE] text-[#0284C7] text-[9px] font-mono">
                                                 {nom.blindDossierCode}
                                               </span>
                                             )}
                                           </div>
-                                          <span className="text-[10px] font-mono text-[#A3A9BA] block truncate">
+                                          <span className="text-[10px] font-mono text-[#5E6582] block truncate">
                                             {nom.metricDetail} •{' '}
                                             {nom.publicVotesCount} votes
                                           </span>
                                         </div>
 
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                          <span className="font-mono text-[11px] font-bold text-amber-200">
+                                          <span className="font-mono text-[11px] font-bold text-[#B45309]">
                                             {nom.finalHybridScore}
                                           </span>
                                           <button
@@ -316,7 +316,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                                 'bg-emerald-400'
                                               );
                                             }}
-                                            className="px-2 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold transition"
+                                            className="px-2 py-1 rounded-md bg-[#E9FBF7] hover:bg-emerald-500/35 border border-[#0D9488]/30 text-[#0F766E] font-mono text-[10px] font-bold transition"
                                           >
                                             Voter +1
                                           </button>
@@ -337,19 +337,19 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                           <div className="p-3.5 rounded-2xl bg-gradient-to-r from-[#0B121E] to-[#110D1B] border border-cyan-400/35 space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 block">
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-[#0284C7] block">
                                   Pilier IV.3 — Protocole « Jury à l&apos;Aveugle » (Anti-Copinage • Grille B 35%)
                                 </span>
-                                <h3 className="text-sm font-bold text-white">
+                                <h3 className="text-sm font-bold text-[#2E2A68]">
                                   Écoute Anonymisée de Packs de 3 Titres Normalisés
                                 </h3>
                               </div>
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10.5px]">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] font-mono text-[10.5px]">
                                 <span>Conflit d&apos;intérêts : 0 détecté</span>
                                 <Check className="w-3.5 h-3.5" />
                               </span>
                             </div>
-                            <p className="text-xs text-zinc-300">
+                            <p className="text-xs text-[#3F445C]">
                               Les noms d&apos;artistes, pochettes et studios sont masqués. Notez chaque dossier anonyme sur 20 points : la note met immédiatement à jour la composante Jury (35%) de la Grille B.
                             </p>
 
@@ -377,7 +377,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                                     blindRoleFilter === rTab.id
                                       ? 'bg-cyan-400 text-black'
-                                      : 'bg-white/10 text-zinc-300 hover:text-white'
+                                      : 'bg-[#EEF0F8] text-[#3F445C] hover:text-[#08051B]'
                                   }`}
                                 >
                                   {rTab.label}
@@ -409,18 +409,18 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                 return (
                                   <div
                                     key={dossier.dossierId}
-                                    className="p-3.5 rounded-2xl bg-[#07080C] border border-cyan-400/25 flex flex-col justify-between gap-3"
+                                    className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-cyan-400/25 flex flex-col justify-between gap-3"
                                   >
                                     <div className="space-y-2">
                                       <div className="flex items-center justify-between">
-                                        <span className="px-2.5 py-1 rounded-lg bg-cyan-400/20 text-cyan-200 font-mono text-xs font-extrabold">
+                                        <span className="px-2.5 py-1 rounded-lg bg-cyan-400/20 text-[#0284C7] font-mono text-xs font-extrabold">
                                           {dossier.anonymousCode}
                                         </span>
-                                        <span className="text-[10px] font-mono text-emerald-400">
+                                        <span className="text-[10px] font-mono text-[#0D9488]">
                                           Master : Normalisé Studio
                                         </span>
                                       </div>
-                                      <p className="text-[11px] text-[#A3A9BA] font-mono">
+                                      <p className="text-[11px] text-[#3F445C] font-mono">
                                         Identité &amp; Studio masqués (Blind Test actif)
                                       </p>
 
@@ -445,9 +445,9 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                                   );
                                                 }
                                               }}
-                                              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#07090E]/90 hover:bg-cyan-400/15 border border-white/10 text-xs transition"
+                                              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-cyan-400/15 border border-[#E2E5F1] text-xs transition"
                                             >
-                                              <span className="font-mono text-white font-semibold inline-flex items-center gap-1.5">
+                                              <span className="font-mono text-[#08051B] font-semibold inline-flex items-center gap-1.5">
                                                 {isPlayingThis ? (
                                                   <Pause className="w-3.5 h-3.5 fill-current" />
                                                 ) : (
@@ -455,7 +455,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                                 )}
                                                 <span>{tp.slotLabel} ({tp.genre})</span>
                                               </span>
-                                              <span className="text-[10px] font-mono text-cyan-300">
+                                              <span className="text-[10px] font-mono text-[#0284C7]">
                                                 Normalisé
                                               </span>
                                             </button>
@@ -465,18 +465,18 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                     </div>
 
                                     {/* Grille de Notation /20 (4 critères sur 5 pts) */}
-                                    <div className="space-y-2 pt-2 border-t border-white/10">
+                                    <div className="space-y-2 pt-2 border-t border-[#E2E5F1]">
                                       {dossier.criteriaLabels.map(
                                         (cLabel, cIdx) => (
                                           <div
                                             key={cLabel}
                                             className="space-y-0.5"
                                           >
-                                            <div className="flex justify-between text-[10px] font-mono text-zinc-300">
+                                            <div className="flex justify-between text-[10px] font-mono text-[#3F445C]">
                                               <span className="truncate">
                                                 {cLabel}
                                               </span>
-                                              <span className="text-amber-300 font-bold">
+                                              <span className="text-[#B45309] font-bold">
                                                 {currentCriteria[cIdx]} / 5
                                               </span>
                                             </div>
@@ -524,7 +524,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                       )}
 
                                       <div className="flex items-center justify-between pt-1">
-                                        <span className="text-xs font-mono font-bold text-cyan-300">
+                                        <span className="text-xs font-mono font-bold text-[#0284C7]">
                                           Note Jury : {total20} / 20
                                         </span>
                                         <button
@@ -555,13 +555,13 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                       {/* SOUS-VUE 3 : REGISTRE NATIONAL DES CERTIFICATIONS ECG & QR CODE SHA-256 */}
                       {awardsSubView === 'CERTIFICATIONS' && (
                         <div className="space-y-3">
-                          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-zinc-900 to-cyan-500/10 border border-amber-400/35 space-y-2.5">
+                          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-zinc-900 to-cyan-500/10 border border-[#F59E0B]/40 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
-                                <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300 block">
+                                <span className="text-[10px] font-mono uppercase tracking-wider text-[#B45309] block">
                                   Pilier III — Registre Public des Certifications Nationales (Gabon ≥ 70% ECG • Audit 72h)
                                 </span>
-                                <h3 className="text-sm font-bold text-white">
+                                <h3 className="text-sm font-bold text-[#2E2A68]">
                                   Singles (100K/250K/500K) • Albums Anti-Locomotive (300K/750K/1,5M) • Disques d&apos;Artisan (500K/1,25M/2,5M)
                                 </h3>
                               </div>
@@ -580,7 +580,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                     <div
                                       key={t.id}
                                       onClick={() => setDossierCert({ cert, title: t.title, artist: t.artist, coverUrl: t.cover, artworkType: t.artworkType })}
-                                      className="p-3 rounded-xl bg-[#07090E]/65 hover:bg-[#07090E]/80 border border-white/15 flex items-center justify-between gap-3 cursor-pointer transition hover:border-amber-400/40"
+                                      className="p-3 rounded-xl bg-[#EEF0F8] hover:bg-white/95 border border-[#D5DAEE] flex items-center justify-between gap-3 cursor-pointer transition hover:border-[#F59E0B]/45"
                                     >
                                       <div className="min-w-0 flex-1 space-y-1">
                                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -588,18 +588,18 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                             cert={cert}
                                             compact
                                           />
-                                          <span className="text-[10px] font-mono text-emerald-400">
+                                          <span className="text-[10px] font-mono text-[#0D9488]">
                                             Gabon {t.gabonTerritoryPct ?? 86}% • Audit 72h OK
                                           </span>
                                         </div>
-                                        <p className="text-xs font-bold text-white truncate">
+                                        <p className="text-xs font-bold text-[#3F445C] truncate">
                                           {t.title} — {t.artist}
                                         </p>
-                                        <p className="text-[10px] font-mono text-[#A3A9BA] truncate">
+                                        <p className="text-[10px] font-mono text-[#3F445C] truncate">
                                           {t.realPlays.toLocaleString('fr-FR')} ECG •{' '}
                                           {cert.certificateHash}
                                         </p>
-                                        <p className="text-[10px] text-amber-200/90 truncate">
+                                        <p className="text-[10px] text-[#B45309]/90 truncate">
                                           Co-Certifiés : Beatmaker {t.beatmakerName} • Mix {t.mixingEngineerName || t.soundEngineerName} • Plume {t.lyricistName || t.artist}
                                         </p>
                                       </div>

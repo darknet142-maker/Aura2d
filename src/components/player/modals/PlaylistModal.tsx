@@ -64,16 +64,16 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
         type="button"
         aria-label="Fermer la fenêtre des playlists"
         onClick={onClose}
-        className="absolute inset-0 bg-[#07090E]/75 backdrop-blur-md cursor-default"
+        className="absolute inset-0 bg-[#EEF0F8]/75 backdrop-blur-md cursor-default"
       />
-      <div className="relative z-10 w-full bg-zinc-900/95 border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+      <div className="relative z-10 w-full bg-zinc-900/95 border border-[#D5DAEE] rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
               <DropOfficialLogo className="h-4 w-auto max-w-[80px]" />
-              <h2 className="text-base font-bold text-white">Ajouter à mes playlists</h2>
+              <h2 className="text-base font-bold text-[#08051B]">Ajouter à mes playlists</h2>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#5E6582]">
               {addedCount > 0
                 ? `Présent dans ${addedCount} playlist${addedCount > 1 ? 's' : ''} • Gérez tout dans Mon Profil`
                 : 'Cochez une playlist ou créez-en une nouvelle avec ce morceau'}
@@ -82,7 +82,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center transition active:scale-95 shrink-0"
+            className="w-10 h-10 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B]/70 hover:text-[#08051B] flex items-center justify-center transition active:scale-95 shrink-0"
             aria-label="Fermer"
           >
             <X className="w-4 h-4" />
@@ -91,10 +91,10 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
 
         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
           {playlists.length === 0 ? (
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-dashed border-white/15 text-center space-y-1">
-              <ListMusic className="w-5 h-5 text-amber-400 mx-auto" aria-hidden="true" />
-              <p className="text-xs font-semibold text-white">Aucune playlist pour le moment</p>
-              <p className="text-[11px] text-zinc-400">
+            <div className="p-4 rounded-2xl bg-[#F4F5FA] border border-dashed border-[#D5DAEE] text-center space-y-1">
+              <ListMusic className="w-5 h-5 text-[#D97706] mx-auto" aria-hidden="true" />
+              <p className="text-xs font-semibold text-[#3F445C]">Aucune playlist pour le moment</p>
+              <p className="text-[11px] text-[#5E6582]">
                 Saisissez un nom ci-dessous pour créer votre première playlist avec ce titre.
               </p>
             </div>
@@ -109,13 +109,13 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
                   aria-pressed={isAdded}
                   className={`w-full flex items-center justify-between p-3 rounded-2xl border transition text-left ${
                     isAdded
-                      ? 'bg-amber-400/10 border-amber-400/35 hover:bg-amber-400/15'
-                      : 'bg-white/5 hover:bg-white/10 border-white/10'
+                      ? 'bg-[#FEF6E4] border-[#F59E0B]/45 hover:bg-[#FEF6E4]'
+                      : 'bg-[#F4F5FA] hover:bg-[#E4E7F4] border-[#E2E5F1]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-9 h-9 rounded-xl border border-white/15 flex items-center justify-center shrink-0 text-white font-bold text-xs"
+                      className="w-9 h-9 rounded-xl border border-[#D5DAEE] flex items-center justify-center shrink-0 text-[#08051B] font-bold text-xs"
                       style={{
                         backgroundColor: pl.colorTheme || '#DE1B34',
                       }}
@@ -123,8 +123,8 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
                       {pl.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{pl.name}</p>
-                      <p className="text-xs text-zinc-400">
+                      <p className="text-sm font-semibold text-[#3F445C] truncate">{pl.name}</p>
+                      <p className="text-xs text-[#5E6582]">
                         {pl.trackIds.length} titre{pl.trackIds.length > 1 ? 's' : ''}
                       </p>
                     </div>
@@ -133,7 +133,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
                     className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs transition ${
                       isAdded
                         ? 'bg-amber-400 text-black'
-                        : 'border border-white/30 text-white'
+                        : 'border border-[#BFC6E3] text-[#08051B]'
                     }`}
                   >
                     {isAdded ? (
@@ -157,7 +157,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
               onChange={(e) => setNewPlaylistInput(e.target.value)}
               placeholder="Créer une nouvelle playlist..."
               aria-label="Nom de la nouvelle playlist"
-              className="flex-1 min-h-[44px] bg-white/5 border border-white/15 rounded-xl px-3.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+              className="flex-1 min-h-[44px] bg-[#F4F5FA] border border-[#D5DAEE] rounded-xl px-3.5 text-sm text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#5448EE]"
             />
             <button
               type="submit"
@@ -168,7 +168,7 @@ export const PlaylistModal: React.FC<PlaylistModalProps> = ({
             </button>
           </div>
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <span className="text-[11px] text-zinc-400">Couleur</span>
+            <span className="text-[11px] text-[#5E6582]">Couleur</span>
             <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Couleur de playlist">
               {MODAL_COLOR_SWATCHES.map((sw) => {
                 const active = selectedColor === sw.id;

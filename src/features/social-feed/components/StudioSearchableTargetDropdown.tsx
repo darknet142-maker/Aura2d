@@ -71,7 +71,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
       aria-label={isPlaying ? `Pause ${item.title}` : `Écouter l'extrait de ${item.title}`}
       title={`Écouter le Drop (30s) : ${item.title}`}
       className={`${compact ? 'h-6 px-2' : 'h-7 px-2.5'} rounded-full flex items-center gap-1 text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
-        isPlaying ? 'bg-[#DE1B34] text-white' : 'bg-white/10 hover:bg-white/20 text-[#F8FAFC] border border-white/10 hover:border-amber-400/40'
+        isPlaying ? 'bg-[#5448EE] text-white' : 'bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] border border-[#E2E5F1] hover:border-[#F59E0B]/45'
       }`}
     >
       {isPlaying ? (
@@ -80,7 +80,7 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
           <Pause className="w-2.5 h-2.5 fill-current" />
         </span>
       ) : (
-        <span className="flex items-center gap-1"><Play className="w-2.5 h-2.5 fill-current ml-0.5" /><span className="text-[9.5px] font-mono font-extrabold text-amber-300">Drop</span></span>
+        <span className="flex items-center gap-1"><Play className="w-2.5 h-2.5 fill-current ml-0.5" /><span className="text-[9.5px] font-mono font-extrabold text-[#B45309]">Drop</span></span>
       )}
     </button>
   );
@@ -91,26 +91,26 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
         type="button" role="combobox" aria-expanded={isOpen} aria-controls={listboxId} aria-label={ariaLabel}
         onClick={() => { setIsOpen((v) => !v); setHighlightIdx(0); }}
         className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border px-2.5 py-2 text-left transition cursor-pointer ${
-          variant === 'studio-glass' ? 'bg-[#080A0F]/88 backdrop-blur-xl border-white/20 shadow-[0_12px_30px_rgba(6,8,14,0.85)]' : 'bg-[#131722] border-white/15 hover:border-amber-400/45'
+          variant === 'studio-glass' ? 'bg-[#F4F5FA]/88 backdrop-blur-xl border-[#CBD0E4] shadow-[0_12px_30px_rgba(6,8,14,0.85)]' : 'bg-[#EEF0F8] border-[#D5DAEE] hover:border-amber-400/45'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl overflow-hidden border border-white/15 shrink-0">
+          <div className="w-8 h-8 rounded-xl overflow-hidden border border-[#D5DAEE] shrink-0">
             <CoverArtwork artworkType={selectedTarget.artworkType} coverUrl={selectedTarget.cover} title={selectedTarget.title} artist={selectedTarget.entityName} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-xs font-extrabold text-[#F8FAFC] truncate">{selectedTarget.title}</span>
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/30 text-[9.5px] font-bold text-amber-300 shrink-0">
+              <span className="text-xs font-extrabold text-[#08051B] truncate">{selectedTarget.title}</span>
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#FEF6E4] border border-[#F59E0B]/40 text-[9.5px] font-bold text-[#B45309] shrink-0">
                 <KindIcon className="w-2.5 h-2.5 shrink-0" />{kindLabel(selectedTarget.kind)}
               </span>
             </div>
-            <p className="text-[11px] text-[#A3A9BA] truncate">{selectedTarget.subtitle}</p>
+            <p className="text-[11px] text-[#3F445C] truncate">{selectedTarget.subtitle}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {renderPlayPill(selectedTarget, isSelectedPlaying)}
-          <ChevronDown className={`w-4 h-4 text-[#A3A9BA] shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180 text-amber-300' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-[#5E6582] shrink-0 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#B45309]' : ''}`} />
         </div>
       </button>
 
@@ -119,13 +119,13 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: -4 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97, y: -3 }}
             transition={SPRING_SNAPPY} style={{ transformOrigin: 'top center' }}
-            className="absolute left-0 right-0 top-[calc(100%+6px)] z-[95] rounded-2xl bg-[#0D1017] border border-white/20 shadow-[0_22px_60px_rgba(6,8,14,0.96)] overflow-hidden flex flex-col"
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-[95] rounded-2xl bg-white border border-[#CBD0E4] shadow-[0_22px_60px_rgba(6,8,14,0.96)] overflow-hidden flex flex-col"
           >
             <div id={listboxId} role="listbox" aria-label="Liste des chansons" className="max-h-52 overflow-y-auto p-1.5 space-y-1">
               {filtered.length === 0 ? (
                 <div className="py-5 px-3 text-center space-y-2">
-                  <p className="text-xs text-[#A3A9BA]">Aucun résultat pour « {query} »</p>
-                  <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} className="px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-400/35 text-[11px] font-bold text-amber-300 cursor-pointer">Réinitialiser la recherche</button>
+                  <p className="text-xs text-[#3F445C]">Aucun résultat pour « {query} »</p>
+                  <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} className="px-3 py-1 rounded-lg bg-[#FEF6E4] border border-[#F59E0B]/45 text-[11px] font-bold text-[#B45309] cursor-pointer">Réinitialiser la recherche</button>
                 </div>
               ) : (
                 filtered.map((item, idx) => {
@@ -149,25 +149,25 @@ export const StudioSearchableTargetDropdown: React.FC<StudioSearchableTargetDrop
                           setQuery('');
                         }
                       }}
-                      className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#DE1B34]/18 border border-[#DE1B34]/45' : idx === highlightIdx ? 'bg-white/[0.08]' : 'hover:bg-white/[0.06]'}`}
+                      className={`w-full flex items-center justify-between gap-2.5 p-2 rounded-xl text-left transition cursor-pointer ${isSelected ? 'bg-[#5448EE]/18 border border-[#5448EE]/45' : idx === highlightIdx ? 'bg-[#EEF0F8]' : 'hover:bg-[#E4E7F4]'}`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shrink-0"><CoverArtwork artworkType={item.artworkType} coverUrl={item.cover} title={item.title} artist={item.entityName} /></div>
-                        <div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#F8FAFC] truncate">{item.title}</p><p className="text-[10.5px] text-[#A3A9BA] truncate">{item.subtitle} • {item.genre}</p></div>
+                        <div className="w-8 h-8 rounded-lg overflow-hidden border border-[#E2E5F1] shrink-0"><CoverArtwork artworkType={item.artworkType} coverUrl={item.cover} title={item.title} artist={item.entityName} /></div>
+                        <div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#3F445C] truncate">{item.title}</p><p className="text-[10.5px] text-[#3F445C] truncate">{item.subtitle} • {item.genre}</p></div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {renderPlayPill(item, isPlayingThis, true)}
-                        {isSelected ? <Check className="w-4 h-4 text-emerald-400" /> : <span className="text-[9.5px] font-semibold text-[#A3A9BA]">{kindLabel(item.kind)}</span>}
+                        {isSelected ? <Check className="w-4 h-4 text-[#0D9488]" /> : <span className="text-[9.5px] font-semibold text-[#5E6582]">{kindLabel(item.kind)}</span>}
                       </div>
                     </div>
                   );
                 })
               )}
             </div>
-            <div className="border-t border-white/12 bg-[#080A0F] p-2.5 flex items-center gap-2 shrink-0">
-              <Search className="w-3.5 h-3.5 text-amber-400 shrink-0 ml-0.5" />
-              <input ref={searchInputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setHighlightIdx(0); }} placeholder="Recherche instantanée (titre, artiste, genre)..." aria-label="Recherche instantanée dans la liste" className="flex-1 min-w-0 bg-transparent text-xs text-[#F8FAFC] placeholder-[#A3A9BA]/70 focus:outline-none" />
-              {query && <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} aria-label="Effacer la recherche" className="w-5 h-5 rounded-full bg-white/10 text-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"><X className="w-3 h-3" /></button>}
+            <div className="border-t border-[#E2E5F1] bg-[#F4F5FA] p-2.5 flex items-center gap-2 shrink-0">
+              <Search className="w-3.5 h-3.5 text-[#D97706] shrink-0 ml-0.5" />
+              <input ref={searchInputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setHighlightIdx(0); }} placeholder="Recherche instantanée (titre, artiste, genre)..." aria-label="Recherche instantanée dans la liste" className="flex-1 min-w-0 bg-transparent text-xs text-[#08051B] placeholder-[#7A829E]/70 focus:outline-none" />
+              {query && <button type="button" onClick={() => { setQuery(''); searchInputRef.current?.focus(); }} aria-label="Effacer la recherche" className="w-5 h-5 rounded-full bg-[#EEF0F8] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"><X className="w-3 h-3" /></button>}
             </div>
           </motion.div>
         )}

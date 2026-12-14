@@ -63,7 +63,7 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
   return (
     <div
       data-testid="react-studio-editor-toolbar"
-      className="rounded-2xl bg-[#11141A] border border-white/[0.1] p-2.5 space-y-2.5"
+      className="rounded-2xl bg-[#EEF0F8] border border-[#D5DAEE] p-2.5 space-y-2.5"
     >
       {/* Contenu de l'outil actif */}
       {activeTool === 'EDIT' && (
@@ -77,11 +77,11 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
       )}
 
       {activeTool === 'AUDIO' && (
-        <div className="rounded-xl bg-[#0B0D12] border border-white/[0.08] p-3 space-y-2">
+        <div className="rounded-xl bg-white border border-[#E2E5F1] p-3 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-white inline-flex items-center gap-1.5">
+            <span className="font-bold text-[#08051B] inline-flex items-center gap-1.5">
               {previewVolume <= 0.01 ? (
-                <VolumeX className="w-4 h-4 text-rose-400" />
+                <VolumeX className="w-4 h-4 text-[#E0285A]" />
               ) : (
                 <Volume2 className="w-4 h-4 text-[#22E545]" />
               )}
@@ -99,16 +99,16 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
             value={previewVolume}
             onChange={(e) => onChangePreviewVolume(parseFloat(e.target.value))}
             aria-label="Volume d'écoute de l'aperçu React"
-            className="w-full h-1.5 rounded-full accent-[#22E545] bg-white/15 cursor-pointer"
+            className="w-full h-1.5 rounded-full accent-[#22E545] bg-[#E4E7F4] cursor-pointer"
           />
-          <p className="text-[10.5px] text-[#8E95A8]">
+          <p className="text-[10.5px] text-[#5E6582]">
             Le mixage voix + musique broadcast enregistré est déjà gravé dans ta piste audio.
           </p>
         </div>
       )}
 
       {activeTool === 'TEXT' && (
-        <div className="rounded-xl bg-[#0B0D12] border border-white/[0.08] p-3 space-y-2.5">
+        <div className="rounded-xl bg-white border border-[#E2E5F1] p-3 space-y-2.5">
           <div className="flex items-center gap-2">
             <input
               type="text"
@@ -129,14 +129,14 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
               placeholder="Ajouter un titre sur ton React…"
               aria-label="Texte affiché sur le React"
               data-testid="react-editor-text-input"
-              className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#161922] border border-white/10 text-xs text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+              className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#22E545]"
             />
             {textOverlay && (
               <button
                 type="button"
                 onClick={() => onChangeTextOverlay(null)}
                 aria-label="Supprimer le texte"
-                className="w-9 h-9 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 text-[#9CA3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-[#EEF0F8] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -154,7 +154,7 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
                     className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer ${
                       textOverlay.position === pos
                         ? 'bg-[#22E545] text-[#051808]'
-                        : 'bg-white/[0.06] text-[#CBD5E1]'
+                        : 'bg-[#EEF0F8] text-[#2E2A68]'
                     }`}
                   >
                     {pos === 'TOP' ? 'Haut' : pos === 'CENTER' ? 'Centre' : 'Bas'}
@@ -184,16 +184,16 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
       )}
 
       {activeTool === 'STICKERS' && (
-        <div className="rounded-xl bg-[#0B0D12] border border-white/[0.08] p-3 space-y-2">
+        <div className="rounded-xl bg-white border border-[#E2E5F1] p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#CBD5E1]">
+            <span className="text-[11px] font-bold text-[#2E2A68]">
               Badges React ({stickers.length}/3)
             </span>
             {stickers.length > 0 && (
               <button
                 type="button"
                 onClick={onClearStickers}
-                className="text-[10.5px] font-bold text-rose-400 hover:underline cursor-pointer"
+                className="text-[10.5px] font-bold text-[#E0285A] hover:underline cursor-pointer"
               >
                 Tout retirer
               </button>
@@ -210,7 +210,7 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
                   className={`px-3 py-1.5 rounded-full text-[11px] font-black tracking-wide border transition cursor-pointer ${
                     active
                       ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
-                      : 'bg-[#171B24] border-white/10 text-white hover:border-white/25'
+                      : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'
                   }`}
                 >
                   {preset.label}
@@ -237,14 +237,14 @@ export const ReactStudioEditorToolbar: React.FC<ReactStudioEditorToolbarProps> =
                 className={`w-10 h-10 rounded-full flex items-center justify-center border transition ${
                   isActive
                     ? 'bg-white border-white text-[#080A0F]'
-                    : 'bg-white/[0.05] border-white/[0.1] text-[#D4D8E3] group-hover:text-white'
+                    : 'bg-[#EEF0F8] border-[#D5DAEE] text-[#D4D8E3] group-hover:text-[#08051B]'
                 }`}
               >
                 {t.icon}
               </span>
               <span
                 className={`text-[10.5px] font-bold ${
-                  isActive ? 'text-white' : 'text-[#9CA3B8]'
+                  isActive ? 'text-[#08051B]' : 'text-[#5E6582]'
                 }`}
               >
                 {t.label}

@@ -39,7 +39,7 @@ export const PartnerLogoAvatar: React.FC<PartnerLogoAvatarProps> = ({
   if (logoUrl && !imgError) {
     return (
       <span
-        className={`inline-flex items-center justify-center overflow-hidden shrink-0 bg-[#0B0E17] border border-white/15 aspect-square select-none ${sz} ${className}`}
+        className={`inline-flex items-center justify-center overflow-hidden shrink-0 bg-white border border-[#D5DAEE] aspect-square select-none ${sz} ${className}`}
       >
         <img
           src={logoUrl}
@@ -58,7 +58,7 @@ export const PartnerLogoAvatar: React.FC<PartnerLogoAvatarProps> = ({
   return (
     <span
       aria-label={`Logo ${entityName}`}
-      className={`inline-flex items-center justify-center shrink-0 bg-[#141926] border border-white/15 text-[#F5F2EB] font-black aspect-square select-none ${sz} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 bg-[#EEF0F8] border border-[#D5DAEE] text-[#08051B] font-black aspect-square select-none ${sz} ${className}`}
     >
       {getInitials(entityName)}
     </span>
@@ -130,7 +130,7 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
 
   return (
     <div
-      className={`rounded-2xl bg-[#080B12] border border-white/10 ${
+      className={`rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] ${
         compact ? 'p-3' : 'p-4'
       } flex flex-wrap items-center gap-3.5`}
     >
@@ -142,21 +142,21 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
 
       <div className="flex-1 min-w-[180px] space-y-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-extrabold text-white">
+          <span className="text-xs font-extrabold text-[#08051B]">
             Logo de l’entreprise (1:1 · 512×512)
           </span>
           {metaText && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-300">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[10px] font-bold text-[#0F766E]">
               <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
               {metaText}
             </span>
           )}
         </div>
-        <p className="text-[11px] text-[#9AA2B5]">
+        <p className="text-[11px] text-[#5E6582]">
           Recadrage carré 1:1 et compression automatique WebP/AVIF sans dégradation visible.
         </p>
         {errorMsg && (
-          <p role="alert" className="text-[11px] text-rose-300 font-semibold">
+          <p role="alert" className="text-[11px] text-[#BE1847] font-semibold">
             {errorMsg}
           </p>
         )}
@@ -165,14 +165,14 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
       <div className="flex items-center gap-2 shrink-0">
         <label
           htmlFor={inputId}
-          className={`min-h-[40px] px-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-white inline-flex items-center gap-1.5 transition ${
+          className={`min-h-[40px] px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 transition ${
             disabled || processing ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
           }`}
         >
           {processing ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
           ) : (
-            <ImagePlus className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+            <ImagePlus className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
           )}
           <span>{previewUrl ? 'Changer le logo' : 'Ajouter un logo'}</span>
         </label>
@@ -191,7 +191,7 @@ export const PartnerLogoUploader: React.FC<PartnerLogoUploaderProps> = ({
             onClick={() => void handleRemove()}
             disabled={disabled || processing}
             aria-label="Retirer le logo"
-            className="min-h-[40px] min-w-[40px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] min-w-[40px] rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           </button>

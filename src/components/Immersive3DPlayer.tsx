@@ -247,11 +247,9 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
     <div className="relative h-[100dvh] w-screen bg-transparent flex items-center justify-center overflow-hidden">
       {/* CONTENEUR ARCHITECTURAL ADAPTATIF : MOBILE 100dvh OU STATION STUDIO SPLIT-DECK SUR DESKTOP */}
       <div
-        className={
-          desktopSplitMode
+        className={desktopSplitMode
             ? 'w-full h-full lg:max-w-[1460px] lg:h-[94dvh] lg:px-6 flex items-center justify-center lg:gap-5'
-            : 'w-full h-full flex items-center justify-center'
-        }
+            : 'w-full h-full flex items-center justify-center'}
       >
         {/* DECK GAUCHE / PLATINE PRINCIPALE 3D DROP */}
         <main
@@ -264,7 +262,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           <div
             role="status"
             aria-live="polite"
-            className={`pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-[#0D1017]/95 border border-white/20 text-[#F5F2EB] text-xs font-medium shadow-2xl flex items-center gap-2.5 transition-all duration-200 backdrop-blur-xl whitespace-nowrap ${
+            className={`pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-white/95 border border-[#CBD0E4] text-[#08051B] text-xs font-medium shadow-2xl flex items-center gap-2.5 transition-all duration-200 backdrop-blur-xl whitespace-nowrap ${
               toastMsg ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3'
             }`}
           >
@@ -342,22 +340,22 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
           {/* 3 & 4. PANNEAU ANNONCE SPONSORISÉE — COMMANDES DU LECTEUR MASQUÉES */}
           {currentTrack.isSponsoredAnnouncement ? (
-            <div className="mx-4 my-3 p-4 rounded-2xl bg-[#0D1017]/90 border border-[#DE1B34]/30 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col gap-3 font-mono">
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
-                <span className="text-[11px] font-bold text-rose-300 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-[#DE1B34]" />
+            <div className="mx-4 my-3 p-4 rounded-2xl bg-white/90 border border-[#5448EE]/30 backdrop-blur-xl shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col gap-3 font-mono">
+              <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
+                <span className="text-[11px] font-bold text-[#BE1847] flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#5448EE]" />
                   ✦ Annonce Sponsorisée Broadcast
                 </span>
-                <span className="text-[10px] text-[#A3A9BA]">
+                <span className="text-[10px] text-[#5E6582]">
                   {currentTrack.sponsoredCampaign?.brandName || currentTrack.artist}
                 </span>
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-sm font-black text-[#F8FAFC]">
+                <h3 className="text-sm font-black text-[#2E2A68]">
                   {currentTrack.sponsoredCampaign?.tagline || currentTrack.title}
                 </h3>
-                <p className="text-[11px] text-[#A3A9BA]">
+                <p className="text-[11px] text-[#3F445C]">
                   Contenu publicitaire officiel • Les commandes de lecture sont momentanément masquées.
                 </p>
               </div>
@@ -368,13 +366,13 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                     href={safeSponsoredCtaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#5448EE] hover:bg-[#c0172c] text-white font-extrabold text-xs text-center flex items-center justify-center gap-2 transition cursor-pointer"
                   >
                     <span>{currentTrack.sponsoredCampaign?.ctaText || "Profiter de l'offre"}</span>
                     <span aria-hidden="true">→</span>
                   </a>
                 ) : (
-                  <span className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-white/5 border border-white/10 text-[#A3A9BA] font-semibold text-xs flex items-center justify-center">
+                  <span className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-[#5E6582] font-semibold text-xs flex items-center justify-center">
                     Offre partenaire DROP
                   </span>
                 )}
@@ -382,7 +380,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => onNavigateAlbum(1)}
-                  className="py-2.5 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center gap-1.5 border border-white/10 transition cursor-pointer shrink-0"
+                  className="py-2.5 px-3.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] font-bold text-xs flex items-center gap-1.5 border border-[#E2E5F1] transition cursor-pointer shrink-0"
                   title="Passer à la musique suivante"
                 >
                   <span>Passer</span>
@@ -390,7 +388,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
                 </button>
               </div>
 
-              <p className="text-[10px] text-center text-[#A3A9BA]/70">
+              <p className="text-[10px] text-center text-[#3F445C]/70">
                 Balayez vers la gauche pour continuer l&apos;écoute
               </p>
             </div>
@@ -471,7 +469,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
 
           {/* 5. PIED DE PAGE STUDIO */}
           <footer className="relative z-20 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-0.5 text-center shrink-0">
-            <p className="text-[11px] font-mono text-[#8A93A8] tracking-tight truncate px-4">
+            <p className="text-[11px] font-mono text-[#5E6582] tracking-tight truncate px-4">
               {currentTrack.copyrightText ||
                 (currentTrack.labelName ? `© 2026 ${currentTrack.labelName}. Tous droits réservés.` : '© DROP. Tous droits réservés.')}
             </p>
@@ -681,7 +679,7 @@ export const Immersive3DPlayer: React.FC<Immersive3DPlayerProps> = (props) => {
           {/* OVERLAY ANALYTIQUE DIRECT (SUR MOBILE OU HORS SPLIT DESKTOP) */}
           {activeModal === 'NONE' && hasOpenAnalyticsSheet && (
             <div
-              className={`absolute inset-0 z-40 bg-[#080A0F]/96 backdrop-blur-2xl flex flex-col justify-between p-3.5 sm:p-5 animate-fade-in overflow-hidden ${
+              className={`absolute inset-0 z-40 bg-[#F4F5FA]/96 backdrop-blur-2xl flex flex-col justify-between p-3.5 sm:p-5 animate-fade-in overflow-hidden ${
                 desktopSplitMode ? 'lg:hidden' : ''
               }`}
             >

@@ -94,43 +94,43 @@ export const SmartPlaylistExplorerBar: React.FC<SmartPlaylistExplorerBarProps> =
   }, [activeMode, entries, currentTrack.id, currentTrack.bpm, currentAnalysis]);
 
   return (
-    <section className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-3 space-y-2.5">
+    <section className="rounded-2xl bg-white border border-[#E2E5F1] p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Disc3 className="w-4 h-4 text-amber-400 shrink-0" />
-          <h3 className="text-xs sm:text-sm font-extrabold text-[#F8FAFC] truncate">Smart Playlists &amp; Transitions DJ</h3>
+          <Disc3 className="w-4 h-4 text-[#D97706] shrink-0" />
+          <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68] truncate">Smart Playlists &amp; Transitions DJ</h3>
         </div>
         {activeMode !== 'NONE' && (
-          <button type="button" onClick={() => setActiveMode('NONE')} className="text-[10.5px] font-semibold text-[#A3A9BA] hover:text-[#F8FAFC] shrink-0">Fermer</button>
+          <button type="button" onClick={() => setActiveMode('NONE')} className="text-[10.5px] font-semibold text-[#5E6582] hover:text-[#08051B] shrink-0">Fermer</button>
         )}
       </div>
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {MODES.map((m) => (
-          <motion.button key={m.id} type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={() => setActiveMode(activeMode === m.id ? 'NONE' : m.id)} className={`px-2.5 py-1.5 rounded-xl border text-left shrink-0 flex items-center gap-1.5 ${activeMode === m.id ? 'bg-amber-400/20 border-amber-400/60 text-amber-300' : 'bg-[#080A0F] border-white/[0.08] text-[#F8FAFC] hover:border-white/20'}`}>
-            {m.id === 'DJ_MIX' ? <Radio className="w-3 h-3 text-emerald-400 shrink-0" /> : <Flame className="w-3 h-3 text-amber-400 shrink-0" />}
+          <motion.button key={m.id} type="button" whileTap={{ scale: 0.96 }} transition={SPRING_SNAPPY} onClick={() => setActiveMode(activeMode === m.id ? 'NONE' : m.id)} className={`px-2.5 py-1.5 rounded-xl border text-left shrink-0 flex items-center gap-1.5 ${activeMode === m.id ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309]' : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#08051B] hover:border-[#5448EE]/45'}`}>
+            {m.id === 'DJ_MIX' ? <Radio className="w-3 h-3 text-[#0D9488] shrink-0" /> : <Flame className="w-3 h-3 text-[#D97706] shrink-0" />}
             <span className="text-[11px] font-bold">{m.label}</span>
-            <span className="text-[9.5px] font-mono text-[#A3A9BA]">{m.badge}</span>
+            <span className="text-[9.5px] font-mono text-[#5E6582]">{m.badge}</span>
           </motion.button>
         ))}
       </div>
       {activeMode !== 'NONE' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
           {filtered.length === 0 ? (
-            <div className="sm:col-span-2 p-3 rounded-xl bg-[#080A0F] border border-white/[0.06] text-center text-[11px] text-[#A3A9BA]">Aucun titre compatible dans cette plage rythmique.</div>
+            <div className="sm:col-span-2 p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-center text-[11px] text-[#5E6582]">Aucun titre compatible dans cette plage rythmique.</div>
           ) : (
             filtered.map(({ entry, bpm, key, energy, dj }) => (
-              <div key={entry.track.id} onClick={() => onPlayTrack(entry.albumIndex, entry.trackIndex)} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#080A0F] border border-white/[0.08] hover:border-amber-400/45 cursor-pointer">
+              <div key={entry.track.id} onClick={() => onPlayTrack(entry.albumIndex, entry.trackIndex)} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] hover:border-amber-400/45 cursor-pointer">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0">
                     <CoverArtwork artworkType={entry.track.artworkType} coverUrl={entry.track.cover} title={entry.track.title} artist={entry.track.artist} />
-                    <span className="absolute inset-0 bg-[#07090E]/45 flex items-center justify-center text-white">{entry.track.id === currentTrack.id && isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}</span>
+                    <span className="absolute inset-0 bg-[#EEF0F8]/45 flex items-center justify-center text-[#08051B]">{entry.track.id === currentTrack.id && isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpenTrackDetail(entry.track.id); }} className="text-xs font-bold text-[#F8FAFC] hover:text-amber-300 truncate block max-w-full text-left">{entry.track.title}</button>
-                    <span className="text-[10px] font-mono text-[#A3A9BA] truncate block">{bpm} BPM • {key || '8A'} • Énergie {Math.round(energy * 100)}%</span>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onOpenTrackDetail(entry.track.id); }} className="text-xs font-bold text-[#08051B] hover:text-[#B45309] truncate block max-w-full text-left">{entry.track.title}</button>
+                    <span className="text-[10px] font-mono text-[#5E6582] truncate block">{bpm} BPM • {key || '8A'} • Énergie {Math.round(energy * 100)}%</span>
                   </div>
                 </div>
-                {dj && activeMode === 'DJ_MIX' && <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-mono text-[9.5px] font-bold shrink-0">Mix {dj.compatibilityScore}%</span>}
+                {dj && activeMode === 'DJ_MIX' && <span className="px-1.5 py-0.5 rounded bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] font-mono text-[9.5px] font-bold shrink-0">Mix {dj.compatibilityScore}%</span>}
               </div>
             ))
           )}

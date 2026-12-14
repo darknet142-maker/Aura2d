@@ -13,10 +13,10 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
   tracks, trackRankMap, onSelectTrack, onEditTrack,
 }) => {
   return (
-    <div className="w-full overflow-x-auto bg-[#0D1017] rounded-2xl border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)]">
+    <div className="w-full overflow-x-auto bg-white rounded-2xl border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
       <table className="w-full text-left border-collapse">
         <thead>
-          <tr className="border-b border-white/[0.08] text-[11px] font-mono uppercase text-[#A3A9BA] bg-[#07090E]/60">
+          <tr className="border-b border-[#E2E5F1] text-[11px] font-mono uppercase text-[#5E6582] bg-[#EEF0F8]/60">
             <th className="py-3 px-4 w-12 text-center">Rang</th>
             <th className="py-3 px-4">Titre &amp; Artiste</th>
             <th className="py-3 px-4 hidden md:table-cell">Album / Projet</th>
@@ -27,7 +27,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
             <th className="py-3 px-4 text-center">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/[0.04] text-xs">
+        <tbody className="divide-y divide-[#E8EBF5] text-xs">
           {tracks.map((track) => {
             const rank = trackRankMap[track.id]?.rank;
             const lufs = track.lufsMasterLevel ?? -14.0;
@@ -38,76 +38,76 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
             return (
               <tr
                 key={track.id}
-                className="hover:bg-white/[0.03] transition group"
+                className="hover:bg-[#F4F5FA] transition group"
               >
-                <td className="py-2.5 px-4 text-center font-mono text-[11px] text-[#A3A9BA]">
+                <td className="py-2.5 px-4 text-center font-mono text-[11px] text-[#5E6582]">
                   {rank !== undefined ? `#${rank}` : '—'}
                 </td>
                 <td className="py-2.5 px-4 min-w-[180px]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#07090E] shrink-0 border border-white/10 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg overflow-hidden bg-[#EEF0F8] shrink-0 border border-[#E2E5F1] flex items-center justify-center">
                       {track.cover ? (
                         <img src={track.cover} alt="" className="w-full h-full object-cover" />
                       ) : (
-                        <Disc3 className="w-4 h-4 text-[#DE1B34]" />
+                        <Disc3 className="w-4 h-4 text-[#5448EE]" />
                       )}
                     </div>
                     <div className="min-w-0">
                       <p
                         onClick={() => onSelectTrack(track.id)}
-                        className="font-extrabold text-[#F8FAFC] truncate hover:text-[#DE1B34] cursor-pointer"
+                        className="font-extrabold text-[#08051B] truncate hover:text-[#5448EE] cursor-pointer"
                       >
                         {track.title}
                       </p>
-                      <p className="text-[11px] text-[#A3A9BA] truncate">{track.artist}</p>
+                      <p className="text-[11px] text-[#3F445C] truncate">{track.artist}</p>
                     </div>
                   </div>
                 </td>
-                <td className="py-2.5 px-4 hidden md:table-cell text-[#A3A9BA] truncate max-w-[140px]">
+                <td className="py-2.5 px-4 hidden md:table-cell text-[#5E6582] truncate max-w-[140px]">
                   {track.album || 'Single Broadcast'}
                 </td>
                 <td className="py-2.5 px-4 hidden sm:table-cell">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {track.releaseStatus === 'DRAFT' ? (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-zinc-700/60 text-zinc-300 border border-zinc-600/40">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-zinc-700/60 text-[#3F445C] border border-zinc-600/40">
                         Brouillon
                       </span>
                     ) : track.releaseStatus === 'PENDING' ? (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/40">
                         En attente
                       </span>
                     ) : track.releaseStatus === 'SCHEDULED' ? (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#ECFAFE] text-[#0284C7] border border-cyan-500/40">
                         Programmé
                       </span>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30">
                         En ligne
                       </span>
                     )}
                     {track.isSponsoredAnnouncement && (
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#DE1B34]/25 text-rose-300 border border-[#DE1B34]/40">
+                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-[#E4E0FC] text-[#BE1847] border border-[#5448EE]/40">
                         ✦ Sponso
                       </span>
                     )}
                     <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
                       track.isInstrumental
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                        : 'bg-white/10 text-white/80'
+                        ? 'bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/40'
+                        : 'bg-[#EEF0F8] text-[#08051B]/80'
                     }`}>
                       {track.isInstrumental ? 'Beat' : 'Vocal'}
                     </span>
                   </div>
                 </td>
                 <td className="py-2.5 px-4 font-mono font-bold text-[11px]">
-                  <span className={isLufsCompliant ? 'text-emerald-400' : 'text-amber-400'}>
+                  <span className={isLufsCompliant ? 'text-[#0D9488]' : 'text-[#D97706]'}>
                     {lufs.toFixed(1)} LUFS
                   </span>
                 </td>
-                <td className="py-2.5 px-4 hidden lg:table-cell font-mono text-[10.5px] text-[#A3A9BA]">
+                <td className="py-2.5 px-4 hidden lg:table-cell font-mono text-[10.5px] text-[#5E6582]">
                   {track.id.slice(0, 8)}
                 </td>
-                <td className="py-2.5 px-4 text-right font-mono text-[#F8FAFC]">
+                <td className="py-2.5 px-4 text-right font-mono text-[#08051B]">
                   {formattedDuration}
                 </td>
                 <td className="py-2.5 px-4 text-center">
@@ -115,7 +115,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onEditTrack(track)}
-                      className="p-1.5 rounded-lg bg-[#07090E] hover:bg-[#DE1B34] text-white border border-white/10 cursor-pointer transition"
+                      className="p-1.5 rounded-lg bg-[#EEF0F8] hover:bg-[#5448EE] text-white border border-[#E2E5F1] cursor-pointer transition"
                       title="Éditer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectTrack(track.id)}
-                      className="p-1.5 rounded-lg bg-[#DE1B34] hover:bg-[#FF4D64] text-white cursor-pointer transition"
+                      className="p-1.5 rounded-lg bg-[#5448EE] hover:bg-[#FF4D64] text-white cursor-pointer transition"
                       title="Inspecter le master"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />

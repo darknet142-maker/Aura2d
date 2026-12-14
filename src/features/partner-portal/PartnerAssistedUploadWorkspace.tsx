@@ -195,13 +195,13 @@ export const PartnerAssistedUploadWorkspace: React.FC<PartnerAssistedUploadWorks
         <div
           role="status"
           aria-live="polite"
-          className="px-3.5 py-2 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200 flex items-center justify-between gap-2"
+          className="px-3.5 py-2 rounded-xl bg-[#ECFAFE] border border-[#35CCF0]/55 text-xs text-[#0369A1] flex items-center justify-between gap-2"
         >
           <span>{statusNotice}</span>
           <button
             type="button"
             onClick={() => setStatusNotice(null)}
-            className="text-[11px] text-sky-300 hover:text-white cursor-pointer shrink-0"
+            className="text-[11px] text-[#0369A1] hover:text-[#08051B] cursor-pointer shrink-0"
           >
             Fermer
           </button>

@@ -159,7 +159,7 @@ export const AdminStudio2Layout: React.FC<AdminStudio2LayoutProps> = ({
   };
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#080A0F] text-[#F8FAFC]">
+    <div className="flex h-dvh w-full overflow-hidden bg-[#F4F5FA] text-[#08051B]">
       {/* Barre latérale Desktop */}
       <div className="hidden md:flex h-full shrink-0">
         <AdminSidebar

@@ -303,6 +303,7 @@ export const RecurringRewardModal: React.FC<RecurringRewardModalProps> = ({
   return (
     <div
       role="dialog"
+      data-dark-surface="true"
       aria-modal="true"
       aria-labelledby={titleId}
       className="fixed inset-0 z-[190] bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto select-none"

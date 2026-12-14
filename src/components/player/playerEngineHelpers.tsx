@@ -355,7 +355,7 @@ export const CentralAdSlideshowBanner: React.FC<{
 
   const bannerInner = (
     <div
-      className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.55)] select-none bg-[#090d16]"
+      className="relative w-full aspect-video rounded-2xl overflow-hidden border border-[#D5DAEE] shadow-[0_10px_30px_rgba(0,0,0,0.55)] select-none bg-[#08051B]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={() => setIsPaused(true)}
@@ -384,7 +384,7 @@ export const CentralAdSlideshowBanner: React.FC<{
 
       {matchingSlides.length > 1 && (
         <div
-          className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#07090E]/45 backdrop-blur-sm z-10"
+          className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#EEF0F8]/45 backdrop-blur-sm z-10"
           onClick={(e) => e.stopPropagation()}
         >
           {matchingSlides.map((s, idx) => (
@@ -524,7 +524,7 @@ export function highlightMatchedText(
   return (
     <>
       {before}
-      <mark className="bg-amber-400/35 text-amber-200 font-extrabold rounded px-0.5">
+      <mark className="bg-amber-400/35 text-[#B45309] font-extrabold rounded px-0.5">
         {match}
       </mark>
       {after}
@@ -624,7 +624,7 @@ export function normalizeToAnalyticsTrack(t: PlayerTrackItem): AnalyticsTrackIte
 export function ProLockBadgeSvg() {
   return (
     <span
-      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-zinc-900/95 border border-white/25 flex items-center justify-center text-amber-400 shadow"
+      className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-zinc-900/95 border border-[#CBD0E4] flex items-center justify-center text-[#D97706] shadow"
       title="Réservé aux comptes DROP Pro"
     >
       <Lock className="w-2.5 h-2.5 stroke-[2.5]" />
@@ -640,7 +640,7 @@ export function PlaylistVectorIcon({
   if (type === 'sparkle') {
     return (
       <svg
-        className="w-4 h-4 text-amber-400 shrink-0"
+        className="w-4 h-4 text-[#D97706] shrink-0"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -657,7 +657,7 @@ export function PlaylistVectorIcon({
   if (type === 'moon') {
     return (
       <svg
-        className="w-4 h-4 text-sky-400 shrink-0"
+        className="w-4 h-4 text-[#0284C7] shrink-0"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -674,7 +674,7 @@ export function PlaylistVectorIcon({
   if (type === 'studio') {
     return (
       <svg
-        className="w-4 h-4 text-emerald-400 shrink-0"
+        className="w-4 h-4 text-[#0D9488] shrink-0"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -695,7 +695,7 @@ export function PlaylistVectorIcon({
   }
   return (
     <svg
-      className="w-4 h-4 text-rose-400 shrink-0"
+      className="w-4 h-4 text-[#E0285A] shrink-0"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

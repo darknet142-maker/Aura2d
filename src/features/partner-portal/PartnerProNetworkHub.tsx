@@ -152,7 +152,7 @@ const COLLAB_STATUS_META: Record<ProCollaborationItem['status'], { label: string
   NEGOTIATING: { label: 'En négociation', cls: 'bg-amber-400/15 border-amber-400/35 text-amber-200' },
   ACCEPTED: { label: 'Accord conclu', cls: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300' },
   DECLINED: { label: 'Déclinée', cls: 'bg-rose-500/15 border-rose-400/35 text-rose-300' },
-  COMPLETED: { label: 'Terminée', cls: 'bg-white/10 border-white/20 text-white' },
+  COMPLETED: { label: 'Terminée', cls: 'bg-[#EEF0F8] border-[#CBD0E4] text-[#2E2A68]' },
 };
 
 export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
@@ -603,14 +603,14 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
     <div className="space-y-5">
       {/* Sous-navigation Annuaire vs Chat Collaborations */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1017] border border-white/[0.08]">
+        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#E2E5F1]">
           <button
             type="button"
             onClick={() => setSubView('DIRECTORY')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
               subView === 'DIRECTORY'
-                ? 'bg-[#DE1B34] text-white'
-                : 'text-[#A3A9BA] hover:text-white'
+                ? 'bg-[#5448EE] text-white'
+                : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <Briefcase className="w-3.5 h-3.5" />
@@ -620,7 +620,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
             type="button"
             onClick={() => setSubView('CHAT')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
-              subView === 'CHAT' ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+              subView === 'CHAT' ? 'bg-[#5448EE] text-white' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -637,7 +637,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           type="button"
           onClick={() => void loadNetwork()}
           disabled={loading}
-          className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Actualiser</span>
@@ -648,14 +648,14 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
       {draftTarget && (
         <form
           onSubmit={handleSubmitProposal}
-          className="p-5 rounded-2xl bg-[#0D1017] border border-amber-400/35 space-y-3.5"
+          className="p-5 rounded-2xl bg-white border border-[#F59E0B]/40 space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-black text-amber-300">
+              <h3 className="text-sm font-black text-[#B45309]">
                 Nouvelle proposition de collaboration → {draftTarget.name}
               </h3>
-              <p className="text-[11px] text-[#A3A9BA]">
+              <p className="text-[11px] text-[#3F445C]">
                 Ouvre un fil de discussion interne dédié pour négocier tarifs, délais et conditions.
               </p>
             </div>
@@ -665,7 +665,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 setDraftTarget(null);
                 onClearPreselected?.();
               }}
-              className="text-xs text-[#A3A9BA] hover:text-white cursor-pointer"
+              className="text-xs text-[#5E6582] hover:text-[#08051B] cursor-pointer"
             >
               Annuler
             </button>
@@ -673,43 +673,43 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA] font-semibold">Prestation demandée / proposée</span>
+              <span className="text-[#5E6582] font-semibold">Prestation demandée / proposée</span>
               <input
                 type="text"
                 required
                 value={serviceType}
                 onChange={(e) => setServiceType(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
               />
             </label>
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA] font-semibold">Budget proposé (FCFA)</span>
+              <span className="text-[#5E6582] font-semibold">Budget proposé (FCFA)</span>
               <input
                 type="number"
                 min={0}
                 value={budgetFcfa}
                 onChange={(e) => setBudgetFcfa(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
               />
             </label>
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA] font-semibold">Délai souhaité</span>
+              <span className="text-[#5E6582] font-semibold">Délai souhaité</span>
               <input
                 type="text"
                 value={deadlineLabel}
                 onChange={(e) => setDeadlineLabel(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
               />
             </label>
           </div>
 
           {ownTracks.length > 0 && !draftTarget.trackTitle && (
             <label className="block space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA] font-semibold">Chanson DROP concernée (optionnel)</span>
+              <span className="text-[#5E6582] font-semibold">Chanson DROP concernée (optionnel)</span>
               <select
                 value={selectedTrackId}
                 onChange={(e) => setSelectedTrackId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
               >
                 <option value="">Aucune piste spécifique / Projet global</option>
                 {ownTracks.map((t) => (
@@ -722,23 +722,23 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           )}
 
           <label className="block space-y-1 text-[11px]">
-            <span className="text-[#A3A9BA] font-semibold">Conditions &amp; modalités</span>
+            <span className="text-[#5E6582] font-semibold">Conditions &amp; modalités</span>
             <input
               type="text"
               value={conditionsText}
               onChange={(e) => setConditionsText(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
             />
           </label>
 
           <label className="block space-y-1 text-[11px]">
-            <span className="text-[#A3A9BA] font-semibold">Message initial adapté au métier</span>
+            <span className="text-[#5E6582] font-semibold">Message initial adapté au métier</span>
             <textarea
               rows={3}
               required
               value={initialMsg}
               onChange={(e) => setInitialMsg(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-white text-xs outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-[#08051B] text-xs outline-none focus:border-[#5448EE]"
             />
           </label>
 
@@ -751,7 +751,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                   onClick={() =>
                     setInitialMsg((prev) => (prev.trim() ? `${prev.trim()}\n${qr}` : qr))
                   }
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[10.5px] text-[#CBD5E1] cursor-pointer transition text-left"
+                  className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10.5px] text-[#2E2A68] cursor-pointer transition text-left"
                 >
                   + {qr}
                 </button>
@@ -763,7 +763,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
             <button
               type="submit"
               disabled={submittingProposal}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{submittingProposal ? 'Envoi...' : 'Envoyer la proposition & ouvrir le chat'}</span>
@@ -776,13 +776,13 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
         <div className="space-y-5">
           {/* Espace Recommandations Sponsorisées Pro */}
           {spotlight.length > 0 && (
-            <section className="p-4 rounded-2xl bg-[#0D1017] border border-amber-400/25 space-y-3">
+            <section className="p-4 rounded-2xl bg-white border border-[#F59E0B]/40 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs sm:text-sm font-extrabold text-amber-300 flex items-center gap-2">
+                <h3 className="text-xs sm:text-sm font-extrabold text-[#B45309] flex items-center gap-2">
                   <Megaphone className="w-4 h-4 shrink-0" />
                   <span>Professionnels Recommandés — Disponibilités &amp; Tarifs Vérifiés</span>
                 </h3>
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-400/30">
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#FEF6E4] text-[#B45309] border border-[#F59E0B]/40">
                   Campagnes Pro Actives
                 </span>
               </div>
@@ -790,29 +790,29 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 {spotlight.map((ad) => (
                   <div
                     key={ad.id}
-                    className="p-4 rounded-xl bg-[#07090E] border border-amber-400/20 flex flex-col justify-between gap-3"
+                    className="p-4 rounded-xl bg-[#EEF0F8] border border-amber-400/20 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10.5px] font-bold text-amber-300">
+                        <span className="text-[10.5px] font-bold text-[#B45309]">
                           {ad.professionLabel || ad.proPortal?.professionLabel}
                         </span>
-                        <span className="text-[10.5px] font-mono text-emerald-300">
+                        <span className="text-[10.5px] font-mono text-[#0F766E]">
                           {ad.availabilityNote}
                         </span>
                       </div>
-                      <h4 className="text-sm font-black text-white">{ad.headline}</h4>
-                      <p className="text-xs text-[#A3A9BA]">{ad.pitchDescription}</p>
+                      <h4 className="text-sm font-black text-[#2E2A68]">{ad.headline}</h4>
+                      <p className="text-xs text-[#3F445C]">{ad.pitchDescription}</p>
                       {ad.conditionsSummary && (
-                        <p className="text-[11px] text-[#8C93A6]">
+                        <p className="text-[11px] text-[#5E6582]">
                           Conditions : {ad.conditionsSummary}
                         </p>
                       )}
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                       <div>
-                        <span className="text-[10px] text-[#9AA2B5] block">Tarif indicatif</span>
-                        <strong className="text-sm font-black text-white tabular-nums">
+                        <span className="text-[10px] text-[#5E6582] block">Tarif indicatif</span>
+                        <strong className="text-sm font-black text-[#08051B] tabular-nums">
                           {ad.featuredRateFcfa.toLocaleString('fr-FR')} FCFA
                         </strong>
                       </div>
@@ -821,7 +821,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                           <button
                             type="button"
                             onClick={() => setViewingProfilePortalId(ad.proPortal!.id)}
-                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition"
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Profil &amp; Démos</span>
@@ -843,22 +843,22 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
           )}
 
           {/* Filtres Annuaire */}
-          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E2E5F1]">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher un réalisateur, ingé son, studio, beatmaker, coloriste, ville..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-[#DE1B34]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE]"
               />
             </div>
             <select
               value={professionFilter}
               onChange={(e) => setProfessionFilter(e.target.value)}
               aria-label="Filtrer par métier professionnel"
-              className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             >
               <option value="ALL">Tous les métiers</option>
               <option value="DIRECTOR">Réalisateurs Clip</option>
@@ -877,7 +877,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
               value={availabilityFilter}
               onChange={(e) => setAvailabilityFilter(e.target.value)}
               aria-label="Filtrer par disponibilité"
-              className="px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             >
               <option value="ALL">Toutes disponibilités</option>
               <option value="AVAILABLE">Disponibles maintenant</option>
@@ -888,7 +888,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
 
           {/* Cartes Professionnels */}
           {filteredPros.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-center text-xs text-[#9AA2B5]">
+            <div className="p-8 rounded-2xl bg-white border border-[#E2E5F1] text-center text-xs text-[#5E6582]">
               Aucun professionnel trouvé pour ces filtres. Les nouveaux portails créés sur DROP apparaissent automatiquement ici.
             </div>
           ) : (
@@ -898,13 +898,13 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 return (
                   <div
                     key={pro.id}
-                    className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col justify-between gap-3"
+                    className="p-4 rounded-2xl bg-white border border-[#E2E5F1] flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <h4 className="text-sm font-black text-white truncate">{pro.entityName}</h4>
+                            <h4 className="text-sm font-black text-[#2E2A68] truncate">{pro.entityName}</h4>
                             {pro.hasBlueBadge && (
                               <DropVerifiedBlueBadge className="w-3.5 h-3.5" label="Artiste Certifié DROP" />
                             )}
@@ -912,7 +912,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                               <DropProDBadge size={15} label="Abonné DROP Pro" />
                             )}
                           </div>
-                          <span className="text-[11px] font-semibold text-amber-300 block">
+                          <span className="text-[11px] font-semibold text-[#B45309] block">
                             {pro.professionLabel}
                           </span>
                         </div>
@@ -921,19 +921,19 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9AA2B5]">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5E6582]">
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
                           {pro.city}
                         </span>
                         {(pro.reviewSummary?.reviewsCount ?? 0) > 0 && (
-                          <span className="inline-flex items-center gap-1 text-amber-300 font-bold tabular-nums">
+                          <span className="inline-flex items-center gap-1 text-[#B45309] font-bold tabular-nums">
                             <Star className="w-3 h-3 fill-amber-300" aria-hidden="true" />
                             {pro.reviewSummary!.averageRating.toFixed(1)} ({pro.reviewSummary!.reviewsCount})
                           </span>
                         )}
                         {(pro.minRateFcfa > 0 || pro.maxRateFcfa > 0) ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                          <span className="inline-flex items-center gap-1 text-[#0F766E] font-semibold">
                             <Coins className="w-3 h-3" />
                             {pro.minRateFcfa.toLocaleString('fr-FR')}
                             {pro.maxRateFcfa > pro.minRateFcfa
@@ -942,27 +942,27 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             FCFA
                           </span>
                         ) : pro.hasOnQuotePricing ? (
-                          <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
+                          <span className="inline-flex items-center gap-1 text-[#0369A1] font-semibold">
                             <Coins className="w-3 h-3" />
                             Sur devis
                           </span>
                         ) : null}
                         {pro.hasCompleteLegal && (
-                          <span className="inline-flex items-center gap-1 text-[#CBD5E1] text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/10">
-                            <Scale className="w-2.5 h-2.5 text-sky-300" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 text-[#2E2A68] text-[10px] px-1.5 py-0.5 rounded bg-[#EEF0F8] border border-[#E2E5F1]">
+                            <Scale className="w-2.5 h-2.5 text-[#0369A1]" aria-hidden="true" />
                             CGU
                           </span>
                         )}
                       </div>
 
                       {(pro.professionSpecialty || pro.bio) && (
-                        <p className="text-xs text-[#CBD5E1] line-clamp-2">
+                        <p className="text-xs text-[#3F445C] line-clamp-2">
                           {pro.professionSpecialty || pro.bio}
                         </p>
                       )}
 
                       {pro.termsAndConditions && (
-                        <p className="text-[10.5px] text-[#8C93A6] line-clamp-2">
+                        <p className="text-[10.5px] text-[#5E6582] line-clamp-2">
                           Conditions : {pro.termsAndConditions}
                         </p>
                       )}
@@ -972,16 +972,16 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       <button
                         type="button"
                         onClick={() => setViewingProfilePortalId(pro.id)}
-                        className="min-h-[40px] px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-bold text-[#F5F2EB] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                       >
-                        <Eye className="w-3.5 h-3.5 text-amber-300" />
+                        <Eye className="w-3.5 h-3.5 text-[#B45309]" />
                         <span>Profil &amp; Démos</span>
                       </button>
                       <button
                         type="button"
                         disabled={openingDirectChatId === pro.id}
                         onClick={() => openContactForm(pro, pro.activeCampaign?.id ?? null)}
-                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#DE1B34]/90 hover:bg-[#DE1B34] border border-[#DE1B34]/40 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-55"
+                        className="min-h-[40px] px-3 py-2 rounded-xl bg-[#5448EE]/90 hover:bg-[#5448EE] border border-[#5448EE]/40 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer transition disabled:opacity-55"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>{openingDirectChatId === pro.id ? 'Ouverture...' : 'Contacter'}</span>
@@ -996,16 +996,16 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
       ) : (
         /* Messagerie Interne Pro <-> Pro & Validation d'Accords */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/[0.08] text-xs font-extrabold text-white">
+          <div className="lg:col-span-4 rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E2E5F1] text-xs font-extrabold text-[#08051B]">
               Fils de Collaboration ({collabs.length})
             </div>
             {collabs.length === 0 ? (
-              <div className="p-5 text-xs text-[#9AA2B5]">
+              <div className="p-5 text-xs text-[#5E6582]">
                 Aucune collaboration en cours. Contactez un professionnel depuis l’annuaire pour démarrer une discussion.
               </div>
             ) : (
-              <div className="divide-y divide-white/[0.06] max-h-[500px] overflow-y-auto">
+              <div className="divide-y divide-[#E8EBF5] max-h-[500px] overflow-y-auto">
                 {collabs.map((c) => {
                   const st = COLLAB_STATUS_META[c.status];
                   const active = activeCollab?.id === c.id;
@@ -1015,16 +1015,16 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       type="button"
                       onClick={() => setSelectedCollabId(c.id)}
                       className={`w-full text-left p-3.5 space-y-1 cursor-pointer transition ${
-                        active ? 'bg-white/[0.08]' : 'hover:bg-white/[0.03]'
+                        active ? 'bg-[#EEF0F8]' : 'hover:bg-[#F4F5FA]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <strong className="text-xs text-white truncate">{c.counterpartName}</strong>
+                          <strong className="text-xs text-[#08051B] truncate">{c.counterpartName}</strong>
                           {(c.unreadIncomingCount ?? 0) > 0 && (
                             <span
                               aria-label={`${c.unreadIncomingCount} message(s) non lu(s)`}
-                              className="px-1.5 py-0.5 rounded-full bg-[#DE1B34] text-white text-[9.5px] font-black tabular-nums shrink-0"
+                              className="px-1.5 py-0.5 rounded-full bg-[#5448EE] text-white text-[9.5px] font-black tabular-nums shrink-0"
                             >
                               {c.unreadIncomingCount}
                             </span>
@@ -1034,10 +1034,10 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                           {st.label}
                         </span>
                       </div>
-                      <p className="text-[11px] text-amber-300 truncate">{c.serviceType}</p>
-                      <div className="flex items-center justify-between text-[10.5px] text-[#9AA2B5]">
+                      <p className="text-[11px] text-[#B45309] truncate">{c.serviceType}</p>
+                      <div className="flex items-center justify-between text-[10.5px] text-[#5E6582]">
                         <span>{c.trackTitle ? `Titre : ${c.trackTitle}` : c.counterpartProfessionLabel}</span>
-                        <span className="font-mono text-white">
+                        <span className="font-mono text-[#08051B]">
                           {c.proposedBudgetFcfa.toLocaleString('fr-FR')} F
                         </span>
                       </div>
@@ -1048,21 +1048,21 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
             )}
           </div>
 
-          <div className="lg:col-span-8 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col min-h-[420px]">
+          <div className="lg:col-span-8 rounded-2xl bg-white border border-[#E2E5F1] flex flex-col min-h-[420px]">
             {!activeCollab ? (
-              <div className="flex-1 flex items-center justify-center p-6 text-xs text-[#9AA2B5]">
+              <div className="flex-1 flex items-center justify-center p-6 text-xs text-[#5E6582]">
                 Sélectionnez une collaboration pour afficher le chat interne.
               </div>
             ) : (
               <>
-                <div className="p-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <div className="p-4 border-b border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-sm font-black text-white">
+                    <h4 className="text-sm font-black text-[#2E2A68]">
                       {activeCollab.counterpartName} · {activeCollab.serviceType}
                     </h4>
-                    <p className="text-[11px] text-[#A3A9BA]">
+                    <p className="text-[11px] text-[#3F445C]">
                       Budget :{' '}
-                      <strong className="text-emerald-300">
+                      <strong className="text-[#0F766E]">
                         {activeCollab.proposedBudgetFcfa.toLocaleString('fr-FR')} FCFA
                       </strong>{' '}
                       · Délai : {activeCollab.deadlineLabel}
@@ -1079,7 +1079,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             : activeCollab.initiatorPortalId;
                         setViewingProfilePortalId(otherId);
                       }}
-                      className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#2E2A68] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Profil</span>
@@ -1098,7 +1098,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         });
                       }}
                       aria-label={`Signaler un abus dans la discussion avec ${activeCollab.counterpartName}`}
-                      className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 text-[#94A3B8] hover:text-rose-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#F4F5FA] hover:bg-[#FFF0F4] border border-[#E2E5F1] text-[#5E6582] hover:text-[#BE1847] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Flag className="w-3.5 h-3.5" />
                       <span>Signaler</span>
@@ -1107,7 +1107,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleDecision('ACCEPTED')}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#E9FBF7] hover:bg-emerald-500/30 border border-[#0D9488]/30 text-[#0F766E] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Valider l’accord</span>
@@ -1117,7 +1117,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleDecision('COMPLETED')}
-                        className="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#ECFAFE] hover:bg-[#D5F3FC] border border-[#35CCF0]/55 text-[#0369A1] text-xs font-bold cursor-pointer"
                       >
                         Marquer livré
                       </button>
@@ -1126,7 +1126,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleDecision('DECLINED')}
-                        className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         <span>Décliner</span>
@@ -1154,14 +1154,14 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         <div
                           className={`max-w-[85%] p-3 rounded-2xl text-xs space-y-1.5 ${
                             m.isLockedForFreeRecipient
-                              ? 'bg-[#101420] border border-amber-400/35 text-[#E2E8F0]'
+                              ? 'bg-[#EEF0F8] border border-[#F59E0B]/40 text-[#2E2A68]'
                               : isMine
-                                ? 'bg-[#DE1B34]/20 border border-[#DE1B34]/40 text-white'
-                                : 'bg-[#07090E] border border-white/10 text-[#E2E8F0]'
+                                ? 'bg-[#E4E0FC] border border-[#5448EE]/40 text-[#08051B]'
+                                : 'bg-[#EEF0F8] border border-[#E2E5F1] text-[#2E2A68]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-3 text-[10px] text-[#9AA2B5]">
-                            <strong className="text-white inline-flex items-center gap-1">
+                          <div className="flex items-center justify-between gap-3 text-[10px] text-[#5E6582]">
+                            <strong className="text-[#08051B] inline-flex items-center gap-1">
                               <span>
                                 {m.senderName} ({m.senderRoleLabel})
                               </span>
@@ -1188,8 +1188,8 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                 <div className="h-2.5 w-44 rounded bg-white/30" />
                                 <div className="h-2.5 w-36 rounded bg-amber-300/40" />
                               </div>
-                              <div className="p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-[11px] font-bold text-amber-200 inline-flex items-center gap-1.5">
+                              <div className="p-2.5 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-[#B45309] inline-flex items-center gap-1.5">
                                   <Lock className="w-3.5 h-3.5 shrink-0" />
                                   <span>
                                     Message d’un abonné DROP Pro — passez Pro pour déverrouiller et répondre
@@ -1199,7 +1199,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                   <button
                                     type="button"
                                     onClick={onOpenProPlan}
-                                    className="px-3 py-1 rounded-lg bg-[#DE1B34] hover:bg-[#c5172e] text-white text-[11px] font-extrabold cursor-pointer"
+                                    className="px-3 py-1 rounded-lg bg-[#5448EE] hover:bg-[#4336DF] text-white text-[11px] font-extrabold cursor-pointer"
                                   >
                                     Activer DROP Pro
                                   </button>
@@ -1209,7 +1209,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                           ) : (
                             <>
                               {m.actionType && m.actionType !== 'MESSAGE' && (
-                                <span className="inline-block px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[9.5px] font-extrabold uppercase tracking-wide">
+                                <span className="inline-block px-2 py-0.5 rounded bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[9.5px] font-extrabold uppercase tracking-wide">
                                   {m.actionType === 'COUNTER_OFFER'
                                     ? 'Contre-offre'
                                     : m.actionType === 'REQUEST_MORE'
@@ -1237,7 +1237,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                       })
                                     }
                                     aria-label={`Signaler ce message de ${m.senderName}`}
-                                    className="inline-flex items-center gap-1 text-[10px] text-[#8A93A8] hover:text-rose-300 transition cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-[10px] text-[#5E6582] hover:text-[#BE1847] transition cursor-pointer"
                                   >
                                     <Flag className="w-3 h-3" aria-hidden="true" />
                                     <span>Signaler ce message</span>
@@ -1245,7 +1245,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                 </div>
                               )}
                               {m.offerAmountFcfa !== null && (
-                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-[10.5px] font-bold">
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[10.5px] font-bold">
                                   Offre budgétaire : {m.offerAmountFcfa.toLocaleString('fr-FR')} FCFA
                                 </span>
                               )}
@@ -1258,7 +1258,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                           ? `Lu le ${new Date(m.readAtIso).toLocaleString('fr-FR')}`
                                           : 'Lu par le destinataire'
                                       }
-                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-400"
+                                      className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0284C7]"
                                     >
                                       <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                       <span>Lu</span>
@@ -1270,7 +1270,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                           ? `Reçu sur son espace le ${new Date(m.deliveredAtIso).toLocaleString('fr-FR')}`
                                           : 'Reçu sur son espace DROP'
                                       }
-                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#CBD5E1]"
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#2E2A68]"
                                     >
                                       <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                       <span>Reçu</span>
@@ -1278,7 +1278,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                                   ) : (
                                     <span
                                       title={`Envoyé le ${exactTimeWithSeconds}`}
-                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-[#8A93A8]"
+                                      className="inline-flex items-center gap-1 text-[10px] font-medium text-[#5E6582]"
                                     >
                                       <Check className="w-3.5 h-3.5" aria-hidden="true" />
                                       <span>Envoyé</span>
@@ -1298,8 +1298,8 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 {!activeCollab.hasLockedProMessages &&
                   activeCollab.status !== 'COMPLETED' &&
                   activeCollab.status !== 'DECLINED' && (
-                    <div className="px-3 pt-2.5 pb-1 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5 bg-[#0A0D14]">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A93A8] mr-1">
+                    <div className="px-3 pt-2.5 pb-1 border-t border-[#E2E5F1] flex flex-wrap items-center gap-1.5 bg-white">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E6582] mr-1">
                         Négo rapide :
                       </span>
                       <button
@@ -1314,7 +1314,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             body: `Je propose une revalorisation du budget à ${bumped.toLocaleString('fr-FR')} FCFA (+15 %) pour couvrir l’ensemble des livrables.`,
                           });
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 text-[11px] font-bold cursor-pointer transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-[#B45309] text-[11px] font-bold cursor-pointer transition"
                       >
                         Demander +15 %
                       </button>
@@ -1327,7 +1327,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             body: 'Conditions proposées : 50 % d’acompte à la validation du projet, 50 % à la livraison finale.',
                           })
                         }
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-[11px] font-semibold cursor-pointer transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#2E2A68] text-[11px] font-semibold cursor-pointer transition"
                       >
                         Acompte 50 / 50
                       </button>
@@ -1340,7 +1340,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             body: 'Proposition de calendrier : livraison complète garantie sous 14 jours ouvrés.',
                           })
                         }
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#E2E8F0] text-[11px] font-semibold cursor-pointer transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#2E2A68] text-[11px] font-semibold cursor-pointer transition"
                       >
                         Délai 14j
                       </button>
@@ -1354,7 +1354,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             body: `Offre acceptée (${activeCollab.proposedBudgetFcfa.toLocaleString('fr-FR')} FCFA). On peut démarrer le projet !`,
                           })
                         }
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold cursor-pointer transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#E9FBF7] hover:bg-emerald-500/30 border border-[#0D9488]/30 text-[#0F766E] text-[11px] font-bold cursor-pointer transition"
                       >
                         Accepter
                       </button>
@@ -1367,7 +1367,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             body: 'Merci pour votre proposition, je ne pourrai malheureusement pas donner suite sur ces conditions.',
                           })
                         }
-                        className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-300 text-[11px] font-bold cursor-pointer transition"
+                        className="px-2.5 py-1 rounded-lg bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-[#BE1847] text-[11px] font-bold cursor-pointer transition"
                       >
                         Refuser
                       </button>
@@ -1378,8 +1378,8 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                 {!activeCollab.hasLockedProMessages &&
                   quickChatPrompts.length > 0 &&
                   activeCollab.messages.length === 0 && (
-                    <div className="px-3 pt-2 pb-1 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5 bg-[#0A0D14]">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mr-1">
+                    <div className="px-3 pt-2 pb-1 border-t border-[#E2E5F1] flex flex-wrap items-center gap-1.5 bg-white">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0369A1] mr-1">
                         Démarrage rapide :
                       </span>
                       {quickChatPrompts.map((promptText) => (
@@ -1390,7 +1390,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                             setReplyBody(promptText);
                             replyInputRef.current?.focus();
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-[10.5px] text-[#E2E8F0] max-w-xs truncate cursor-pointer transition"
+                          className="px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10.5px] text-[#2E2A68] max-w-xs truncate cursor-pointer transition"
                         >
                           {promptText}
                         </button>
@@ -1400,7 +1400,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
 
                 <form
                   onSubmit={handleSendReply}
-                  className="p-3 border-t border-white/[0.08] flex flex-col sm:flex-row gap-2"
+                  className="p-3 border-t border-[#E2E5F1] flex flex-col sm:flex-row gap-2"
                 >
                   <input
                     ref={replyInputRef}
@@ -1413,7 +1413,7 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                         ? 'Activez DROP Pro pour lire et répondre à ce message Pro...'
                         : 'Écrivez directement votre message, demande de devis ou proposition...'
                     }
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400 disabled:opacity-50"
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE] disabled:opacity-50"
                   />
                   <input
                     type="number"
@@ -1422,12 +1422,12 @@ export const PartnerProNetworkHub: React.FC<PartnerProNetworkHubProps> = ({
                     onChange={(e) => setReplyOffer(e.target.value)}
                     disabled={Boolean(activeCollab.hasLockedProMessages)}
                     placeholder="Contre-offre FCFA (opt.)"
-                    className="sm:w-44 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400 disabled:opacity-50"
+                    className="sm:w-44 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE] disabled:opacity-50"
                   />
                   <button
                     type="submit"
                     disabled={sendingReply || !replyBody.trim() || Boolean(activeCollab.hasLockedProMessages)}
-                    className="min-h-[38px] px-4 py-2 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    className="min-h-[38px] px-4 py-2 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Envoyer</span>

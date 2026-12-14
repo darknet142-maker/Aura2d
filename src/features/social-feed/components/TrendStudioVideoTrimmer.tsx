@@ -50,12 +50,12 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
   };
 
   return (
-    <div className="rounded-xl bg-[#0A0C10] border border-white/[0.08] p-2.5 space-y-2">
+    <div className="rounded-xl bg-white border border-[#E2E5F1] p-2.5 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Scissors className="w-3.5 h-3.5 text-[#E5B857] shrink-0" />
-          <span className="text-[11px] font-bold text-[#F8FAFC] truncate">Découpage timeline</span>
-          <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[10px] font-mono font-bold text-[#F5DA8D]">
+          <Scissors className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+          <span className="text-[11px] font-bold text-[#08051B] truncate">Découpage timeline</span>
+          <span className="px-2 py-0.5 rounded-full bg-[#E5B857]/15 border border-[#E5B857]/40 text-[10px] font-mono font-bold text-[#B45309]">
             {trimmedDuration.toFixed(1)}s
           </span>
         </div>
@@ -63,7 +63,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1 text-[10px] text-[#A3A9BA] hover:text-white px-2 py-0.5 rounded-md hover:bg-white/10 transition cursor-pointer"
+            className="flex items-center gap-1 text-[10px] text-[#5E6582] hover:text-[#08051B] px-2 py-0.5 rounded-md hover:bg-[#E4E7F4] transition cursor-pointer"
             aria-label="Réinitialiser l'extrait complet"
           >
             <RotateCcw className="w-2.5 h-2.5" />
@@ -72,7 +72,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
         )}
       </div>
 
-      <div className="relative h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
+      <div className="relative h-2.5 w-full rounded-full bg-[#EEF0F8] overflow-hidden">
         <div
           className="absolute top-0 bottom-0 bg-[#E5B857] rounded-full transition-all"
           style={{ left: `${startPct}%`, width: `${widthPct}%` }}
@@ -80,10 +80,10 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
       </div>
 
       <div className="grid grid-cols-2 gap-3 pt-0.5">
-        <label className="flex flex-col gap-0.5 text-[10px] text-[#A3A9BA]">
+        <label className="flex flex-col gap-0.5 text-[10px] text-[#5E6582]">
           <span className="flex items-center justify-between font-mono">
             <span>Début :</span>
-            <strong className="text-[#F8FAFC]">{fmtSec(safeStart)}</strong>
+            <strong className="text-[#08051B]">{fmtSec(safeStart)}</strong>
           </span>
           <input
             type="range"
@@ -93,13 +93,13 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
             value={safeStart}
             onChange={(e) => handleStartChange(parseFloat(e.target.value))}
             aria-label="Curseur début de l'extrait indépendant"
-            className="w-full h-1.5 rounded-full accent-[#22E545] bg-white/20 cursor-pointer"
+            className="w-full h-1.5 rounded-full accent-[#22E545] bg-[#DCE0F2] cursor-pointer"
           />
         </label>
-        <label className="flex flex-col gap-0.5 text-[10px] text-[#A3A9BA]">
+        <label className="flex flex-col gap-0.5 text-[10px] text-[#5E6582]">
           <span className="flex items-center justify-between font-mono">
             <span>Fin :</span>
-            <strong className="text-[#F8FAFC]">{fmtSec(safeEnd)}</strong>
+            <strong className="text-[#08051B]">{fmtSec(safeEnd)}</strong>
           </span>
           <input
             type="range"
@@ -109,7 +109,7 @@ export const TrendStudioVideoTrimmer: React.FC<TrendStudioVideoTrimmerProps> = (
             value={safeEnd}
             onChange={(e) => handleEndChange(parseFloat(e.target.value))}
             aria-label="Curseur fin de l'extrait indépendant"
-            className="w-full h-1.5 rounded-full accent-[#22E545] bg-white/20 cursor-pointer"
+            className="w-full h-1.5 rounded-full accent-[#22E545] bg-[#DCE0F2] cursor-pointer"
           />
         </label>
       </div>

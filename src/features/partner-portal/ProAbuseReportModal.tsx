@@ -122,12 +122,12 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
       onClose={handleClose}
       title={`Signaler ${reportedName}`}
       overlayClassName="fixed inset-0 z-[210] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md"
-      contentClassName="relative w-full max-w-lg rounded-t-[26px] sm:rounded-[26px] bg-[#0B0E17] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#F5F2EB] focus:outline-none"
+      contentClassName="relative w-full max-w-lg rounded-t-[26px] sm:rounded-[26px] bg-white border border-[#D5DAEE] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#08051B] focus:outline-none"
     >
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08]">
+      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5F1]">
         <div className="flex items-center gap-2 min-w-0">
-          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-          <h3 className="text-sm font-extrabold text-white truncate">
+          <ShieldAlert className="w-4 h-4 text-[#E0285A] shrink-0" aria-hidden="true" />
+          <h3 className="text-sm font-extrabold text-[#2E2A68] truncate">
             Signaler un abus — {reportedName}
           </h3>
         </div>
@@ -135,7 +135,7 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
           type="button"
           onClick={handleClose}
           aria-label="Fermer la fenêtre de signalement"
-          className="w-9 h-9 rounded-full text-[#94A3B8] hover:text-white hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -144,17 +144,17 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
       <div className="p-5 overflow-y-auto space-y-4">
         {done ? (
           <div className="py-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center mx-auto text-emerald-300">
+            <div className="w-12 h-12 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center mx-auto text-[#0F766E]">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-extrabold text-white">Signalement enregistré</h4>
-            <p className="text-xs text-[#A3A9BA] leading-relaxed">
+            <h4 className="text-sm font-extrabold text-[#2E2A68]">Signalement enregistré</h4>
+            <p className="text-xs text-[#3F445C] leading-relaxed">
               L’équipe de modération DROP va examiner ce dossier de façon confidentielle et prendre les mesures nécessaires (retrait de démo ou suspension du portail si l’abus est avéré).
             </p>
             <button
               type="button"
               onClick={handleClose}
-              className="min-h-[44px] px-5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer"
+              className="min-h-[44px] px-5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-bold text-[#08051B] cursor-pointer"
             >
               Fermer
             </button>
@@ -162,15 +162,15 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {targetLabel && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-xs text-[#CBD5E1]">
-                Élément ciblé : <strong className="text-white">{targetLabel}</strong>
+              <div className="px-3.5 py-2.5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-xs text-[#2E2A68]">
+                Élément ciblé : <strong className="text-[#08051B]">{targetLabel}</strong>
               </div>
             )}
 
             {errorMsg && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2"
+                className="p-3 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-xs text-[#BE1847] flex items-start gap-2"
               >
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
@@ -178,7 +178,7 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
             )}
 
             <div className="space-y-2">
-              <span className="block text-xs font-bold text-[#CBD5E1]">Motif du signalement</span>
+              <span className="block text-xs font-bold text-[#2E2A68]">Motif du signalement</span>
               <div className="space-y-1.5">
                 {CATEGORIES.map((c) => {
                   const selected = category === c.value;
@@ -190,12 +190,12 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
                       aria-pressed={selected}
                       className={`w-full text-left p-3 rounded-xl border transition cursor-pointer ${
                         selected
-                          ? 'bg-rose-500/15 border-rose-400/50'
-                          : 'bg-[#07090F] border-white/[0.08] hover:border-white/20'
+                          ? 'bg-[#FFF0F4] border-rose-400/50'
+                          : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                       }`}
                     >
-                      <span className="block text-xs font-bold text-white">{c.label}</span>
-                      <span className="block text-[11px] text-[#94A3B8] mt-0.5">{c.desc}</span>
+                      <span className="block text-xs font-bold text-[#08051B]">{c.label}</span>
+                      <span className="block text-[11px] text-[#5E6582] mt-0.5">{c.desc}</span>
                     </button>
                   );
                 })}
@@ -203,7 +203,7 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor={detailsId} className="block text-xs font-bold text-[#CBD5E1]">
+              <label htmlFor={detailsId} className="block text-xs font-bold text-[#2E2A68]">
                 Détails et contexte (strictement confidentiel pour l’Admin DROP)
               </label>
               <textarea
@@ -214,7 +214,7 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
                 maxLength={1200}
                 required
                 placeholder="Décrivez précisément ce qui s’est passé (date, prestation concernée, comportement constaté)..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-rose-400 resize-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#64748B] focus:outline-none focus:border-rose-400 resize-none"
               />
             </div>
 
@@ -222,7 +222,7 @@ export const ProAbuseReportModal: React.FC<ProAbuseReportModalProps> = ({
               <button
                 type="button"
                 onClick={handleClose}
-                className="min-h-[44px] px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-[#CBD5E1] cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-semibold text-[#2E2A68] cursor-pointer"
               >
                 Annuler
               </button>

@@ -359,7 +359,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
         }}
         title={profile ? `Profil Pro — ${profile.entityName}` : 'Profil Professionnel DROP'}
         overlayClassName="fixed inset-0 z-[190] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/82 backdrop-blur-md"
-        contentClassName="relative w-full max-w-3xl rounded-t-[28px] sm:rounded-[28px] bg-[#0B0E17] border border-white/[0.12] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#F5F2EB] focus:outline-none"
+        contentClassName="relative w-full max-w-3xl rounded-t-[28px] sm:rounded-[28px] bg-white border border-[#D5DAEE] shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-[#08051B] focus:outline-none"
       >
         <audio
           ref={audioRef}
@@ -383,9 +383,9 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
         </audio>
 
         {/* Barre d'en-tête */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#0D1018]">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5F1] bg-white">
           <div className="min-w-0 flex items-center gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-[#B45309]">
               Profil Professionnel Consultable
             </span>
           </div>
@@ -400,7 +400,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                     label: `Profil de ${profile.entityName}`,
                   })
                 }
-                className="min-h-[36px] px-3 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-400/35 text-[11px] font-semibold text-[#94A3B8] hover:text-rose-200 inline-flex items-center gap-1.5 cursor-pointer transition"
+                className="min-h-[36px] px-3 rounded-xl bg-[#F4F5FA] hover:bg-[#FFF0F4] border border-[#E2E5F1] hover:border-[#FF4775]/40 text-[11px] font-semibold text-[#5E6582] hover:text-[#BE1847] inline-flex items-center gap-1.5 cursor-pointer transition"
               >
                 <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Signaler</span>
@@ -414,7 +414,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                 onClose();
               }}
               aria-label="Fermer le profil professionnel"
-              className="w-9 h-9 rounded-full text-[#94A3B8] hover:text-white hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-full text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -426,13 +426,13 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
           {loading ? (
             <ProProfileModalSkeleton label="Chargement du profil et du catalogue de démos..." />
           ) : !profile ? (
-            <div className="py-12 text-center text-xs text-[#94A3B8]">
+            <div className="py-12 text-center text-xs text-[#5E6582]">
               Profil professionnel introuvable ou temporairement indisponible.
             </div>
           ) : (
             <>
               {/* Identité + Badges + Disponibilité */}
-              <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-4">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3.5 min-w-0">
                     <PartnerLogoAvatar
@@ -442,7 +442,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                     />
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-xl font-black text-white">{profile.entityName}</h2>
+                        <h2 className="text-xl font-black text-[#08051B]">{profile.entityName}</h2>
                       {profile.hasBlueBadge && (
                         <DropVerifiedBlueBadge className="w-5 h-5" label="Compte Certifié DROP" />
                       )}
@@ -453,19 +453,19 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         {avail.label}
                       </span>
                     </div>
-                    <p className="text-xs font-bold text-amber-300">
+                    <p className="text-xs font-bold text-[#B45309]">
                       {profile.professionLabel}
                       {profile.professionSpecialty && profile.professionSpecialty !== profile.professionLabel
                         ? ` — ${profile.professionSpecialty}`
                         : ''}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#94A3B8]">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#5E6582]">
                       <span className="inline-flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                        <MapPin className="w-3.5 h-3.5 text-[#0284C7]" aria-hidden="true" />
                         {profile.city}
                       </span>
                       {profile.minRateFcfa > 0 && (
-                        <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                        <span className="inline-flex items-center gap-1 text-[#0F766E] font-semibold">
                           <Coins className="w-3.5 h-3.5" aria-hidden="true" />
                           {profile.minRateFcfa.toLocaleString('fr-FR')}
                           {profile.maxRateFcfa > profile.minRateFcfa
@@ -481,7 +481,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onContactPro({ profile })}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition shrink-0"
+                    className="min-h-[44px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition shrink-0"
                   >
                     <MessageSquare className="w-4 h-4" aria-hidden="true" />
                     <span>Contacter {profile.entityName}</span>
@@ -491,7 +491,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                 {profile.trustStats.underSafetyWatch && (
                   <div
                     role="alert"
-                    className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 flex items-start gap-2"
+                    className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 text-xs text-[#B45309] flex items-start gap-2"
                   >
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
@@ -501,38 +501,38 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                 )}
 
                 {profile.bio && (
-                  <p className="text-xs text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                  <p className="text-xs text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                     {profile.bio}
                   </p>
                 )}
 
                 {/* Indicateurs réels de confiance DROP (100 % vérifiés) */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Note Publique</span>
-                    <strong className="text-sm font-black text-amber-300 inline-flex items-center gap-1 mt-0.5 tabular-nums">
+                  <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                    <span className="text-[10.5px] text-[#5E6582] block">Note Publique</span>
+                    <strong className="text-sm font-black text-[#B45309] inline-flex items-center gap-1 mt-0.5 tabular-nums">
                       <Star className="w-3.5 h-3.5 fill-amber-300" aria-hidden="true" />
                       {(profile.trustStats.reviewsCount ?? 0) > 0
                         ? `${profile.trustStats.averageRating?.toFixed(1)} (${profile.trustStats.reviewsCount})`
                         : 'Nouveau'}
                     </strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Accords DROP</span>
-                    <strong className="text-sm font-black text-emerald-300 inline-flex items-center gap-1 mt-0.5 tabular-nums">
+                  <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                    <span className="text-[10.5px] text-[#5E6582] block">Accords DROP</span>
+                    <strong className="text-sm font-black text-[#0F766E] inline-flex items-center gap-1 mt-0.5 tabular-nums">
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       {profile.trustStats.completedCollaborationsCount}
                     </strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Démos &amp; YouTube</span>
-                    <strong className="text-sm font-black text-white mt-0.5 block tabular-nums">
+                  <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                    <span className="text-[10.5px] text-[#5E6582] block">Démos &amp; YouTube</span>
+                    <strong className="text-sm font-black text-[#08051B] mt-0.5 block tabular-nums">
                       {profile.trustStats.demosCount}
                     </strong>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                    <span className="text-[10.5px] text-[#8A93A8] block">Lectures réelles</span>
-                    <strong className="text-sm font-black text-sky-300 mt-0.5 block tabular-nums">
+                  <div className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                    <span className="text-[10.5px] text-[#5E6582] block">Lectures réelles</span>
+                    <strong className="text-sm font-black text-[#0369A1] mt-0.5 block tabular-nums">
                       {profile.trustStats.totalDemoPlays}
                     </strong>
                   </div>
@@ -540,7 +540,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               </div>
 
               {/* Navigation 4 onglets du Profil Public Consultable */}
-              <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#0D1018] border border-white/[0.08]">
+              <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-[#E2E5F1]">
                 {(
                   [
                     { id: 'DEMOS', label: 'Démos & YouTube', count: demos.length },
@@ -559,22 +559,22 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                     onClick={() => setProfileTab(t.id)}
                     className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                       profileTab === t.id
-                        ? 'bg-[#DE1B34] text-white'
-                        : 'text-[#A3A9BA] hover:text-white hover:bg-white/[0.05]'
+                        ? 'bg-[#5448EE] text-white'
+                        : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
                     }`}
                   >
                     <span>{t.label}</span>
                     {t.id !== 'LEGAL' && t.count > 0 && (
                       <span
                         className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
-                          profileTab === t.id ? 'bg-black/30 text-white' : 'bg-white/10 text-[#CBD5E1]'
+                          profileTab === t.id ? 'bg-black/30 text-white' : 'bg-[#EEF0F8] text-[#2E2A68]'
                         }`}
                       >
                         {t.count}
                       </span>
                     )}
                     {t.id === 'LEGAL' && profile.hasCompleteLegal && (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E]" aria-hidden="true" />
                     )}
                   </button>
                 ))}
@@ -585,21 +585,21 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               <div className="space-y-4">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#0D9488]" aria-hidden="true" />
                     <span>Catalogue de Démos ({demos.length}) — Extraits 30s &amp; YouTube</span>
                   </h3>
-                  <span className="text-[11px] text-[#8A93A8]">
+                  <span className="text-[11px] text-[#5E6582]">
                     Lecture directe dans DROP
                   </span>
                 </div>
 
                 {demos.length === 0 ? (
-                  <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center space-y-1.5">
-                    <p className="text-xs font-bold text-[#E2E8F0]">
+                  <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center space-y-1.5">
+                    <p className="text-xs font-bold text-[#3F445C]">
                       Aucune démo publiée pour le moment
                     </p>
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-[11px] text-[#3F445C]">
                       Vous pouvez néanmoins contacter {profile.entityName} directement pour lui demander des références adaptées à votre projet.
                     </p>
                   </div>
@@ -615,7 +615,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                       return (
                         <article
                           key={demo.id}
-                          className="rounded-2xl bg-[#0D1018] border border-white/[0.09] overflow-hidden flex flex-col justify-between"
+                          className="rounded-2xl bg-white border border-[#E2E5F1] overflow-hidden flex flex-col justify-between"
                         >
                           {/* Zone média protégée */}
                           {demo.mediaKind === 'YOUTUBE' && (() => {
@@ -652,7 +652,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                       className="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition"
                                     />
                                     <span className="absolute inset-0 flex items-center justify-center">
-                                      <span className="w-12 h-12 rounded-full bg-[#DE1B34] group-hover:scale-105 transition flex items-center justify-center text-white shadow-xl">
+                                      <span className="w-12 h-12 rounded-full bg-[#5448EE] group-hover:scale-105 transition flex items-center justify-center text-white shadow-xl">
                                         <Play className="w-5 h-5 fill-current ml-0.5" />
                                       </span>
                                     </span>
@@ -699,7 +699,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                 setExpandedImageDemo(demo);
                                 void trackRealPlay(demo.id);
                               }}
-                              className="relative aspect-video w-full bg-[#07090F] overflow-hidden group cursor-pointer"
+                              className="relative aspect-video w-full bg-[#EEF0F8] overflow-hidden group cursor-pointer"
                             >
                               <img
                                 src={demo.mediaUrl}
@@ -719,13 +719,13 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                           )}
 
                           {demo.mediaKind === 'AUDIO' && (
-                            <div className="p-4 bg-[#07090F] border-b border-white/[0.06] space-y-3">
+                            <div className="p-4 bg-[#EEF0F8] border-b border-[#E2E5F1] space-y-3">
                               <div className="flex items-center gap-3">
                                 <button
                                   type="button"
                                   onClick={() => handleToggleAudioDemo(demo)}
                                   aria-label={isPlaying ? `Mettre en pause ${demo.title}` : `Écouter ${demo.title}`}
-                                  className="w-11 h-11 rounded-full bg-[#DE1B34] hover:bg-[#c5172e] text-white flex items-center justify-center shrink-0 cursor-pointer transition"
+                                  className="w-11 h-11 rounded-full bg-[#5448EE] hover:bg-[#4336DF] text-white flex items-center justify-center shrink-0 cursor-pointer transition"
                                 >
                                   {isPlaying ? (
                                     <Pause className="w-4 h-4 fill-current" />
@@ -742,7 +742,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                         key={idx}
                                         style={{ height: `${Math.max(18, Math.round(p * 100))}%` }}
                                         className={`flex-1 rounded-full transition-colors ${
-                                          filled ? 'bg-[#DE1B34]' : 'bg-white/20'
+                                          filled ? 'bg-[#5448EE]' : 'bg-[#DCE0F2]'
                                         }`}
                                       />
                                     );
@@ -756,18 +756,18 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                           <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
                             <div className="space-y-1">
                               <div className="flex items-start justify-between gap-2">
-                                <h4 className="text-xs font-extrabold text-white leading-snug">
+                                <h4 className="text-xs font-extrabold text-[#2E2A68] leading-snug">
                                   {demo.title}
                                 </h4>
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] text-[10px] font-bold text-[#CBD5E1] shrink-0">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EEF0F8] text-[10px] font-bold text-[#2E2A68] shrink-0">
                                   {demo.mediaKind === 'AUDIO' ? (
-                                    <Music2 className="w-3 h-3 text-amber-300" />
+                                    <Music2 className="w-3 h-3 text-[#B45309]" />
                                   ) : demo.mediaKind === 'VIDEO' ? (
-                                    <Film className="w-3 h-3 text-sky-300" />
+                                    <Film className="w-3 h-3 text-[#0369A1]" />
                                   ) : demo.mediaKind === 'YOUTUBE' ? (
                                     <Play className="w-3 h-3 text-[#FF4D64]" />
                                   ) : (
-                                    <ImageIcon className="w-3 h-3 text-emerald-300" />
+                                    <ImageIcon className="w-3 h-3 text-[#0F766E]" />
                                   )}
                                   {demo.mediaKind === 'YOUTUBE'
                                     ? 'YouTube'
@@ -777,13 +777,13 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                 </span>
                               </div>
                               {demo.description && (
-                                <p className="text-[11px] text-[#94A3B8] line-clamp-2">
+                                <p className="text-[11px] text-[#3F445C] line-clamp-2">
                                   {demo.description}
                                 </p>
                               )}
-                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#8A93A8] pt-0.5">
+                              <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#5E6582] pt-0.5">
                                 {demo.demoTag && (
-                                  <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-semibold">
+                                  <span className="px-1.5 py-0.5 rounded bg-[#ECFAFE] text-[#0369A1] font-semibold">
                                     {demo.demoTag}
                                   </span>
                                 )}
@@ -796,11 +796,11 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                               <button
                                 type="button"
                                 onClick={() => onContactPro({ profile, demoTitle: demo.title })}
-                                className="min-h-[34px] px-3 rounded-lg bg-white/[0.07] hover:bg-[#DE1B34] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                                className="min-h-[34px] px-3 rounded-lg bg-[#EEF0F8] hover:bg-[#5448EE] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
                               >
                                 <MessageSquare className="w-3 h-3" />
                                 <span>Projet similaire</span>
@@ -815,7 +815,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                   })
                                 }
                                 aria-label={`Signaler la démo ${demo.title}`}
-                                className="p-2 rounded-lg text-[#64748B] hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer transition"
+                                className="p-2 rounded-lg text-[#64748B] hover:text-[#BE1847] hover:bg-[#FFF0F4] cursor-pointer transition"
                               >
                                 <Flag className="w-3.5 h-3.5" />
                               </button>
@@ -831,24 +831,24 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               {/* Contrats & Conditions PDF vérifiés (consultables uniquement par les Pros habilités) */}
               {pdfDocs.length > 0 && (
                 <div className="space-y-2.5">
-                  <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                  <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                     <span>Contrats &amp; Documents PDF vérifiés ({pdfDocs.length})</span>
                   </h3>
                   <div className="space-y-2">
                     {pdfDocs.map((doc) => (
                       <div
                         key={doc.id}
-                        className="p-3.5 rounded-xl bg-[#0D1018] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3"
+                        className="p-3.5 rounded-xl bg-white border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-extrabold text-white">{doc.title}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-bold">
+                            <span className="text-xs font-extrabold text-[#08051B]">{doc.title}</span>
+                            <span className="px-2 py-0.5 rounded-full bg-[#ECFAFE] text-[#0369A1] text-[10px] font-bold">
                               {doc.documentKind.replace(/_/g, ' ')}
                             </span>
                           </div>
-                          {doc.summary && <p className="text-[11px] text-[#94A3B8]">{doc.summary}</p>}
+                          {doc.summary && <p className="text-[11px] text-[#3F445C]">{doc.summary}</p>}
                         </div>
                         {doc.canConsultPdf && doc.downloadUrl ? (
                           <button
@@ -866,13 +866,13 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                               window.open(url, '_blank', 'noopener,noreferrer');
                               window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
                             }}
-                            className="min-h-[36px] px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[36px] px-3 rounded-xl bg-[#ECFAFE] hover:bg-[#D5F3FC] border border-[#35CCF0]/55 text-[#0369A1] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             <span>Consulter PDF</span>
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-200 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[11px] font-bold">
                             <Lock className="w-3.5 h-3.5" />
                             <span>Réservé aux Pros habilités</span>
                           </span>
@@ -888,21 +888,21 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               {/* ONGLET 2 : Tarifs Multi-Prestations, Option Sur Devis & Clauses Commerciales Assistées */}
               {profileTab === 'PRICING' && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
+                  <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                        <Coins className="w-4 h-4 text-amber-300" aria-hidden="true" />
+                      <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+                        <Coins className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
                         <span>Grille Tarifaire &amp; Prestations</span>
                       </h3>
                       {profile.hasOnQuotePricing && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[10.5px] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1] text-[10.5px] font-bold">
                           Devis personnalisé disponible
                         </span>
                       )}
                     </div>
 
                     {(profile.pricingPackages?.length ?? 0) === 0 ? (
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-[#3F445C]">
                         {profile.minRateFcfa > 0
                           ? `Tarif indicatif : à partir de ${profile.minRateFcfa.toLocaleString('fr-FR')} FCFA (modulable selon le projet).`
                           : 'Tarification sur devis — contactez ce professionnel en 1 clic pour discuter de votre projet.'}
@@ -912,33 +912,33 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         {(profile.pricingPackages || []).map((pkg) => (
                           <div
                             key={pkg.id}
-                            className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.08] flex flex-col justify-between gap-2"
+                            className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex flex-col justify-between gap-2"
                           >
                             <div className="space-y-1">
                               <div className="flex items-start justify-between gap-2">
-                                <h4 className="text-xs font-extrabold text-white">{pkg.title}</h4>
+                                <h4 className="text-xs font-extrabold text-[#2E2A68]">{pkg.title}</h4>
                                 {pkg.negotiable && (
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[9.5px] font-bold shrink-0">
+                                  <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[9.5px] font-bold shrink-0">
                                     Négociable
                                   </span>
                                 )}
                               </div>
-                              <p className="text-sm font-black text-amber-300 tabular-nums">
+                              <p className="text-sm font-black text-[#B45309] tabular-nums">
                                 {formatPricingPackageBadge(pkg)}
                               </p>
                               {pkg.deliveryDays > 0 && (
-                                <p className="text-[10.5px] text-[#8A93A8]">
+                                <p className="text-[10.5px] text-[#5E6582]">
                                   Délai moyen indicatif : {pkg.deliveryDays} jour{pkg.deliveryDays > 1 ? 's' : ''}
                                 </p>
                               )}
                               {pkg.details && (
-                                <p className="text-[11px] text-[#CBD5E1]">{pkg.details}</p>
+                                <p className="text-[11px] text-[#3F445C]">{pkg.details}</p>
                               )}
                             </div>
                             <button
                               type="button"
                               onClick={() => onContactPro({ profile, demoTitle: pkg.title })}
-                              className="min-h-[34px] px-3 rounded-lg bg-white/[0.07] hover:bg-[#DE1B34] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                              className="min-h-[34px] px-3 rounded-lg bg-[#EEF0F8] hover:bg-[#5448EE] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
                             >
                               <MessageSquare className="w-3 h-3" />
                               <span>
@@ -954,8 +954,8 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                   </div>
 
                   {/* Clauses commerciales sélectionnées (délais paiement, dégressifs, résiliation, pénalités) */}
-                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
-                    <h3 className="text-sm font-extrabold text-white">
+                  <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
+                    <h3 className="text-sm font-extrabold text-[#2E2A68]">
                       Conditions Commerciales &amp; Points Négociables
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -984,13 +984,13 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         group.items.length > 0 ? (
                           <div
                             key={group.label}
-                            className="p-3 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5"
+                            className="p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-1.5"
                           >
-                            <p className="text-[11px] font-extrabold text-sky-300">{group.label}</p>
-                            <ul className="space-y-1 text-[11px] text-[#CBD5E1]">
+                            <p className="text-[11px] font-extrabold text-[#0369A1]">{group.label}</p>
+                            <ul className="space-y-1 text-[11px] text-[#2E2A68]">
                               {group.items.map((item) => (
                                 <li key={item} className="flex items-start gap-1.5">
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                                  <CheckCircle2 className="w-3 h-3 text-[#0D9488] shrink-0 mt-0.5" />
                                   <span>{item}</span>
                                 </li>
                               ))}
@@ -1000,7 +1000,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                       )}
                     </div>
                     {(profile.commercialTerms?.customNegotiationNote || profile.termsAndConditions) && (
-                      <p className="text-xs text-[#CBD5E1] bg-[#07090F] p-3 rounded-xl border border-white/[0.06] whitespace-pre-wrap">
+                      <p className="text-xs text-[#3F445C] bg-[#EEF0F8] p-3 rounded-xl border border-[#E2E5F1] whitespace-pre-wrap">
                         {profile.commercialTerms?.customNegotiationNote || profile.termsAndConditions}
                       </p>
                     )}
@@ -1015,10 +1015,10 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                   {currentViewerPortalId !== profile.id && (
                     <form
                       onSubmit={handleSubmitReview}
-                      className="p-4 rounded-2xl bg-[#0D1018] border border-white/[0.08] space-y-3"
+                      className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-extrabold text-white">
+                        <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68]">
                           Laisser un avis public sur la fiabilité de {profile.entityName}
                         </h3>
                         <div className="flex items-center gap-1" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
@@ -1033,8 +1033,8 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                               <Star
                                 className={`w-5 h-5 transition ${
                                   star <= reviewRating
-                                    ? 'text-amber-300 fill-amber-300'
-                                    : 'text-white/20'
+                                    ? 'text-[#B45309] fill-amber-300'
+                                    : 'text-[#08051B]/20'
                                 }`}
                               />
                             </button>
@@ -1062,9 +1062,9 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                               className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold border cursor-pointer transition ${
                                 selected
                                   ? meta.tone === 'warning'
-                                    ? 'bg-rose-500/20 border-rose-400/45 text-rose-200'
-                                    : 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
-                                  : 'bg-[#07090F] border-white/10 text-[#94A3B8] hover:text-white'
+                                    ? 'bg-[#FFF0F4] border-rose-400/45 text-[#BE1847]'
+                                    : 'bg-[#E9FBF7] border-emerald-400/45 text-[#0F766E]'
+                                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                               }`}
                             >
                               {meta.label}
@@ -1079,17 +1079,17 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         onChange={(e) => setReviewComment(e.target.value)}
                         maxLength={1200}
                         placeholder="Partagez un avis factuel et utile : ponctualité, respect des délais, qualité du rendu, transparence des prix…"
-                        className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white placeholder:text-[#64748B]"
+                        className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] placeholder:text-[#64748B]"
                       />
                       {reviewError && (
-                        <p role="alert" className="text-xs text-rose-300 font-semibold">
+                        <p role="alert" className="text-xs text-[#BE1847] font-semibold">
                           {reviewError}
                         </p>
                       )}
                       <button
                         type="submit"
                         disabled={submittingReview || reviewComment.trim().length < 8}
-                        className="min-h-[38px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="min-h-[38px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
                         {submittingReview ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1103,7 +1103,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
 
                   {/* Liste des avis publics */}
                   {reviews.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-[#0D1018] border border-dashed border-white/10 text-center text-xs text-[#94A3B8]">
+                    <div className="p-6 rounded-2xl bg-white border border-dashed border-[#E2E5F1] text-center text-xs text-[#5E6582]">
                       Aucun avis public pour l’instant. Les retours des autres professionnels apparaissent ici en toute transparence.
                     </div>
                   ) : (
@@ -1111,26 +1111,26 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                       {reviews.map((rev) => (
                         <article
                           key={rev.id}
-                          className="p-4 rounded-2xl bg-[#0D1018] border border-white/[0.08] space-y-2.5"
+                          className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-2.5"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="space-y-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-extrabold text-white">
+                                <span className="text-xs font-extrabold text-[#08051B]">
                                   {rev.reviewerName}
                                 </span>
                                 {rev.isVerifiedCollaboration && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10px] font-bold">
                                     <CheckCircle2 className="w-3 h-3" />
                                     Collaboration vérifiée DROP
                                   </span>
                                 )}
-                                <span className="inline-flex items-center gap-0.5 text-amber-300">
+                                <span className="inline-flex items-center gap-0.5 text-[#B45309]">
                                   {Array.from({ length: 5 }).map((_, i) => (
                                     <Star
                                       key={i}
                                       className={`w-3 h-3 ${
-                                        i < rev.rating ? 'fill-amber-300 text-amber-300' : 'text-white/15'
+                                        i < rev.rating ? 'fill-amber-300 text-[#B45309]' : 'text-[#08051B]/15'
                                       }`}
                                     />
                                   ))}
@@ -1138,7 +1138,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                               </div>
                               <time
                                 dateTime={rev.updatedAtIso}
-                                className="text-[10.5px] text-[#8A93A8] block"
+                                className="text-[10.5px] text-[#5E6582] block"
                               >
                                 {new Date(rev.updatedAtIso).toLocaleString('fr-FR', {
                                   day: '2-digit',
@@ -1156,7 +1156,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                   label: `Avis de ${rev.reviewerName} sur ${profile.entityName}`,
                                 })
                               }
-                              className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-rose-500/15 text-[10.5px] text-[#94A3B8] hover:text-rose-200 inline-flex items-center gap-1 cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[10.5px] text-[#5E6582] hover:text-[#BE1847] inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Flag className="w-3 h-3" />
                               <span>Signaler</span>
@@ -1173,8 +1173,8 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                     key={t}
                                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                                       m.tone === 'warning'
-                                        ? 'bg-rose-500/10 border-rose-400/30 text-rose-200'
-                                        : 'bg-sky-500/10 border-sky-400/25 text-sky-200'
+                                        ? 'bg-[#FFF0F4] border-[#FF4775]/40 text-[#BE1847]'
+                                        : 'bg-[#ECFAFE] border-[#35CCF0]/55 text-[#0369A1]'
                                     }`}
                                   >
                                     {m.label}
@@ -1184,16 +1184,16 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                             </div>
                           )}
 
-                          <p className="text-xs text-[#E2E8F0] leading-relaxed whitespace-pre-wrap">
+                          <p className="text-xs text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                             {rev.comment}
                           </p>
 
                           {rev.ownerReply && (
-                            <div className="p-3 rounded-xl bg-[#07090F] border-l-2 border-amber-400 space-y-1">
-                              <span className="text-[10.5px] font-extrabold text-amber-300">
+                            <div className="p-3 rounded-xl bg-[#EEF0F8] border-l-2 border-amber-400 space-y-1">
+                              <span className="text-[10.5px] font-extrabold text-[#B45309]">
                                 Réponse de {profile.entityName}
                               </span>
-                              <p className="text-xs text-[#CBD5E1] whitespace-pre-wrap">
+                              <p className="text-xs text-[#3F445C] whitespace-pre-wrap">
                                 {rev.ownerReply}
                               </p>
                             </div>
@@ -1211,7 +1211,7 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                                   }))
                                 }
                                 placeholder="Publier un droit de réponse courtois..."
-                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-[#07090F] border border-white/10 text-xs text-white"
+                                className="flex-1 min-h-[36px] px-3 rounded-lg bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B]"
                               />
                               <button
                                 type="button"
@@ -1233,47 +1233,47 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
               {/* ONGLET 4 : CGU & Mentions Légales Propres au Professionnel (Publiques) */}
               {profileTab === 'LEGAL' && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 space-y-3">
+                  <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-                        <Scale className="w-4 h-4 text-sky-400" aria-hidden="true" />
+                      <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+                        <Scale className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
                         <span>Mentions Légales &amp; Identité Professionnelle</span>
                       </h3>
-                      <span className="text-[10.5px] text-emerald-300 font-semibold">
+                      <span className="text-[10.5px] text-[#0F766E] font-semibold">
                         Consultable publiquement
                       </span>
                     </div>
 
                     {!profile.hasCompleteLegal ? (
-                      <p className="text-xs text-[#94A3B8]">
+                      <p className="text-xs text-[#3F445C]">
                         {profile.entityName} n’a pas encore complété ses CGU et mentions légales personnalisées dans ses paramètres.
                       </p>
                     ) : (
                       <div className="space-y-3 text-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-[#07090F] border border-white/[0.06]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
                           <div>
-                            <span className="text-[10px] text-[#8A93A8] block">Raison sociale / Nom</span>
-                            <strong className="text-white">
+                            <span className="text-[10px] text-[#5E6582] block">Raison sociale / Nom</span>
+                            <strong className="text-[#08051B]">
                               {profile.legalProfile?.companyOrTradeName || profile.entityName}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[10px] text-[#8A93A8] block">Statut juridique</span>
-                            <strong className="text-white">
+                            <span className="text-[10px] text-[#5E6582] block">Statut juridique</span>
+                            <strong className="text-[#08051B]">
                               {profile.legalProfile?.legalStatus || 'Non précisé'}
                             </strong>
                           </div>
                           {profile.legalProfile?.registrationNumber && (
                             <div>
-                              <span className="text-[10px] text-[#8A93A8] block">RCCM / NIF / BUGADA</span>
-                              <strong className="text-white font-mono">
+                              <span className="text-[10px] text-[#5E6582] block">RCCM / NIF / BUGADA</span>
+                              <strong className="text-[#08051B] font-mono">
                                 {profile.legalProfile.registrationNumber}
                               </strong>
                             </div>
                           )}
                           <div>
-                            <span className="text-[10px] text-[#8A93A8] block">Adresse / Contact pro</span>
-                            <strong className="text-white">
+                            <span className="text-[10px] text-[#5E6582] block">Adresse / Contact pro</span>
+                            <strong className="text-[#08051B]">
                               {[
                                 profile.legalProfile?.businessAddress || profile.city,
                                 profile.legalProfile?.professionalContact,
@@ -1285,31 +1285,31 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
                         </div>
 
                         {profile.legalProfile?.cguText && (
-                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
-                            <h4 className="text-xs font-extrabold text-amber-300">
+                          <div className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-[#B45309]">
                               Conditions Générales d’Utilisation &amp; de Prestation (CGU)
                             </h4>
-                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                            <p className="text-[11.5px] text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                               {profile.legalProfile.cguText}
                             </p>
                           </div>
                         )}
 
                         {profile.legalProfile?.mentionsLegalesText && (
-                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
-                            <h4 className="text-xs font-extrabold text-sky-300">Mentions Légales</h4>
-                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                          <div className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-[#0369A1]">Mentions Légales</h4>
+                            <p className="text-[11.5px] text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                               {profile.legalProfile.mentionsLegalesText}
                             </p>
                           </div>
                         )}
 
                         {profile.legalProfile?.privacyAndRightsNotice && (
-                          <div className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.06] space-y-1.5">
-                            <h4 className="text-xs font-extrabold text-emerald-300">
+                          <div className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-1.5">
+                            <h4 className="text-xs font-extrabold text-[#0F766E]">
                               Confidentialité &amp; Droits d’Auteur
                             </h4>
-                            <p className="text-[11.5px] text-[#CBD5E1] leading-relaxed whitespace-pre-wrap">
+                            <p className="text-[11.5px] text-[#3F445C] leading-relaxed whitespace-pre-wrap">
                               {profile.legalProfile.privacyAndRightsNotice}
                             </p>
                           </div>
@@ -1331,17 +1331,17 @@ export const ProPublicProfileModal: React.FC<ProPublicProfileModalProps> = ({
           onClose={() => setExpandedImageDemo(null)}
           title={expandedImageDemo.title}
           overlayClassName="fixed inset-0 z-[205] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md"
-          contentClassName="relative max-w-4xl w-full rounded-2xl overflow-hidden bg-[#0B0E17] border border-white/15 focus:outline-none"
+          contentClassName="relative max-w-4xl w-full rounded-2xl overflow-hidden bg-white border border-[#D5DAEE] focus:outline-none"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-            <span className="text-xs font-bold text-white">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-[#E2E5F1]">
+            <span className="text-xs font-bold text-[#08051B]">
               {expandedImageDemo.title} — {profile.entityName}
             </span>
             <button
               type="button"
               onClick={() => setExpandedImageDemo(null)}
               aria-label="Fermer l'aperçu visuel"
-              className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#EEF0F8] text-[#08051B] flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

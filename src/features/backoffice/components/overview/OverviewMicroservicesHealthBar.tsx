@@ -73,7 +73,7 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
   const allCriticalOk = apiReachable && securityAlertsCount === 0;
 
   return (
-    <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
+    <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] flex flex-col md:flex-row items-center justify-between gap-4 font-mono">
       <button
         type="button"
         onClick={() => onNavigateToSpace('07_INFRASTRUCTURE')}
@@ -83,8 +83,8 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
         <div
           className={`w-12 h-12 rounded-xl border flex flex-col items-center justify-center group-hover:scale-105 transition-transform ${
             allCriticalOk
-              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+              ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0D9488]'
+              : 'bg-[#FEF6E4] border-[#F59E0B]/40 text-[#D97706]'
           }`}
         >
           <Cpu className="w-5 h-5" />
@@ -94,18 +94,18 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
           <div className="flex items-center gap-1.5">
             <span
               className={`text-lg font-black tracking-tight tabular-nums ${
-                allCriticalOk ? 'text-emerald-400' : 'text-amber-400'
+                allCriticalOk ? 'text-[#0D9488]' : 'text-[#D97706]'
               }`}
             >
               {operationalCount}/{services.length} actifs
             </span>
             {allCriticalOk ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
+              <CheckCircle2 className="w-4 h-4 text-[#0D9488] fill-emerald-400/20" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
+              <AlertTriangle className="w-4 h-4 text-[#D97706]" />
             )}
           </div>
-          <span className="text-[10px] text-[#A3A9BA]">État réel des services plateforme</span>
+          <span className="text-[10px] text-[#5E6582]">État réel des services plateforme</span>
         </div>
       </button>
 
@@ -129,15 +129,15 @@ export const OverviewMicroservicesHealthBar: React.FC<OverviewMicroservicesHealt
               key={s.id}
               type="button"
               onClick={() => onNavigateToSpace(s.space)}
-              className="p-2 rounded-xl bg-[#07090E] border border-white/[0.06] hover:border-white/20 cursor-pointer transition flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 cursor-pointer transition flex flex-col justify-between text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Inspecter ${s.name}`}
             >
               <div className="flex items-center justify-between gap-1 w-full">
-                <span className="text-[9.5px] text-[#A3A9BA] truncate">{s.name}</span>
+                <span className="text-[9.5px] text-[#5E6582] truncate">{s.name}</span>
                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`} />
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-1 w-full">
-                <span className="text-[11px] font-extrabold text-[#F8FAFC] truncate">{s.status}</span>
+                <span className="text-[11px] font-extrabold text-[#08051B] truncate">{s.status}</span>
                 <span className={`text-[9px] font-bold shrink-0 ${metaColor}`}>{s.meta}</span>
               </div>
             </button>

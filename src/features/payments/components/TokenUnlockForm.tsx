@@ -78,27 +78,27 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
 
   return (
     <div className="space-y-3 font-mono text-xs">
-      <div className="p-3.5 rounded-xl bg-[#080A0F] border border-amber-400/25 flex items-center justify-between">
+      <div className="p-3.5 rounded-xl bg-[#F4F5FA] border border-[#F59E0B]/40 flex items-center justify-between">
         <div>
-          <span className="text-xs uppercase text-[#A3A9BA] block">Votre Solde Serveur</span>
-          <span className="text-base font-extrabold text-amber-400 tabular-nums">
+          <span className="text-xs uppercase text-[#5E6582] block">Votre Solde Serveur</span>
+          <span className="text-base font-extrabold text-[#D97706] tabular-nums">
             {userBalance.toLocaleString('fr-FR')} JTN
           </span>
         </div>
         <div className="text-right">
-          <span className="text-xs uppercase text-[#A3A9BA] block">Coût du Pass</span>
-          <span className="text-base font-extrabold text-[#F5F2EB] tabular-nums">
+          <span className="text-xs uppercase text-[#5E6582] block">Coût du Pass</span>
+          <span className="text-base font-extrabold text-[#08051B] tabular-nums">
             {tokensCost.toLocaleString('fr-FR')} JTN
           </span>
         </div>
       </div>
 
-      <div className="p-3 rounded-xl bg-[#080A0F] border border-white/[0.08] space-y-1.5">
-        <div className="flex items-center gap-1.5 text-emerald-300 font-bold text-xs">
+      <div className="p-3 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] space-y-1.5">
+        <div className="flex items-center gap-1.5 text-[#0F766E] font-bold text-xs">
           <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Règle Commerciale : 100 % Jetons (Débit ACID Serveur)</span>
         </div>
-        <p className="text-xs text-[#A3A9BA] leading-relaxed">
+        <p className="text-xs text-[#3F445C] leading-relaxed">
           Financé intégralement par les campagnes labels. Le débit de vos jetons et l’activation du
           Pass s’exécutent dans une transaction atomique unique côté serveur (zéro paiement mixte).
         </p>
@@ -107,7 +107,7 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 flex items-center gap-2 text-rose-200 text-xs"
+          className="p-2.5 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 flex items-center gap-2 text-[#BE1847] text-xs"
         >
           <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
@@ -135,7 +135,7 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
         </button>
       ) : (
         <div className="space-y-2">
-          <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 flex items-center gap-2 text-rose-300 text-xs">
+          <div className="p-2.5 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 flex items-center gap-2 text-[#BE1847] text-xs">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               Solde insuffisant : il vous manque {missingTokens} jetons pour débloquer ce pass.
@@ -145,9 +145,9 @@ export const TokenUnlockForm: React.FC<TokenUnlockFormProps> = ({
             <button
               type="button"
               onClick={onGoToMissions}
-              className="w-full min-h-[44px] py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-[#F5F2EB] font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              className="w-full min-h-[44px] py-2.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#CBD0E4] text-[#08051B] font-bold flex items-center justify-center gap-2 cursor-pointer transition"
             >
-              <Coins className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <Coins className="w-4 h-4 text-[#D97706]" aria-hidden="true" />
               <span>Gagner des jetons dans l&apos;espace Missions</span>
             </button>
           )}

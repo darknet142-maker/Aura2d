@@ -7,12 +7,12 @@ export function RankBadge({ rank, delta }: { rank: number; delta: number }) {
       <span
         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border ${
           rank === 1
-            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+            ? 'bg-[#FEF6E4] text-[#B45309] border-[#F59E0B]/40'
             : rank === 2
               ? 'bg-slate-300/15 text-slate-200 border-slate-300/35'
               : rank === 3
                 ? 'bg-orange-500/15 text-orange-300 border-orange-500/35'
-                : 'bg-white/[0.04] text-[#A3A9BA] border-white/[0.08]'
+                : 'bg-[#F4F5FA] text-[#5E6582] border-[#E2E5F1]'
         }`}
       >
         <span>#{rank}</span>
@@ -23,8 +23,8 @@ export function RankBadge({ rank, delta }: { rank: number; delta: number }) {
         <span
           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold ${
             delta > 0
-              ? 'bg-emerald-500/15 text-[#00D25B] border border-emerald-500/30'
-              : 'bg-rose-500/15 text-[#FF3B30] border border-rose-500/30'
+              ? 'bg-[#E9FBF7] text-[#00D25B] border border-[#0D9488]/30'
+              : 'bg-[#FFF0F4] text-[#FF3B30] border border-[#FF4775]/40'
           }`}
         >
           {delta > 0 ? (

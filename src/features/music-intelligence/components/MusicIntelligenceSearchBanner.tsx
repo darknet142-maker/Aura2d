@@ -28,12 +28,12 @@ export const MusicIntelligenceSearchBanner: React.FC<MusicIntelligenceSearchBann
   return (
     <section
       aria-label="Recherche Musicale Intelligente par Tempo, Tonalité et Énergie"
-      className="rounded-2xl bg-[#080A0F] border border-white/[0.09] p-3 space-y-2.5"
+      className="rounded-2xl bg-[#F4F5FA] border border-[#E2E5F1] p-3 space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-center gap-1.5 min-w-0">
-          <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span className="text-[11px] font-extrabold text-[#F8FAFC] truncate">
+          <SlidersHorizontal className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+          <span className="text-[11px] font-extrabold text-[#08051B] truncate">
             Recherche Music Intelligence (Genre • Tempo BPM • Camelot • Énergie)
           </span>
         </div>
@@ -41,7 +41,7 @@ export const MusicIntelligenceSearchBanner: React.FC<MusicIntelligenceSearchBann
           <button
             type="button"
             onClick={() => onChangeQuery('')}
-            className="px-2 py-0.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[10px] font-bold text-[#A3A9BA] hover:text-[#F8FAFC] flex items-center gap-1 shrink-0 cursor-pointer"
+            className="px-2 py-0.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[10px] font-bold text-[#5E6582] hover:text-[#08051B] flex items-center gap-1 shrink-0 cursor-pointer"
           >
             <X className="w-3 h-3" />
             <span>Effacer</span>
@@ -62,8 +62,8 @@ export const MusicIntelligenceSearchBanner: React.FC<MusicIntelligenceSearchBann
                 onClick={() => onChangeQuery(isSelected ? '' : preset)}
                 className={`px-2.5 py-1 rounded-xl text-[10.5px] font-semibold whitespace-nowrap border shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-amber-400/20 border-amber-400/50 text-amber-200'
-                    : 'bg-[#0D1017] hover:bg-[#131824] border-white/[0.08] text-[#A3A9BA] hover:text-[#F8FAFC]'
+                    ? 'bg-[#FEF6E4] border-amber-400/50 text-[#B45309]'
+                    : 'bg-white hover:bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 « {preset} »
@@ -74,15 +74,15 @@ export const MusicIntelligenceSearchBanner: React.FC<MusicIntelligenceSearchBann
       )}
 
       {decoded.hasActiveIntelligenceFilter && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.07]">
-          <span className="text-[10px] font-mono text-emerald-300 flex items-center gap-1 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E2E5F1]">
+          <span className="text-[10px] font-mono text-[#0F766E] flex items-center gap-1 shrink-0">
             <Activity className="w-3 h-3" />
             <span>Critères acoustiques décodés :</span>
           </span>
           {decoded.decodedBadges.map((badge) => (
             <span
               key={badge}
-              className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono font-bold text-emerald-200"
+              className="px-2 py-0.5 rounded-md bg-[#E9FBF7] border border-[#0D9488]/30 text-[10px] font-mono font-bold text-[#0F766E]"
             >
               {badge}
             </span>

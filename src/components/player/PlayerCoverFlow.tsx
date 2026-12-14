@@ -480,18 +480,18 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                   className="cover-card-inner"
                 >
                   {displayedTrack.isSponsoredAnnouncement ? (
-                    <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#1A060A] via-[#0D1017] to-[#080A0F] p-4 flex flex-col justify-between text-left select-none border border-[#DE1B34]/30 rounded-2xl">
+                    <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#1A060A] via-[#0D1017] to-[#080A0F] p-4 flex flex-col justify-between text-left select-none border border-[#5448EE]/30 rounded-2xl">
                       <div className="flex items-center justify-between z-10">
-                        <span className="px-2.5 py-1 rounded-full bg-[#DE1B34] text-white text-[10px] font-black uppercase tracking-wider shadow-md">
+                        <span className="px-2.5 py-1 rounded-full bg-[#5448EE] text-white text-[10px] font-black uppercase tracking-wider shadow-md">
                           ✦ Annonce Sponsorisée
                         </span>
-                        <span className="text-[10px] font-mono text-[#A3A9BA]">
+                        <span className="text-[10px] font-mono text-[#5E6582]">
                           DROP Broadcast
                         </span>
                       </div>
 
                       {displayedTrack.cover ? (
-                        <div className="relative my-2 flex-1 rounded-xl overflow-hidden border border-white/10">
+                        <div className="relative my-2 flex-1 rounded-xl overflow-hidden border border-[#E2E5F1]">
                           <img
                             src={displayedTrack.cover}
                             alt={displayedTrack.title}
@@ -500,12 +500,12 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                           <div className="absolute inset-0 bg-gradient-to-t from-[#080A0F] via-transparent to-transparent opacity-80" />
                         </div>
                       ) : (
-                        <div className="my-2 flex-1 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center p-3 text-center">
+                        <div className="my-2 flex-1 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] flex items-center justify-center p-3 text-center">
                           <div className="space-y-1">
-                            <p className="text-sm font-black text-rose-400">
+                            <p className="text-sm font-black text-[#E0285A]">
                               {displayedTrack.sponsoredCampaign?.brandName || displayedTrack.artist}
                             </p>
-                            <p className="text-xs text-[#F8FAFC]">
+                            <p className="text-xs text-[#3F445C]">
                               {displayedTrack.sponsoredCampaign?.tagline || displayedTrack.title}
                             </p>
                           </div>
@@ -514,10 +514,10 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
 
                       <div className="space-y-2 pt-1 z-10">
                         <div className="min-w-0">
-                          <span className="text-[10px] uppercase font-bold text-rose-400 block tracking-wider truncate">
+                          <span className="text-[10px] uppercase font-bold text-[#E0285A] block tracking-wider truncate">
                             {displayedTrack.sponsoredCampaign?.brandName || displayedTrack.artist}
                           </span>
-                          <p className="text-xs font-bold text-[#F8FAFC] line-clamp-2">
+                          <p className="text-xs font-bold text-[#3F445C] line-clamp-2">
                             {displayedTrack.sponsoredCampaign?.tagline || displayedTrack.title}
                           </p>
                         </div>
@@ -529,7 +529,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                             : { valid: false };
                           if (!safeCheck.valid || !safeCheck.normalizedUrl) {
                             return (
-                              <span className="w-full py-2 px-3 rounded-xl bg-white/10 text-[#A3A9BA] font-semibold text-xs text-center block">
+                              <span className="w-full py-2 px-3 rounded-xl bg-[#EEF0F8] text-[#5E6582] font-semibold text-xs text-center block">
                                 Campagne partenaire DROP
                               </span>
                             );
@@ -540,7 +540,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={(e) => e.stopPropagation()}
-                              className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#DE1B34] hover:bg-[#c0172c] text-[#F5F2EB] font-extrabold text-xs text-center flex items-center justify-center gap-1.5 transition cursor-pointer"
+                              className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-[#5448EE] hover:bg-[#c0172c] text-white font-extrabold text-xs text-center flex items-center justify-center gap-1.5 transition cursor-pointer"
                             >
                               <span>{displayedTrack.sponsoredCampaign?.ctaText || 'Découvrir'}</span>
                               <span aria-hidden="true">→</span>
@@ -562,7 +562,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                   <div className={isActiveCard ? 'cover-depth-glare' : 'cover-glare'} />
 
                   {!isActiveCard && (
-                    <div className="absolute inset-0 bg-[#07090E]/45 pointer-events-none transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-[#EEF0F8]/45 pointer-events-none transition-opacity duration-300" />
                   )}
                 </div>
 
@@ -590,7 +590,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
           currentAlbum.tracks.length <= 6 && (
             <div className="relative z-20 h-5 mt-1 shrink-0 flex items-center justify-center">
               <div
-                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F4F5FA] border border-[#E2E5F1]"
                 role="group"
                 aria-label="Sélecteur de piste de l'album"
               >
@@ -601,7 +601,7 @@ export const PlayerCoverFlow: React.FC<PlayerCoverFlowProps> = ({
                     onClick={() => onSelectTrackIndex(tIdx)}
                     aria-label={`Piste ${tIdx + 1}: ${t.title}`}
                     aria-current={tIdx === trackIdx ? 'true' : undefined}
-                    className="p-1.5 flex items-center justify-center rounded-full hover:bg-white/[0.08] transition"
+                    className="p-1.5 flex items-center justify-center rounded-full hover:bg-[#E4E7F4] transition"
                   >
                     <span
                       className={`h-1.5 rounded-full transition-all ${

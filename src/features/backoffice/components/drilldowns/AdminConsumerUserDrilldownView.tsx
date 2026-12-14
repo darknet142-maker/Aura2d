@@ -66,33 +66,33 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
   ];
 
   return (
-    <div className="flex-1 w-full flex flex-col bg-[#080A0F] border border-white/[0.08] rounded-2xl p-4 overflow-y-auto gap-4 font-mono">
+    <div className="flex-1 w-full flex flex-col bg-[#F4F5FA] border border-[#E2E5F1] rounded-2xl p-4 overflow-y-auto gap-4 font-mono">
       {/* 1. Entête de Navigation & Titre */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5F1] pb-3 shrink-0">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-[#F8FAFC] flex items-center gap-1.5 cursor-pointer shadow-sm transition"
+            className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-xs font-bold text-[#08051B] flex items-center gap-1.5 cursor-pointer shadow-sm transition"
           >
-            <ChevronLeft className="w-4 h-4 text-emerald-400" />
+            <ChevronLeft className="w-4 h-4 text-[#0D9488]" />
             <span>Retour à l&apos;annuaire</span>
           </button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <PresenceIndicatorLed isOnline={isConsumerOnline} showLabel />
-              <h2 className="text-base font-black text-[#F8FAFC]">
+              <h2 className="text-base font-black text-[#08051B]">
                 Fiche Auditeur 360° — {selectedConsumerUser.name}
               </h2>
             </div>
-            <span className="text-[10.5px] text-[#A3A9BA]">
+            <span className="text-[10.5px] text-[#5E6582]">
               ID: {selectedConsumerUser.id} • Rang Auditeur : #{rank} sur {users.length} • Anti-Fraude : 99.8%
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs">
-          <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
+          <span className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] font-bold">
             <Play className="w-3.5 h-3.5 fill-current" />
             {selectedConsumerUser.totalValidatedPlays} streams ECG
           </span>
@@ -108,13 +108,13 @@ export const AdminConsumerUserDrilldownView: React.FC<AdminConsumerUserDrilldown
       />
 
       {/* 3. Onglets de Navigation 360° */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0D1017] border border-white/10 overflow-x-auto text-xs shrink-0">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white border border-[#E2E5F1] overflow-x-auto text-xs shrink-0">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => handleSelectTab(t.id)}
-            className={`px-3 py-1.5 rounded-lg font-bold shrink-0 cursor-pointer transition ${tab === t.id ? 'bg-[#DE1B34] text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+            className={`px-3 py-1.5 rounded-lg font-bold shrink-0 cursor-pointer transition ${tab === t.id ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
           >
             {t.label}

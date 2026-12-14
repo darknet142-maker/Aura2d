@@ -39,11 +39,11 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="min-w-[44px] min-h-[44px] px-0 sm:px-3 rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center gap-1.5 text-[#F5F2EB] shrink-0"
+            className="min-w-[44px] min-h-[44px] px-0 sm:px-3 rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center gap-1.5 text-[#08051B] shrink-0"
             aria-label="Ouvrir l'accueil et l'explorateur Central"
             title="Accueil Central (Explorer, Recherche, Bibliothèque & Classements)"
           >
-            <Compass className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <Compass className="w-4 h-4 text-[#5448EE] shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline text-xs font-bold tracking-tight">Central</span>
           </motion.button>
 
@@ -53,7 +53,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenQueue}
-            className="min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB] shrink-0"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center text-[#08051B] shrink-0"
             aria-label="Ouvrir la file d'attente"
             title="File d'attente"
           >
@@ -69,7 +69,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
             whileTap={{ scale: 0.95 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenCentral}
-            className="min-h-[44px] flex items-center justify-center px-2.5 rounded-full hover:bg-white/[0.06]"
+            className="min-h-[44px] flex items-center justify-center px-2.5 rounded-full hover:bg-[#E4E7F4]"
             aria-label="DROP — Retour à l'accueil"
             title="DROP — Accueil"
           >
@@ -86,7 +86,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
               whileTap={{ scale: 0.92 }}
               transition={SPRING_SNAPPY}
               onClick={onOpenSubscriptionCheckout}
-              className="min-w-[44px] min-h-[44px] rounded-full bg-[#131824] hover:bg-[#1b2232] border border-[#E5B857]/45 flex items-center justify-center text-[#F3D185] cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] rounded-full bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 flex items-center justify-center text-[#B45309] cursor-pointer shrink-0"
               aria-label="Ouvrir les offres et abonnements DROP"
               title="Offres & Abonnements DROP"
             >
@@ -100,13 +100,13 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
               whileTap={{ scale: 0.92 }}
               transition={SPRING_SNAPPY}
               onClick={onOpenNotifications}
-              className="relative min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+              className="relative min-w-[44px] min-h-[44px] rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center text-[#08051B]"
               aria-label={`Notifications (${unreadNotificationsCount} non lues)`}
               title="Notifications"
             >
               <Bell className="w-4 h-4 stroke-[2]" aria-hidden="true" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#DE1B34] text-[#F5F2EB] text-[10px] font-mono font-bold flex items-center justify-center shadow">
+                <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#5448EE] text-white text-[10px] font-mono font-bold flex items-center justify-center shadow">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -118,7 +118,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
             whileTap={{ scale: 0.92 }}
             transition={SPRING_SNAPPY}
             onClick={onOpenOptions}
-            className="relative min-w-[44px] min-h-[44px] rounded-full bg-[#0D1017]/90 hover:bg-[#131824] border border-white/[0.1] flex items-center justify-center text-[#F5F2EB]"
+            className="relative min-w-[44px] min-h-[44px] rounded-full bg-white/90 hover:bg-[#EEF0F8] border border-[#D5DAEE] flex items-center justify-center text-[#08051B]"
             aria-label="Options audio et compte"
             title={
               availableMissionsCount > 0
@@ -128,7 +128,7 @@ export const PlayerHeader: React.FC<PlayerHeaderProps> = React.memo(({
           >
             <Ellipsis className="w-4 h-4" aria-hidden="true" />
             {availableMissionsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 border border-[#0D1017]" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF4775] border border-white" />
             )}
           </motion.button>
         </div>

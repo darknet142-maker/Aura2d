@@ -1,6 +1,6 @@
 /* ========================================================================== */
-/* MENU BAS PILL CAPSULE GLASSMORPHISM — DROP Studio Broadcast               */
-/* Inspiré par mymiamo (Uiverse.io), adapté à l'architecture studio DROP      */
+/* MENU BAS PILL CAPSULE — DROP × Truth Social Luminous Indigo                */
+/* Surface blanche pure (#FFFFFF), contour net (#E2E5F1), actif #5448EE       */
 /* ========================================================================== */
 
 .bottom-pill-menu {
@@ -9,13 +9,13 @@
   max-width: 540px;
   margin-left: auto;
   margin-right: auto;
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  background: rgba(13, 16, 23, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #DFE3F2;
   box-shadow:
-    0 14px 34px -8px rgba(0, 0, 0, 0.75),
-    0 4px 12px rgba(0, 0, 0, 0.4);
+    0 14px 34px -10px rgba(8, 5, 27, 0.16),
+    0 4px 12px rgba(84, 72, 238, 0.08);
   padding: 6px 8px;
   border-radius: 99rem;
   display: flex;
@@ -30,10 +30,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow:
-    inset 2px 2px 5px -2px rgba(255, 255, 255, 0.35),
-    inset -2px -2px 5px 2px rgba(255, 255, 255, 0.15),
-    inset 0 -2px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   pointer-events: none;
   z-index: -1;
 }
@@ -46,7 +43,7 @@
   justify-content: center;
   flex: 1 1 0;
   min-width: 0;
-  color: #A3A9BA;
+  color: #5E6582;
   text-decoration: none;
   padding: 8px 4px;
   border-radius: 999rem;
@@ -64,8 +61,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .bottom-pill-item:hover:not(.active):not(.active-gold) {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #F8FAFC;
+    background-color: #EEECFD;
+    color: #2E2A68;
   }
 }
 
@@ -87,7 +84,7 @@
   max-width: 100%;
 }
 
-/* Mobile (< 640px) : icônes uniquement pour éviter toute surcharge visuelle (libellés accessibles aux lecteurs d'écran) */
+/* Mobile (< 640px) : icônes uniquement pour éviter toute surcharge visuelle */
 @media (max-width: 639px) {
   .bottom-pill-menu {
     padding: 5px 6px;
@@ -113,17 +110,17 @@
 }
 
 .bottom-pill-item.active {
-  background: #DE1B34;
+  background: #5448EE;
   color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 4px 12px rgba(84, 72, 238, 0.32);
 }
 
 .bottom-pill-item.active-gold {
-  background: #F59E0B;
-  color: #080A0F;
+  background: #FF4775;
+  color: #FFFFFF;
   font-weight: 800;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 4px 12px rgba(255, 71, 117, 0.3);
 }
 
 .bottom-pill-item:active {
@@ -138,4 +135,3 @@
     transition: none !important;
   }
 }
-

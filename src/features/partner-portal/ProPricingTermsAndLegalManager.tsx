@@ -190,14 +190,14 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
     commercialTerms.deliverablesAndRightsClauses.length;
 
   return (
-    <section className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-5">
+    <section className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-            <Scale className="w-4 h-4 text-sky-400" aria-hidden="true" />
+          <h3 className="text-sm sm:text-base font-black text-[#2E2A68] flex items-center gap-2">
+            <Scale className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
             <span>Tarifs &amp; Devis, Clauses Assistées &amp; CGU / Mentions Légales</span>
           </h3>
-          <p className="text-xs text-[#94A3B8] max-w-2xl">
+          <p className="text-xs text-[#3F445C] max-w-2xl">
             Configurez vos différents prix (fixe, fourchette ou sur devis), sélectionnez vos clauses négociables (délais de paiement, tarifs dégressifs, résiliation, pénalités) et publiez vos propres CGU &amp; mentions légales consultables publiquement.
           </p>
         </div>
@@ -206,7 +206,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
           type="button"
           disabled={saving}
           onClick={() => void handleSaveAll()}
-          className="min-h-[42px] px-4 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50 shrink-0"
+          className="min-h-[42px] px-4 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50 shrink-0"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
           <span>Enregistrer &amp; Publier</span>
@@ -214,7 +214,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
       </div>
 
       {/* Onglets internes du configurateur */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#07090F] border border-white/[0.08] w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] w-fit">
         {(
           [
             { id: 'PRICING', label: 'Grille Tarifaire & Sur Devis', count: packages.length, icon: Coins },
@@ -240,8 +240,8 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               onClick={() => setSection(tab.id)}
               className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition ${
                 section === tab.id
-                  ? 'bg-[#DE1B34] text-white'
-                  : 'text-[#A3A9BA] hover:text-white hover:bg-white/[0.05]'
+                  ? 'bg-[#5448EE] text-white'
+                  : 'text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -259,30 +259,30 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
       {/* SECTION 1 : GRILLE TARIFAIRE MULTI-PRESTATIONS + SUR DEVIS */}
       {section === 'PRICING' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-[#07090F] border border-white/[0.08] space-y-3">
-            <h4 className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+          <div className="p-4 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-3">
+            <h4 className="text-xs font-extrabold text-[#B45309] flex items-center gap-1.5">
               <Plus className="w-3.5 h-3.5" />
               <span>Ajouter un tarif ou une prestation sur devis</span>
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#CBD5E1] font-semibold">Nom de la prestation</span>
+                <span className="text-[#2E2A68] font-semibold">Nom de la prestation</span>
                 <input
                   type="text"
                   value={pkgTitle}
                   onChange={(e) => setPkgTitle(e.target.value)}
                   placeholder="Ex : Clip 4K + Drone, Mixage Mastering, Beat Exclusif…"
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                 />
               </label>
 
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#CBD5E1] font-semibold">Mode de tarification</span>
+                <span className="text-[#2E2A68] font-semibold">Mode de tarification</span>
                 <select
                   value={pkgMode}
                   onChange={(e) => setPkgMode(e.target.value as ProPricingMode)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                 >
                   <option value="FIXED">Prix fixe (FCFA)</option>
                   <option value="RANGE">Fourchette Min – Max (FCFA)</option>
@@ -291,11 +291,11 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               </label>
 
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#CBD5E1] font-semibold">Unité</span>
+                <span className="text-[#2E2A68] font-semibold">Unité</span>
                 <select
                   value={pkgUnit}
                   onChange={(e) => setPkgUnit(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                 >
                   <option value="par projet">par projet</option>
                   <option value="par titre">par titre</option>
@@ -309,7 +309,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#CBD5E1] font-semibold">
+                <span className="text-[#2E2A68] font-semibold">
                   {pkgMode === 'ON_QUOTE'
                     ? 'Prix indicatif minimum FCFA (0 = 100 % sur devis)'
                     : pkgMode === 'RANGE'
@@ -321,32 +321,32 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
                   min={0}
                   value={pkgPrice}
                   onChange={(e) => setPkgPrice(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                 />
               </label>
 
               {pkgMode === 'RANGE' && (
                 <label className="space-y-1 text-[11px]">
-                  <span className="text-[#CBD5E1] font-semibold">Prix maximum (FCFA)</span>
+                  <span className="text-[#2E2A68] font-semibold">Prix maximum (FCFA)</span>
                   <input
                     type="number"
                     min={0}
                     value={pkgMaxPrice}
                     onChange={(e) => setPkgMaxPrice(e.target.value)}
-                    className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                    className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                   />
                 </label>
               )}
 
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#CBD5E1] font-semibold">Délai indicatif (jours)</span>
+                <span className="text-[#2E2A68] font-semibold">Délai indicatif (jours)</span>
                 <input
                   type="number"
                   min={0}
                   max={365}
                   value={pkgDays}
                   onChange={(e) => setPkgDays(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                  className="w-full min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
                 />
               </label>
             </div>
@@ -357,9 +357,9 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
                 value={pkgDetails}
                 onChange={(e) => setPkgDetails(e.target.value)}
                 placeholder="Ce qui est inclus (ex : 1 journée tournage + montage + étalonnage, options en supplément sur devis…)"
-                className="md:col-span-7 min-h-[40px] px-3 rounded-xl bg-[#0D1018] border border-white/15 text-xs text-white"
+                className="md:col-span-7 min-h-[40px] px-3 rounded-xl bg-white border border-[#D5DAEE] text-xs text-[#08051B]"
               />
-              <label className="md:col-span-3 inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer">
+              <label className="md:col-span-3 inline-flex items-center gap-2 text-xs text-[#2E2A68] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={pkgNegotiable}
@@ -381,7 +381,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
           </div>
 
           {packages.length === 0 ? (
-            <p className="text-xs text-[#94A3B8]">
+            <p className="text-xs text-[#3F445C]">
               Aucune prestation ajoutée. Ajoutez vos tarifs fixes, fourchettes ou offres « Sur devis » ci-dessus, puis cliquez sur « Enregistrer &amp; Publier ».
             </p>
           ) : (
@@ -389,27 +389,27 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               {packages.map((pkg) => (
                 <div
                   key={pkg.id}
-                  className="p-3.5 rounded-xl bg-[#07090F] border border-white/[0.08] flex items-start justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-start justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <strong className="text-xs text-white">{pkg.title}</strong>
+                      <strong className="text-xs text-[#08051B]">{pkg.title}</strong>
                       {pkg.negotiable && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[9.5px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] text-[#0F766E] text-[9.5px] font-bold">
                           Négociable
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-black text-amber-300 tabular-nums">
+                    <p className="text-xs font-black text-[#B45309] tabular-nums">
                       {formatPricingPackageBadge(pkg)}
                     </p>
-                    {pkg.details && <p className="text-[11px] text-[#94A3B8]">{pkg.details}</p>}
+                    {pkg.details && <p className="text-[11px] text-[#3F445C]">{pkg.details}</p>}
                   </div>
                   <button
                     type="button"
                     onClick={() => setPackages((prev) => prev.filter((x) => x.id !== pkg.id))}
                     aria-label={`Supprimer le tarif ${pkg.title}`}
-                    className="p-2 rounded-lg text-[#94A3B8] hover:text-rose-300 hover:bg-rose-500/15 cursor-pointer"
+                    className="p-2 rounded-lg text-[#5E6582] hover:text-[#BE1847] hover:bg-[#FFF0F4] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -454,9 +454,9 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
           ).map((group) => (
             <div
               key={group.key}
-              className="p-4 rounded-2xl bg-[#07090F] border border-white/[0.08] space-y-2.5"
+              className="p-4 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] space-y-2.5"
             >
-              <h4 className="text-xs font-extrabold text-sky-300">{group.title}</h4>
+              <h4 className="text-xs font-extrabold text-[#0369A1]">{group.title}</h4>
               <div className="flex flex-wrap gap-2">
                 {group.options.map((opt) => {
                   const selected = commercialTerms[group.key].includes(opt);
@@ -468,11 +468,11 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
                       aria-pressed={selected}
                       className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border inline-flex items-center gap-1.5 cursor-pointer transition text-left ${
                         selected
-                          ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
-                          : 'bg-[#0D1018] border-white/10 text-[#94A3B8] hover:text-white hover:border-white/25'
+                          ? 'bg-[#E9FBF7] border-emerald-400/45 text-[#0F766E]'
+                          : 'bg-white border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B] hover:border-[#5448EE]/45'
                       }`}
                     >
-                      {selected && <Check className="w-3 h-3 text-emerald-400 shrink-0" />}
+                      {selected && <Check className="w-3 h-3 text-[#0D9488] shrink-0" />}
                       <span>{opt}</span>
                     </button>
                   );
@@ -482,7 +482,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
           ))}
 
           <label className="block space-y-1.5 text-xs">
-            <span className="font-bold text-[#CBD5E1]">
+            <span className="font-bold text-[#2E2A68]">
               Note complémentaire de négociation (affichée sur votre profil)
             </span>
             <textarea
@@ -493,7 +493,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               }
               maxLength={800}
               placeholder="Ex : Tout se discute librement selon votre projet, votre budget et les délais souhaités."
-              className="w-full p-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+              className="w-full p-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </label>
         </div>
@@ -502,19 +502,19 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
       {/* SECTION 3 : CGU & MENTIONS LÉGALES PROPRES AU PROFESSIONNEL (CONSULTABLES PUBLIQUEMENT) */}
       {section === 'LEGAL' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-[#07090F] border border-sky-400/25 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-[#EEF0F8] border border-[#35CCF0]/55 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs font-extrabold text-white">
+              <p className="text-xs font-extrabold text-[#3F445C]">
                 Assistant CGU &amp; Mentions Légales Pro
               </p>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#3F445C]">
                 Générez automatiquement vos CGU et mentions légales à partir de vos clauses commerciales ci-dessus, puis ajustez librement.
               </p>
             </div>
             <button
               type="button"
               onClick={handleGenerateLegalDraft}
-              className="min-h-[38px] px-3.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-xs font-extrabold cursor-pointer transition"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#ECFAFE] hover:bg-[#D5F3FC] border border-[#35CCF0]/55 text-[#0369A1] text-xs font-extrabold cursor-pointer transition"
             >
               Pré-remplir mes CGU &amp; Mentions légales
             </button>
@@ -522,13 +522,13 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#CBD5E1] font-semibold">Statut juridique</span>
+              <span className="text-[#2E2A68] font-semibold">Statut juridique</span>
               <select
                 value={legalProfile.legalStatus}
                 onChange={(e) =>
                   setLegalProfile((prev) => ({ ...prev, legalStatus: e.target.value }))
                 }
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               >
                 <option value="">Sélectionner un statut…</option>
                 {PRO_LEGAL_STATUS_OPTIONS.map((st) => (
@@ -540,19 +540,19 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
             </label>
 
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#CBD5E1] font-semibold">Raison sociale / Nom commercial</span>
+              <span className="text-[#2E2A68] font-semibold">Raison sociale / Nom commercial</span>
               <input
                 type="text"
                 value={legalProfile.companyOrTradeName}
                 onChange={(e) =>
                   setLegalProfile((prev) => ({ ...prev, companyOrTradeName: e.target.value }))
                 }
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
             </label>
 
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#CBD5E1] font-semibold">
+              <span className="text-[#2E2A68] font-semibold">
                 RCCM / NIF / N° BUGADA (optionnel)
               </span>
               <input
@@ -562,24 +562,24 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
                   setLegalProfile((prev) => ({ ...prev, registrationNumber: e.target.value }))
                 }
                 placeholder="Ex : GA-LBV-2026-B-00142"
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
             </label>
 
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#CBD5E1] font-semibold">Domiciliation / Ville</span>
+              <span className="text-[#2E2A68] font-semibold">Domiciliation / Ville</span>
               <input
                 type="text"
                 value={legalProfile.businessAddress}
                 onChange={(e) =>
                   setLegalProfile((prev) => ({ ...prev, businessAddress: e.target.value }))
                 }
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
             </label>
 
             <label className="space-y-1 text-[11px] sm:col-span-2">
-              <span className="text-[#CBD5E1] font-semibold">
+              <span className="text-[#2E2A68] font-semibold">
                 Contact professionnel public (Email / WhatsApp Pro)
               </span>
               <input
@@ -589,13 +589,13 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
                   setLegalProfile((prev) => ({ ...prev, professionalContact: e.target.value }))
                 }
                 placeholder="Ex : booking@monstudio.ga ou messagerie DROP"
-                className="w-full min-h-[40px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+                className="w-full min-h-[40px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
               />
             </label>
           </div>
 
           <label className="block space-y-1 text-xs">
-            <span className="font-bold text-amber-300">
+            <span className="font-bold text-[#B45309]">
               Mes Conditions Générales d’Utilisation &amp; de Prestation (CGU)
             </span>
             <textarea
@@ -604,12 +604,12 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               onChange={(e) => setLegalProfile((prev) => ({ ...prev, cguText: e.target.value }))}
               maxLength={8000}
               placeholder="Décrivez vos conditions générales de collaboration, devis, paiements et livrables…"
-              className="w-full p-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white leading-relaxed"
+              className="w-full p-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] leading-relaxed"
             />
           </label>
 
           <label className="block space-y-1 text-xs">
-            <span className="font-bold text-sky-300">Mes Mentions Légales Publiques</span>
+            <span className="font-bold text-[#0369A1]">Mes Mentions Légales Publiques</span>
             <textarea
               rows={4}
               value={legalProfile.mentionsLegalesText}
@@ -618,12 +618,12 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               }
               maxLength={6000}
               placeholder="Identité professionnelle, statut, immatriculation, responsabilité…"
-              className="w-full p-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white leading-relaxed"
+              className="w-full p-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] leading-relaxed"
             />
           </label>
 
           <label className="block space-y-1 text-xs">
-            <span className="font-bold text-emerald-300">
+            <span className="font-bold text-[#0F766E]">
               Clause Confidentialité &amp; Droits d’Auteur
             </span>
             <textarea
@@ -634,7 +634,7 @@ export const ProPricingTermsAndLegalManager: React.FC<ProPricingTermsAndLegalMan
               }
               maxLength={4000}
               placeholder="Confidentialité des rushs, maquettes, stems et respect des droits d’auteur…"
-              className="w-full p-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white leading-relaxed"
+              className="w-full p-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] leading-relaxed"
             />
           </label>
         </div>

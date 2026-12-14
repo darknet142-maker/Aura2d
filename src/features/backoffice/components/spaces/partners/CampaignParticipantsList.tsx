@@ -15,15 +15,15 @@ export const CampaignParticipantsList: React.FC<CampaignParticipantsListProps> =
   ];
 
   return (
-    <div className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3 font-mono">
-      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+    <div className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3 font-mono">
+      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2">
         <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 text-emerald-400" />
-          <h4 className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+          <Users className="w-4 h-4 text-[#0D9488]" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-[#2E2A68]">
             Auditeurs Participants &amp; Écoutes ECG Validées ({participants.length})
           </h4>
         </div>
-        <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
+        <span className="text-[10px] text-[#0D9488] font-bold bg-[#E9FBF7] border border-emerald-500/20 px-2 py-0.5 rounded">
           Zéro Doublon • Transaction Atomique
         </span>
       </div>
@@ -32,22 +32,22 @@ export const CampaignParticipantsList: React.FC<CampaignParticipantsListProps> =
         {participants.map((p) => (
           <div
             key={p.id}
-            className="p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] flex items-center justify-between text-xs"
+            className="p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] flex items-center justify-between text-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#E9FBF7] border border-emerald-500/20 text-[#0D9488] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="font-bold text-[#F8FAFC] block truncate">{p.name}</span>
-                <span className="text-[9.5px] text-[#A3A9BA] block truncate">
+                <span className="font-bold text-[#08051B] block truncate">{p.name}</span>
+                <span className="text-[9.5px] text-[#5E6582] block truncate">
                   {p.time} • Écoute : {p.listensSec}s (seuil 30s) • {p.antiFraud}
                 </span>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <span className="text-xs font-black text-amber-400 block">+{p.reward} JTN</span>
-              <span className="text-[9px] text-emerald-400 font-bold">Crédité</span>
+              <span className="text-xs font-black text-[#D97706] block">+{p.reward} JTN</span>
+              <span className="text-[9px] text-[#0D9488] font-bold">Crédité</span>
             </div>
           </div>
         ))}

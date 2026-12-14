@@ -39,7 +39,7 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
       badge: 'Jetons',
       badgeColor: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
       space: '04_PARTNERS',
-      icon: <Coins className="w-3.5 h-3.5 text-amber-400" />,
+      icon: <Coins className="w-3.5 h-3.5 text-[#D97706]" />,
     });
   });
 
@@ -53,32 +53,32 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
       badge: 'Catalogue',
       badgeColor: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
       space: '01_CATALOGUE',
-      icon: <Disc className="w-3.5 h-3.5 text-cyan-400" />,
+      icon: <Disc className="w-3.5 h-3.5 text-[#0284C7]" />,
     });
   });
 
   return (
-    <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)] space-y-3">
-      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
+    <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)] space-y-3">
+      <div className="flex items-center justify-between border-b border-[#E2E5F1] pb-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-xs font-mono font-bold tracking-wider uppercase text-[#F8FAFC]">
+            <History className="w-4 h-4 text-[#0D9488]" />
+            <h3 className="text-xs font-mono font-bold tracking-wider uppercase text-[#2E2A68]">
               Activité Récente
             </h3>
           </div>
-          <p className="text-[10px] font-mono text-[#A3A9BA]">
+          <p className="text-[10px] font-mono text-[#3F445C]">
             Télémétrie en temps réel des diffusions, publications et transactions.
           </p>
         </div>
-        <span className="text-[10px] font-mono text-emerald-400 font-bold hidden sm:inline">
+        <span className="text-[10px] font-mono text-[#0D9488] font-bold hidden sm:inline">
           Live Sync
         </span>
       </div>
 
       <div className="space-y-2">
         {events.length === 0 ? (
-          <div className="p-4 rounded-xl bg-[#07090E] border border-white/[0.05] text-center text-[#A3A9BA] text-xs font-mono">
+          <div className="p-4 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-center text-[#5E6582] text-xs font-mono">
             Aucune opération récente enregistrée • Télémétrie en direct active
           </div>
         ) : (
@@ -87,29 +87,29 @@ export const OverviewRecentActivityFeed: React.FC<OverviewRecentActivityFeedProp
               key={ev.id}
               type="button"
               onClick={() => onNavigateToSpace(ev.space)}
-              className="w-full p-2.5 rounded-xl bg-[#07090E] border border-white/[0.05] hover:border-white/20 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              className="w-full p-2.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/45 flex items-center justify-between gap-3 cursor-pointer group transition text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               title={`Ouvrir le module : ${ev.space}`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-white/[0.04] border border-white/[0.06] shrink-0">
+                <div className="p-2 rounded-lg bg-[#F4F5FA] border border-[#E2E5F1] shrink-0">
                   {ev.icon}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#F8FAFC] truncate">{ev.title}</span>
+                    <span className="font-bold text-xs text-[#08051B] truncate">{ev.title}</span>
                     <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold border ${ev.badgeColor}`}>
                       {ev.badge}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono text-[#A3A9BA] truncate mt-0.5">
+                  <p className="text-[10px] font-mono text-[#3F445C] truncate mt-0.5">
                     {ev.subtext}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0 text-right">
-                <span className="text-[9.5px] font-mono text-[#A3A9BA]">{ev.time}</span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#A3A9BA] group-hover:text-white" />
+                <span className="text-[9.5px] font-mono text-[#5E6582]">{ev.time}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#5E6582] group-hover:text-[#08051B]" />
               </div>
             </button>
           ))

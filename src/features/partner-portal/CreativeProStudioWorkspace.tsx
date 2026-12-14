@@ -304,21 +304,21 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
   return (
     <div className="space-y-5">
       {/* Bandeau Métier Dédié */}
-      <section className="p-5 rounded-3xl bg-[#0D1017] border border-amber-400/25 flex flex-wrap items-center justify-between gap-4">
+      <section className="p-5 rounded-3xl bg-white border border-[#F59E0B]/40 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10.5px] font-extrabold uppercase">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] text-[10.5px] font-extrabold uppercase">
               Drop Business · {professionLabel}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[10.5px] text-[#CBD5E1] inline-flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="px-2.5 py-0.5 rounded-full bg-[#EEF0F8] border border-[#E2E5F1] text-[10.5px] text-[#2E2A68] inline-flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488]" />
               Catalogue anonymisé · Zéro compte auditeur exposé
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-black text-white">
+          <h2 className="text-lg sm:text-xl font-black text-[#08051B]">
             Opportunités Artistes, Propositions de Prestations &amp; Campagnes Pro
           </h2>
-          <p className="text-xs text-[#A3A9BA]">
+          <p className="text-xs text-[#3F445C]">
             Repérez les nouvelles sorties DROP sans clip officiel ({noVideoTotal} opportunités), proposez vos services directement aux artistes/labels et boostez votre visibilité.
           </p>
         </div>
@@ -327,7 +327,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           type="button"
           onClick={() => void loadData()}
           disabled={loading}
-          className="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-3.5 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Actualiser le radar</span>
@@ -335,7 +335,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
       </section>
 
       {/* Navigation Métier */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-[#0D1017] border border-white/[0.08] w-fit">
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-white border border-[#E2E5F1] w-fit">
         {(
           [
             { id: 'RADAR', label: `Radar Artistes & Clips (${noVideoTotal} sans clip)`, badge: 0, icon: Film },
@@ -351,7 +351,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               type="button"
               onClick={() => setTab(item.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
-                tab === item.id ? 'bg-[#DE1B34] text-white' : 'text-[#A3A9BA] hover:text-white'
+                tab === item.id ? 'bg-[#5448EE] text-white' : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -373,14 +373,14 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             {radarArtists.slice(0, 4).map((a) => (
               <div
                 key={a.artistName}
-                className="p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-1"
+                className="p-3.5 rounded-2xl bg-white border border-[#E2E5F1] space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="text-xs text-white truncate">{a.artistName}</strong>
+                  <strong className="text-xs text-[#08051B] truncate">{a.artistName}</strong>
                   <PresenceIndicatorLed isOnline={a.currentListeners > 0} size="sm" />
                 </div>
-                <span className="text-[10.5px] text-[#9AA2B5] block truncate">{a.labelName}</span>
-                <p className="text-[11px] font-mono text-amber-300">
+                <span className="text-[10.5px] text-[#5E6582] block truncate">{a.labelName}</span>
+                <p className="text-[11px] font-mono text-[#B45309]">
                   {a.tracksWithoutVideoCount} titre{a.tracksWithoutVideoCount > 1 ? 's' : ''} sans clip ·{' '}
                   {formatCompactCount(a.totalPlays)} écoutes
                 </p>
@@ -389,15 +389,15 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
           </div>
 
           {/* Barre de recherche + filtre Sans Clip */}
-          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-white border border-[#E2E5F1]">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Rechercher un artiste, une chanson publiée sur DROP, un style..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE]"
               />
             </div>
             <button
@@ -405,8 +405,8 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               onClick={() => setOnlyNoVideo((v) => !v)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition ${
                 onlyNoVideo
-                  ? 'bg-amber-400/20 border-amber-400/40 text-amber-200'
-                  : 'bg-[#07090E] border-white/10 text-[#A3A9BA]'
+                  ? 'bg-[#FEF6E4] border-[#F59E0B]/45 text-[#B45309]'
+                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582]'
               }`}
             >
               {onlyNoVideo ? 'Filtre actif : Sans clip uniquement' : 'Afficher uniquement les titres sans clip'}
@@ -418,7 +418,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             {filteredTracks.map((tr) => (
               <div
                 key={tr.trackId}
-                className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex items-center justify-between gap-3"
+                className="p-4 rounded-2xl bg-white border border-[#E2E5F1] flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <CoverArtwork
@@ -429,14 +429,14 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <strong className="text-xs font-black text-white truncate">{tr.title}</strong>
+                      <strong className="text-xs font-black text-[#08051B] truncate">{tr.title}</strong>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold border ${
                           tr.videoStatus === 'NO_VIDEO'
-                            ? 'bg-amber-400/15 border-amber-400/35 text-amber-200'
+                            ? 'bg-[#FEF6E4] border-[#F59E0B]/40 text-[#B45309]'
                             : tr.videoStatus === 'IN_PRODUCTION'
-                              ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
-                              : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                              ? 'bg-[#ECFAFE] border-[#35CCF0]/55 text-[#0369A1]'
+                              : 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
                         }`}
                       >
                         {tr.videoStatus === 'NO_VIDEO'
@@ -446,10 +446,10 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                             : 'Clip déjà sorti'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#A3A9BA] truncate">
+                    <p className="text-[11px] text-[#3F445C] truncate">
                       {tr.artist} · {tr.labelName} · {tr.category}
                     </p>
-                    <p className="text-[10.5px] font-mono text-[#8C93A6] mt-0.5">
+                    <p className="text-[10.5px] font-mono text-[#5E6582] mt-0.5">
                       {formatCompactCount(tr.currentListeners)} en direct ·{' '}
                       {formatCompactCount(tr.playsAllTime)} écoutes cumulées
                     </p>
@@ -473,7 +473,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                         });
                         setTab('NETWORK_CHAT');
                       }}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#DE1B34] hover:bg-[#FF4D64] text-white text-xs font-bold shrink-0 cursor-pointer transition"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#5448EE] hover:bg-[#FF4D64] text-white text-xs font-bold shrink-0 cursor-pointer transition"
                     >
                       Proposer mes services
                     </button>
@@ -481,7 +481,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                     <button
                       type="button"
                       onClick={() => setTab('CAMPAIGNS')}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[#CBD5E1] text-xs font-bold shrink-0 cursor-pointer transition"
+                      className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#D5DAEE] text-[#2E2A68] text-xs font-bold shrink-0 cursor-pointer transition"
                     >
                       Pro requis
                     </button>
@@ -495,8 +495,8 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
             ))}
           </div>
           {!isProActive && hiddenRadarCount > 0 && (
-            <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="text-[#A3A9BA]">
+            <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="text-[#5E6582]">
                 Aperçu gratuit limité à 3 sorties ({hiddenRadarCount} autres chansons DROP disponibles avec Drop Business).
               </span>
               <button
@@ -546,17 +546,17 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <form
             onSubmit={handleCreateCampaign}
-            className="lg:col-span-5 p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3"
+            className="lg:col-span-5 p-5 rounded-2xl bg-white border border-[#E2E5F1] space-y-3"
           >
-            <h3 className="text-sm font-black text-white flex items-center gap-2">
-              <Plus className="w-4 h-4 text-amber-400" />
+            <h3 className="text-sm font-black text-[#2E2A68] flex items-center gap-2">
+              <Plus className="w-4 h-4 text-[#D97706]" />
               Injecter une Campagne Publicitaire Pro
             </h3>
-            <p className="text-[11px] text-[#9AA2B5]">
+            <p className="text-[11px] text-[#5E6582]">
               Choisissez la diffusion de votre publicité : uniquement côté Pros/Artistes, uniquement côté Auditeurs DROP, ou les deux simultanément.
             </p>
             <label className="block space-y-1 text-[11px]">
-              <span className="text-[#CBD5E1] font-bold">Audience de diffusion</span>
+              <span className="text-[#2E2A68] font-bold">Audience de diffusion</span>
               <select
                 aria-label="Audience de diffusion publicitaire"
                 value={adAudienceScope}
@@ -565,7 +565,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                     e.target.value as 'PRO_ONLY' | 'LISTENERS_ONLY' | 'PRO_AND_LISTENERS'
                   )
                 }
-                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#07090E] border border-white/15 text-xs text-white outline-none focus:border-amber-400"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B] outline-none focus:border-[#5448EE]"
               >
                 <option value="PRO_AND_LISTENERS">
                   Pros, Artistes &amp; Auditeurs DROP (double diffusion)
@@ -584,7 +584,7 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               value={adHeadline}
               onChange={(e) => setAdHeadline(e.target.value)}
               placeholder="Titre d’accroche (ex. Clip Cinéma 4K clé en main — Promo Mai)"
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE]"
             />
             <textarea
               rows={3}
@@ -592,27 +592,27 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               value={adPitch}
               onChange={(e) => setAdPitch(e.target.value)}
               placeholder="Décrivez votre prestation, style, matériel, livrables..."
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none focus:border-amber-400"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none focus:border-[#5448EE]"
             />
             <div className="grid grid-cols-2 gap-2.5">
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#9AA2B5]">Tarif mis en avant (FCFA)</span>
+                <span className="text-[#5E6582]">Tarif mis en avant (FCFA)</span>
                 <input
                   type="number"
                   min={0}
                   value={adRate}
                   onChange={(e) => setAdRate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                 />
               </label>
               <label className="space-y-1 text-[11px]">
-                <span className="text-[#9AA2B5]">Budget campagne (FCFA)</span>
+                <span className="text-[#5E6582]">Budget campagne (FCFA)</span>
                 <input
                   type="number"
                   min={0}
                   value={adBudget}
                   onChange={(e) => setAdBudget(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                 />
               </label>
             </div>
@@ -622,14 +622,14 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               value={adAvail}
               onChange={(e) => setAdAvail(e.target.value)}
               placeholder="Disponibilités (ex. 2 tournages dispo cette semaine)"
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             />
             <input
               type="text"
               value={adConds}
               onChange={(e) => setAdConds(e.target.value)}
               placeholder="Conditions (acompte, délais, droits...)"
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             />
             <button
               type="submit"
@@ -642,20 +642,20 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
 
           <div className="lg:col-span-7 space-y-3">
             {adCampaigns.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-xs text-[#9AA2B5]">
+              <div className="p-6 rounded-2xl bg-white border border-[#E2E5F1] text-xs text-[#5E6582]">
                 Aucune campagne active. Lancez votre première campagne pour apparaître en tête des recommandations auprès des artistes &amp; labels.
               </div>
             ) : (
               adCampaigns.map((c) => (
                 <div
                   key={c.id}
-                  className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-2.5"
+                  className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <strong className="text-sm text-white">{c.headline}</strong>
-                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-sky-500/15 border border-sky-400/30 text-sky-300">
+                        <strong className="text-sm text-[#08051B]">{c.headline}</strong>
+                        <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-[#ECFAFE] border border-[#35CCF0]/55 text-[#0369A1]">
                           {c.audienceScope === 'LISTENERS_ONLY'
                             ? 'Auditeurs DROP'
                             : c.audienceScope === 'PRO_AND_LISTENERS'
@@ -663,14 +663,14 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                               : 'Pros uniquement'}
                         </span>
                       </div>
-                      <span className="text-[11px] text-amber-300">
+                      <span className="text-[11px] text-[#B45309]">
                         {c.featuredRateFcfa.toLocaleString('fr-FR')} FCFA · {c.availabilityNote}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => void handleToggleCampaign(c)}
-                      className="px-3 py-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-bold text-[#08051B] inline-flex items-center gap-1 cursor-pointer"
                     >
                       {c.status === 'ACTIVE' ? (
                         <>
@@ -683,19 +683,19 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
                       )}
                     </button>
                   </div>
-                  <p className="text-xs text-[#A3A9BA]">{c.pitchDescription}</p>
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-center font-mono text-[11px]">
-                    <div className="p-2 rounded-lg bg-[#07090E]">
-                      <strong className="text-white block">{c.impressionsCount}</strong>
-                      <span className="text-[#8C93A6]">Vues</span>
+                  <p className="text-xs text-[#3F445C]">{c.pitchDescription}</p>
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E2E5F1] text-center font-mono text-[11px]">
+                    <div className="p-2 rounded-lg bg-[#EEF0F8]">
+                      <strong className="text-[#08051B] block">{c.impressionsCount}</strong>
+                      <span className="text-[#5E6582]">Vues</span>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#07090E]">
-                      <strong className="text-sky-300 block">{c.clicksCount}</strong>
-                      <span className="text-[#8C93A6]">Clics</span>
+                    <div className="p-2 rounded-lg bg-[#EEF0F8]">
+                      <strong className="text-[#0369A1] block">{c.clicksCount}</strong>
+                      <span className="text-[#5E6582]">Clics</span>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#07090E]">
-                      <strong className="text-emerald-300 block">{c.inquiriesCount}</strong>
-                      <span className="text-[#8C93A6]">Demandes reçues</span>
+                    <div className="p-2 rounded-lg bg-[#EEF0F8]">
+                      <strong className="text-[#0F766E] block">{c.inquiriesCount}</strong>
+                      <span className="text-[#5E6582]">Demandes reçues</span>
                     </div>
                   </div>
                 </div>
@@ -730,43 +730,43 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
 
           <form
             onSubmit={handleSaveProProfile}
-            className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] max-w-2xl space-y-3.5"
+            className="p-5 rounded-2xl bg-white border border-[#E2E5F1] max-w-2xl space-y-3.5"
           >
-          <h3 className="text-sm font-black text-white flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-amber-400" />
+          <h3 className="text-sm font-black text-[#2E2A68] flex items-center gap-2">
+            <Briefcase className="w-4 h-4 text-[#D97706]" />
             Vitrine Professionnelle, Grille Tarifaire &amp; Conditions
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA]">Spécialité précise</span>
+              <span className="text-[#5E6582]">Spécialité précise</span>
               <input
                 type="text"
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
                 placeholder="ex. Clips Afro / Ntcham 4K, Étalonnage DaVinci"
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
               />
             </label>
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA]">Ville / Zone d’intervention</span>
+              <span className="text-[#5E6582]">Ville / Zone d’intervention</span>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA]">Disponibilité actuelle</span>
+              <span className="text-[#5E6582]">Disponibilité actuelle</span>
               <select
                 value={availabilityStatus}
                 onChange={(e) =>
                   setAvailabilityStatus(e.target.value as 'AVAILABLE' | 'LIMITED' | 'BOOKED')
                 }
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
               >
                 <option value="AVAILABLE">Disponible</option>
                 <option value="LIMITED">Créneaux limités</option>
@@ -774,44 +774,44 @@ export const CreativeProStudioWorkspace: React.FC<CreativeProStudioWorkspaceProp
               </select>
             </label>
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA]">Tarif minimum (FCFA)</span>
+              <span className="text-[#5E6582]">Tarif minimum (FCFA)</span>
               <input
                 type="number"
                 min={0}
                 value={minRate}
                 onChange={(e) => setMinRate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
               />
             </label>
             <label className="space-y-1 text-[11px]">
-              <span className="text-[#A3A9BA]">Tarif maximum (FCFA)</span>
+              <span className="text-[#5E6582]">Tarif maximum (FCFA)</span>
               <input
                 type="number"
                 min={0}
                 value={maxRate}
                 onChange={(e) => setMaxRate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
               />
             </label>
           </div>
 
           <label className="block space-y-1 text-[11px]">
-            <span className="text-[#A3A9BA]">Présentation &amp; références</span>
+            <span className="text-[#5E6582]">Présentation &amp; références</span>
             <textarea
               rows={3}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             />
           </label>
 
           <label className="block space-y-1 text-[11px]">
-            <span className="text-[#A3A9BA]">Conditions de collaboration (acompte, délais, droits)</span>
+            <span className="text-[#5E6582]">Conditions de collaboration (acompte, délais, droits)</span>
             <textarea
               rows={3}
               value={terms}
               onChange={(e) => setTerms(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+              className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
             />
           </label>
 

@@ -226,8 +226,8 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#A3A9BA] tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[#E5B857] font-semibold">
+        <div className="flex items-center justify-between gap-2 text-[10.5px] text-[#5E6582] tabular-nums">
+          <span className="inline-flex items-center gap-1 text-[#B45309] font-semibold">
             <Mic className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>{hasError ? 'Audio indisponible' : label}</span>
           </span>
@@ -244,7 +244,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         type="button"
         onClick={handleCycleRate}
         aria-label={`Vitesse de lecture ${PLAYBACK_RATES[rateIndex]}x`}
-        className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[10.5px] font-bold text-[#F5E6C8] tabular-nums shrink-0 cursor-pointer"
+        className="px-2 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[10.5px] font-bold text-[#F5E6C8] tabular-nums shrink-0 cursor-pointer"
       >
         {PLAYBACK_RATES[rateIndex]}x
       </button>

@@ -85,18 +85,18 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
   };
 
   return (
-    <div className="bg-[#07080C] border border-emerald-500/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
+    <div className="bg-[#F4F5FA] border border-[#0D9488]/30 rounded-2xl p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded bg-[#E9FBF7] text-[#0F766E] font-mono text-[10px] font-bold">
               CERTIFIÉ BUGADA × MINISTÈRE DE LA CULTURE
             </span>
-            <span className="px-2 py-0.5 rounded bg-white/[0.06] text-amber-300 font-mono text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[#EEF0F8] text-[#B45309] font-mono text-[10px]">
               ISRC : {isrcCode}
             </span>
           </div>
-          <h4 className="text-xs sm:text-sm font-bold text-[#F5F2EB] mt-1">
+          <h4 className="text-xs sm:text-sm font-bold text-[#2E2A68] mt-1">
             Clé de Répartition des Royalties du Titre ({formatFcfaPrecise(totalTrackRoyalties)})
           </h4>
         </div>
@@ -111,9 +111,9 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
       </div>
 
       {quickTipOpen && (
-        <div className="p-3 rounded-xl bg-[#0D1017] border border-amber-400/35 space-y-2 animate-fade-in">
+        <div className="p-3 rounded-xl bg-white border border-[#F59E0B]/40 space-y-2 animate-fade-in">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-zinc-300 font-medium">
+            <span className="text-[#3F445C] font-medium">
               Soutien direct Mobile Money (90% net à {trackMeta.artist}, frais 2% inclus) :
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -122,7 +122,7 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
                   key={`airtel-${amt}`}
                   type="button"
                   onClick={() => handleQuickTip(amt, 'AIRTEL')}
-                  className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 font-mono text-[11px] font-bold"
+                  className="px-2.5 py-1 rounded-lg bg-[#FFF0F4] hover:bg-rose-500/30 border border-[#FF4775]/40 text-[#BE1847] font-mono text-[11px] font-bold"
                 >
                   Airtel {formatFcfa(amt)}
                 </button>
@@ -132,7 +132,7 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
                   key={`moov-${amt}`}
                   type="button"
                   onClick={() => handleQuickTip(amt, 'MOOV')}
-                  className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-mono text-[11px] font-bold"
+                  className="px-2.5 py-1 rounded-lg bg-[#ECFAFE] hover:bg-[#D5F3FC] border border-[#35CCF0]/55 text-[#0369A1] font-mono text-[11px] font-bold"
                 >
                   Moov {formatFcfa(amt)}
                 </button>
@@ -140,7 +140,7 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
             </div>
           </div>
           {tipConfirmedMsg && (
-            <div className="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-2.5 py-1.5">
+            <div className="text-[11px] font-mono text-[#0F766E] bg-[#E9FBF7] border border-[#0D9488]/30 rounded-lg px-2.5 py-1.5">
               {tipConfirmedMsg}
             </div>
           )}
@@ -149,26 +149,26 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
 
       {/* Résumé 48 % Master Direct vs 12 % Droits d'Auteur BUGADA */}
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="p-2.5 rounded-xl bg-[#0D1017] border border-emerald-500/25">
-          <span className="text-[10px] font-mono text-emerald-400 block">
+        <div className="p-2.5 rounded-xl bg-white border border-[#0D9488]/30">
+          <span className="text-[10px] font-mono text-[#0D9488] block">
             Droits Voisins / Master (48 % du Net = 80 %)
           </span>
-          <span className="font-mono text-xs sm:text-sm font-bold text-white block mt-0.5">
+          <span className="font-mono text-xs sm:text-sm font-bold text-[#08051B] block mt-0.5">
             {formatFcfaPrecise(masterTotal)}
           </span>
-          <span className="text-[10px] text-zinc-400">
+          <span className="text-[10px] text-[#5E6582]">
             Paiement direct DROP (Artistes, Labels, Ingés)
           </span>
         </div>
 
-        <div className="p-2.5 rounded-xl bg-[#0D1017] border border-amber-400/25">
-          <span className="text-[10px] font-mono text-amber-300 block">
+        <div className="p-2.5 rounded-xl bg-white border border-[#F59E0B]/40">
+          <span className="text-[10px] font-mono text-[#B45309] block">
             Droits d&apos;Auteur &amp; Édition (12 % du Net = 20 %)
           </span>
-          <span className="font-mono text-xs sm:text-sm font-bold text-amber-300 block mt-0.5">
+          <span className="font-mono text-xs sm:text-sm font-bold text-[#B45309] block mt-0.5">
             {formatFcfaPrecise(bugadaTotal)}
           </span>
-          <span className="text-[10px] text-zinc-400">
+          <span className="text-[10px] text-[#5E6582]">
             Bordereau CRD BUGADA (Parolier &amp; Beatmaker)
           </span>
         </div>
@@ -195,21 +195,21 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
               onClick={() =>
                 onOpenEntityProfile && onOpenEntityProfile(line.holderName, mappedStudioRole)
               }
-              className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#0D1017] border border-white/[0.06] text-xs ${
-                onOpenEntityProfile ? 'cursor-pointer hover:border-white/25 transition' : ''
+              className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E2E5F1] text-xs ${
+                onOpenEntityProfile ? 'cursor-pointer hover:border-[#5448EE]/45 transition' : ''
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-bold text-white truncate">{line.holderName}</span>
-                <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-zinc-300 font-mono text-[10px]">
+                <span className="font-bold text-[#08051B] truncate">{line.holderName}</span>
+                <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[#3F445C] font-mono text-[10px]">
                   {RIGHTS_ROLE_LABELS[line.role]}
                 </span>
               </div>
               <div className="flex items-center gap-2 font-mono text-[11px]">
-                <span className="text-zinc-400">{sharePct}%</span>
+                <span className="text-[#5E6582]">{sharePct}%</span>
                 <span
                   className={`font-bold ${
-                    line.stratum === 'MASTER_DIRECT' ? 'text-emerald-300' : 'text-amber-300'
+                    line.stratum === 'MASTER_DIRECT' ? 'text-[#0F766E]' : 'text-[#B45309]'
                   }`}
                 >
                   {formatFcfaPrecise(line.amount)}

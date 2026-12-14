@@ -103,17 +103,17 @@ export const EqRealtimeRtaGraph: React.FC<EqRealtimeRtaGraphProps> = ({
   const activeQ = eqQFactors[selectedBandIdx] ?? activeSpec.defaultQ;
 
   return (
-    <div onWheel={handleWheel} className="relative h-32 sm:h-36 w-full rounded-2xl bg-[#07090E] border border-white/[0.09] overflow-hidden select-none touch-none">
+    <div onWheel={handleWheel} className="relative h-32 sm:h-36 w-full rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1] overflow-hidden select-none touch-none">
       <canvas ref={canvasRef} width={448} height={140} className="absolute inset-0 w-full h-full pointer-events-none" />
-      <div className="absolute inset-x-2.5 top-1 flex items-center justify-between gap-2 text-[8.5px] font-mono text-[#A3A9BA] pointer-events-none">
+      <div className="absolute inset-x-2.5 top-1 flex items-center justify-between gap-2 text-[8.5px] font-mono text-[#5E6582] pointer-events-none">
         <span>+15 dB • FFT 4096</span>
-        <span className="px-2 py-0.5 rounded-md bg-[#0D1017]/90 border border-amber-400/30 text-amber-200 font-bold truncate">
+        <span className="px-2 py-0.5 rounded-md bg-white/90 border border-[#F59E0B]/40 text-[#B45309] font-bold truncate">
           {activeSpec.freqLabel} • {activeGain >= 0 ? `+${activeGain.toFixed(1)}` : activeGain.toFixed(1)} dB • Q {activeQ.toFixed(2)} ({computeOctaveBandwidth(activeQ).toFixed(2)} oct)
         </span>
         <span>Molette = Q</span>
       </div>
-      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[8.5px] font-mono text-[#A3A9BA]/80 pointer-events-none">0 dB</div>
-      <div className="absolute inset-x-3 bottom-1 flex justify-between text-[8px] font-mono text-[#A3A9BA] pointer-events-none">
+      <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[8.5px] font-mono text-[#5E6582]/80 pointer-events-none">0 dB</div>
+      <div className="absolute inset-x-3 bottom-1 flex justify-between text-[8px] font-mono text-[#5E6582] pointer-events-none">
         <span>20Hz</span><span>60Hz</span><span>250Hz</span><span>1kHz</span><span>4kHz</span><span>12kHz</span><span>20kHz</span>
       </div>
       <svg

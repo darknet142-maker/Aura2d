@@ -29,11 +29,11 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
   const onClose = () => setCentralFullPageView(null);
   return (
     <div className="space-y-4 animate-fade-in font-mono">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2E5F1]">
         <button
           type="button"
           onClick={onClose}
-          className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer"
+          className="px-3.5 py-2 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] text-xs font-bold text-[#08051B] flex items-center gap-1.5 transition cursor-pointer"
         >
           <span>← Retour à Central</span>
         </button>
@@ -66,7 +66,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     '--card-glow': `${centralFullPageView.accentColor}44`,
                     '--circle-tint': `${centralFullPageView.accentColor}25`,
                   } as React.CSSProperties}
-                  className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-white/15 text-left cursor-pointer bg-[#0D1017] select-none"
+                  className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] text-left cursor-pointer bg-white select-none"
                 >
                   <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                     <CoverArtwork artworkType={ent.artworkType} coverUrl={ent.cover} title={ent.name} artist={ent.name} />
@@ -89,8 +89,8 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     )}
                   </div>
                   <div className="depth-3d-content absolute bottom-3 left-3 right-3">
-                    <p className="text-sm sm:text-base font-extrabold text-white truncate drop-shadow">{ent.name}</p>
-                    <span className="text-[11px] text-amber-200 font-semibold block truncate tabular-nums">
+                    <p className="text-sm sm:text-base font-extrabold text-[#3F445C] truncate drop-shadow">{ent.name}</p>
+                    <span className="text-[11px] text-[#B45309] font-semibold block truncate tabular-nums">
                       {formatCompactPlays(ent.totalPlays)} {ent.totalPlays === 1 ? 'écoute' : 'écoutes'}
                     </span>
                   </div>
@@ -129,7 +129,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                       '--card-glow': `${t.ambientPrimary || '#f59e0b'}44`,
                       '--circle-tint': `${t.ambientPrimary || '#f59e0b'}25`,
                     } as React.CSSProperties}
-                    className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-white/15 cursor-pointer bg-[#0D1017] select-none"
+                    className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] cursor-pointer bg-white select-none"
                   >
                     <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                       <CoverArtwork artworkType={t.artworkType} coverUrl={t.cover} title={t.title} artist={t.artist} />
@@ -156,7 +156,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                               e.stopPropagation();
                               openUserTrackSheet(t.id);
                             }}
-                            className="text-sm font-extrabold text-white hover:text-amber-300 truncate drop-shadow block max-w-full text-left transition-colors cursor-pointer"
+                            className="text-sm font-extrabold text-[#08051B] hover:text-[#B45309] truncate drop-shadow block max-w-full text-left transition-colors cursor-pointer"
                           >
                             {t.title}
                           </button>
@@ -166,7 +166,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                               e.stopPropagation();
                               openUserEntitySheet(t.artist, 'ARTIST');
                             }}
-                            className="text-xs text-amber-300 hover:underline font-semibold truncate block max-w-full text-left cursor-pointer"
+                            className="text-xs text-[#B45309] hover:underline font-semibold truncate block max-w-full text-left cursor-pointer"
                           >
                             {t.artist}
                           </button>
@@ -177,7 +177,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                             e.stopPropagation();
                             openUserTrackSheet(t.id);
                           }}
-                          className="px-2 py-1 rounded-lg bg-[#07090E]/80 hover:bg-amber-400 hover:text-[#080A0F] border border-white/20 text-[10px] font-bold text-white shrink-0 transition cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-[#08051B]/55 hover:bg-amber-400 hover:text-[#080A0F] border border-[#CBD0E4] text-[10px] font-bold text-white shrink-0 transition cursor-pointer"
                         >
                           Fiche
                         </button>
@@ -193,7 +193,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                               'bg-emerald-400'
                             );
                           }}
-                          className="w-full py-1.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold text-[10px] flex items-center justify-center gap-1 transition cursor-pointer"
+                          className="w-full py-1.5 px-2 rounded-xl bg-[#E9FBF7] hover:bg-emerald-500/30 border border-[#0D9488]/30 text-[#0F766E] font-bold text-[10px] flex items-center justify-center gap-1 transition cursor-pointer"
                         >
                           <span>Beat Protégé DROP</span>
                         </button>
@@ -228,7 +228,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     '--card-glow': `${t.ambientPrimary || '#e11d38'}44`,
                     '--circle-tint': `${t.ambientPrimary || '#e11d38'}25`,
                   } as React.CSSProperties}
-                  className="depth-3d-card group relative aspect-[16/9] rounded-2xl overflow-hidden border border-white/15 cursor-pointer bg-[#0D1017] select-none"
+                  className="depth-3d-card group relative aspect-[16/9] rounded-2xl overflow-hidden border border-[#D5DAEE] cursor-pointer bg-white select-none"
                 >
                   <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                     <CoverArtwork artworkType={t.artworkType} coverUrl={t.cover} title={t.title} artist={t.artist} />
@@ -247,7 +247,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                   </div>
                   <div className="depth-3d-actions absolute top-3 left-3 right-3 flex items-center justify-between">
                     <CertificationBadgeSvg cert={tCert} compact entityTitle={t.title} entityArtist={t.artist} playsCount={t.realPlays} />
-                    <span className="w-9 h-9 rounded-full bg-[#e11d38] text-white flex items-center justify-center font-bold text-xs shadow-lg">
+                    <span className="w-9 h-9 rounded-full bg-[#e11d38] text-[#08051B] flex items-center justify-center font-bold text-xs shadow-lg">
                       {isThisPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
                     </span>
                   </div>
@@ -259,7 +259,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                           e.stopPropagation();
                           openUserTrackSheet(t.id);
                         }}
-                        className="text-base font-extrabold text-white hover:text-amber-300 truncate drop-shadow block max-w-full text-left transition-colors cursor-pointer"
+                        className="text-base font-extrabold text-[#08051B] hover:text-[#B45309] truncate drop-shadow block max-w-full text-left transition-colors cursor-pointer"
                       >
                         {t.title}
                       </button>
@@ -269,7 +269,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                           e.stopPropagation();
                           openUserEntitySheet(t.artist, 'ARTIST');
                         }}
-                        className="text-xs text-amber-300 hover:underline font-bold truncate block max-w-full text-left cursor-pointer"
+                        className="text-xs text-[#B45309] hover:underline font-bold truncate block max-w-full text-left cursor-pointer"
                       >
                         {t.artist}
                       </button>
@@ -280,7 +280,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                         e.stopPropagation();
                         openUserTrackSheet(t.id);
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-[#080A0F]/80 hover:bg-amber-400 hover:text-[#080A0F] border border-white/20 text-xs font-bold text-white shrink-0 transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-xl bg-[#08051B]/55 hover:bg-amber-400 hover:text-[#080A0F] border border-[#CBD0E4] text-xs font-bold text-white shrink-0 transition cursor-pointer"
                     >
                       Fiche
                     </button>
@@ -313,7 +313,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     '--card-glow': 'rgba(245, 158, 11, 0.4)',
                     '--circle-tint': 'rgba(245, 158, 11, 0.2)',
                   } as React.CSSProperties}
-                  className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-white/15 cursor-pointer bg-[#0D1017] select-none"
+                  className="depth-3d-card group relative aspect-square rounded-2xl overflow-hidden border border-[#D5DAEE] cursor-pointer bg-white select-none"
                 >
                   <div className="absolute inset-0 group-hover:scale-105 transition-transform duration-300">
                     <CoverArtwork artworkType={firstTrack.artworkType} coverUrl={firstTrack.cover} title={alb.albumTitle} artist={alb.artist} />
@@ -326,7 +326,7 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     <span className="circle circle3" />
                   </div>
                   <div className="depth-3d-actions absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded-full bg-[#080A0F]/80 border border-white/20 text-[10px] font-mono text-white/90">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F4F5FA]/80 border border-[#CBD0E4] text-[10px] font-mono text-[#08051B]/90">
                       {alb.tracks.length} titres
                     </span>
                     <span className="w-8 h-8 rounded-full bg-amber-400 text-[#080A0F] flex items-center justify-center font-bold text-xs shadow-lg">
@@ -334,8 +334,8 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                     </span>
                   </div>
                   <div className="depth-3d-content absolute bottom-3 left-3 right-3 space-y-1">
-                    <p className="text-sm font-extrabold text-white truncate drop-shadow">{alb.albumTitle}</p>
-                    <p className="text-xs text-amber-300 truncate">{alb.artist}</p>
+                    <p className="text-sm font-extrabold text-[#3F445C] truncate drop-shadow">{alb.albumTitle}</p>
+                    <p className="text-xs text-[#B45309] truncate">{alb.artist}</p>
                   </div>
                 </div>
               </div>
@@ -353,9 +353,9 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                 key={artist.key}
                 type="button"
                 onClick={() => openUserEntitySheet(artist.name, 'ARTIST')}
-                className="group flex flex-col items-center gap-2.5 p-3.5 rounded-2xl bg-[#0D1017] hover:bg-[#131824] border border-white/[0.08] hover:border-[#DE1B34]/40 transition text-center cursor-pointer"
+                className="group flex flex-col items-center gap-2.5 p-3.5 rounded-2xl bg-white hover:bg-[#EEF0F8] border border-[#E2E5F1] hover:border-[#5448EE]/40 transition text-center cursor-pointer"
               >
-                <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-white/15 group-hover:border-[#DE1B34] transition shrink-0">
+                <div className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-[#D5DAEE] group-hover:border-[#5448EE] transition shrink-0">
                   <CoverArtwork
                     artworkType={artist.artworkType}
                     coverUrl={artist.cover}
@@ -364,10 +364,10 @@ export const CentralExplorerFullView: React.FC<CentralExplorerFullViewProps> = (
                   />
                 </div>
                 <div className="min-w-0 w-full space-y-0.5">
-                  <p className="text-sm font-extrabold text-[#F5F2EB] truncate group-hover:text-amber-300 transition">
+                  <p className="text-sm font-extrabold text-[#3F445C] truncate group-hover:text-[#B45309] transition">
                     {artist.name}
                   </p>
-                  <p className="text-xs text-[#A3A9BA] truncate">
+                  <p className="text-xs text-[#3F445C] truncate">
                     {artist.tracksCount} titre{artist.tracksCount > 1 ? 's' : ''} •{' '}
                     {artist.totalPlays.toLocaleString('fr-FR')} ECG
                   </p>

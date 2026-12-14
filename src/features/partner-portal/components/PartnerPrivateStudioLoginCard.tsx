@@ -104,7 +104,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
   const uid = useId().replace(/:/g, '');
 
   return (
-    <main className="font-sans relative min-h-[100dvh] w-full bg-[#000000] text-[#F5F2EB] flex items-center justify-center px-3.5 py-4 sm:py-6 overflow-y-auto">
+    <main className="font-sans relative min-h-[100dvh] w-full bg-white text-white flex items-center justify-center px-3.5 py-4 sm:py-6 overflow-y-auto">
       {/* Lueur obsidienne subtile centrée */}
       <div
         aria-hidden="true"
@@ -289,10 +289,10 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
               ) : infoError || !portalInfo ? (
                 <div
                   role="alert"
-                  className="my-4 p-4 rounded-2xl bg-[#DE1B34]/15 border border-[#DE1B34]/45 text-xs text-white text-center space-y-1.5"
+                  className="my-4 p-4 rounded-2xl bg-[#EEECFD] border border-[#5448EE]/45 text-xs text-[#08051B] text-center space-y-1.5"
                 >
                   <p className="font-extrabold">Portail Drop Business introuvable</p>
-                  <p className="text-[#CBD5E1]">{infoError}</p>
+                  <p className="text-[#3F445C]">{infoError}</p>
                 </div>
               ) : (
                 <>
@@ -300,7 +300,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                     {/* RANGÉE IDENTITÉ : MÉDAILLON | FILET OR | BON RETOUR + NOM + BADGE MÉTIER */}
                     <div className="flex items-center gap-3.5">
                       <div className="relative shrink-0">
-                        <div className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#090A0F] border-[1.5px] border-[#E8BA4A] flex items-center justify-center overflow-hidden">
+                        <div className="w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#F4F5FA] border-[1.5px] border-[#E8BA4A] flex items-center justify-center overflow-hidden">
                           {portalInfo.logoUrl ? (
                             <img
                               src={portalInfo.logoUrl}
@@ -330,7 +330,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         <p className="text-[9.5px] font-semibold tracking-[0.14em] uppercase text-[#A8AEBC]">
                           BON RETOUR SUR DROP BUSINESS
                         </p>
-                        <h1 className="text-[21px] sm:text-[24px] font-extrabold tracking-tight text-white leading-[1.08] truncate">
+                        <h1 className="text-[21px] sm:text-[24px] font-extrabold tracking-tight text-[#08051B] leading-[1.08] truncate">
                           {portalInfo.entityName}
                         </h1>
                         <div className="pt-0.5">
@@ -348,7 +348,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                     {loginError && (
                       <div
                         role="alert"
-                        className="px-3.5 py-2.5 rounded-xl bg-[#DE1B34]/15 border border-[#DE1B34]/50 text-[11.5px] text-rose-200 font-semibold"
+                        className="px-3.5 py-2.5 rounded-xl bg-[#EEECFD] border border-[#5448EE]/50 text-[11.5px] text-[#BE1847] font-semibold"
                       >
                         {loginError}
                       </div>
@@ -359,7 +359,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="partner-pwd"
-                          className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] uppercase text-white"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.06em] uppercase text-[#08051B]"
                         >
                           <Lock className="w-3.5 h-3.5 text-[#F4C348]" aria-hidden="true" />
                           <span>MOT DE PASSE</span>
@@ -373,9 +373,9 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         </button>
                       </div>
 
-                      <div className="min-h-[46px] rounded-full bg-[#0F1117]/95 border border-white/35 focus-within:border-[#F2C75C] focus-within:ring-2 focus-within:ring-[#F2C75C]/25 flex items-center pl-3.5 pr-1 transition">
+                      <div className="min-h-[46px] rounded-full bg-[#EEF0F8]/95 border border-white/35 focus-within:border-[#F2C75C] focus-within:ring-2 focus-within:ring-[#F2C75C]/25 flex items-center pl-3.5 pr-1 transition">
                         <Lock
-                          className="w-4 h-4 text-[#C5CBD8] shrink-0"
+                          className="w-4 h-4 text-[#5E6582] shrink-0"
                           aria-hidden="true"
                         />
                         <input
@@ -386,7 +386,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           value={passwordInput}
                           onChange={(e) => onChangePassword(e.target.value)}
                           placeholder="Entrez votre mot de passe"
-                          className="flex-1 min-w-0 bg-transparent px-2.5 text-[13px] text-white placeholder:text-[#8E95A5] focus:outline-none"
+                          className="flex-1 min-w-0 bg-transparent px-2.5 text-[13px] text-[#08051B] placeholder:text-[#8E95A5] focus:outline-none"
                         />
                         <button
                           type="button"
@@ -394,7 +394,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           aria-label={
                             showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
                           }
-                          className="w-11 h-11 rounded-full text-[#CBD2DF] hover:text-white flex items-center justify-center cursor-pointer shrink-0 transition"
+                          className="w-11 h-11 rounded-full text-[#CBD2DF] hover:text-[#08051B] flex items-center justify-center cursor-pointer shrink-0 transition"
                         >
                           {showPassword ? (
                             <Eye className="w-4 h-4" aria-hidden="true" />
@@ -424,7 +424,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                               <ShieldCheck className="w-[18px] h-[18px] stroke-[2.2]" aria-hidden="true" />
                               <span
                                 aria-hidden="true"
-                                className="w-[1px] h-4 bg-[#0B0C10]/35"
+                                className="w-[1px] h-4 bg-white/35"
                               />
                               <span>Déverrouiller Drop Business</span>
                             </>
@@ -442,7 +442,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                   {forgotOpen && (
                     <form
                       onSubmit={onSubmitForgot}
-                      className="p-3.5 rounded-2xl bg-[#07080C] border border-[#E5B84B]/35 space-y-2.5"
+                      className="p-3.5 rounded-2xl bg-[#F4F5FA] border border-[#E5B84B]/35 space-y-2.5"
                     >
                       <div className="space-y-0.5">
                         <h2 className="text-[11.5px] font-bold text-[#F5D276]">
@@ -458,27 +458,27 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         value={forgotContact}
                         onChange={(e) => onChangeForgotContact(e.target.value)}
                         placeholder="Votre numéro WhatsApp ou e-mail officiel"
-                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
+                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#EEF0F8] border border-[#CBD0E4] focus:border-[#E8BA4A] text-xs text-[#08051B] placeholder:text-[#7D8597] focus:outline-none"
                       />
                       <input
                         type="text"
                         value={forgotReason}
                         onChange={(e) => onChangeForgotReason(e.target.value)}
                         placeholder="Précision utile (optionnel : nom du responsable)"
-                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#0F1117] border border-white/20 focus:border-[#E8BA4A] text-xs text-white placeholder:text-[#7D8597] focus:outline-none"
+                        className="w-full min-h-[40px] px-3.5 rounded-full bg-[#EEF0F8] border border-[#CBD0E4] focus:border-[#E8BA4A] text-xs text-[#08051B] placeholder:text-[#7D8597] focus:outline-none"
                       />
                       {forgotResult && (
                         <div
                           role={forgotResult.kind === 'err' ? 'alert' : 'status'}
                           className={`p-2.5 rounded-xl text-[11px] font-semibold border ${
                             forgotResult.kind === 'ok'
-                              ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
-                              : 'bg-rose-500/15 border-rose-400/35 text-rose-200'
+                              ? 'bg-[#E9FBF7] border-[#0D9488]/30 text-[#0F766E]'
+                              : 'bg-[#FFF0F4] border-[#FF4775]/40 text-[#BE1847]'
                           }`}
                         >
                           <p>{forgotResult.text}</p>
                           {forgotResult.requestId && (
-                            <p className="mt-1 font-mono text-[10px] text-emerald-300">
+                            <p className="mt-1 font-mono text-[10px] text-[#0F766E]">
                               Réf. demande : {forgotResult.requestId}
                             </p>
                           )}
@@ -500,7 +500,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[40px] px-3.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center justify-center transition"
+                          className="min-h-[40px] px-3.5 rounded-full bg-[#E9FBF7] hover:bg-[#D2F7EE] border border-[#0D9488]/30 text-[#0F766E] text-xs font-bold inline-flex items-center justify-center transition"
                         >
                           WhatsApp Support
                         </a>
@@ -516,7 +516,7 @@ export const PartnerPrivateStudioLoginCard: React.FC<PartnerPrivateStudioLoginCa
                         className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-[#E5B84B]/55 to-[#E5B84B]/80"
                       />
                       <span className="text-[10px] font-bold tracking-[0.24em] uppercase">
-                        <span className="text-white">DROP</span>{' '}
+                        <span className="text-[#08051B]">DROP</span>{' '}
                         <span className="text-[#EAB94B]">BUSINESS</span>
                       </span>
                       <span

@@ -84,18 +84,18 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
       data-testid="react-studio-track-topic-modal"
       className="fixed inset-0 z-[180] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#101216] border border-white/[0.12] overflow-hidden flex flex-col max-h-[86dvh] shadow-2xl">
+      <div className="w-full max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#EEF0F8] border border-[#D5DAEE] overflow-hidden flex flex-col max-h-[86dvh] shadow-2xl">
         {/* En-tête */}
-        <div className="px-4 pt-4 pb-3 border-b border-white/[0.08] flex items-center justify-between gap-3">
+        <div className="px-4 pt-4 pb-3 border-b border-[#E2E5F1] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-7 h-7 rounded-full bg-white text-[#080A0F] text-xs font-black flex items-center justify-center shrink-0">
               <Music2 className="w-4 h-4 text-[#EF233C]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-white truncate">
+              <h2 className="text-sm font-extrabold text-[#08051B] truncate">
                 Son ou sujet du React.
               </h2>
-              <p className="text-[11px] text-[#9CA3B8] truncate">
+              <p className="text-[11px] text-[#3F445C] truncate">
                 Choisis un titre DROP ou lance un débat libre
               </p>
             </div>
@@ -104,7 +104,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
             type="button"
             onClick={onClose}
             aria-label="Fermer le sélecteur"
-            className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-white flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[#08051B] flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -112,7 +112,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
 
         {/* Bascule Morceau / Sujet libre */}
         <div className="px-4 pt-3">
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#171A21] border border-white/[0.07]">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#EEF0F8] border border-[#E2E5F1]">
             <button
               type="button"
               data-testid="react-picker-tab-track"
@@ -120,7 +120,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TRACK'
                   ? 'bg-white text-[#080A0F]'
-                  : 'text-[#A3A9BA] hover:text-white'
+                  : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <Music2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -133,7 +133,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
               className={`min-h-[38px] rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
                 tab === 'TOPIC'
                   ? 'bg-white text-[#080A0F]'
-                  : 'text-[#A3A9BA] hover:text-white'
+                  : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
@@ -146,7 +146,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
           <div className="p-4 flex-1 min-h-0 flex flex-col gap-3">
             {/* Barre de recherche identique à la planche */}
             <div className="relative">
-              <Search className="w-4 h-4 text-[#8E95A8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#5E6582] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={query}
@@ -154,14 +154,14 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                 placeholder="Rechercher un morceau..."
                 aria-label="Rechercher un morceau"
                 data-testid="react-track-search-input"
-                className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#1A1D24] border border-white/[0.08] text-sm text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+                className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-sm text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#22E545]"
               />
             </div>
 
             {/* Liste des morceaux avec sélection verte nette */}
             <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pr-0.5">
               {trackTargets.length === 0 ? (
-                <p className="text-center text-xs text-[#8E95A8] py-8">
+                <p className="text-center text-xs text-[#5E6582] py-8">
                   Aucun morceau trouvé pour « {query} ».
                 </p>
               ) : (
@@ -180,8 +180,8 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                       data-testid={`react-track-option-${item.trackId || item.title}`}
                       className={`rounded-2xl p-2.5 border transition flex items-center gap-3 ${
                         isSelected
-                          ? 'bg-white/[0.08] border-[#E5B857]'
-                          : 'bg-[#15181F] border-white/[0.07] hover:border-white/[0.16]'
+                          ? 'bg-[#EEF0F8] border-[#E5B857]'
+                          : 'bg-[#EEF0F8] border-[#E2E5F1] hover:border-[#5448EE]/45'
                       }`}
                     >
                       {/* Bouton pré-écoute Drop */}
@@ -192,7 +192,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                           onPreviewTargetDrop?.(item);
                         }}
                         aria-label={isPreviewing ? `Pause ${item.title}` : `Écouter le Drop de ${item.title}`}
-                        className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-white/10 group cursor-pointer"
+                        className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1] group cursor-pointer"
                       >
                         <CoverArtwork
                           artworkType={item.artworkType}
@@ -225,10 +225,10 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                         className="flex-1 min-w-0 text-left flex items-center justify-between gap-2 cursor-pointer py-1"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-extrabold text-white truncate">
+                          <p className="text-sm font-extrabold text-[#3F445C] truncate">
                             {item.title}
                           </p>
-                          <p className="text-xs text-[#9CA3B8] truncate">
+                          <p className="text-xs text-[#3F445C] truncate">
                             {item.entityName} · {formatDurationMmSs(lookup?.dropDuration ? 210 : 185)}
                           </p>
                         </div>
@@ -237,7 +237,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                           className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition ${
                             isSelected
                               ? 'bg-[#E5B857] border-[#E5B857] text-[#080A0F]'
-                              : 'border-white/25 text-transparent'
+                              : 'border-[#CBD0E4] text-transparent'
                           }`}
                         >
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -254,7 +254,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
             <div className="space-y-1.5">
               <label
                 htmlFor="react-topic-title-input"
-                className="text-xs font-bold text-[#CBD5E1]"
+                className="text-xs font-bold text-[#2E2A68]"
               >
                 Quel est le sujet de ton React ?
               </label>
@@ -266,12 +266,12 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                 value={topicTitle}
                 onChange={(e) => setTopicTitle(e.target.value)}
                 placeholder="Ex. Le meilleur couplet rap gabonais de 2026 ?"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#1A1D24] border border-white/[0.1] text-sm text-white placeholder-[#7C8496] focus:outline-none focus:border-[#22E545]"
+                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-sm text-[#08051B] placeholder-[#7A829E] focus:outline-none focus:border-[#22E545]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-xs font-bold text-[#CBD5E1]">Catégorie</span>
+              <span className="text-xs font-bold text-[#2E2A68]">Catégorie</span>
               <div className="flex flex-wrap gap-1.5">
                 {['Débat', 'Actu Musique', 'Top 5', 'Décryptage', 'Anecdote Studio'].map((cat) => (
                   <button
@@ -281,7 +281,7 @@ export const ReactStudioTrackAndTopicModal: React.FC<ReactStudioTrackAndTopicMod
                     className={`px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
                       topicTag === cat
                         ? 'bg-[#22E545] border-[#22E545] text-[#051808]'
-                        : 'bg-[#171A21] border-white/10 text-[#CBD5E1] hover:text-white'
+                        : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#2E2A68] hover:text-[#08051B]'
                     }`}
                   >
                     {cat}

@@ -130,37 +130,37 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
 
   return (
     <section className="space-y-5" aria-label="Gestion Multi-Artistes du Label">
-      <div className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-1.5">
-        <div className="inline-flex items-center gap-2 text-xs font-bold text-amber-300">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-1.5">
+        <div className="inline-flex items-center gap-2 text-xs font-bold text-[#B45309]">
           <Users className="w-4 h-4" aria-hidden="true" />
           <span>Roster Multi-Artistes — {labelName}</span>
         </div>
-        <h2 className="text-lg font-black text-white">
+        <h2 className="text-lg font-black text-[#08051B]">
           Pilotez plusieurs artistes depuis un seul espace Label / Maison de Disque
         </h2>
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-xs text-[#3F445C]">
           Ajoutez tous les artistes produits par votre structure, suivez leurs écoutes réelles et soumettez leurs titres sur DROP avec la bonne répartition de droits.
         </p>
       </div>
 
       <form
         onSubmit={handleAddArtist}
-        className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-5 space-y-4"
+        className="rounded-2xl bg-white border border-[#E2E5F1] p-5 space-y-4"
       >
-        <h3 className="text-sm font-extrabold text-white flex items-center gap-2">
-          <Plus className="w-4 h-4 text-[#DE1B34]" aria-hidden="true" />
+        <h3 className="text-sm font-extrabold text-[#2E2A68] flex items-center gap-2">
+          <Plus className="w-4 h-4 text-[#5448EE]" aria-hidden="true" />
           <span>Ajouter un artiste au roster</span>
         </h3>
 
         {errorMsg && (
-          <div role="alert" className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
+          <div role="alert" className="p-3 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-xs text-[#BE1847]">
             {errorMsg}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1">
-            <label htmlFor={nameId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={nameId} className="block text-xs font-bold text-[#2E2A68]">
               Nom de l’artiste
             </label>
             <input
@@ -170,11 +170,11 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
               value={artistName}
               onChange={(e) => setArtistName(e.target.value)}
               placeholder="Ex : Eboloko, Koba 241..."
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor={splitId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={splitId} className="block text-xs font-bold text-[#2E2A68]">
               Part artiste interne (%)
             </label>
             <input
@@ -184,11 +184,11 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
               max={100}
               value={royaltySplitPct}
               onChange={(e) => setRoyaltySplitPct(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor={statusId} className="block text-xs font-bold text-[#CBD5E1]">
+            <label htmlFor={statusId} className="block text-xs font-bold text-[#2E2A68]">
               Statut contractuel
             </label>
             <select
@@ -197,7 +197,7 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
               onChange={(e) =>
                 setContractStatus(e.target.value as 'ACTIVE' | 'DEVELOPMENT' | 'ARCHIVED')
               }
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+              className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
             >
               <option value="ACTIVE">Contrat actif</option>
               <option value="DEVELOPMENT">En développement</option>
@@ -207,7 +207,7 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
         </div>
 
         <div className="space-y-1">
-          <label htmlFor={bioId} className="block text-xs font-bold text-[#CBD5E1]">
+          <label htmlFor={bioId} className="block text-xs font-bold text-[#2E2A68]">
             Présentation / univers artistique (optionnel)
           </label>
           <input
@@ -216,14 +216,14 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
             value={stageBio}
             onChange={(e) => setStageBio(e.target.value)}
             placeholder="Style musical, projets en préparation, infos booking..."
-            className="w-full min-h-[42px] px-3 rounded-xl bg-[#07090F] border border-white/15 text-xs text-white"
+            className="w-full min-h-[42px] px-3 rounded-xl bg-[#EEF0F8] border border-[#D5DAEE] text-xs text-[#08051B]"
           />
         </div>
 
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-[44px] px-5 rounded-xl bg-[#DE1B34] hover:bg-[#c5172e] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
+          className="min-h-[44px] px-5 rounded-xl bg-[#5448EE] hover:bg-[#4336DF] text-white text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition disabled:opacity-50"
         >
           {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
           <span>Enregistrer dans mon roster</span>
@@ -234,7 +234,7 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
       {loading ? (
         <CardsGridSkeleton count={4} label="Chargement du roster multi-artistes..." />
       ) : artists.length === 0 ? (
-        <div className="p-8 rounded-2xl bg-[#0D1018] border border-dashed border-white/15 text-center text-xs text-[#94A3B8]">
+        <div className="p-8 rounded-2xl bg-white border border-dashed border-[#D5DAEE] text-center text-xs text-[#5E6582]">
           Aucun artiste enregistré dans votre roster pour le moment. Ajoutez vos artistes ci-dessus pour centraliser leurs catalogues et revenus.
         </div>
       ) : (
@@ -250,14 +250,14 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
             return (
               <article
                 key={a.id}
-                className="rounded-2xl bg-[#0D1018] border border-white/[0.08] p-4 flex flex-col justify-between gap-3"
+                className="rounded-2xl bg-white border border-[#E2E5F1] p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="text-sm font-black text-white">{a.artistName}</h4>
-                      <p className="text-[11px] text-[#94A3B8]">
-                        Part artiste : <strong className="text-emerald-300">{a.royaltySplitPct}%</strong> • Ajouté le{' '}
+                      <h4 className="text-sm font-black text-[#2E2A68]">{a.artistName}</h4>
+                      <p className="text-[11px] text-[#3F445C]">
+                        Part artiste : <strong className="text-[#0F766E]">{a.royaltySplitPct}%</strong> • Ajouté le{' '}
                         {new Date(a.createdAtIso).toLocaleDateString('fr-FR')}
                       </p>
                     </div>
@@ -265,31 +265,31 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
                       {st.label}
                     </span>
                   </div>
-                  {a.stageBio && <p className="text-xs text-[#CBD5E1]">{a.stageBio}</p>}
+                  {a.stageBio && <p className="text-xs text-[#3F445C]">{a.stageBio}</p>}
                   <div className="grid grid-cols-3 gap-2 text-[11px]">
-                    <div className="p-2 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                      <span className="text-[#8A93A8] block text-[10px]">Titres DROP</span>
-                      <strong className="text-white tabular-nums">{matchingTracks.length}</strong>
+                    <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                      <span className="text-[#5E6582] block text-[10px]">Titres DROP</span>
+                      <strong className="text-[#08051B] tabular-nums">{matchingTracks.length}</strong>
                     </div>
-                    <div className="p-2 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                      <span className="text-[#8A93A8] block text-[10px]">Streams réels</span>
-                      <strong className="text-sky-300 tabular-nums">{totalStreams}</strong>
+                    <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                      <span className="text-[#5E6582] block text-[10px]">Streams réels</span>
+                      <strong className="text-[#0369A1] tabular-nums">{totalStreams}</strong>
                     </div>
-                    <div className="p-2 rounded-xl bg-[#07090F] border border-white/[0.06]">
-                      <span className="text-[#8A93A8] block text-[10px]">Net FCFA</span>
-                      <strong className="text-amber-300 tabular-nums">
+                    <div className="p-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1]">
+                      <span className="text-[#5E6582] block text-[10px]">Net FCFA</span>
+                      <strong className="text-[#B45309] tabular-nums">
                         {totalNet.toLocaleString('fr-FR')} F
                       </strong>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E2E5F1]">
                   {onQuickSubmitForArtist ? (
                     <button
                       type="button"
                       onClick={() => onQuickSubmitForArtist(a.artistName)}
-                      className="min-h-[36px] px-3 rounded-xl bg-white/[0.07] hover:bg-[#DE1B34] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#EEF0F8] hover:bg-[#5448EE] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
                     >
                       <UploadCloud className="w-3.5 h-3.5" />
                       <span>Soumettre un titre</span>
@@ -302,7 +302,7 @@ export const LabelRosterManager: React.FC<LabelRosterManagerProps> = ({
                     disabled={deletingId === a.id}
                     onClick={() => void handleRemove(a)}
                     aria-label={`Retirer ${a.artistName} du roster`}
-                    className="min-w-[36px] min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-[#94A3B8] hover:text-rose-300 flex items-center justify-center cursor-pointer transition"
+                    className="min-w-[36px] min-h-[36px] rounded-xl bg-[#F4F5FA] hover:bg-[#FFF0F4] text-[#5E6582] hover:text-[#BE1847] flex items-center justify-center cursor-pointer transition"
                   >
                     {deletingId === a.id ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

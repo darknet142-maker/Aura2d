@@ -1197,7 +1197,7 @@ export function App() {
 
   if (publicLegalDocId) {
     return (
-      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-y-auto">
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#F4F5FA] text-[#08051B] overflow-y-auto">
         <FeatureErrorBoundary scopeLabel="Documents légaux DROP">
           <Suspense
             fallback={
@@ -1217,7 +1217,7 @@ export function App() {
 
   if (isBugadaPortalRoute) {
     return (
-      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#F4F5FA] text-[#08051B] overflow-x-hidden">
         <FeatureErrorBoundary scopeLabel="Portail Exclusif BUGADA × DROP">
           <Suspense
             fallback={
@@ -1237,7 +1237,7 @@ export function App() {
 
   if (partnerStudioSlug) {
     return (
-      <div className="min-h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-x-hidden">
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#F4F5FA] text-[#08051B] overflow-x-hidden">
         <FeatureErrorBoundary scopeLabel="Espace Partenaire Artiste / Label DROP">
           <Suspense
             fallback={
@@ -1256,11 +1256,11 @@ export function App() {
   }
 
   return (
-    <div className="relative h-[100dvh] w-full max-w-full bg-[#080A0F] text-[#F5F2EB] overflow-hidden flex flex-col">
+    <div className="relative h-[100dvh] w-full max-w-full bg-[#F4F5FA] text-[#08051B] overflow-hidden flex flex-col">
       {/* Skip-link WCAG 2.2 AA */}
       <a
         href="#app-viewport"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#DE1B34] focus:text-[#F5F2EB] focus:text-xs focus:font-bold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#5448EE] focus:text-white focus:text-xs focus:font-bold"
       >
         Aller au contenu principal
       </a>

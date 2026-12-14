@@ -45,13 +45,13 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* 1. Barres de Sélection et Recherche */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0D1017] border border-white/[0.08] shadow-[0_14px_34px_-12px_rgba(6,8,14,0.88)]">
-        <div className="flex items-center gap-1.5 bg-[#07090E] p-1 rounded-xl border border-white/10 text-xs font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-[#E2E5F1] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
+        <div className="flex items-center gap-1.5 bg-[#EEF0F8] p-1 rounded-xl border border-[#E2E5F1] text-xs font-mono">
           <button
             type="button"
             onClick={() => { setScope('ARTIST'); setSelectedEntityName(''); }}
             className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
-              scope === 'ARTIST' ? 'bg-[#DE1B34] text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+              scope === 'ARTIST' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <User className="w-3.5 h-3.5" />
@@ -61,7 +61,7 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
             type="button"
             onClick={() => { setScope('LABEL'); setSelectedEntityName(''); }}
             className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
-              scope === 'LABEL' ? 'bg-[#DE1B34] text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+              scope === 'LABEL' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <Building2 className="w-3.5 h-3.5" />
@@ -71,7 +71,7 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
             type="button"
             onClick={() => { setScope('ALBUM'); setSelectedEntityName(''); }}
             className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer transition ${
-              scope === 'ALBUM' ? 'bg-[#DE1B34] text-white shadow-sm' : 'text-[#A3A9BA] hover:text-white'
+              scope === 'ALBUM' ? 'bg-[#5448EE] text-white shadow-sm' : 'text-[#5E6582] hover:text-[#08051B]'
             }`}
           >
             <Disc className="w-3.5 h-3.5" />
@@ -79,14 +79,14 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
           </button>
         </div>
 
-        <div className="flex items-center gap-2 flex-1 max-w-xs bg-[#07090E] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-[#F8FAFC]">
-          <Search className="w-3.5 h-3.5 text-[#A3A9BA]" />
+        <div className="flex items-center gap-2 flex-1 max-w-xs bg-[#EEF0F8] border border-[#E2E5F1] rounded-xl px-2.5 py-1.5 text-xs text-[#08051B]">
+          <Search className="w-3.5 h-3.5 text-[#5E6582]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Rechercher un ${scope === 'ARTIST' ? 'artiste' : scope === 'LABEL' ? 'label' : 'album'}...`}
-            className="bg-transparent outline-none text-xs text-[#F8FAFC] placeholder:text-[#A3A9BA]/60 w-full"
+            className="bg-transparent outline-none text-xs text-[#08051B] placeholder:text-[#5E6582]/60 w-full"
           />
         </div>
       </div>
@@ -100,8 +100,8 @@ export const EntityFinancialExplorer: React.FC<EntityFinancialExplorerProps> = (
             onClick={() => setSelectedEntityName(e.name)}
             className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold shrink-0 cursor-pointer transition ${
               (activeEntity?.name === e.name)
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                : 'bg-[#0D1017] text-[#A3A9BA] hover:text-white border border-white/[0.06]'
+                ? 'bg-[#E9FBF7] text-[#0F766E] border border-[#0D9488]/30 shadow-sm'
+                : 'bg-white text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
             }`}
           >
             {e.name} ({e.tracks.length})

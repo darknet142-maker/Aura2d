@@ -66,31 +66,31 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10.5px] font-mono text-[#A3A9BA] block">Tempo Moyen Catalogue</span>
-          <strong className="text-base font-mono font-extrabold text-amber-300 mt-0.5 block">{stats.avgBpm} BPM</strong>
+        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10.5px] font-mono text-[#5E6582] block">Tempo Moyen Catalogue</span>
+          <strong className="text-base font-mono font-extrabold text-[#B45309] mt-0.5 block">{stats.avgBpm} BPM</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10.5px] font-mono text-[#A3A9BA] block">Confiance Moyenne DSP</span>
-          <strong className="text-base font-mono font-extrabold text-emerald-300 mt-0.5 block">{stats.avgConfidencePct}%</strong>
+        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10.5px] font-mono text-[#5E6582] block">Confiance Moyenne DSP</span>
+          <strong className="text-base font-mono font-extrabold text-[#0F766E] mt-0.5 block">{stats.avgConfidencePct}%</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10.5px] font-mono text-[#A3A9BA] block">Énergie Broadcast Moy.</span>
-          <strong className="text-base font-mono font-extrabold text-[#F8FAFC] mt-0.5 block">{stats.avgEnergyPct}% (-14 LUFS)</strong>
+        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10.5px] font-mono text-[#5E6582] block">Énergie Broadcast Moy.</span>
+          <strong className="text-base font-mono font-extrabold text-[#08051B] mt-0.5 block">{stats.avgEnergyPct}% (-14 LUFS)</strong>
         </div>
-        <div className="p-3 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-          <span className="text-[10.5px] font-mono text-[#A3A9BA] block">À Vérifier Humainement</span>
-          <strong className="text-base font-mono font-extrabold text-rose-300 mt-0.5 block">{stats.reviewCount} piste(s)</strong>
+        <div className="p-3 rounded-2xl bg-white border border-[#E2E5F1]">
+          <span className="text-[10.5px] font-mono text-[#5E6582] block">À Vérifier Humainement</span>
+          <strong className="text-base font-mono font-extrabold text-[#BE1847] mt-0.5 block">{stats.reviewCount} piste(s)</strong>
         </div>
       </div>
 
       <RhythmBenchmarkMatrixCard />
 
-      <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-[#E2E5F1] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Disc className="w-4 h-4 text-[#DE1B34] shrink-0" />
-            <h3 className="text-xs sm:text-sm font-extrabold text-[#F8FAFC] truncate">
+            <Disc className="w-4 h-4 text-[#5448EE] shrink-0" />
+            <h3 className="text-xs sm:text-sm font-extrabold text-[#2E2A68] truncate">
               Cartographie BPM, Camelot, Intro/Outro &amp; Confiance ({filteredRows.length})
             </h3>
           </div>
@@ -101,7 +101,7 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
                 type="button"
                 onClick={() => setTempoBucketFilter(f.id)}
                 className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold border cursor-pointer ${
-                  tempoBucketFilter === f.id ? 'bg-[#DE1B34] border-[#DE1B34] text-[#F8FAFC]' : 'bg-[#080A0F] border-white/10 text-[#A3A9BA] hover:text-[#F8FAFC]'
+                  tempoBucketFilter === f.id ? 'bg-[#5448EE] border-[#5448EE] text-white' : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 {f.label}
@@ -111,30 +111,30 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
         </div>
 
         {filteredRows.length === 0 ? (
-          <div className="p-5 rounded-xl bg-[#080A0F] border border-white/[0.06] text-center space-y-2">
-            <p className="text-xs font-bold text-[#F8FAFC]">Aucune piste dans ce segment de tempo ou de statut.</p>
-            <button type="button" onClick={() => setTempoBucketFilter('ALL')} className="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-[#F8FAFC] cursor-pointer">
+          <div className="p-5 rounded-xl bg-[#F4F5FA] border border-[#E2E5F1] text-center space-y-2">
+            <p className="text-xs font-bold text-[#3F445C]">Aucune piste dans ce segment de tempo ou de statut.</p>
+            <button type="button" onClick={() => setTempoBucketFilter('ALL')} className="px-3 py-1.5 rounded-xl bg-[#EEF0F8] text-xs font-bold text-[#08051B] cursor-pointer">
               Réinitialiser le filtre
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {filteredRows.map(({ track, analysis }) => (
-              <div key={track.id} onClick={() => onSelectTrack(track.id)} className="p-2.5 rounded-xl bg-[#080A0F] hover:bg-[#121722] border border-white/[0.07] flex items-center justify-between gap-2.5 cursor-pointer min-w-0">
+              <div key={track.id} onClick={() => onSelectTrack(track.id)} className="p-2.5 rounded-xl bg-[#F4F5FA] hover:bg-[#E4E7F4] border border-[#E2E5F1] flex items-center justify-between gap-2.5 cursor-pointer min-w-0">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-bold text-[#F8FAFC] truncate">{track.title}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[9.5px] font-mono text-[#A3A9BA] shrink-0">{track.category}</span>
+                    <span className="text-xs font-bold text-[#08051B] truncate">{track.title}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[9.5px] font-mono text-[#5E6582] shrink-0">{track.category}</span>
                   </div>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); onSelectArtist(track.artist); }} className="text-[11px] text-amber-300 hover:underline truncate block max-w-full">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); onSelectArtist(track.artist); }} className="text-[11px] text-[#B45309] hover:underline truncate block max-w-full">
                     {track.artist}
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5 font-mono text-[10.5px] shrink-0">
-                  <span className="px-2 py-0.5 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 font-bold">{analysis.confirmedBpm ?? analysis.detectedBpm ?? '—'} BPM</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 font-bold">{analysis.camelotKey || '8A'}</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold flex items-center gap-1">
-                    {analysis.analysisStatus === 'completed' ? <CheckCircle2 className="w-3 h-3" /> : <Activity className="w-3 h-3 text-amber-300" />}
+                  <span className="px-2 py-0.5 rounded-lg bg-[#FEF6E4] border border-[#F59E0B]/40 text-[#B45309] font-bold">{analysis.confirmedBpm ?? analysis.detectedBpm ?? '—'} BPM</span>
+                  <span className="px-2 py-0.5 rounded-lg bg-cyan-400/15 border border-cyan-400/30 text-[#0284C7] font-bold">{analysis.camelotKey || '8A'}</span>
+                  <span className="px-2 py-0.5 rounded-lg bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] font-bold flex items-center gap-1">
+                    {analysis.analysisStatus === 'completed' ? <CheckCircle2 className="w-3 h-3" /> : <Activity className="w-3 h-3 text-[#B45309]" />}
                     {Math.round((analysis.bpmConfidence ?? 0.9) * 100)}%
                   </span>
                 </div>

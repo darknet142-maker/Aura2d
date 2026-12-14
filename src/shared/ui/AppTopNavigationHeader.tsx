@@ -38,7 +38,7 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
       variants={SUBTLE_ENTRANCE_VARIANTS}
       initial="hidden"
       animate="visible"
-      className="relative z-30 w-full flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-white/[0.08] bg-[#080A0F]/95 backdrop-blur-lg shrink-0"
+      className="relative z-30 w-full flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-[#E2E5F1] bg-[#F4F5FA]/95 backdrop-blur-lg shrink-0"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <motion.button
@@ -61,7 +61,7 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
             transition={SPRING_SNAPPY}
             onClick={() => setAppView('PLAYER')}
             aria-label={`En lecture : ${currentTrack.title}. Revenir au lecteur`}
-            className="min-h-[36px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#DE1B34]/15 border border-[#DE1B34]/35 text-xs text-[#FF6B7E] min-w-0 max-w-[160px] sm:max-w-[240px]"
+            className="min-h-[36px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EEECFD] border border-[#5448EE]/35 text-xs text-[#FF6B7E] min-w-0 max-w-[160px] sm:max-w-[240px]"
           >
             <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate font-medium">{currentTrack.title}</span>
@@ -74,11 +74,11 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
           type="button"
           onClick={onOpenNotifications}
           aria-label={`Centre de notifications (${unreadNotificationsCount} non lues)`}
-          className="relative min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 border bg-[#0D1017] hover:bg-[#131824] border-white/[0.1] text-[#F5F2EB]"
+          className="relative min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 border bg-white hover:bg-[#EEF0F8] border-[#D5DAEE] text-[#08051B]"
         >
-          <Bell className="w-4 h-4 text-amber-300" aria-hidden="true" />
+          <Bell className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
           {unreadNotificationsCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-[#DE1B34] text-[#F5F2EB] text-[11px] font-bold">
+            <span className="px-1.5 py-0.5 rounded-full bg-[#5448EE] text-white text-[11px] font-bold">
               {unreadNotificationsCount}
             </span>
           )}
@@ -89,8 +89,8 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
           aria-label={syncSnapshot.isOnline ? 'En ligne' : 'Mode hors-ligne'}
           className={`min-h-[36px] px-2.5 rounded-xl text-xs flex items-center gap-1.5 border ${
             syncSnapshot.isOnline
-              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/35'
-              : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+              ? 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
+              : 'bg-[#FEF6E4] text-[#B45309] border-[#F59E0B]/40'
           }`}
         >
           {syncSnapshot.isOnline ? (
@@ -106,8 +106,8 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
         <div
           className={`hidden md:flex min-h-[36px] px-2.5 rounded-xl text-xs items-center gap-1.5 border ${
             isRealtimeConnected
-              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/35'
-              : 'bg-[#0D1017] text-[#A3A9BA] border-white/[0.1]'
+              ? 'bg-[#E9FBF7] text-[#0F766E] border-[#0D9488]/30'
+              : 'bg-white text-[#5E6582] border-[#D5DAEE]'
           }`}
         >
           <span
@@ -119,13 +119,13 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
           <span>{isRealtimeConnected ? 'Temps Réel' : 'Local'}</span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#0D1017] p-1 rounded-xl border border-white/[0.08]">
+        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E2E5F1]">
           <button
             type="button"
             onClick={() => setAppView('PLAYER')}
             aria-label="Lecteur audio"
             title="Lecteur"
-            className="min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-lg text-xs font-medium text-[#A3A9BA] hover:text-[#F5F2EB] flex items-center justify-center gap-1.5"
+            className="min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-lg text-xs font-medium text-[#5E6582] hover:text-[#08051B] flex items-center justify-center gap-1.5"
           >
             <Music className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Lecteur</span>
@@ -141,7 +141,7 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
               className={`min-h-[36px] min-w-[36px] px-2 sm:px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 ${
                 appView === 'ADMIN'
                   ? 'bg-emerald-500 text-[#080A0F] font-semibold'
-                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
+                  : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <Shield className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
@@ -154,7 +154,7 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
               type="button"
               onClick={onLogout}
               aria-label="Se déconnecter"
-              className="min-h-[36px] min-w-[36px] px-2 rounded-lg text-xs font-medium flex items-center justify-center text-[#A3A9BA] hover:text-[#F5F2EB]"
+              className="min-h-[36px] min-w-[36px] px-2 rounded-lg text-xs font-medium flex items-center justify-center text-[#5E6582] hover:text-[#08051B]"
             >
               <LogOut className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -165,8 +165,8 @@ export const AppTopNavigationHeader: React.FC<AppTopNavigationHeaderProps> = ({
               aria-label="Connexion ou inscription"
               className={`min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-xs font-medium flex items-center gap-1 ${
                 appView === 'AUTH'
-                  ? 'bg-white/15 text-[#F5F2EB]'
-                  : 'text-[#A3A9BA] hover:text-[#F5F2EB]'
+                  ? 'bg-[#E4E7F4] text-[#08051B]'
+                  : 'text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />

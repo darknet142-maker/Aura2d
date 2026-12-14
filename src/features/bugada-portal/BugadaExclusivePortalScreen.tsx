@@ -450,23 +450,23 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
   // 1. ÉCRAN DE CONNEXION SÉCURISÉ BUGADA
   if (!token || !dashboard) {
     return (
-      <main className="min-h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md rounded-[28px] bg-[#0D1018] border border-emerald-400/25 shadow-[0_24px_60px_rgba(3,5,12,0.88)] p-6 sm:p-8 space-y-6">
+      <main className="min-h-[100dvh] w-full bg-[#EEF0F8] text-[#08051B] flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md rounded-[28px] bg-white border border-[#0D9488]/30 shadow-[0_24px_60px_rgba(3,5,12,0.88)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Landmark className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-              <span className="text-xs font-black tracking-wider uppercase text-emerald-300">
+              <Landmark className="w-5 h-5 text-[#0D9488]" aria-hidden="true" />
+              <span className="text-xs font-black tracking-wider uppercase text-[#0F766E]">
                 BUGADA × DROP
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10.5px] font-bold text-emerald-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[10.5px] font-bold text-[#0F766E]">
               <Lock className="w-3 h-3" /> Accès Institutionnel
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-2xl font-black text-white">Portail Exclusif BUGADA</h1>
-            <p className="text-xs text-[#A3A9BA] leading-relaxed">
+            <h1 className="text-2xl font-black text-[#08051B]">Portail Exclusif BUGADA</h1>
+            <p className="text-xs text-[#3F445C] leading-relaxed">
               Bureau Gabonais du Droit d’Auteur et des Droits Voisins · Conformité Ordonnance n°0011/PR/2024. Supervision certifiée des œuvres, membres affiliés, répartitions et bordereaux (données 100 % anonymisées).
             </p>
           </div>
@@ -474,7 +474,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           {loginError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200 font-semibold"
+              className="p-3 rounded-xl bg-[#FFF0F4] border border-[#FF4775]/40 text-xs text-[#BE1847] font-semibold"
             >
               {loginError}
             </div>
@@ -482,19 +482,19 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Code d’accès BUGADA</span>
+              <span className="text-xs font-semibold text-[#2E2A68]">Code d’accès BUGADA</span>
               <input
                 type="text"
                 required
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
                 placeholder="ex. BUGADA-DIR-01"
-                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#080B12] border border-white/15 focus:border-emerald-400 text-sm text-white uppercase outline-none"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#F4F5FA] border border-[#D5DAEE] focus:border-emerald-400 text-sm text-[#08051B] uppercase outline-none"
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-[#CBD5E1]">Mot de passe sécurisé</span>
+              <span className="text-xs font-semibold text-[#2E2A68]">Mot de passe sécurisé</span>
               <div className="relative">
                 <input
                   type={showPwd ? 'text' : 'password'}
@@ -502,13 +502,13 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mot de passe fourni par la Direction DROP"
-                  className="w-full min-h-[46px] pl-3.5 pr-11 rounded-xl bg-[#080B12] border border-white/15 focus:border-emerald-400 text-sm text-white outline-none"
+                  className="w-full min-h-[46px] pl-3.5 pr-11 rounded-xl bg-[#F4F5FA] border border-[#D5DAEE] focus:border-emerald-400 text-sm text-[#08051B] outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
                   aria-label={showPwd ? 'Masquer' : 'Afficher'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#9AA2B5] hover:text-white flex items-center justify-center cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-[#5E6582] hover:text-[#08051B] flex items-center justify-center cursor-pointer"
                 >
                   {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -525,7 +525,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
             </button>
           </form>
 
-          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-center gap-2 text-[11px] text-[#8C93A6]">
+          <div className="pt-3 border-t border-[#E2E5F1] flex items-center justify-center gap-2 text-[11px] text-[#5E6582]">
             <DropOfficialLogo className="h-3.5 w-auto" />
             <span>une entité de Mmedia Universe</span>
           </div>
@@ -538,23 +538,23 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
   const { executiveKpis: kpi } = dashboard;
 
   return (
-    <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#07090F] text-[#F5F2EB] flex flex-col overflow-hidden">
+    <div className="min-h-[100dvh] h-[100dvh] w-full bg-[#EEF0F8] text-[#08051B] flex flex-col overflow-hidden">
       {/* En-tête Institutionnel */}
-      <header className="shrink-0 border-b border-white/[0.08] bg-[#0B0E17] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="shrink-0 border-b border-[#E2E5F1] bg-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
-            <Landmark className="w-5 h-5 text-emerald-400" />
+          <div className="w-9 h-9 rounded-xl bg-[#E9FBF7] border border-[#0D9488]/30 flex items-center justify-center shrink-0">
+            <Landmark className="w-5 h-5 text-[#0D9488]" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-base font-black text-white">
+              <h1 className="text-sm sm:text-base font-black text-[#08051B]">
                 Portail Institutionnel BUGADA × DROP
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold text-emerald-300">
+              <span className="px-2 py-0.5 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[10px] font-bold text-[#0F766E]">
                 100 % Anonymisé · Zéro compte auditeur exposé
               </span>
             </div>
-            <p className="text-[11px] text-[#9AA2B5] truncate">
+            <p className="text-[11px] text-[#5E6582] truncate">
               {dashboard.officer.officerName} · {dashboard.officer.officerRole} · {dashboard.legalFramework}
             </p>
           </div>
@@ -565,7 +565,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
             type="button"
             onClick={() => void loadDashboard(false)}
             disabled={loading}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-xs font-bold text-[#08051B] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Actualiser</span>
@@ -573,7 +573,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleExportWorksCsv}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-xs font-bold text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/40 text-xs font-bold text-[#B45309] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Feuille CSV</span>
@@ -581,7 +581,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-xs font-bold text-rose-200 inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#FFF0F4] hover:bg-[#FFE0E9] border border-[#FF4775]/40 text-xs font-bold text-[#BE1847] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Quitter</span>
@@ -592,7 +592,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
       {/* Navigation 5 Onglets */}
       <nav
         aria-label="Navigation portail BUGADA"
-        className="shrink-0 border-b border-white/[0.08] bg-[#090C14] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
+        className="shrink-0 border-b border-[#E2E5F1] bg-[#F4F5FA] px-4 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto"
       >
         {(
           [
@@ -625,7 +625,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 shrink-0 cursor-pointer transition ${
                 active
                   ? 'bg-emerald-500 text-[#07090F]'
-                  : 'bg-white/[0.04] hover:bg-white/[0.09] text-[#A3A9BA] hover:text-white border border-white/[0.06]'
+                  : 'bg-[#F4F5FA] hover:bg-[#E4E7F4] text-[#5E6582] hover:text-[#08051B] border border-[#E2E5F1]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -642,13 +642,13 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
             <div
               role="status"
               aria-live="polite"
-              className="px-4 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs text-emerald-200 flex items-center justify-between gap-2"
+              className="px-4 py-2.5 rounded-2xl bg-[#E9FBF7] border border-[#0D9488]/30 text-xs text-[#0F766E] flex items-center justify-between gap-2"
             >
               <span>{notice}</span>
               <button
                 type="button"
                 onClick={() => setNotice(null)}
-                className="font-bold text-emerald-300 hover:text-white cursor-pointer"
+                className="font-bold text-[#0F766E] hover:text-[#08051B] cursor-pointer"
               >
                 Fermer
               </button>
@@ -658,30 +658,30 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           {/* 1. VUE EXÉCUTIVE & LIVE */}
           {activeTab === 'EXECUTIVE' && (
             <div className="space-y-5">
-              <section className="p-5 rounded-3xl bg-[#0D1017] border border-emerald-500/25 flex flex-wrap items-center justify-between gap-4">
+              <section className="p-5 rounded-3xl bg-white border border-[#0D9488]/30 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <PresenceIndicatorLed isOnline={kpi.currentLiveListenersTotal > 0} showLabel />
-                    <span className="text-[11px] font-mono text-emerald-300">
+                    <span className="text-[11px] font-mono text-[#0F766E]">
                       Diffusion en direct sur le répertoire suivi BUGADA
                     </span>
                   </div>
                   <div className="flex items-baseline gap-3">
-                    <strong className="text-4xl font-black text-white tabular-nums">
+                    <strong className="text-4xl font-black text-[#08051B] tabular-nums">
                       {formatCompactCount(kpi.currentLiveListenersTotal)}
                     </strong>
-                    <span className="text-sm font-bold text-[#CBD5E1]">
+                    <span className="text-sm font-bold text-[#2E2A68]">
                       écoutes simultanées en cours (pic record : {formatCompactCount(kpi.peakConcurrentListeners)}
                       {kpi.peakTrackTitle ? ` sur « ${kpi.peakTrackTitle} »` : ''})
                     </span>
                   </div>
                 </div>
                 <div className="text-right font-mono text-xs space-y-1">
-                  <span className="text-[#9AA2B5] block">Provision BUGADA ({kpi.bugadaRatePct}%)</span>
-                  <strong className="text-2xl font-black text-amber-300 tabular-nums block">
+                  <span className="text-[#5E6582] block">Provision BUGADA ({kpi.bugadaRatePct}%)</span>
+                  <strong className="text-2xl font-black text-[#B45309] tabular-nums block">
                     {kpi.bugadaProvisionTotalFcfa.toLocaleString('fr-FR')} FCFA
                   </strong>
-                  <span className="text-[10.5px] text-emerald-300">
+                  <span className="text-[10.5px] text-[#0F766E]">
                     Assiette organique : {kpi.grossOrganicRevenueFcfa.toLocaleString('fr-FR')} FCFA
                   </span>
                 </div>
@@ -697,9 +697,9 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                 ].map((item) => (
                   <div
                     key={item.label}
-                    className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08]"
+                    className="p-4 rounded-2xl bg-white border border-[#E2E5F1]"
                   >
-                    <span className="text-[10.5px] uppercase text-[#9AA2B5] block">{item.label}</span>
+                    <span className="text-[10.5px] uppercase text-[#5E6582] block">{item.label}</span>
                     <strong className={`text-2xl font-black tabular-nums block mt-1 ${item.cls}`}>
                       {formatCompactCount(item.value)}
                     </strong>
@@ -711,44 +711,44 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
               </section>
 
               <section className="grid grid-cols-1 md:grid-cols-4 gap-3.5">
-                <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-                  <span className="text-[10.5px] uppercase text-[#9AA2B5]">Œuvres suivies</span>
-                  <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1]">
+                  <span className="text-[10.5px] uppercase text-[#5E6582]">Œuvres suivies</span>
+                  <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
                     {kpi.totalWorksMonitored}
                   </strong>
-                  <span className="text-[11px] text-emerald-300">
+                  <span className="text-[11px] text-[#0F766E]">
                     {kpi.verifiedAffiliatedWorksCount} affiliées vérifiées ·{' '}
                     {kpi.pendingAffiliationWorksCount} à immatriculer
                   </span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-                  <span className="text-[10.5px] uppercase text-[#9AA2B5]">Ayants droit suivis</span>
-                  <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+                <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1]">
+                  <span className="text-[10.5px] uppercase text-[#5E6582]">Ayants droit suivis</span>
+                  <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
                     {kpi.totalRightsHoldersTracked}
                   </strong>
-                  <span className="text-[11px] text-sky-300">
+                  <span className="text-[11px] text-[#0369A1]">
                     {kpi.officiallyAffiliatedMembersCount} membres immatriculés BUGADA
                   </span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#0D1017] border border-rose-500/20">
-                  <span className="text-[10.5px] uppercase text-rose-300">
+                <div className="p-4 rounded-2xl bg-white border border-rose-500/20">
+                  <span className="text-[10.5px] uppercase text-[#BE1847]">
                     Streams Sponsorisés (Exclus)
                   </span>
-                  <strong className="text-2xl font-black text-rose-200 block mt-1 tabular-nums">
+                  <strong className="text-2xl font-black text-[#BE1847] block mt-1 tabular-nums">
                     {kpi.sponsoredPlaysExcludedAllTime.toLocaleString('fr-FR')}
                   </strong>
-                  <span className="text-[10.5px] text-[#9AA2B5]">
+                  <span className="text-[10.5px] text-[#5E6582]">
                     Séparation comptable stricte : 0 FCFA de redevance artificielle
                   </span>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08]">
-                  <span className="text-[10.5px] uppercase text-[#9AA2B5]">
+                <div className="p-4 rounded-2xl bg-white border border-[#E2E5F1]">
+                  <span className="text-[10.5px] uppercase text-[#5E6582]">
                     Provision DGI (9,5 %)
                   </span>
-                  <strong className="text-2xl font-black text-white block mt-1 tabular-nums">
+                  <strong className="text-2xl font-black text-[#08051B] block mt-1 tabular-nums">
                     {kpi.dgiProvisionTotalFcfa.toLocaleString('fr-FR')} F
                   </strong>
-                  <span className="text-[10.5px] text-[#9AA2B5]">
+                  <span className="text-[10.5px] text-[#5E6582]">
                     Base tarifaire : {kpi.fcfaPerOrganicStream} FCFA / stream organique
                   </span>
                 </div>
@@ -761,46 +761,46 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
             <div className="space-y-5">
               <form
                 onSubmit={handleRegisterMember}
-                className="p-4 rounded-2xl bg-[#0D1017] border border-emerald-400/25 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end"
+                className="p-4 rounded-2xl bg-white border border-[#0D9488]/30 grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end"
               >
                 <label className="space-y-1 text-[11px]">
-                  <span className="text-[#CBD5E1] font-semibold">Nom du membre / ayant droit</span>
+                  <span className="text-[#2E2A68] font-semibold">Nom du membre / ayant droit</span>
                   <input
                     type="text"
                     required
                     value={newMemberName}
                     onChange={(e) => setNewMemberName(e.target.value)}
                     placeholder="Nom artiste / auteur / label"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                   />
                 </label>
                 <label className="space-y-1 text-[11px]">
-                  <span className="text-[#CBD5E1] font-semibold">N° Affiliation BUGADA</span>
+                  <span className="text-[#2E2A68] font-semibold">N° Affiliation BUGADA</span>
                   <input
                     type="text"
                     required
                     value={newAffilNum}
                     onChange={(e) => setNewAffilNum(e.target.value)}
                     placeholder="BGD-GA-2026-001"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white uppercase outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] uppercase outline-none"
                   />
                 </label>
                 <label className="space-y-1 text-[11px]">
-                  <span className="text-[#CBD5E1] font-semibold">Code IPI (optionnel)</span>
+                  <span className="text-[#2E2A68] font-semibold">Code IPI (optionnel)</span>
                   <input
                     type="text"
                     value={newIpi}
                     onChange={(e) => setNewIpi(e.target.value)}
                     placeholder="00123456789"
-                    className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                   />
                 </label>
                 <label className="space-y-1 text-[11px]">
-                  <span className="text-[#CBD5E1] font-semibold">Qualité</span>
+                  <span className="text-[#2E2A68] font-semibold">Qualité</span>
                   <select
                     value={newMemberRole}
                     onChange={(e) => setNewMemberRole(e.target.value as typeof newMemberRole)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                   >
                     <option value="AUTEUR">Auteur</option>
                     <option value="COMPOSITEUR">Compositeur</option>
@@ -821,19 +821,19 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="relative flex-1 min-w-[220px]">
-                  <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Rechercher un membre, n° affiliation ou code IPI..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0D1017] border border-white/10 text-xs text-white outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                   />
                 </div>
                 <select
                   value={memberRoleFilter}
                   onChange={(e) => setMemberRoleFilter(e.target.value)}
-                  className="px-3 py-2 rounded-xl bg-[#0D1017] border border-white/10 text-xs text-white outline-none"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                 >
                   <option value="ALL">Toutes qualités</option>
                   <option value="AUTEUR">Auteurs</option>
@@ -844,10 +844,10 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                 </select>
               </div>
 
-              <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-x-auto">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-white/[0.08] text-[10px] uppercase text-[#9AA2B5] bg-[#07090E]/80">
+                    <tr className="border-b border-[#E2E5F1] text-[10px] uppercase text-[#5E6582] bg-[#EEF0F8]/80">
                       <th className="py-2.5 px-3">Membre / Ayant Droit</th>
                       <th className="py-2.5 px-3">N° Affiliation &amp; IPI</th>
                       <th className="py-2.5 px-3">Qualités</th>
@@ -857,48 +857,46 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                       <th className="py-2.5 px-3 text-right">Droits Estimés BUGADA</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-[#E8EBF5]">
                     {filteredMembers.map((m) => (
-                      <tr key={m.id} className="hover:bg-white/[0.02]">
+                      <tr key={m.id} className="hover:bg-[#F4F5FA]">
                         <td className="py-3 px-3">
-                          <strong className="text-white block">{m.memberName}</strong>
-                          <span className="text-[10.5px] text-[#8C93A6]">{m.city}</span>
+                          <strong className="text-[#08051B] block">{m.memberName}</strong>
+                          <span className="text-[10.5px] text-[#5E6582]">{m.city}</span>
                         </td>
                         <td className="py-3 px-3 font-mono text-[11px]">
                           <span
-                            className={
-                              m.isOfficiallyRegistered
-                                ? 'text-emerald-300 font-bold block'
-                                : 'text-amber-300 block'
-                            }
+                            className={m.isOfficiallyRegistered
+                                ? 'text-[#0F766E] font-bold block'
+                                : 'text-[#B45309] block'}
                           >
                             {m.affiliationNumber}
                           </span>
-                          <span className="text-[10px] text-[#8C93A6]">IPI : {m.ipiCode}</span>
+                          <span className="text-[10px] text-[#5E6582]">IPI : {m.ipiCode}</span>
                         </td>
                         <td className="py-3 px-3">
                           <div className="flex flex-wrap gap-1">
                             {m.roles.map((r) => (
                               <span
                                 key={r}
-                                className="px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-semibold text-[#CBD5E1]"
+                                className="px-1.5 py-0.5 rounded bg-[#EEF0F8] text-[10px] font-semibold text-[#2E2A68]"
                               >
                                 {r}
                               </span>
                             ))}
                           </div>
                         </td>
-                        <td className="py-3 px-3 font-mono text-white">{m.worksCount}</td>
+                        <td className="py-3 px-3 font-mono text-[#08051B]">{m.worksCount}</td>
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-1.5">
                             <PresenceIndicatorLed isOnline={m.currentListeners > 0} size="sm" />
-                            <span className="font-mono text-white">{m.currentListeners}</span>
+                            <span className="font-mono text-[#08051B]">{m.currentListeners}</span>
                           </div>
                         </td>
-                        <td className="py-3 px-3 font-mono text-emerald-300 font-bold">
+                        <td className="py-3 px-3 font-mono text-[#0F766E] font-bold">
                           {m.organicPlaysAllTime.toLocaleString('fr-FR')}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-black text-amber-300">
+                        <td className="py-3 px-3 text-right font-mono font-black text-[#B45309]">
                           {m.estimatedBugadaRightsFcfa.toLocaleString('fr-FR')} FCFA
                         </td>
                       </tr>
@@ -913,20 +911,20 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           {activeTab === 'WORKS' && (
             <div className="space-y-4">
               <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-[#9AA2B5] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#5E6582] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={workSearch}
                   onChange={(e) => setWorkSearch(e.target.value)}
                   placeholder="Filtrer par titre, artiste, label, Content ID..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0D1017] border border-white/10 text-xs text-white outline-none"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                 />
               </div>
 
-              <div className="rounded-2xl bg-[#0D1017] border border-white/[0.08] overflow-x-auto">
+              <div className="rounded-2xl bg-white border border-[#E2E5F1] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-white/[0.08] text-[10px] uppercase text-[#9AA2B5] bg-[#07090E]/80">
+                    <tr className="border-b border-[#E2E5F1] text-[10px] uppercase text-[#5E6582] bg-[#EEF0F8]/80">
                       <th className="py-2.5 px-3">Œuvre &amp; Identifiant DROP</th>
                       <th className="py-2.5 px-3">Crédits Ayants Droit</th>
                       <th className="py-2.5 px-3">Direct / Pic</th>
@@ -936,36 +934,36 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                       <th className="py-2.5 px-3 text-right">Master (48 %) / DGI</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-[#E8EBF5]">
                     {filteredWorks.map((w) => (
-                      <tr key={w.trackId} className="hover:bg-white/[0.02]">
+                      <tr key={w.trackId} className="hover:bg-[#F4F5FA]">
                         <td className="py-3 px-3">
-                          <strong className="text-white block">{w.title}</strong>
-                          <span className="text-[10.5px] text-emerald-300 font-mono block">
+                          <strong className="text-[#08051B] block">{w.title}</strong>
+                          <span className="text-[10.5px] text-[#0F766E] font-mono block">
                             {w.dropContentId} · {w.affiliationNumber}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-[11px] text-[#CBD5E1]">
+                        <td className="py-3 px-3 text-[11px] text-[#2E2A68]">
                           <span className="block">Interprète : {w.artist}</span>
-                          <span className="text-[10px] text-[#8C93A6] block">
+                          <span className="text-[10px] text-[#5E6582] block">
                             Auteur : {w.lyricistName} · Comp. : {w.beatmakerName} · Prod. : {w.labelName}
                           </span>
                         </td>
                         <td className="py-3 px-3 font-mono text-[11px]">
-                          <span className="text-emerald-300 font-bold">{w.currentListeners}</span> /{' '}
-                          <span className="text-amber-300">{w.peakConcurrentListeners}</span>
+                          <span className="text-[#0F766E] font-bold">{w.currentListeners}</span> /{' '}
+                          <span className="text-[#B45309]">{w.peakConcurrentListeners}</span>
                         </td>
                         <td className="py-3 px-3 font-mono text-[11px] tabular-nums">
                           {w.playsToday} / {w.playsWeek} / {w.playsMonth} /{' '}
-                          <strong className="text-white">{w.organicPlaysAllTime}</strong>
+                          <strong className="text-[#08051B]">{w.organicPlaysAllTime}</strong>
                         </td>
-                        <td className="py-3 px-3 font-mono text-rose-300">
+                        <td className="py-3 px-3 font-mono text-[#BE1847]">
                           {w.sponsoredPlaysExcluded}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono font-black text-amber-300">
+                        <td className="py-3 px-3 text-right font-mono font-black text-[#B45309]">
                           {w.bugadaDueFcfa.toLocaleString('fr-FR')} F
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-[11px] text-[#A3A9BA]">
+                        <td className="py-3 px-3 text-right font-mono text-[11px] text-[#5E6582]">
                           {w.masterShareFcfa.toLocaleString('fr-FR')} F / {w.dgiWithholdingFcfa.toLocaleString('fr-FR')} F
                         </td>
                       </tr>
@@ -979,13 +977,13 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
           {/* 4. TERRITOIRES & QUALITÉ AUDIO (100 % ANONYMISÉ) */}
           {activeTab === 'TERRITORIES' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3">
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-emerald-400" />
+              <div className="p-5 rounded-2xl bg-white border border-[#E2E5F1] space-y-3">
+                <h3 className="text-sm font-black text-[#2E2A68] flex items-center gap-2">
+                  <Globe className="w-4 h-4 text-[#0D9488]" />
                   Répartition Territoriale des Diffusions (Agrégée)
                 </h3>
                 {dashboard.realtimeBehavior.geoBreakdown.length === 0 ? (
-                  <p className="text-xs text-[#9AA2B5]">
+                  <p className="text-xs text-[#5E6582]">
                     Les volumes agrégés par ville/pays s’enrichissent automatiquement à chaque écoute validée.
                   </p>
                 ) : (
@@ -993,14 +991,14 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                     {dashboard.realtimeBehavior.geoBreakdown.map((g) => (
                       <div key={`${g.cityLabel}-${g.countryCode}`} className="space-y-1">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-white">
+                          <span className="font-bold text-[#08051B]">
                             {g.cityLabel} ({g.countryCode})
                           </span>
-                          <span className="font-mono text-emerald-300">
+                          <span className="font-mono text-[#0F766E]">
                             {g.pct}% ({g.count} diffusions)
                           </span>
                         </div>
-                        <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
+                        <div className="h-2 rounded-full bg-[#EEF0F8] overflow-hidden">
                           <div
                             className="h-full bg-emerald-400 rounded-full"
                             style={{ width: `${g.pct}%` }}
@@ -1012,31 +1010,31 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                 )}
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-3">
-                <h3 className="text-sm font-black text-white flex items-center gap-2">
-                  <Headphones className="w-4 h-4 text-amber-400" />
+              <div className="p-5 rounded-2xl bg-white border border-[#E2E5F1] space-y-3">
+                <h3 className="text-sm font-black text-[#2E2A68] flex items-center gap-2">
+                  <Headphones className="w-4 h-4 text-[#D97706]" />
                   Formats Audio &amp; Complétion Moyenne
                 </h3>
-                <p className="text-xs text-[#A3A9BA]">
+                <p className="text-xs text-[#3F445C]">
                   Taux moyen de complétion des œuvres :{' '}
-                  <strong className="text-emerald-300">
+                  <strong className="text-[#0F766E]">
                     {dashboard.realtimeBehavior.completionRatePct}%
                   </strong>{' '}
                   · Réécoute :{' '}
-                  <strong className="text-sky-300">
+                  <strong className="text-[#0369A1]">
                     {dashboard.realtimeBehavior.replayRatePct}%
                   </strong>
                 </p>
-                <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                <div className="space-y-2 pt-2 border-t border-[#E2E5F1]">
                   {dashboard.realtimeBehavior.audioQualityBreakdown.length === 0 ? (
-                    <span className="text-xs text-[#8C93A6]">
+                    <span className="text-xs text-[#5E6582]">
                       FLAC Lossless / OPUS 192 / 128 / 64 en attente de sessions enregistrées.
                     </span>
                   ) : (
                     dashboard.realtimeBehavior.audioQualityBreakdown.map((q) => (
                       <div key={q.quality} className="flex items-center justify-between text-xs font-mono">
-                        <span className="text-amber-200">{q.quality}</span>
-                        <span className="text-white">
+                        <span className="text-[#B45309]">{q.quality}</span>
+                        <span className="text-[#08051B]">
                           {q.pct}% ({q.count})
                         </span>
                       </div>
@@ -1053,10 +1051,10 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
               <div className="lg:col-span-7 space-y-4">
                 <form
                   onSubmit={handleCreateStatement}
-                  className="p-4 rounded-2xl bg-[#0D1017] border border-amber-400/25 flex flex-wrap items-end gap-2.5"
+                  className="p-4 rounded-2xl bg-white border border-[#F59E0B]/40 flex flex-wrap items-end gap-2.5"
                 >
                   <label className="flex-1 min-w-[200px] space-y-1 text-[11px]">
-                    <span className="text-amber-200 font-bold">
+                    <span className="text-[#B45309] font-bold">
                       Générer un Bordereau Officiel de Répartition (SHA-256)
                     </span>
                     <input
@@ -1064,7 +1062,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                       required
                       value={statementPeriod}
                       onChange={(e) => setStatementPeriod(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                     />
                   </label>
                   <button
@@ -1078,21 +1076,21 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
 
                 <div className="space-y-3">
                   {dashboard.statements.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-[#0D1017] border border-white/[0.08] text-xs text-[#9AA2B5]">
+                    <div className="p-6 rounded-2xl bg-white border border-[#E2E5F1] text-xs text-[#5E6582]">
                       Aucun bordereau figé pour l’instant. Générez un bordereau de période pour sceller les compteurs avec une empreinte SHA-256 vérifiable.
                     </div>
                   ) : (
                     dashboard.statements.map((st) => (
                       <div
                         key={st.id}
-                        className="p-4 rounded-2xl bg-[#0D1017] border border-white/[0.08] space-y-2"
+                        className="p-4 rounded-2xl bg-white border border-[#E2E5F1] space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <strong className="text-sm text-white block">
+                            <strong className="text-sm text-[#08051B] block">
                               {st.id} — {st.periodLabel}
                             </strong>
-                            <span className="text-[10.5px] font-mono text-[#8C93A6]">
+                            <span className="text-[10.5px] font-mono text-[#5E6582]">
                               SHA-256 : {st.integritySha256.slice(0, 24)}…
                             </span>
                           </div>
@@ -1100,33 +1098,33 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => void handleCertifyStatement(st.id)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl bg-[#E9FBF7] hover:bg-emerald-500/30 border border-[#0D9488]/30 text-[#0F766E] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Certifier BUGADA</span>
                             </button>
                           ) : (
-                            <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10.5px] font-bold">
+                            <span className="px-2.5 py-1 rounded-full bg-[#E9FBF7] border border-[#0D9488]/30 text-[#0F766E] text-[10.5px] font-bold">
                               Certifié par {st.certifiedBy || 'BUGADA'}
                             </span>
                           )}
                         </div>
-                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/[0.06] text-xs font-mono">
+                        <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E2E5F1] text-xs font-mono">
                           <div>
-                            <span className="text-[10px] text-[#9AA2B5] block">Organique éligible</span>
-                            <strong className="text-white">
+                            <span className="text-[10px] text-[#5E6582] block">Organique éligible</span>
+                            <strong className="text-[#08051B]">
                               {st.organicStreamsCount.toLocaleString('fr-FR')}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[10px] text-[#9AA2B5] block">Sponsorisé exclu</span>
-                            <strong className="text-rose-300">
+                            <span className="text-[10px] text-[#5E6582] block">Sponsorisé exclu</span>
+                            <strong className="text-[#BE1847]">
                               {st.sponsoredStreamsExcluded.toLocaleString('fr-FR')}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[10px] text-[#9AA2B5] block">Dû BUGADA (12 %)</span>
-                            <strong className="text-amber-300">
+                            <span className="text-[10px] text-[#5E6582] block">Dû BUGADA (12 %)</span>
+                            <strong className="text-[#B45309]">
                               {st.bugadaDueFcfa.toLocaleString('fr-FR')} FCFA
                             </strong>
                           </div>
@@ -1138,16 +1136,16 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
               </div>
 
               {/* Liaison Officielle BUGADA <-> Direction DROP */}
-              <div className="lg:col-span-5 rounded-2xl bg-[#0D1017] border border-white/[0.08] flex flex-col min-h-[420px]">
-                <div className="p-4 border-b border-white/[0.08] flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-emerald-400" />
-                  <h3 className="text-xs font-extrabold text-white">
+              <div className="lg:col-span-5 rounded-2xl bg-white border border-[#E2E5F1] flex flex-col min-h-[420px]">
+                <div className="p-4 border-b border-[#E2E5F1] flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#0D9488]" />
+                  <h3 className="text-xs font-extrabold text-[#2E2A68]">
                     Canal Officiel BUGADA ↔ Direction DROP
                   </h3>
                 </div>
                 <div className="flex-1 p-4 space-y-2.5 max-h-[320px] overflow-y-auto">
                   {dashboard.liaisonMessages.length === 0 ? (
-                    <p className="text-xs text-[#9AA2B5]">
+                    <p className="text-xs text-[#5E6582]">
                       Utilisez ce canal dédié pour les demandes de justificatifs ISRC, contestations d’ayants droit ou validations de reversement.
                     </p>
                   ) : (
@@ -1156,30 +1154,30 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                         key={m.id}
                         className={`p-3 rounded-xl text-xs space-y-1 ${
                           m.senderRole === 'BUGADA'
-                            ? 'bg-emerald-500/15 border border-emerald-400/30'
-                            : 'bg-[#07090E] border border-white/10'
+                            ? 'bg-[#E9FBF7] border border-[#0D9488]/30'
+                            : 'bg-[#EEF0F8] border border-[#E2E5F1]'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[10px] text-[#9AA2B5]">
-                          <strong className="text-white">{m.senderName}</strong>
+                        <div className="flex items-center justify-between text-[10px] text-[#5E6582]">
+                          <strong className="text-[#08051B]">{m.senderName}</strong>
                           <span>{new Date(m.createdAtIso).toLocaleString('fr-FR')}</span>
                         </div>
-                        <p className="font-bold text-amber-200 text-[11px]">{m.subject}</p>
-                        <p className="text-[#E2E8F0] whitespace-pre-wrap">{m.body}</p>
+                        <p className="font-bold text-[#B45309] text-[11px]">{m.subject}</p>
+                        <p className="text-[#3F445C] whitespace-pre-wrap">{m.body}</p>
                       </div>
                     ))
                   )}
                 </div>
                 <form
                   onSubmit={handleSendLiaison}
-                  className="p-3 border-t border-white/[0.08] space-y-2"
+                  className="p-3 border-t border-[#E2E5F1] space-y-2"
                 >
                   <input
                     type="text"
                     value={liaisonSubject}
                     onChange={(e) => setLiaisonSubject(e.target.value)}
                     placeholder="Objet de la correspondance"
-                    className="w-full px-3 py-1.5 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                    className="w-full px-3 py-1.5 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                   />
                   <div className="flex gap-2">
                     <input
@@ -1187,7 +1185,7 @@ export const BugadaExclusivePortalScreen: React.FC = () => {
                       value={liaisonBody}
                       onChange={(e) => setLiaisonBody(e.target.value)}
                       placeholder="Message officiel à la Direction DROP..."
-                      className="flex-1 px-3 py-2 rounded-xl bg-[#07090E] border border-white/10 text-xs text-white outline-none"
+                      className="flex-1 px-3 py-2 rounded-xl bg-[#EEF0F8] border border-[#E2E5F1] text-xs text-[#08051B] outline-none"
                     />
                     <button
                       type="submit"

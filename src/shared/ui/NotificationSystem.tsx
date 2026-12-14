@@ -267,25 +267,25 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
           variants={SUBTLE_ENTRANCE_VARIANTS}
           initial="hidden"
           animate="visible"
-          className="fixed top-14 right-4 z-[95] max-w-sm w-[calc(100%-2rem)] bg-[#0D1017]/96 backdrop-blur-xl border border-white/[0.14] rounded-2xl p-3.5 shadow-[0_14px_34px_-10px_rgba(6,8,14,0.88)] flex items-start justify-between gap-3"
+          className="fixed top-14 right-4 z-[95] max-w-sm w-[calc(100%-2rem)] bg-white/96 backdrop-blur-xl border border-[#D5DAEE] rounded-2xl p-3.5 shadow-[0_14px_34px_-10px_rgba(6,8,14,0.88)] flex items-start justify-between gap-3"
         >
           <div className="flex items-start gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+            <div className="w-7 h-7 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/40 flex items-center justify-center text-[#B45309] shrink-0 mt-0.5">
               <Bell className="w-3.5 h-3.5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <div className="text-xs font-bold text-[#F8FAFC] truncate">{activeToast.title}</div>
+                <div className="text-xs font-bold text-[#08051B] truncate">{activeToast.title}</div>
                 {activeToastTime && (
                   <time
                     dateTime={activeToastTime.iso}
-                    className="text-[10px] font-mono text-[#8A93A8] shrink-0 tabular-nums"
+                    className="text-[10px] font-mono text-[#5E6582] shrink-0 tabular-nums"
                   >
                     {activeToast.createdAt}
                   </time>
                 )}
               </div>
-              <div className="text-[11px] text-[#A3A9BA] leading-snug mt-0.5 line-clamp-2 break-words">
+              <div className="text-[11px] text-[#5E6582] leading-snug mt-0.5 line-clamp-2 break-words">
                 {activeToast.message}
               </div>
             </div>
@@ -294,7 +294,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
             type="button"
             onClick={onDismissToast}
             aria-label="Fermer l'alerte"
-            className="p-1 text-[#A3A9BA] hover:text-[#F8FAFC] shrink-0 cursor-pointer"
+            className="p-1 text-[#5E6582] hover:text-[#08051B] shrink-0 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -305,26 +305,26 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
         isOpen={showNotificationsModal}
         onClose={onCloseNotificationsModal}
         title="Centre de notifications DROP"
-        overlayClassName="fixed inset-0 z-[150] bg-[#07090E]/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
-        contentClassName="w-full max-w-lg bg-[#0D1017] border border-white/[0.12] rounded-3xl p-4 sm:p-5 flex flex-col gap-3 max-h-[86dvh] overflow-hidden shadow-[0_24px_64px_-12px_rgba(6,8,14,0.95)] focus:outline-none"
+        overlayClassName="fixed inset-0 z-[150] bg-[#EEF0F8] backdrop-blur-md flex items-center justify-center p-3 sm:p-4"
+        contentClassName="w-full max-w-lg bg-white border border-[#D5DAEE] rounded-3xl p-4 sm:p-5 flex flex-col gap-3 max-h-[86dvh] overflow-hidden shadow-[0_24px_64px_-12px_rgba(6,8,14,0.95)] focus:outline-none"
       >
         {/* En-tête avec compteur exact non lus */}
-        <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E5F1] pb-3">
           <div className="flex items-center gap-2 min-w-0">
             {notificationPrefs.dndMutePopups ? (
-              <BellOff className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <BellOff className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
             ) : (
-              <Bell className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <Bell className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
             )}
-            <h3 className="text-sm font-extrabold text-[#F8FAFC] truncate">
+            <h3 className="text-sm font-extrabold text-[#2E2A68] truncate">
               Centre de notifications
             </h3>
             <span
               data-testid="notif-unread-summary-pill"
               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums shrink-0 ${
                 counts.unread > 0
-                  ? 'bg-[#DE1B34] text-white'
-                  : 'bg-white/[0.06] border border-white/10 text-[#A3A9BA]'
+                  ? 'bg-[#5448EE] text-white'
+                  : 'bg-[#EEF0F8] border border-[#E2E5F1] text-[#5E6582]'
               }`}
             >
               {counts.unread > 0
@@ -340,8 +340,8 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
               title="Préférences"
               className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[10.5px] font-bold flex items-center gap-1 cursor-pointer transition ${
                 showPrefs
-                  ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
-                  : 'bg-white/[0.05] border-white/10 text-[#A3A9BA] hover:text-[#F8FAFC]'
+                  ? 'bg-[#FEF6E4] border-amber-400/50 text-[#B45309]'
+                  : 'bg-[#EEF0F8] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
@@ -351,7 +351,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
               type="button"
               onClick={onCloseNotificationsModal}
               aria-label="Fermer le centre de notifications"
-              className="w-8 h-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-[#F8FAFC] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#EEF0F8] hover:bg-[#E4E7F4] flex items-center justify-center text-[#08051B] cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -391,18 +391,18 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                 onClick={() => setActiveFilter(tab.id)}
                 className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border inline-flex items-center gap-1.5 transition cursor-pointer ${
                   active
-                    ? 'bg-[#171D2B] border-sky-400/60 text-white'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[#A3A9BA] hover:text-white'
+                    ? 'bg-[#EEF0F8] border-sky-400/60 text-[#08051B]'
+                    : 'bg-[#F4F5FA] border-[#E2E5F1] text-[#5E6582] hover:text-[#08051B]'
                 }`}
               >
                 <span>{tab.label}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-mono tabular-nums leading-none ${
                     tab.id === 'UNREAD' && tab.count > 0
-                      ? 'bg-[#DE1B34] text-white'
+                      ? 'bg-[#5448EE] text-white'
                       : active
-                        ? 'bg-sky-500/25 text-sky-200'
-                        : 'bg-white/[0.07] text-[#A3A9BA]'
+                        ? 'bg-sky-500/25 text-[#0369A1]'
+                        : 'bg-[#EEF0F8] text-[#5E6582]'
                   }`}
                 >
                   {tab.count}
@@ -420,7 +420,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                 <button
                   type="button"
                   onClick={onMarkAllRead}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E9FBF7] hover:bg-[#D2F7EE] border border-[#0D9488]/30 text-[#0F766E] font-bold cursor-pointer"
                 >
                   <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Tout marquer lu</span>
@@ -430,7 +430,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                 <button
                   type="button"
                   onClick={onClearReadNotifications}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[#CBD5E1] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] border border-[#E2E5F1] text-[#2E2A68] font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
                   <span>Supprimer les lues ({counts.read})</span>
@@ -440,7 +440,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
             <button
               type="button"
               onClick={onClearAllNotifications}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFF0F4] hover:bg-[#FFF0F4] border border-[#FF4775]/40 text-[#BE1847] font-semibold cursor-pointer"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
               <span>Tout effacer</span>
@@ -451,22 +451,22 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
         {/* Liste chronologique groupée par date (Aujourd'hui / Hier / Plus ancien) */}
         <div className="flex-1 overflow-y-auto flex flex-col gap-3 pr-0.5">
           {groupedNotifications.length === 0 ? (
-            <div className="py-10 px-4 text-center space-y-2 rounded-2xl bg-[#080A0F] border border-dashed border-white/10">
+            <div className="py-10 px-4 text-center space-y-2 rounded-2xl bg-[#F4F5FA] border border-dashed border-[#E2E5F1]">
               <Bell className="w-6 h-6 text-[#687086] mx-auto" aria-hidden="true" />
-              <p className="text-xs font-bold text-[#F8FAFC]">
+              <p className="text-xs font-bold text-[#3F445C]">
                 {activeFilter === 'UNREAD'
                   ? 'Vous êtes à jour — aucune notification non lue.'
                   : 'Aucune notification dans cette catégorie.'}
               </p>
-              <p className="text-[11px] text-[#8A93A8] leading-relaxed">
+              <p className="text-[11px] text-[#5E6582] leading-relaxed">
                 Vous recevrez ici uniquement des alertes utiles et horodatées : demandes de connexion d’un autre appareil, synchronisation des écoutes hors-ligne, téléchargements chiffrés et nouvelles sorties.
               </p>
             </div>
           ) : (
             groupedNotifications.map((group) => (
               <section key={group.groupKey} aria-label={group.label} className="space-y-2">
-                <div className="sticky top-0 z-10 flex items-center justify-between px-1 py-1 bg-[#0D1017]/95 backdrop-blur-sm">
-                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#8A93A8]">
+                <div className="sticky top-0 z-10 flex items-center justify-between px-1 py-1 bg-white/95 backdrop-blur-sm">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#5E6582]">
                     {group.label}
                   </span>
                   <span className="text-[10px] font-mono text-[#687086] tabular-nums">
@@ -482,8 +482,8 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                       key={n.id}
                       className={`p-3 rounded-2xl border transition ${
                         !n.read
-                          ? `bg-[#121725] ${meta.borderClass}`
-                          : 'bg-[#080A0F] border-white/[0.07] opacity-85'
+                          ? `bg-[#EEF0F8] ${meta.borderClass}`
+                          : 'bg-white border-white/[0.07] opacity-85'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-1">
@@ -500,25 +500,25 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                             <CatIcon className="w-2.5 h-2.5" aria-hidden="true" />
                             <span>{meta.label}</span>
                           </span>
-                          <span className="text-xs font-bold text-[#F8FAFC] truncate">
+                          <span className="text-xs font-bold text-[#08051B] truncate">
                             {n.title}
                           </span>
                         </div>
                         <time
                           dateTime={formatted.iso}
                           title={formatted.fullTitle}
-                          className="inline-flex items-center gap-1 text-[10px] font-mono text-[#8A93A8] shrink-0 tabular-nums"
+                          className="inline-flex items-center gap-1 text-[10px] font-mono text-[#5E6582] shrink-0 tabular-nums"
                         >
                           <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
                           <span>{formatted.shortLabel}</span>
                         </time>
                       </div>
 
-                      <p className="text-[11px] text-[#CBD5E1] leading-relaxed break-words">
+                      <p className="text-[11px] text-[#3F445C] leading-relaxed break-words">
                         {n.message}
                       </p>
 
-                      <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-white/[0.06]">
+                      <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-[#E2E5F1]">
                         <div>
                           {n.trackId && (
                             <button
@@ -528,7 +528,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                                 onSelectTrackFromNotification(n.trackId!);
                                 onCloseNotificationsModal();
                               }}
-                              className="text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                              className="text-[11px] font-bold text-[#B45309] hover:text-[#B45309] cursor-pointer"
                             >
                               {n.actionLabel || 'Ouvrir le titre →'}
                             </button>
@@ -540,7 +540,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                             <button
                               type="button"
                               onClick={() => onToggleRead(n.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[10.5px] font-semibold text-[#CBD5E1] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[10.5px] font-semibold text-[#2E2A68] cursor-pointer"
                               aria-label={n.read ? 'Marquer comme non lue' : 'Marquer comme lue'}
                             >
                               {n.read ? (
@@ -550,7 +550,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                                 </>
                               ) : (
                                 <>
-                                  <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+                                  <Check className="w-3 h-3 text-[#0D9488]" aria-hidden="true" />
                                   <span className="hidden sm:inline">Marquer lue</span>
                                 </>
                               )}
@@ -560,7 +560,7 @@ export const NotificationSystem: React.FC<NotificationSystemProps> = ({
                             <button
                               type="button"
                               onClick={() => onDeleteNotification(n.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-[10.5px] font-semibold text-rose-300 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FFF0F4] hover:bg-[#FFF0F4] text-[10.5px] font-semibold text-[#BE1847] cursor-pointer"
                               aria-label={`Supprimer la notification ${n.title}`}
                             >
                               <Trash2 className="w-3 h-3" aria-hidden="true" />

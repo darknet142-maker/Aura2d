@@ -37,17 +37,17 @@ export const QueueModal: React.FC<QueueModalProps> = ({
       onClose={onClose}
       title="File de lecture DROP"
       description="Sélectionnez un titre dans la file de lecture"
-      contentClassName="w-full max-w-lg bg-[#0D1018] border border-white/[0.1] rounded-t-3xl sm:rounded-2xl p-5 space-y-4 focus:outline-none"
+      contentClassName="w-full max-w-lg bg-white border border-[#D5DAEE] rounded-t-3xl sm:rounded-2xl p-5 space-y-4 focus:outline-none"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <DropOfficialLogo className="h-[18px] w-auto max-w-[90px] shrink-0" />
-          <span className="text-xs text-[#8F96A8] font-medium truncate">· File de lecture</span>
+          <span className="text-xs text-[#5E6582] font-medium truncate">· File de lecture</span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="w-11 h-11 -mr-1.5 rounded-xl text-[#8F96A8] hover:text-[#F4F5F7] hover:bg-white/[0.06] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
+          className="w-11 h-11 -mr-1.5 rounded-xl text-[#5E6582] hover:text-[#08051B] hover:bg-[#E4E7F4] flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34]"
           aria-label="Fermer la file de lecture"
         >
           <X className="w-4 h-4" strokeWidth={1.5} />
@@ -63,8 +63,8 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                 key={t.id}
                 className={`w-full flex items-center gap-2.5 p-2 rounded-2xl border transition-colors duration-150 ${
                   isCurrent
-                    ? 'bg-white/[0.10] border-[#DE1B34]/45'
-                    : 'bg-[#131722]/75 border-white/[0.06] hover:bg-[#131722]'
+                    ? 'bg-[#E4E7F4] border-[#5448EE]/45'
+                    : 'bg-[#EEF0F8]/75 border-[#E2E5F1] hover:bg-[#EEF0F8]'
                 }`}
               >
                 <button
@@ -76,7 +76,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                   aria-label={`Écouter ${t.title} par ${t.artist}`}
                   className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DE1B34] rounded-xl"
                 >
-                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-white/[0.08]">
+                  <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-[#E2E5F1]">
                     <CoverArtwork
                       artworkType={t.artworkType}
                       coverUrl={t.cover}
@@ -85,8 +85,8 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[#F4F5F7] truncate">{t.title}</p>
-                    <p className="text-xs text-[#8F96A8] truncate tabular-nums">
+                    <p className="text-sm font-semibold text-[#3F445C] truncate">{t.title}</p>
+                    <p className="text-xs text-[#5E6582] truncate tabular-nums">
                       {t.artist}
                       {t.featuringArtists && t.featuringArtists.length > 0
                         ? ` feat. ${t.featuringArtists.join(', ')}`
@@ -105,7 +105,7 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                         onOpenArtistProfile(t.artist);
                       }}
                       aria-label={`Voir le profil de ${t.artist}`}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#C9CED9] cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-medium text-[#5E6582] cursor-pointer"
                     >
                       Artiste
                     </button>
@@ -118,12 +118,12 @@ export const QueueModal: React.FC<QueueModalProps> = ({
                         onOpenTrackSheet(t.id);
                       }}
                       aria-label={`Ouvrir la fiche de ${t.title}`}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-medium text-[#C9CED9] cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg bg-[#EEF0F8] hover:bg-[#E4E7F4] text-[11px] font-medium text-[#5E6582] cursor-pointer"
                     >
                       Fiche
                     </button>
                   )}
-                  <span className="text-xs font-medium text-[#DE1B34] tabular-nums pl-1">
+                  <span className="text-xs font-medium text-[#5448EE] tabular-nums pl-1">
                     {isCurrent
                       ? isPlaying
                         ? 'En écoute'
