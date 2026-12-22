@@ -66,7 +66,7 @@ describe('Skeletons structurels, accès direct Abonnements & horloge sans re-ren
     expect(screen.getByRole('status', { name: /Chargement des Awards/i })).toBeTruthy();
 
     rerender(<CentralFilSkeleton />);
-    expect(screen.getByRole('status', { name: /Chargement du Fil/i })).toBeTruthy();
+    expect(screen.getByRole('status', { name: /Chargement de React/i })).toBeTruthy();
 
     rerender(<CentralMissionsSkeleton />);
     expect(screen.getByRole('status', { name: /Chargement des missions/i })).toBeTruthy();

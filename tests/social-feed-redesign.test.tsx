@@ -200,7 +200,7 @@ describe('Fil DROP — composants reconstruits', () => {
     );
 
     const hashSpan = screen.getByText('#AKALEZE');
-    expect(hashSpan.className).toContain('#F2C45A');
+    expect(hashSpan.className).toContain('#B45309');
 
     fireEvent.click(screen.getByRole('button', { name: /Ajouter .* à vos favoris/i }));
     expect(onToggleSave).toHaveBeenCalledTimes(1);
@@ -226,8 +226,8 @@ describe('Fil DROP — composants reconstruits', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Donner votre avis sur/i }));
-    const textarea = screen.getByPlaceholderText(/Qu’avez-vous pensé de/i);
+    fireEvent.click(screen.getByRole('button', { name: /Réagis à « Tcham 4 » sur React\./i }));
+    const textarea = screen.getByRole('textbox');
     fireEvent.change(textarea, { target: { value: 'Le refrain tourne en boucle depuis ce matin.' } });
     fireEvent.click(screen.getByRole('button', { name: /Publier/i }));
 
@@ -269,7 +269,7 @@ describe('Fil DROP — composants reconstruits', () => {
     const input = screen.getByPlaceholderText(/Répondre à Bruno Mba/i);
     fireEvent.change(input, { target: { value: 'Bien vu !' } });
     fireEvent.click(screen.getByRole('button', { name: /Publier le commentaire/i }));
-    expect(onSubmitComment).toHaveBeenCalledWith(withRoot.id, 'Bien vu !', rootId);
+    expect(onSubmitComment).toHaveBeenCalledWith(withRoot.id, 'Bien vu !', rootId, null);
   });
 
   it('StatusFullscreenViewerModal affiche les vues réelles et déclenche Like et Dislike', () => {
@@ -383,8 +383,8 @@ describe('Fil DROP — composants reconstruits', () => {
       />
     );
 
-    expect(screen.getByText('1080×1080')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Filmer Réact 1080×1080/i }));
+    expect(screen.getByText(/1080×1080/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Filmer un React\. 30s/i }));
     expect(onOpenStudio).toHaveBeenCalledWith('DROP_MUSIC_30S', SAMPLE_TARGET);
 
     fireEvent.click(screen.getByRole('button', { name: /AKALEZE/i }));

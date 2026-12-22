@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { Database, CheckCircle2, Plus, X } from 'lucide-react';
-import {
-  isSupabaseConfigured,
-  SUPABASE_SQL_SETUP_SCRIPT,
-} from '../../../services/musicService';
+import { isSupabaseConfigured } from '../../../services/musicService';
 import type { EntityDatabase, AppNotification } from '../../../shared/types/domain.types';
 
 export interface AdminDatabaseManagerProps {
@@ -19,16 +16,9 @@ export interface AdminDatabaseManagerProps {
   ) => void;
 }
 
-export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({
-  supabaseHealthMsg,
-  entityDb,
-  onRegisterEntity,
-  onDeleteEntity,
-  onSaveAndSyncAll,
-  pushNotification,
-}) => {
-  const [showSqlEditorModal, setShowSqlEditorModal] = useState<boolean>(false);
-  const [sqlCopiedBanner, setSqlCopiedBanner] = useState<boolean>(false);
+export const AdminDatabaseManager: React.FC<AdminDatabaseManagerProps> = ({ supabaseHealthMsg, entityDb, onRegisterEntity, onDeleteEntity, onSaveAndSyncAll }) => {
+  const [_showSqlEditorModal, _setShowSqlEditorModal] = useState<boolean>(false);
+  const [_sqlCopiedBanner, _setSqlCopiedBanner] = useState<boolean>(false);
   const [dbNewItemRole, setDbNewItemRole] =
     useState<keyof EntityDatabase>('artists');
   const [dbNewItemValue, setDbNewItemValue] = useState<string>('');

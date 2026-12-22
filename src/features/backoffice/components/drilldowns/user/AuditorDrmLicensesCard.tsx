@@ -1,12 +1,12 @@
 import React from 'react';
-import { Lock, Smartphone, ShieldCheck, Clock, CheckCircle2 } from 'lucide-react';
+import { Lock, Smartphone, Clock } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 
 export interface AuditorDrmLicensesCardProps {
   user: AppUser;
 }
 
-export const AuditorDrmLicensesCard: React.FC<AuditorDrmLicensesCardProps> = ({ user }) => {
+export const AuditorDrmLicensesCard: React.FC<AuditorDrmLicensesCardProps> = (_props) => {
   const offlineTracks = [
     { id: 'trk-01', title: 'Mayombe Groove', artist: 'Queen Koumb', size: '8.4 Mo', validUntil: 'Dans 11 jours', cipher: 'AES-256-GCM' },
     { id: 'trk-02', title: 'Bantu Vibe', artist: 'Zebila Sound', size: '7.9 Mo', validUntil: 'Dans 11 jours', cipher: 'AES-256-GCM' },

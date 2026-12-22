@@ -173,6 +173,8 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
               {groupedDimensionRankings.map((grp, idx) => (
                 <div
                   key={grp.name}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     if (algoDimension === 'ARTIST') {
                       onSelectArtist(grp.name);
@@ -180,6 +182,18 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
                       setAlgoFilterValue(
                         algoFilterValue === grp.name ? 'ALL' : grp.name
                       );
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (algoDimension === 'ARTIST') {
+                        onSelectArtist(grp.name);
+                      } else {
+                        setAlgoFilterValue(
+                          algoFilterValue === grp.name ? 'ALL' : grp.name
+                        );
+                      }
                     }
                   }}
                   className="w-full flex flex-col gap-1.5 p-3 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#681BFF]/40 cursor-pointer"
@@ -225,7 +239,15 @@ export const AdminCatalogueAlgo: React.FC<AdminCatalogueAlgoProps> = ({
               return (
                 <div
                   key={t.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectTrack(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectTrack(t.id);
+                    }
+                  }}
                   className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-[#681BFF]/40 cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">

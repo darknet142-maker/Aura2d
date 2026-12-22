@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   syncUserPlaylistsToCloud,
   getUserPlaylistsFromCloud,
@@ -12,16 +12,7 @@ import {
   StudioEntityAnalyticsData,
   UserPlaylist,
 } from '../../../components/ReusableAnalyticsSheets';
-import {
-  ChartTimeframe,
-  GABON_PASS_SPECS,
-  buildBlindTestJuryDossiers,
-  computeAllDecoupledStudioRankings,
-  computeDropAwardsCategories,
-  computeTrackExplosionScore,
-  getTrackCertification,
-  getAlbumCertification,
-} from '../../../utils/rankingEngine';
+import { ChartTimeframe, GABON_PASS_SPECS, buildBlindTestJuryDossiers, computeAllDecoupledStudioRankings, computeDropAwardsCategories, getTrackCertification } from '../../../utils/rankingEngine';
 import {
   Immersive3DPlayerProps,
   LyricLine,
@@ -67,77 +58,7 @@ import {
 } from '../../social-feed';
 
 export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
-  const {
-    catalogue,
-    albumIdx,
-    trackIdx,
-    currentTrack,
-    currentTime,
-    isPlaying,
-    isDropMode,
-    isShuffle,
-    repeatMode,
-    isCurrentLiked,
-    likedTrackIds = {},
-    recommendedTrackIds = {},
-    subscribedArtists = {},
-    artistSubscribers = {},
-    communityRecommendations = [],
-    rankInfo,
-    currentRankInfo,
-    trackRankMap = {},
-    users = [],
-    currentUser,
-    categories = [],
-    masterVolume,
-    eqGains,
-    userPlan,
-    onToggleUserPlan,
-    onTogglePlay,
-    onForceStopPlay,
-    onNavigateAlbum,
-    onSelectAlbumIndex,
-    onNavigateTrack,
-    onSelectTrackIndex,
-    onSeek,
-    onToggleShuffle,
-    onCycleRepeat,
-    onToggleLike,
-    onRecommendTrack,
-    onApplySocialPoints,
-    onToggleSubscribeArtist,
-    onRecordLyricsOpen,
-    onToggleDownload,
-    onOpenSubscriptionCheckout,
-    onChangeMasterVolume,
-    onChangeEqBand,
-    onApplyEqPreset,
-    onResetEq,
-    eqBypassed = false,
-    preampDb = 0,
-    eqQFactor = 1.1,
-    onToggleEqBypass,
-    onChangePreampDb,
-    onChangeEqQFactor,
-    getAudioSpectrumData,
-    onOpenAdminStudio,
-    subscriptionPass = 'PASS_MENSUEL_HEBDO',
-    onChangeSubscriptionPass,
-    networkOperator = 'AIRTEL_GABON',
-    onChangeNetworkOperator,
-    lastEcgValidationMsg,
-    onConfirmCreditHandshake,
-    onOpenCreditDispute,
-    onResolveCreditDispute,
-    unreadNotificationsCount = 0,
-    onOpenNotifications,
-    adBanners = DEFAULT_AD_BANNERS,
-    adBannerSettings = DEFAULT_AD_BANNER_SETTINGS,
-    enableAwardsCeremony = false,
-    rightsLines = [],
-    payoutStatements = [],
-    royaltySettings,
-  } = props;
+  const { catalogue, albumIdx, trackIdx, currentTrack, currentTime, isPlaying, isShuffle, likedTrackIds = {}, recommendedTrackIds = {}, subscribedArtists = {}, artistSubscribers = {}, communityRecommendations = [], rankInfo, currentRankInfo, trackRankMap = {}, users = [], currentUser, categories = [], eqGains, userPlan, onTogglePlay, onForceStopPlay, onSelectAlbumIndex, onSeek, onToggleShuffle, onCycleRepeat, onApplySocialPoints, onRecordLyricsOpen, onToggleDownload, onOpenSubscriptionCheckout, eqBypassed = false, preampDb = 0, eqQFactor = 1.1, onOpenAdminStudio, subscriptionPass = 'PASS_MENSUEL_HEBDO', networkOperator = 'AIRTEL_GABON', unreadNotificationsCount = 0, onOpenNotifications, adBanners = DEFAULT_AD_BANNERS, adBannerSettings = DEFAULT_AD_BANNER_SETTINGS, enableAwardsCeremony = false, rightsLines = [], payoutStatements = [], royaltySettings } = props;
 
   // Desktop Split-Deck Studio Mode (True by default on large screens so Desktop is a real Studio Workstation, not a phone box)
   const [desktopSplitMode, setDesktopSplitMode] = useState<boolean>(true);
@@ -1151,17 +1072,17 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   };
 
   // 2D Carousel Drag Physics
-  const [isDraggingCarousel, setIsDraggingCarousel] = useState(false);
-  const [dragAxis, setDragAxis] = useState<'NONE' | 'X' | 'Y'>('NONE');
-  const [dragDeltaX, setDragDeltaX] = useState(0);
-  const [dragDeltaY, setDragDeltaY] = useState(0);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const dragMovedRef = useRef(false);
-  const wheelCooldownRef = useRef(false);
+  const [_isDraggingCarousel, _setIsDraggingCarousel] = useState(false);
+  const [dragAxis, _setDragAxis] = useState<'NONE' | 'X' | 'Y'>('NONE');
+  const [dragDeltaX, _setDragDeltaX] = useState(0);
+  const [_dragDeltaY, _setDragDeltaY] = useState(0);
+  const _dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const _dragMovedRef = useRef(false);
+  const _wheelCooldownRef = useRef(false);
 
   // Scrubber drag state
-  const scrubberRef = useRef<HTMLDivElement | null>(null);
-  const [isScrubbing, setIsScrubbing] = useState(false);
+  const _scrubberRef = useRef<HTMLDivElement | null>(null);
+  const [_isScrubbing, _setIsScrubbing] = useState(false);
 
   // Dominant Cover Color Extraction & Dynamic Ambient CSS Variables
   useEffect(() => {
@@ -1239,121 +1160,18 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
   }, [isPro, lyricsOpen]);
 
   // Carousel Pointer Handlers
-  const handleCarouselPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
-    setIsDraggingCarousel(true);
-    setDragAxis('NONE');
-    setDragDeltaX(0);
-    setDragDeltaY(0);
-    dragMovedRef.current = false;
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-
-  const handleCarouselPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingCarousel || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    const dy = e.clientY - dragStartRef.current.y;
-
-    let currentAxis = dragAxis;
-    if (currentAxis === 'NONE') {
-      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
-        currentAxis = Math.abs(dx) >= Math.abs(dy) ? 'X' : 'Y';
-        setDragAxis(currentAxis);
-        dragMovedRef.current = true;
-      }
-    }
-
-    if (currentAxis === 'X') {
-      setDragDeltaX(dx);
-      setDragDeltaY(0);
-    } else if (currentAxis === 'Y') {
-      setDragDeltaX(0);
-      setDragDeltaY(Math.max(-110, Math.min(110, dy)));
-    }
-  };
-
-  const handleCarouselPointerUp = () => {
-    if (!isDraggingCarousel) return;
-    setIsDraggingCarousel(false);
-
-    const threshold = 44;
-    if (dragAxis === 'X') {
-      if (dragDeltaX < -threshold) {
-        onNavigateAlbum(1);
-      } else if (dragDeltaX > threshold) {
-        onNavigateAlbum(-1);
-      }
-    } else if (dragAxis === 'Y') {
-      if (dragDeltaY < -threshold) {
-        onNavigateTrack(1);
-        showToast('Titre suivant de l’album');
-      } else if (dragDeltaY > threshold) {
-        onNavigateTrack(-1);
-        showToast('Titre précédent de l’album');
-      }
-    }
-
-    dragStartRef.current = null;
-    setDragAxis('NONE');
-    setDragDeltaX(0);
-    setDragDeltaY(0);
-  };
-
-  const handleCarouselWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (wheelCooldownRef.current) return;
-    const isHorizontal = Math.abs(e.deltaX) >= Math.abs(e.deltaY);
-    const delta = isHorizontal ? e.deltaX : e.deltaY;
-    if (Math.abs(delta) > 18) {
-      wheelCooldownRef.current = true;
-      if (delta > 0) onNavigateAlbum(1);
-      else onNavigateAlbum(-1);
-      window.setTimeout(() => {
-        wheelCooldownRef.current = false;
-      }, 420);
-    }
-  };
-
+  
+  
+  
+  
   // Scrubber Seek Handlers
-  const seekFromPointer = (clientX: number) => {
-    if (!scrubberRef.current) return;
-    const rect = scrubberRef.current.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    onSeek(Math.round(ratio * currentTrack.duration));
-  };
-
-  const handleScrubberPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsScrubbing(true);
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    seekFromPointer(e.clientX);
-  };
-
-  const handleScrubberPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isScrubbing) return;
-    seekFromPointer(e.clientX);
-  };
-
-  const handleScrubberPointerUp = () => {
-    setIsScrubbing(false);
-  };
-
-  const handleVolumeInput = (e: React.FormEvent<HTMLInputElement>) => {
-    const val = parseFloat(e.currentTarget.value);
-    if (!Number.isNaN(val)) {
-      onChangeMasterVolume(val);
-    }
-  };
-
-  const stepSelectedBandGain = (deltaDb: number) => {
-    const currentVal = eqGains[selectedBandIdx] ?? 0;
-    const nextVal = Math.max(
-      -12,
-      Math.min(12, Math.round((currentVal + deltaDb) * 2) / 2)
-    );
-    onChangeEqBand(selectedBandIdx, nextVal);
-  };
-
-  const activePresetId =
+  
+  
+  
+  
+  
+  
+  const _activePresetId =
     EQ_PRESETS.find((preset) =>
       preset.gains.every(
         (g, idx) => Math.abs(g - (eqGains[idx] ?? 0)) < 0.1
@@ -1362,7 +1180,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
 
   const isEqCustomOrActive = eqGains.some((g) => Math.abs(g) > 0.1);
 
-  const progressPct = Math.min(
+  const _progressPct = Math.min(
     100,
     Math.max(0, (currentTime / Math.max(1, currentTrack.duration)) * 100)
   );
@@ -1370,13 +1188,13 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     100,
     Math.max(0, (currentTrack.dropStart / Math.max(1, currentTrack.duration)) * 100)
   );
-  const dropWidthPct = Math.min(
+  const _dropWidthPct = Math.min(
     100 - dropStartPct,
     Math.max(4, (currentTrack.dropDuration / Math.max(1, currentTrack.duration)) * 100)
   );
 
   const currentAlbum = catalogue[albumIdx] || catalogue[0];
-  const dragOffsetRatio = dragAxis === 'X' ? dragDeltaX / 220 : 0;
+  const _dragOffsetRatio = dragAxis === 'X' ? dragDeltaX / 220 : 0;
 
   const trackLyrics: LyricLine[] =
     currentTrack.lyrics && currentTrack.lyrics.length > 0
@@ -1405,7 +1223,7 @@ export function useImmersivePlayerState(props: Immersive3DPlayerProps) {
     if (currentTime >= l.time) activeLyricIdx = idx;
   });
 
-  const eqCurvePoints = eqGains
+  const _eqCurvePoints = eqGains
     .map((gain, i) => {
       const x = 24 + i * 58;
       const y = 44 - (gain / 12) * 32;

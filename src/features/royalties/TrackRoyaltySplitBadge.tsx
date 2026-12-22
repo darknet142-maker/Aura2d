@@ -192,9 +192,17 @@ export const TrackRoyaltySplitBadge: React.FC<TrackRoyaltySplitBadgeProps> = ({
           return (
             <div
               key={`${line.holderName}-${line.role}-${idx}`}
+              role={onOpenEntityProfile ? 'button' : undefined}
+              tabIndex={onOpenEntityProfile ? 0 : undefined}
               onClick={() =>
                 onOpenEntityProfile && onOpenEntityProfile(line.holderName, mappedStudioRole)
               }
+              onKeyDown={(e) => {
+                if (onOpenEntityProfile && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onOpenEntityProfile(line.holderName, mappedStudioRole);
+                }
+              }}
               className={`flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6DFFF] text-xs ${
                 onOpenEntityProfile ? 'cursor-pointer hover:border-[#681BFF]/45 transition' : ''
               }`}

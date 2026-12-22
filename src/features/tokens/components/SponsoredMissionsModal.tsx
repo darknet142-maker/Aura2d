@@ -27,15 +27,23 @@ export const SponsoredMissionsModal: React.FC<SponsoredMissionsModalProps> = ({
   return (
     <AnimatePresence>
       <div
-        onClick={onClose}
+        role="presentation"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose();
+        }}
         className="fixed inset-0 z-[160] bg-[#F2EEFF]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in"
       >
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Missions Sponsorisées et Jetons"
           initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 10 }}
           transition={SPRING_SNAPPY}
-          onClick={(e) => e.stopPropagation()}
           className="w-full max-w-lg rounded-2xl bg-white border border-[#DBD2FA] p-4 sm:p-5 space-y-4 shadow-2xl text-xs text-[#120A2E]"
         >
           {/* En-tête */}

@@ -33,6 +33,46 @@ const MAX_VOICE_NOTE_DATA_URL_BYTES = 1_400_000;
 const SAFE_VOICE_DATA_URL_RE =
   /^data:audio\/(webm|ogg|mp4|mpeg|aac|wav|x-wav|x-m4a|mp3)(?:;\s*codecs=[a-zA-Z0-9._,-]+)?;base64,[A-Za-z0-9+/=]+$/;
 
+const INLINE_VOICE_MIME_TO_EXT: Record<string, string> = {
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/mp4': 'mp4',
+  'audio/x-m4a': 'mp4',
+  'audio/aac': 'mp4',
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/webm': 'webm',
+  'audio/ogg': 'ogg',
+};
+
+async function externalizeInlineVoiceNoteIfPossible(safeVoiceUrl: string): Promise<string> {
+  if (!safeVoiceUrl.startsWith('data:audio/')) return safeVoiceUrl;
+  const sb = getLiveSb();
+  if (!sb) return safeVoiceUrl;
+  const commaIdx = safeVoiceUrl.indexOf(',');
+  if (commaIdx <= 5) return safeVoiceUrl;
+  const header = safeVoiceUrl.slice(5, commaIdx);
+  const rawMime = header.split(';')[0].trim().toLowerCase();
+  const ext = INLINE_VOICE_MIME_TO_EXT[rawMime];
+  if (!ext) return safeVoiceUrl;
+  try {
+    const buffer = Buffer.from(safeVoiceUrl.slice(commaIdx + 1), 'base64');
+    if (buffer.length === 0 || buffer.length > 2_500_000) return safeVoiceUrl;
+    const key = `vn_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
+    const storagePath = `voice-notes/${key}.${ext}`;
+    const { error } = await sb.storage.from('status_videos').upload(storagePath, buffer, {
+      contentType: rawMime,
+      upsert: true,
+    });
+    if (!error) {
+      return `/api/feed/voice-notes/${encodeURIComponent(key)}`;
+    }
+  } catch {
+    // Repli transparent sur la Data-URL validée si Storage est indisponible
+  }
+  return safeVoiceUrl;
+}
+
 export function sanitizeVoiceNoteAudioUrl(raw?: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
@@ -700,13 +740,16 @@ export async function reactToSharedSocialPost(params: {
   } else if (params.action === 'COMMENT') {
     const rawBody = (params.body || '').trim().slice(0, 400);
     const hasRawVoiceInput = typeof params.voiceNoteUrl === 'string' && params.voiceNoteUrl.trim().length > 0;
-    const safeVoiceNoteUrl = hasRawVoiceInput ? sanitizeVoiceNoteAudioUrl(params.voiceNoteUrl) : null;
-    if (hasRawVoiceInput && !safeVoiceNoteUrl) {
+    const validatedVoiceInput = hasRawVoiceInput ? sanitizeVoiceNoteAudioUrl(params.voiceNoteUrl) : null;
+    if (hasRawVoiceInput && !validatedVoiceInput) {
       return {
         ok: false,
         error: 'Format de note vocale non autorisé ou trop volumineux (audio 30s max).',
       };
     }
+    const safeVoiceNoteUrl = validatedVoiceInput
+      ? await externalizeInlineVoiceNoteIfPossible(validatedVoiceInput)
+      : null;
     if (!rawBody && !safeVoiceNoteUrl) return { ok: false, error: 'Commentaire vide.' };
     const sanitizedComment = rawBody
       ? sanitizeAndCensorContent(rawBody)

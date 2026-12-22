@@ -1,88 +1,15 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { globalAudioCoordinator } from '../../../services/globalAudioCoordinator';
 import { earnDropPoints } from '../../../shared/services/dropPointsClient.service';
-import {
-  streamTracker,
-  SyncStatusSnapshot,
-  OfflineStreamEvent,
-  GabonSubscriptionPass,
-  GabonNetworkOperator,
-} from '../../../services/offlineStreamTracker';
-import {
-  ArtworkType,
-} from '../../../components/CoverArtwork';
-import { LyricLine } from '../../../components/Immersive3DPlayer';
-import {
-  StudioEntityRole,
-} from '../../../components/ReusableAnalyticsSheets';
-import {
-  CommunityRecommendationItem,
-  FeaturingSplitMode,
-  CreditHandshakeRecord,
-  GABON_PASS_SPECS,
-  evaluateEcgStreamValidation,
-  computeAllDecoupledStudioRankings,
-  computeDropAwardsCategories,
-  computeTrackExplosionScore,
-  getTrackCertification,
-  getAlbumCertification,
-} from '../../../utils/rankingEngine';
-import {
-  getAllTracks,
-  uploadLocalTrack,
-  addYoutubeTrack,
-  deleteTrack as deleteSupabaseTrack,
-  syncStudioEntities,
-  syncUserLibraryStateToCloud,
-  getUserLibraryStateFromCloud,
-  loadUserLibraryStateFromStorage,
-  saveFullCatalogueSnapshot,
-  loadFullCatalogueSnapshot,
-  sanitizeRealCatalogue,
-  REAL_CATALOGUE_SEED,
-  isMockTrack,
-  isMockAlbum,
-  purgeLegacyMockLocalStorage,
-  fileToPersistentDataUrl,
-  uploadCoverFile,
-  updateTrackMetadataInStorage,
-  verifySupabaseHealth,
-  isSupabaseConfigured,
-  SUPABASE_SQL_SETUP_SCRIPT,
-  AdBannerSlide,
-  AdBannerSettings,
-  AdBannerPlacement,
-  AdBannerRedirectType,
-  loadAdBannersFromStorage,
-  getAdBannersFromCloud,
-  loadAdBannerSettingsFromStorage,
-  getAdBannerSettingsFromCloud,
-  getStudioEntitiesFromCloud,
-  getUserPlaylistsFromCloud,
-  syncAdBannersToCloud,
-  saveAudioBlobToIndexedDb,
-  getPersistentAudioBlobUrl,
-  computeDeterministicWaveformPeaks,
-  generateDropContentId,
-  compareWaveformsConcordance,
-  WaveformConcordanceResult,
-  loadAwardsCeremonyEnabledFromStorage,
-  saveAwardsCeremonyEnabledToStorage,
-  SupabaseTrackRow,
-  deleteStudioEntityFromCloud,
-  loadAdminGlobalConfigFromStorage,
-  getAdminGlobalConfigFromCloud,
-  syncAdminGlobalConfigToCloud,
-} from '../../../services/musicService';
+import { streamTracker, SyncStatusSnapshot, GabonSubscriptionPass, GabonNetworkOperator } from '../../../services/offlineStreamTracker';
+import { CommunityRecommendationItem, GABON_PASS_SPECS, evaluateEcgStreamValidation } from '../../../utils/rankingEngine';
+import { getAllTracks, syncStudioEntities, syncUserLibraryStateToCloud, getUserLibraryStateFromCloud, loadUserLibraryStateFromStorage, saveFullCatalogueSnapshot, loadFullCatalogueSnapshot, sanitizeRealCatalogue, REAL_CATALOGUE_SEED, isMockTrack, purgeLegacyMockLocalStorage, verifySupabaseHealth, AdBannerSlide, AdBannerSettings, loadAdBannersFromStorage, getAdBannersFromCloud, loadAdBannerSettingsFromStorage, getAdBannerSettingsFromCloud, getStudioEntitiesFromCloud, syncAdBannersToCloud, getPersistentAudioBlobUrl, computeDeterministicWaveformPeaks, generateDropContentId, loadAwardsCeremonyEnabledFromStorage, saveAwardsCeremonyEnabledToStorage, SupabaseTrackRow, deleteStudioEntityFromCloud, loadAdminGlobalConfigFromStorage, getAdminGlobalConfigFromCloud, syncAdminGlobalConfigToCloud } from '../../../services/musicService';
 import {
   subscribeToLiveSync,
   broadcastLiveSync,
 } from '../../../services/realtimeSync';
 import { buildRoyaltyLedger } from '../../../features/royalties/royaltyLedger';
-import {
-  useRoyaltyLedgerState,
-  type StatsBaseline,
-} from '../../../features/royalties/royaltyLedgerStore';
+import { useRoyaltyLedgerState } from '../../../features/royalties/royaltyLedgerStore';
 import {
   getSponsorCampaigns,
   hasUserCompletedCampaign,
@@ -949,8 +876,15 @@ export function useDropPlatformController() {
   const synthIntervalRef = useRef<number | null>(null);
   const htmlAudioRef = useRef<HTMLAudioElement | null>(null);
   const uploadPreviewAudioRef = useRef<HTMLAudioElement | null>(null);
-  const externalPlayerRef = useRef<any>(null);
-  const externalApiReadyRef = useRef<boolean>(false);
+  const externalPlayerRef = useRef<{
+    setVolume?: (volumePct: number) => void;
+    playVideo?: () => void;
+    pauseVideo?: () => void;
+    stopVideo?: () => void;
+    seekTo?: (seconds: number, allowSeekAhead?: boolean) => void;
+    destroy?: () => void;
+  } | null>(null);
+  const _externalApiReadyRef = useRef<boolean>(false);
 
   const safeAlbumIdx = Math.min(albumIdx, Math.max(0, catalogue.length - 1));
   const currentAlbum = catalogue[safeAlbumIdx] || catalogue[0];
@@ -1505,7 +1439,7 @@ export function useDropPlatformController() {
     const unsubscribeSse = subscribeToRemoteLiveEvents((ev) => {
       if (!mounted) return;
       if (ev.type === 'CATALOGUE_UPDATED' || ev.type === 'TRACK_SAVED') {
-        const payloadCat = (ev.payload as any)?.catalogue;
+        const payloadCat = (ev.payload as { catalogue?: unknown } | null | undefined)?.catalogue;
         if (Array.isArray(payloadCat) && payloadCat.length > 0) {
           const cleanCat = sanitizeRealCatalogue(payloadCat);
           if (cleanCat.length > 0) {
@@ -3086,7 +3020,11 @@ export function useDropPlatformController() {
     return globalAudioCoordinator.register('MAIN_PLAYER', () => {
       setIsPlaying(false);
       if (htmlAudioRef.current) {
-        try { htmlAudioRef.current.pause(); } catch { }
+        try {
+          htmlAudioRef.current.pause();
+        } catch {
+          // Ignore pause interruption error
+        }
       }
       if (synthIntervalRef.current) {
         window.clearInterval(synthIntervalRef.current);

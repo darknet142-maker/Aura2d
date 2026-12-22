@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Gift, Flame, Sparkles, Check } from 'lucide-react';
+import { Gift, Flame, Check } from 'lucide-react';
 import { getDailyStreakInfo, type UserStreakInfo } from '../services/recurring-reward.service';
 
 export interface RecurringRewardTriggerBadgeProps {

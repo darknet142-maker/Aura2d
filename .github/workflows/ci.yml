@@ -25,8 +25,13 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
-      - name: ESLint backend & serverless API
-        run: npx eslint server server.ts api
+      - name: ESLint full stack (frontend src + backend server + Vercel serverless api)
+        run: npm run lint
+
+      - name: Verify Vercel Serverless entrypoint & vercel.json manifest
+        run: |
+          node -e "const fs=require('node:fs'); JSON.parse(fs.readFileSync('vercel.json','utf8')); if(!fs.existsSync('api/index.ts')) process.exit(1);"
+          echo "Vercel deployment manifest verified (vercel build ready)"
 
       - name: Unit, Integration & 18-Vector Red-Team Pentest Suite
         run: npm test

@@ -1,109 +1,8 @@
 import React from 'react';
-import {
-  Building2, Check, CheckCircle2, Disc, Edit3, Headphones, Pause,
-  Play, Shield, Sliders, Trash2, Upload,
-} from 'lucide-react';
-import { CoverArtwork } from '../../../../components/CoverArtwork';
-import { formatTime } from '../../../../shared/utils/mediaFormatters';
 import { AnalysisReview } from '../../../music-intelligence';
 import type { AdminUploadWizardProps } from './uploadWizard.types';
 
-export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
-  wizardStep,
-  setWizardStep,
-  isWizardStep1Valid,
-  isWizardStep2Valid,
-  isWizardStep3Valid,
-  canAccessWizardStep,
-  uploadSuccess,
-  uploadSourceType,
-  setUploadSourceType,
-  newAudioFileName,
-  handleAudioFileDrop,
-  handleLoadStudioOpusMasterPreset,
-  handleSimulateDuplicateWaveformUpload,
-  allTracksFlat,
-  newExternalUrl,
-  setNewExternalUrl,
-  isUploadingFile,
-  uploadProgress,
-  newCoverFileUrl,
-  newCoverFileName,
-  handleRemoveNewCover,
-  handleCoverFileSelect,
-  waveformVerificationReport,
-  handleCancelDuplicateUpload,
-  newIsInstrumental,
-  setNewIsInstrumental,
-  setNewIsBeatDownloadable,
-  newCategory,
-  setNewCategory,
-  newTitle,
-  setNewTitle,
-  newArtist,
-  setNewArtist,
-  inlineNewEntityField,
-  setInlineNewEntityField,
-  inlineNewEntityValue,
-  setInlineNewEntityValue,
-  entityDb,
-  handleRegisterEntityInDb,
-  newFeaturingInput,
-  setNewFeaturingInput,
-  newFeaturingSplitMode,
-  setNewFeaturingSplitMode,
-  newDurationFormatted,
-  setNewDurationFormatted,
-  newGabonTerritoryPct,
-  setNewGabonTerritoryPct,
-  newAlbum,
-  setNewAlbum,
-  newBpm,
-  setNewBpm,
-  newMusicalKey,
-  setNewMusicalKey,
-  newAcousticEnergy,
-  setNewAcousticEnergy,
-  newGroove,
-  setNewGroove,
-  categories,
-  customCategoryInput,
-  setCustomCategoryInput,
-  handleAddCategory,
-  newLabelName,
-  setNewLabelName,
-  newBeatmakerName,
-  setNewBeatmakerName,
-  newRecordingEngineerName,
-  setNewRecordingEngineerName,
-  newMixingEngineerName,
-  setNewMixingEngineerName,
-  newSoundEngineerName,
-  setNewSoundEngineerName,
-  newMasteringEngineerName,
-  setNewMasteringEngineerName,
-  newLyricistName,
-  setNewLyricistName,
-  newIsExternalLyricist,
-  setNewIsExternalLyricist,
-  newDropContentId,
-  newAudioCodec,
-  newMeasuredLufs,
-  parsedNewDuration,
-  toggleUploadDropPreview,
-  isPreviewingUploadDrop,
-  uploadPreviewTime,
-  newDropStart,
-  setNewDropStart,
-  newDropDuration,
-  setNewDropDuration,
-  newCopyrightText,
-  waveformPeaks,
-  currentTrackAnalysis,
-  handleConfirmBpm,
-  handleConfirmKey,
-  handlePublishTrack,
-}) => {
+export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({ isWizardStep2Valid, newIsInstrumental, setNewIsInstrumental, setNewIsBeatDownloadable, newCategory, setNewCategory, newTitle, setNewTitle, newArtist, setNewArtist, inlineNewEntityField, setInlineNewEntityField, inlineNewEntityValue, setInlineNewEntityValue, entityDb, handleRegisterEntityInDb, newFeaturingInput, setNewFeaturingInput, newFeaturingSplitMode, setNewFeaturingSplitMode, newDurationFormatted, setNewDurationFormatted, newGabonTerritoryPct, setNewGabonTerritoryPct, newAlbum, setNewAlbum, newBpm, setNewBpm, newMusicalKey, setNewMusicalKey, newAcousticEnergy, setNewAcousticEnergy, newGroove, setNewGroove, categories, customCategoryInput, setCustomCategoryInput, handleAddCategory, currentTrackAnalysis, handleConfirmBpm, handleConfirmKey }) => {
   return (
 <div className="flex flex-col gap-3">
             {/* Sélecteur Type d'œuvre */}
@@ -152,10 +51,11 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] text-[#5E6582] mb-1">
+                <label htmlFor="upload-new-title" className="block text-[11px] text-[#5E6582] mb-1">
                   Titre de l'œuvre ou du Beat *
                 </label>
                 <input
+                  id="upload-new-title"
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
@@ -166,7 +66,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-[#5E6582]">Artiste Principal *</label>
+                  <label htmlFor="upload-new-artist-input" className="text-[11px] text-[#5E6582]">Artiste Principal *</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -196,6 +96,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                     ))}
                   </select>
                   <input
+                    id="upload-new-artist-input"
                     type="text"
                     value={newArtist}
                     onChange={(e) => setNewArtist(e.target.value)}
@@ -232,7 +133,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-[11px] text-[#0369A1]">
+                  <label htmlFor="upload-new-featuring-input" className="text-[11px] text-[#0369A1]">
                     Artistes en Featuring (optionnel)
                   </label>
                   <select
@@ -261,6 +162,7 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                   </select>
                 </div>
                 <input
+                  id="upload-new-featuring-input"
                   type="text"
                   value={newFeaturingInput}
                   onChange={(e) => setNewFeaturingInput(e.target.value)}
@@ -270,9 +172,9 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#0369A1] mb-1">
+                <span className="block text-[11px] text-[#0369A1] mb-1">
                   Contrat de Partage Featuring
-                </label>
+                </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
@@ -300,10 +202,11 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#5E6582] mb-1">
+                <label htmlFor="upload-new-duration" className="block text-[11px] text-[#5E6582] mb-1">
                   Durée totale (MM:SS) *
                 </label>
                 <input
+                  id="upload-new-duration"
                   type="text"
                   value={newDurationFormatted}
                   onChange={(e) => setNewDurationFormatted(e.target.value)}
@@ -325,10 +228,11 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#5E6582] mb-1">
+                <label htmlFor="upload-new-album" className="block text-[11px] text-[#5E6582] mb-1">
                   Projet / Album / Beat Tape
                 </label>
                 <input
+                  id="upload-new-album"
                   type="text"
                   value={newAlbum}
                   onChange={(e) => setNewAlbum(e.target.value)}
@@ -374,11 +278,12 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                 {/* ÉNERGIE ACOUSTIQUE */}
                 <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-[#681BFF] flex items-center gap-1.5">
+                    <label htmlFor="upload-acoustic-energy-num" className="text-[11px] font-bold text-[#681BFF] flex items-center gap-1.5">
                       <span>Énergie acoustique</span>
                     </label>
                     <div className="flex items-center gap-1">
                       <input
+                        id="upload-acoustic-energy-num"
                         type="number"
                         min={0}
                         max={100}
@@ -410,11 +315,12 @@ export const UploadStep2ArtistMetadata: React.FC<AdminUploadWizardProps> = ({
                 {/* INDICE DE GROOVE */}
                 <div className="p-3 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-[#D97706] flex items-center gap-1.5">
+                    <label htmlFor="upload-groove-num" className="text-[11px] font-bold text-[#D97706] flex items-center gap-1.5">
                       <span>Indice Groove</span>
                     </label>
                     <div className="flex items-center gap-1">
                       <input
+                        id="upload-groove-num"
                         type="number"
                         min={0}
                         max={100}

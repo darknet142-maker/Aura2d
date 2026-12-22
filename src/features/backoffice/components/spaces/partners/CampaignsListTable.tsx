@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Layers, Plus, Search, LayoutGrid, List, SlidersHorizontal, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, LayoutGrid, List, SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../../../shared/ui/springMotion';
 import type { SponsorCampaign } from '../../../../tokens';
@@ -35,7 +35,7 @@ export const CampaignsListTable: React.FC<CampaignsListTableProps> = ({
   }, [campaigns]);
 
   const filtered = useMemo(() => {
-    let list = campaigns.filter((c) => {
+    const list = campaigns.filter((c) => {
       if (filterStatus === 'ACTIVE' && c.status !== 'ACTIVE') return false;
       if (filterStatus === 'PAUSED' && c.status !== 'PAUSED') return false;
       if (filterStatus === 'HIGH_BUDGET' && (c.totalBudgetTokens || 0) < 10000) return false;
@@ -165,7 +165,15 @@ export const CampaignsListTable: React.FC<CampaignsListTableProps> = ({
             return (
               <div
                 key={camp.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectCampaign(camp)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectCampaign(camp);
+                  }
+                }}
                 className={`p-3 rounded-xl border flex flex-col justify-between gap-2.5 cursor-pointer transition ${
                   isSelected
                     ? 'bg-[#F2EEFF] border-[#CFC4F5] shadow-sm'

@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
 import { Zap, Play, CheckCircle2, Coins, ShieldCheck, ArrowRight } from 'lucide-react';
-import { SPRING_SNAPPY } from '../../../shared/ui/springMotion';
 import { getSponsorCampaigns } from '../../tokens/services/sponsor-campaign.service';
 import { hasUserCompletedCampaign } from '../../tokens/services/mission-execution.service';
 import { getOrCreateUserWallet } from '../../tokens/services/token-ledger.service';
 
 export interface CentralMissionsTabProps {
   currentUser?: { id: string; name?: string } | null;
-  catalogue: { tracks: { id: string; [key: string]: any }[] }[];
+  catalogue: { tracks: { id: string; title?: string; artist?: string }[] }[];
   onPlayOrToggleTrack: (albumIdx: number, trackIdx: number) => void;
   onOpenWalletModal: () => void;
   onCloseCentral?: () => void;

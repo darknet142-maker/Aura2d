@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { HelpCircle, Check, X, AlertCircle, MessageSquare } from 'lucide-react';
+import { HelpCircle, Check, X } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 
 export interface UserContestationsCardProps {

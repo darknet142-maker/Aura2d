@@ -85,7 +85,7 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Lecture'} className="w-11 h-11 rounded-full bg-[#F2EEFF] hover:bg-[#681BFF] text-white flex items-center justify-center transition cursor-pointer">
+          <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Lecture'} className="w-11 h-11 rounded-full bg-[#681BFF] hover:bg-[#5510E0] text-white flex items-center justify-center transition cursor-pointer">
             {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
           </button>
           <span className="font-mono text-xs text-[#5E6582] tabular-nums hidden sm:inline">{formatTime(effectiveCurrentTime)} / {formatTime(currentTrack.duration)}</span>
@@ -142,10 +142,18 @@ export const FullscreenLyricsModal: React.FC<FullscreenLyricsModalProps> = ({
               <div
                 key={idx}
                 className={`group flex items-start justify-between gap-3 p-3.5 sm:p-4 rounded-2xl transition-colors duration-150 ${
-                  isActive ? 'bg-[#F2EEFF] border border-[#F59E0B]/40 shadow-[0_8px_30px_rgba(245,158,11,0.15)]' : isPast ? 'opacity-50 hover:opacity-90 hover:bg-[#F7F4FF]' : 'opacity-70 hover:opacity-100 hover:bg-[#F7F4FF]'
+                  isActive
+                    ? 'bg-[#F2EEFF] border border-[#F59E0B]/55 shadow-[0_8px_24px_rgba(8,5,27,0.22)]'
+                    : isPast
+                      ? 'opacity-65 hover:opacity-95 hover:bg-white/10'
+                      : 'opacity-85 hover:opacity-100 hover:bg-white/10'
                 }`}
               >
-                <p className={`${FONT_SIZE_CLASSES[fontSizeLevel]} font-extrabold leading-snug tracking-tight transition-all select-text ${isActive ? 'text-[#3F445C]' : 'text-[#3F445C]'}`}>
+                <p
+                  className={`${FONT_SIZE_CLASSES[fontSizeLevel]} font-extrabold leading-snug tracking-tight transition-all select-text ${
+                    isActive ? 'text-[#120A2E]' : 'text-white'
+                  }`}
+                >
                   {cleanText}
                 </p>
                 <div className="flex items-center gap-1.5 shrink-0 pt-0.5">

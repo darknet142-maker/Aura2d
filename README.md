@@ -57,7 +57,7 @@ src/
 │   ├── backoffice/      # Tour de contrôle Admin Studio, Upload, Répértoire & Sécurité
 │   ├── downloads/       # Tickets de téléchargement QR sécurisés & DRM hors-ligne
 │   ├── listener/        # Vues auditeurs (Lecteur, Central, Auth, Bibliothèque)
-│   ├── payments/        # Intégrations Mobile Money (+241) & Passerelle de paiement
+│   ├── payments/        # Intégrations Mobile Money & Passerelle de paiement
 │   ├── royalties/       # Moteur de calcul User-Centric, BUGADA 12% & DGI 9,5%
 │   ├── social-feed/     # Fil communautaire, statuts éphémères & avis certifiés
 │   └── tokens/          # Journal comptable append-only des jetons & missions sponsors

@@ -1,5 +1,5 @@
 import React from 'react';
-import { DollarSign, ShieldCheck, CheckCircle2, FileText, Send } from 'lucide-react';
+import { FileText, Send } from 'lucide-react';
 
 export interface EntityPayoutCardProps {
   entityName: string;

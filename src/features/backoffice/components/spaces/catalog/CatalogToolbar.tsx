@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, LayoutGrid, List, Plus, Download, SlidersHorizontal } from 'lucide-react';
+import { Search, LayoutGrid, List, Plus, SlidersHorizontal } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../../../shared/ui/springMotion';
 
@@ -31,11 +31,7 @@ const FILTER_PILLS: { id: CatalogFilterTab; label: string }[] = [
   { id: 'DRAFTS', label: 'Brouillons' },
 ];
 
-export const CatalogToolbar: React.FC<CatalogToolbarProps> = ({
-  searchQuery, onSearchChange, activeFilter, onFilterChange,
-  viewMode, onViewModeChange, sortKey, onSortChange,
-  totalCount, filteredCount, filterCounts, onCreateRelease,
-}) => {
+export const CatalogToolbar: React.FC<CatalogToolbarProps> = ({ searchQuery, onSearchChange, activeFilter, onFilterChange, viewMode, onViewModeChange, sortKey, onSortChange, filteredCount, filterCounts, onCreateRelease }) => {
   return (
     <div className="flex flex-col gap-3 w-full bg-white p-3 sm:p-4 rounded-2xl border border-[#E6DFFF] shadow-[0_8px_24px_-10px_rgba(8,5,27,0.10)]">
       <div className="flex flex-wrap items-center justify-between gap-3">

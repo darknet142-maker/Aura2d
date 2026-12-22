@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   AlertTriangle,
   AtSign,
@@ -162,7 +163,22 @@ export const ListenerProfileView: React.FC<ListenerProfileViewProps> = ({
     deactivateAccount,
     deleteAccount,
     logout,
-  } = useAuthStore();
+  } = useAuthStore(
+    useShallow((s) => ({
+      user: s.user,
+      status: s.status,
+      accessToken: s.accessToken,
+      effectivePlanId: s.effectivePlanId,
+      tokenBalance: s.tokenBalance,
+      isSubmitting: s.isSubmitting,
+      checkUsernameAvailability: s.checkUsernameAvailability,
+      updateProfile: s.updateProfile,
+      requestBlueBadge: s.requestBlueBadge,
+      deactivateAccount: s.deactivateAccount,
+      deleteAccount: s.deleteAccount,
+      logout: s.logout,
+    }))
+  );
 
   const isAuthenticated = authStatus === 'authenticated' && Boolean(authUser);
 

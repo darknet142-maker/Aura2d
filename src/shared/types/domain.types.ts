@@ -1,7 +1,5 @@
-import type { ArtworkType } from '../../components/CoverArtwork';
-import type { LyricLine } from '../../components/Immersive3DPlayer';
+import type { ArtworkType, LyricLine, TrackAnalysis } from './primitives.types';
 import type { FeaturingSplitMode, CreditHandshakeRecord } from '../../utils/rankingEngine';
-import type { TrackAnalysis } from '../../features/music-intelligence/types/music-analysis.types';
 
 export interface AppNotification {
   id: string;

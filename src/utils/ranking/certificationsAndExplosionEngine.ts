@@ -1,11 +1,4 @@
-import type {
-  ArtisanTrackContribution,
-  CertificationInfo,
-  CertificationLevel,
-  ChartTimeframe,
-  CreditHandshakeStatus,
-  RankableTrack,
-} from './ecgAndTypesEngine';
+import type { ArtisanTrackContribution, CertificationInfo, ChartTimeframe, CreditHandshakeStatus, RankableTrack } from './ecgAndTypesEngine';
 import { generateDeterministicHash } from './ecgAndTypesEngine';
 
 export function getTrackCertification(

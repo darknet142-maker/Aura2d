@@ -9,6 +9,7 @@ import {
   requestObservabilityMiddleware,
 } from './observability/structuredLogger.js';
 import { getDistributedInfraStatus } from './services/distributedState.service.js';
+import { enqueueCriticalServerlessWrite } from './services/serverlessWriteDrain.service.js';
 import { getServerEnv } from './config/env.js';
 import {
   createApiRateLimiters,
@@ -1316,15 +1317,27 @@ export function createDropApiApp(): express.Express {
   app.use(permissionsPolicyMiddleware);
   app.use(createCorsMiddleware());
 
-  // Capture rawBody uniquement pour vérification HMAC-SHA256 des webhooks paiement
-  app.use(
-    express.json({
-      limit: '2mb',
-      verify(req, _res, buf) {
-        (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
-      },
-    })
-  );
+  // Limite JSON stricte de 256 Ko par défaut (anti-DoS sur /api/auth/*, paiements, tokens),
+  // étendue à 2 Mo uniquement pour les routes portant des notes vocales ou logos WebP 512x512.
+  const strictJsonParser = express.json({
+    limit: '256kb',
+    verify(req, _res, buf) {
+      (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  });
+  const mediaPayloadJsonParser = express.json({
+    limit: '2mb',
+    verify(req, _res, buf) {
+      (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  });
+  app.use((req, res, next) => {
+    if (/^\/api\/(feed\/posts|partner\/|admin\/partner-portals)/.test(req.path)) {
+      mediaPayloadJsonParser(req, res, next);
+      return;
+    }
+    strictJsonParser(req, res, next);
+  });
   app.use(prototypePollutionGuard);
 
   // En-têtes anti-cache sur les API JSON (mais PAS sur /api/media/* qui gère son propre Cache-Control)
@@ -1370,13 +1383,16 @@ export function createDropApiApp(): express.Express {
       message: `[${scope}] ${message}`,
       meta: { scope, route },
     });
-    void reportErrorToSentryIfConfigured({
-      message: `[Client:${scope}] ${message}`,
-      stack,
-      requestId,
-      path: route,
-      tags: { origin: 'client-error-boundary', scope },
-    });
+    enqueueCriticalServerlessWrite(
+      'observability.client_error_sentry',
+      reportErrorToSentryIfConfigured({
+        message: `[Client:${scope}] ${message}`,
+        stack,
+        requestId,
+        path: route,
+        tags: { origin: 'client-error-boundary', scope },
+      })
+    );
 
     res.status(202).json({ status: 'accepted', requestId });
   });
@@ -3527,14 +3543,17 @@ export function createDropApiApp(): express.Express {
                 trk.realPlays = Math.max(0, (trk.realPlays || 0) + delta.realPlaysDelta);
                 trk.listenSessions = Math.max(0, (trk.listenSessions || 0) + delta.realPlaysDelta);
                 if (delta.realPlaysDelta > 0) {
-                  void recordAnonymizedStreamEvent({
-                    trackId: trk.id,
-                    artistName: trk.artist,
-                    listenedSeconds: Math.max(30, delta.listenSecondsDelta || trk.duration || 180),
-                    trackDurationSeconds: trk.duration || 180,
-                    isSponsored: Boolean(trk.sponsoredCampaign),
-                    isReplay: delta.loopsDelta > 0,
-                  });
+                  enqueueCriticalServerlessWrite(
+                    'bugada.anon_stream_offline_sync',
+                    recordAnonymizedStreamEvent({
+                      trackId: trk.id,
+                      artistName: trk.artist,
+                      listenedSeconds: Math.max(30, delta.listenSecondsDelta || trk.duration || 180),
+                      trackDurationSeconds: trk.duration || 180,
+                      isSponsored: Boolean(trk.sponsoredCampaign),
+                      isReplay: delta.loopsDelta > 0,
+                    })
+                  );
                 }
               }
               if (delta.likesDelta !== 0) {
@@ -4613,7 +4632,7 @@ export function createDropApiApp(): express.Express {
         ip: req.ip,
         outcome: 'ALLOW',
       });
-      void appendPortalDossierEvent({
+      await appendPortalDossierEvent({
         portalId: result.portal.id,
         portalName: result.portal.entityName,
         actorRole: 'PARTNER',
@@ -6455,7 +6474,7 @@ export function createDropApiApp(): express.Express {
         preview: message.messageText.slice(0, 120),
         refId: message.id,
       });
-      void appendPortalDossierEvent({
+      await appendPortalDossierEvent({
         portalId,
         portalName: portal.entityName,
         actorRole: 'ADMIN',
@@ -6687,7 +6706,7 @@ export function createDropApiApp(): express.Express {
         if (matchedTrack) {
           const rawCity = req.headers['x-vercel-ip-city'] as string | undefined;
           const rawCountry = req.headers['x-vercel-ip-country'] as string | undefined;
-          void recordAnonymizedStreamEvent({
+          await recordAnonymizedStreamEvent({
             trackId: matchedTrack.id,
             artistName: matchedTrack.artist,
             listenedSeconds: Math.max(30, req.body.listenSeconds ?? 35),
@@ -6782,13 +6801,16 @@ export function createDropApiApp(): express.Express {
       message: err instanceof Error ? err.message : 'Erreur interne.',
     });
     if (statusCode >= 500) {
-      void reportErrorToSentryIfConfigured({
-        message: err instanceof Error ? err.message : 'Unhandled API 500 error',
-        stack: err instanceof Error ? err.stack : undefined,
-        requestId,
-        path: req.path,
-        statusCode,
-      });
+      enqueueCriticalServerlessWrite(
+        'observability.api_500_sentry',
+        reportErrorToSentryIfConfigured({
+          message: err instanceof Error ? err.message : 'Unhandled API 500 error',
+          stack: err instanceof Error ? err.stack : undefined,
+          requestId,
+          path: req.path,
+          statusCode,
+        })
+      );
     }
     res.status(statusCode).json({
       status: 'error',

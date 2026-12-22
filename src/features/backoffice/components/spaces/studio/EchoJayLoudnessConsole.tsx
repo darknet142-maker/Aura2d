@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Radio, Volume2 } from 'lucide-react';
+import { Radio } from 'lucide-react';
 
 export interface EchoJayLoudnessConsoleProps {
   measuredLufs?: number;
@@ -7,11 +7,7 @@ export interface EchoJayLoudnessConsoleProps {
   isAnalyzing?: boolean;
 }
 
-export const EchoJayLoudnessConsole: React.FC<EchoJayLoudnessConsoleProps> = ({
-  measuredLufs = -14.0,
-  audioCodec = 'Opus Broadcast 320 kbps',
-  isAnalyzing = false,
-}) => {
+export const EchoJayLoudnessConsole: React.FC<EchoJayLoudnessConsoleProps> = ({ measuredLufs = -14.0, audioCodec = 'Opus Broadcast 320 kbps', isAnalyzing: _isAnalyzing = false }) => {
   const integrated = measuredLufs;
   const momentary = (integrated + 2.9).toFixed(1);
   const shortTerm = (integrated + 0.6).toFixed(1);

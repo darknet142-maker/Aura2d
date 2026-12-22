@@ -98,7 +98,7 @@ export const CentralExplorerTab: React.FC<{ state: ReturnTypeUseImmersivePlayerS
                             onChangeQuery={setHubSearchQuery}
                           />
 
-                          {/* BARRE D'INTELLIGENCE MUSICALE : SMART PLAYLISTS & DJ MODE (+241) */}
+                          {/* BARRE D'INTELLIGENCE MUSICALE : SMART PLAYLISTS & DJ MODE */}
                           <SmartPlaylistExplorerBar
                             entries={allTracksFlat}
                             currentTrack={currentTrack}

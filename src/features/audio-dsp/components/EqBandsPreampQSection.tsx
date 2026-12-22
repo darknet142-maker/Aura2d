@@ -45,7 +45,15 @@ export const EqBandsPreampQSection: React.FC<EqBandsPreampQSectionProps> = ({
           return (
             <div
               key={band.freqHz}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectBand(idx)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectBand(idx);
+                }
+              }}
               className={`rounded-2xl border p-2 flex flex-col items-center gap-1 cursor-pointer min-w-0 ${
                 isSelected ? 'bg-[#F2EEFF] border-[#F59E0B]/45 shadow-[0_10px_24px_-10px_rgba(245,158,11,0.35)]' : 'bg-[#F7F4FF] border-[#E6DFFF] hover:border-[#681BFF]/45'
               }`}

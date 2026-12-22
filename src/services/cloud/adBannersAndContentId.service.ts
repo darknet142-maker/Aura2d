@@ -9,40 +9,6 @@ import {
   type AdBannerSettings,
 } from './supabaseCoreAndTypes';
 
-function createDefaultVisualBannerSvgDataUrl(
-  bgStart: string,
-  bgMiddle: string,
-  bgEnd: string,
-  accentA: string,
-  accentB: string
-): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
-    <defs>
-      <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="${bgStart}" />
-        <stop offset="50%" stop-color="${bgMiddle}" />
-        <stop offset="100%" stop-color="${bgEnd}" />
-      </linearGradient>
-      <radialGradient id="r1" cx="25%" cy="35%" r="55%">
-        <stop offset="0%" stop-color="${accentA}" stop-opacity="0.72" />
-        <stop offset="100%" stop-color="${accentA}" stop-opacity="0" />
-      </radialGradient>
-      <radialGradient id="r2" cx="78%" cy="68%" r="52%">
-        <stop offset="0%" stop-color="${accentB}" stop-opacity="0.68" />
-        <stop offset="100%" stop-color="${accentB}" stop-opacity="0" />
-      </radialGradient>
-    </defs>
-    <rect width="1920" height="1080" fill="url(#g)" />
-    <rect width="1920" height="1080" fill="url(#r1)" />
-    <rect width="1920" height="1080" fill="url(#r2)" />
-    <circle cx="420" cy="540" r="390" fill="none" stroke="${accentA}" stroke-opacity="0.28" stroke-width="3" />
-    <circle cx="420" cy="540" r="275" fill="none" stroke="${accentB}" stroke-opacity="0.34" stroke-width="6" />
-    <circle cx="1500" cy="540" r="340" fill="none" stroke="${accentB}" stroke-opacity="0.28" stroke-width="3" />
-    <path d="M 0 820 Q 480 460 960 720 T 1920 560 L 1920 1080 L 0 1080 Z" fill="${accentA}" fill-opacity="0.18" />
-    <path d="M 0 920 Q 640 610 1240 860 T 1920 680 L 1920 1080 L 0 1080 Z" fill="${accentB}" fill-opacity="0.22" />
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
 
 // Zéro bannière factice ciblant d'anciens IDs morts : seules les bannières réelles créées par l'Admin s'affichent.
 export const DEFAULT_AD_BANNERS: AdBannerSlide[] = [];

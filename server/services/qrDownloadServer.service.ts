@@ -5,6 +5,7 @@ import {
   loadDownloadTicketFromSupabase,
   persistDownloadTicketToSupabase,
 } from './betaCloudPersistence.service.js';
+import { enqueueCriticalServerlessWrite } from './serverlessWriteDrain.service.js';
 
 export type DownloadQualityTier =
   | 'FLAC_LOSSLESS'
@@ -86,7 +87,7 @@ export function createSecureDownloadTicket(params: {
   };
 
   tickets.set(ticketId, ticket);
-  void persistDownloadTicketToSupabase(ticket);
+  enqueueCriticalServerlessWrite('qrDownload.create_ticket', persistDownloadTicketToSupabase(ticket));
   return { success: true, ticket: { ...ticket } };
 }
 

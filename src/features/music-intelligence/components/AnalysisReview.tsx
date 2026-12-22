@@ -83,11 +83,12 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
         <div>
-          <label className="block text-[11px] text-[#B45309] font-semibold mb-1">
+          <label htmlFor="analysis-confirmed-bpm" className="block text-[11px] text-[#B45309] font-semibold mb-1">
             BPM Confirmé * (45 – 240 BPM, zéro valeur fictive)
           </label>
           <div className="flex items-center gap-1.5">
             <input
+              id="analysis-confirmed-bpm"
               type="number"
               min={45}
               max={240}
@@ -106,11 +107,12 @@ export const AnalysisReview: React.FC<AnalysisReviewProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] text-[#0284C7] font-semibold mb-1">
+          <label htmlFor="analysis-confirmed-key" className="block text-[11px] text-[#0284C7] font-semibold mb-1">
             Tonalité Confirmée (Détectée : {analysis?.detectedKey || '—'})
           </label>
           <div className="flex items-center gap-1.5">
             <input
+              id="analysis-confirmed-key"
               type="text"
               value={currentKey}
               onChange={(e) => onConfirmKey(e.target.value)}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Award, Smartphone, Coins, CheckCircle2, AlertTriangle, ShieldCheck, RefreshCw, Search, FileText, LayoutGrid, List, SlidersHorizontal, Plus } from 'lucide-react';
+import { Award, ShieldCheck, RefreshCw, Search, FileText, LayoutGrid, List, SlidersHorizontal, Plus } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_SNAPPY } from '../../../../../shared/ui/springMotion';
 import type { AppUser } from '../../../../../shared/types/domain.types';
@@ -13,7 +13,7 @@ export interface AdminSubscriptionsManagerProps {
 type SubscriptionSortKey = 'EXPIRES' | 'USER' | 'DATE';
 type SubscriptionViewMode = 'TABLE' | 'GRID';
 
-export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps> = ({ users, onToast }) => {
+export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps> = ({ onToast }) => {
   const [filter, setFilter] = useState<'ALL' | 'DIRECT' | 'TOKENS' | 'EXPIRING' | 'FAILED'>('ALL');
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SubscriptionSortKey>('EXPIRES');
@@ -57,7 +57,7 @@ export const AdminSubscriptionsManager: React.FC<AdminSubscriptionsManagerProps>
   }, [subscriptions]);
 
   const filtered = useMemo(() => {
-    let list = subscriptions.filter((s) => {
+    const list = subscriptions.filter((s) => {
       if (filter === 'DIRECT' && s.method === 'TOKEN_UNLOCKED') return false;
       if (filter === 'TOKENS' && s.method !== 'TOKEN_UNLOCKED') return false;
       if (filter === 'EXPIRING' && s.status !== 'EXPIRING_SOON' && s.expiresInDays > 5) return false;

@@ -1,13 +1,5 @@
-import {
-  TrackCreditHandshake,
-  CommunityRecommendationItem,
-  FeaturingSplitMode,
-  CertificationInfo,
-} from '../../utils/rankingEngine';
-import {
-  AnalyticsAppUser,
-  StudioEntityRole,
-} from '../ReusableAnalyticsSheets';
+import { TrackCreditHandshake, CommunityRecommendationItem, FeaturingSplitMode } from '../../utils/rankingEngine';
+import { AnalyticsAppUser } from '../ReusableAnalyticsSheets';
 import { ArtworkType } from '../CoverArtwork';
 import {
   SyncStatusSnapshot,

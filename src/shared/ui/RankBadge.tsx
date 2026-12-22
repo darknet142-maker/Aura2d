@@ -1,5 +1,5 @@
 import React from 'react';
-import { RankMedalSvg } from '../../components/CoverArtwork';
+import { RankMedalSvg } from './BrandMarks';
 
 export function RankBadge({ rank, delta }: { rank: number; delta: number }) {
   return (

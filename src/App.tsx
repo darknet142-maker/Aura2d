@@ -136,7 +136,7 @@ function ScreenLoadingFallback({
 }
 
 /**
- * Orchestrateur Racine DROP (+241) — Architecture Modulaire par Domaine Métier.
+ * Orchestrateur Racine DROP — Architecture Modulaire par Domaine Métier.
  * - Routage URL réel synchronisé avec l'historique navigateur (React Router v7)
  * - Garde RBAC stricte avant même le chargement du chunk Admin (code-splitting lazy)
  * - Moteur audio persistant protégé par ErrorBoundary isolée

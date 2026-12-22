@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type express from 'express';
 import { createDropApiApp, hydrateServerCatalogFromSupabase } from '../server/app.js';
+import { drainCriticalServerlessWrites } from '../server/services/serverlessWriteDrain.service.js';
 
 let cachedApp: express.Express | null = null;
 let catalogHydratedAtMs = 0;
@@ -8,8 +9,8 @@ const CATALOG_CACHE_TTL_MS = 300_000; // 5 min par lambda (évite les scans comp
 
 /**
  * Point d'entrée Vercel Serverless Function pour l'API Zero-Trust DROP (/api/*).
- * Conserve la validation stricte des secrets en production (zéro dégradation sécuritaire)
- * tout en renvoyant un diagnostic 503 explicite si les variables Vercel ne sont pas encore posées.
+ * - Attend explicitement la fin du flux HTTP Express (`finish` / `close`)
+ * - Draine toutes les écritures persistantes critiques en vol avant le gel du conteneur Serverless
  */
 export default async function handler(req: Request, res: Response): Promise<void> {
   if (!cachedApp) {
@@ -40,10 +41,32 @@ export default async function handler(req: Request, res: Response): Promise<void
   const nowMs = Date.now();
   if (nowMs - catalogHydratedAtMs >= CATALOG_CACHE_TTL_MS) {
     catalogHydratedAtMs = nowMs;
-    await hydrateServerCatalogFromSupabase().catch(() => {
-      // Le catalogue par défaut reste actif si Supabase n'est pas joignable
+    await hydrateServerCatalogFromSupabase().catch((err: unknown) => {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.warn(
+        JSON.stringify({
+          level: 'warn',
+          event: 'catalog_hydration_fallback_active',
+          reason,
+          ts: new Date().toISOString(),
+        })
+      );
     });
   }
 
-  cachedApp(req, res);
+  const appInstance = cachedApp;
+  await new Promise<void>((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    };
+    res.once('finish', done);
+    res.once('close', done);
+    appInstance(req, res);
+  });
+
+  await drainCriticalServerlessWrites(3000);
 }

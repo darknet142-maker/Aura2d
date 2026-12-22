@@ -110,7 +110,7 @@ export function computeDropAwardsCategories(
   studioRankings: DecoupledEntityRanking[] | string[],
   categories?: string[] | Record<string, number>,
   customJuryScores: Record<string, number> = {}, // Note sur 20 convertie sur 100
-  customPublicVotes: Record<string, number> = {} // Votes additionnels du public (+241)
+  customPublicVotes: Record<string, number> = {} // Votes additionnels du public
 ): DropAwardCategoryResult[] {
   const safeTracks = Array.isArray(tracks) ? tracks : [];
   const safeStudioRankings: DecoupledEntityRanking[] =

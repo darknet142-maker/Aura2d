@@ -1,16 +1,16 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  AdminStudio2Layout,
-  TrackEditModal,
-} from './index';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import { AdminStudio2Layout } from './components/layout/AdminStudio2Layout';
 import { useAdminNavigationHistory } from './hooks/useAdminNavigationHistory';
 import type { ReturnTypeUseDropPlatformController } from '../listener/hooks/useDropPlatformController';
+
+const LazyTrackEditModal = lazy(() =>
+  import('./components/TrackEditModal').then((m) => ({ default: m.TrackEditModal }))
+);
 
 export const AdminBackofficeScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformController }> = ({ ctrl }) => {
   const nav = useAdminNavigationHistory('00_OVERVIEW');
   const isNavigatingRef = useRef(false);
 
-  // Synchronisation descendante : l'historique dicte l'état actif sur le contrôleur
   useEffect(() => {
     isNavigatingRef.current = true;
     if (nav.current.type === 'SPACE') {
@@ -36,7 +36,6 @@ export const AdminBackofficeScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
     return () => clearTimeout(timer);
   }, [nav.current]);
 
-  // Synchronisation ascendante sécurisée : protégée contre les rebonds
   useEffect(() => {
     if (isNavigatingRef.current) return;
     if (ctrl.selectedTrackDetail && nav.current.type !== 'TRACK_DRILLDOWN') {
@@ -72,18 +71,19 @@ export const AdminBackofficeScreen: React.FC<{ ctrl: ReturnTypeUseDropPlatformCo
 
   return (
     <>
-      <AdminStudio2Layout
-        ctrl={ctrl}
-        nav={nav}
-      />
+      <AdminStudio2Layout ctrl={ctrl} nav={nav} />
 
-      <TrackEditModal
-        editingTrack={ctrl.editingTrack}
-        setEditingTrack={ctrl.setEditingTrack}
-        entityDb={ctrl.entityDb}
-        categories={ctrl.categories}
-        onSaveEditedTrack={ctrl.handleSaveEditedTrack}
-      />
+      {ctrl.editingTrack && (
+        <Suspense fallback={null}>
+          <LazyTrackEditModal
+            editingTrack={ctrl.editingTrack}
+            setEditingTrack={ctrl.setEditingTrack}
+            entityDb={ctrl.entityDb}
+            categories={ctrl.categories}
+            onSaveEditedTrack={ctrl.handleSaveEditedTrack}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

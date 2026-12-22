@@ -25,19 +25,7 @@ export interface AdminDrmOfflinePanelProps {
   syncSnapshot: SyncStatusSnapshot;
 }
 
-export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({
-  allTracksFlat,
-  currentTrack,
-  adminDrmTargetTrackId,
-  setAdminDrmTargetTrackId,
-  adminDrmVault,
-  isEncryptingAdminDrm,
-  adminDrmStatusMsg,
-  onEncryptTrackToSandbox,
-  onTestRamDecrypt,
-  onSimulateExfiltrationSelfDestruct,
-  syncSnapshot,
-}) => {
+export const AdminDrmOfflinePanel: React.FC<AdminDrmOfflinePanelProps> = ({ allTracksFlat, currentTrack, adminDrmTargetTrackId, setAdminDrmTargetTrackId, adminDrmVault, isEncryptingAdminDrm, adminDrmStatusMsg, onEncryptTrackToSandbox, onTestRamDecrypt, syncSnapshot }) => {
   const targetTrack =
     allTracksFlat.find((t) => t.id === adminDrmTargetTrackId) || currentTrack;
   const drmRec = adminDrmVault[targetTrack.id];

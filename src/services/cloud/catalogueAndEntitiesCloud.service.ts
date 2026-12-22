@@ -1,7 +1,4 @@
-import {
-  optimizeImageAuto,
-  optimizeForStorageUpload,
-} from '../imageOptimizer';
+import { optimizeForStorageUpload } from '../imageOptimizer';
 import { broadcastLiveSync } from '../realtimeSync';
 import {
   supabase,
@@ -101,7 +98,6 @@ export async function transcodeRemoteAudioUrlAndUploadVariants(
 
   return result;
 }
-import { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 export { REAL_CATALOGUE_SEED } from './realCatalogueSeed';
 
 const MOCK_TRACK_ID_REGEX = /^(t-10[0-9]|t-20[0-9]|t-30[0-9]|t-main-|t-beat-|track-mock-)/;
@@ -120,28 +116,30 @@ const MOCK_TITLES = new Set([
   "traverse l'ogooue",
 ]);
 
-export function isMockTrack(track: any): boolean {
+export function isMockTrack(track: { id?: string; title?: unknown } | null | undefined): boolean {
   if (!track) return true;
   if (track.id && MOCK_TRACK_ID_REGEX.test(track.id)) return true;
   if (track.title && MOCK_TITLES.has(String(track.title).toLowerCase().trim())) return true;
   return false;
 }
 
-export function isMockAlbum(album: any): boolean {
+export function isMockAlbum(album: { id?: string } | null | undefined): boolean {
   if (!album) return true;
   if (album.id && MOCK_ALBUM_ID_REGEX.test(album.id)) return true;
   return false;
 }
 
-export function sanitizeRealCatalogue<T extends any[]>(cat: T): T {
+export function sanitizeRealCatalogue<
+  T extends Array<{ id?: string; tracks?: Array<{ id?: string; title?: unknown }> }>
+>(cat: T): T {
   if (!Array.isArray(cat)) return [] as unknown as T;
   const filtered = cat
-    .filter((a: any) => !isMockAlbum(a))
-    .map((a: any) => ({
+    .filter((a) => !isMockAlbum(a))
+    .map((a) => ({
       ...a,
-      tracks: Array.isArray(a.tracks) ? a.tracks.filter((t: any) => !isMockTrack(t)) : [],
+      tracks: Array.isArray(a.tracks) ? a.tracks.filter((t) => !isMockTrack(t)) : [],
     }))
-    .filter((a: any) => a.tracks.length > 0);
+    .filter((a) => a.tracks.length > 0);
   return filtered as unknown as T;
 }
 
@@ -814,7 +812,9 @@ export async function getStudioEntitiesFromCloud<T extends {
 
         try {
           localStorage.setItem(LOCAL_STORAGE_ENTITIES_KEY, JSON.stringify(merged));
-        } catch {}
+        } catch {
+          // Ignore storage quota
+        }
         return merged;
       }
     } catch {
@@ -945,7 +945,9 @@ export async function getAdminGlobalConfigFromCloud(): Promise<AdminGlobalConfig
         const snapshot = data.liked_track_ids as AdminGlobalConfigSnapshot;
         try {
           localStorage.setItem(LOCAL_ADMIN_GLOBAL_CONFIG_KEY, JSON.stringify(snapshot));
-        } catch {}
+        } catch {
+          // Ignore storage quota
+        }
         return snapshot;
       }
     } catch {

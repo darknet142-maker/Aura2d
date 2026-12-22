@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Building2, ShieldCheck, Plus, Layers, Coins } from 'lucide-react';
+import { Building2, ShieldCheck, Plus, Layers } from 'lucide-react';
 import {
   getSponsorAccounts, getSponsorCampaigns, fundSponsorAccount,
   getOrCreateSponsorWallet, type SponsorAccount, type SponsorCampaign,

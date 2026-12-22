@@ -67,12 +67,20 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
 
   return (
     <div
-      onClick={onClose}
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
       className="absolute inset-0 z-40 bg-[#F2EEFF]/80 backdrop-blur-md flex flex-col justify-end p-4"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full bg-zinc-900/95 border border-[#DBD2FA] rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Recommander à la communauté"
+        className="w-full bg-white border border-[#DBD2FA] rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in"
       >
         <div className="flex items-center justify-between">
           <div>
@@ -97,9 +105,10 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
         </div>
 
         <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
-          <div
+          <button
+            type="button"
             onClick={onOpenTrackSheet}
-            title="Ouvrir la fiche du titre"
+            aria-label={`Ouvrir la fiche de ${currentTrack.title}`}
             className="w-12 h-12 rounded-xl overflow-hidden shrink-0 cursor-pointer hover:ring-2 hover:ring-amber-400 transition"
           >
             <CoverArtwork
@@ -108,21 +117,23 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
               title={currentTrack.title}
               artist={currentTrack.artist}
             />
-          </div>
+          </button>
           <div className="min-w-0 flex-1">
-            <p
+            <button
+              type="button"
               onClick={onOpenTrackSheet}
-              className="text-sm font-bold text-[#3F445C] hover:text-[#B45309] truncate cursor-pointer transition"
+              className="block max-w-full text-left text-sm font-bold text-[#3F445C] hover:text-[#B45309] truncate cursor-pointer transition"
             >
               {currentTrack.title}
-            </p>
+            </button>
             <p className="text-xs text-[#5E6582] truncate">
-              <span
+              <button
+                type="button"
                 onClick={onOpenArtistProfile}
                 className="hover:text-[#B45309] hover:underline cursor-pointer transition"
               >
                 {currentTrack.artist}
-              </span>{' '}
+              </button>{' '}
               • {formatCompactPlays(currentRecsCount)} partages
             </p>
           </div>
@@ -130,10 +141,14 @@ export const RecommendModal: React.FC<RecommendModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#3F445C] mb-1.5">
+          <label
+            htmlFor="recommend-track-note-input"
+            className="block text-xs font-semibold text-[#3F445C] mb-1.5"
+          >
             Message ou pourquoi écouter ce titre (optionnel)
           </label>
           <input
+            id="recommend-track-note-input"
             type="text"
             value={recommendNote}
             onChange={(e) => setRecommendNote(e.target.value)}

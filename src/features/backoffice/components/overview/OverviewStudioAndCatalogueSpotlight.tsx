@@ -1,5 +1,5 @@
 import React from 'react';
-import { Disc3, Radio, ArrowUpRight, ShieldCheck, Activity } from 'lucide-react';
+import { Disc3, Radio, ArrowUpRight } from 'lucide-react';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
 import type { Track } from '../../../../shared/types/domain.types';
 
@@ -103,7 +103,15 @@ export const OverviewStudioAndCatalogueSpotlight: React.FC<OverviewStudioAndCata
               return (
                 <div
                   key={t.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => onSelectTrack?.(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectTrack?.(t.id);
+                    }
+                  }}
                   className="flex items-center justify-between p-2 rounded-xl bg-[#F2EEFF] hover:bg-[#EAE2FF] border border-[#E6DFFF] cursor-pointer transition group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">

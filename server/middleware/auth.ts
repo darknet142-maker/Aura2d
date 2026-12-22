@@ -10,6 +10,7 @@ import {
   persistDistributedUserRevocation,
   resetDistributedStateForTests,
 } from '../services/distributedState.service.js';
+import { enqueueCriticalServerlessWrite } from '../services/serverlessWriteDrain.service.js';
 
 export type ServerUserRole = 'LISTENER' | 'ARTIST' | 'ADMIN';
 
@@ -98,7 +99,10 @@ const bannedIpsUntilMs = new Map<string, number>();
 export function banIpAddress(ip: string | undefined, durationMs = 24 * 3600_000): void {
   if (!ip) return;
   bannedIpsUntilMs.set(ip, Date.now() + durationMs);
-  void persistDistributedIpBan(ip, durationMs, 'ADMIN_OR_SECURITY_BAN');
+  enqueueCriticalServerlessWrite(
+    'auth.ban_ip',
+    persistDistributedIpBan(ip, durationMs, 'ADMIN_OR_SECURITY_BAN')
+  );
 }
 
 export function isIpBanned(ip: string | undefined): boolean {
@@ -125,7 +129,10 @@ export function suspendUserAccount(userId: string): void {
   const cutoff = Math.floor(Date.now() / 1000);
   suspendedUserIds.add(userId);
   revokedBeforeSecByUser.set(userId, cutoff);
-  void persistDistributedUserRevocation(userId, cutoff, 'SUSPENDED');
+  enqueueCriticalServerlessWrite(
+    'auth.suspend_user',
+    persistDistributedUserRevocation(userId, cutoff, 'SUSPENDED')
+  );
 }
 
 export function reactivateUserAccount(userId: string): void {
@@ -158,7 +165,10 @@ export function isUserDeletedLocally(userId: string): boolean {
 export function revokeUserSessionsNow(userId: string): void {
   const cutoff = Math.floor(Date.now() / 1000) + 1;
   revokedBeforeSecByUser.set(userId, cutoff);
-  void persistDistributedUserRevocation(userId, cutoff, 'SESSION_REVOKED');
+  enqueueCriticalServerlessWrite(
+    'auth.revoke_session',
+    persistDistributedUserRevocation(userId, cutoff, 'SESSION_REVOKED')
+  );
 }
 
 export function isUserSuspended(userId: string): boolean {

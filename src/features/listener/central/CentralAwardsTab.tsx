@@ -1,107 +1,25 @@
 import React from 'react';
-import {
-  ChevronRight,
-  ChevronLeft,
-  Bell,
-  Share2,
-  Heart,
-  UserPlus,
-  UserCheck,
-  ListPlus,
-  MicVocal,
-  Video,
-  SlidersHorizontal,
-  ArrowDownToLine,
-  Check,
-  X,
-  Search,
-  Compass,
-  ChartNoAxesColumn,
-  MessageCircle,
-  UserRound,
-  Trophy,
-  Lock,
-  Plus,
-  Minus,
-  Shuffle,
-  Repeat,
-  Repeat1,
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  Volume2,
-  Flame,
-  Radio,
-  Download,
-} from 'lucide-react';
-import {
-  CoverArtwork,
-  DropOfficialLogo,
-  RankMedalSvg,
-} from '../../../components/CoverArtwork';
-import {
-  triggerBeatAudioDownload,
-} from '../../../services/musicService';
-import {
-  StudioEntityRole,
-  SynchronizedMiniPlayer,
-  ReusableTrackDetailSheet,
-  ReusableArtistDetailSheet,
-  ReusableUserProfileSheet,
-  RankBadgeSvg,
-  CertificationBadgeSvg,
-  OfficialQrCodeSvg,
-} from '../../../components/ReusableAnalyticsSheets';
+import { Check, Play, Pause } from 'lucide-react';
+import { CoverArtwork, type ArtworkType } from '../../../components/CoverArtwork';
+import { CertificationBadgeSvg, OfficialQrCodeSvg } from '../../../components/ReusableAnalyticsSheets';
 import { PublicCertificationDossierModal } from '../components/PublicCertificationDossierModal';
-import {
-  ChartTimeframe,
-  computeTrackExplosionScore,
-  getTrackCertification,
-  getAlbumCertification,
-} from '../../../utils/rankingEngine';
-import {
-  CentralAdSlideshowBanner,
-  formatTime,
-  formatCompactPlays,
-  highlightMatchedText,
-  PlaylistVectorIcon,
-} from '../../../components/player/playerEngineHelpers';
+import { type CertificationInfo, getTrackCertification } from '../../../utils/rankingEngine';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
 export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerState }> = ({ state }) => {
-  const {
-    catalogue, albumIdx, trackIdx, currentTrack, currentTime, isPlaying, isDropMode,
-    likedTrackIds, recommendedTrackIds, subscribedArtists, artistSubscribers,
-    communityRecommendations, trackRankMap, users, currentUser, categories,
-    userPlan, subscriptionPass, onChangeSubscriptionPass, networkOperator,
-    onChangeNetworkOperator, lastEcgValidationMsg, unreadNotificationsCount,
-    onOpenNotifications, adBanners, adBannerSettings, enableAwardsCeremony,
-    rightsLines, payoutStatements, royaltySettings, onToggleUserPlan, onTogglePlay,
-    onSelectAlbumIndex, onNavigateTrack, onToggleLike, onRecommendTrack,
-    onToggleSubscribeArtist, onOpenAdminStudio, onConfirmCreditHandshake,
-    onOpenCreditDispute, onResolveCreditDispute, safeRankInfo, isPro,
-    setActiveModal, hubTab, setHubTab, centralFullPageView, setCentralFullPageView,
-    hubGenreFilter, setHubGenreFilter, hubRankDimension, setHubRankDimension,
-    chartTimeframe, setChartTimeframe, awardsSubView, setAwardsSubView,
-    blindRoleFilter, setBlindRoleFilter, customJuryScores, setCustomJuryScores,
-    blindCriteriaDraft, setBlindCriteriaDraft, customPublicVotes, setCustomPublicVotes,
-    votesUsedToday, setVotesUsedToday, hubTeamRoleFilter, setHubTeamRoleFilter,
-    hubSearchQuery, setHubSearchQuery, searchInputRef, showToast,
-    openUserTrackSheet, openUserEntitySheet, openUserListenerSheet,
-    closeAllAnalyticsSheets, handlePlayOrToggleSpecificTrack, analyticsCatalogue,
-    allTracksFlat, availableGenres, decoupledStudioRankings, blindTestDossiers,
-    dropAwardsList, maxDailyVotes, remainingDailyVotes, activeTrackSheetData,
-    activeEntitySheetData, activeUserSheetData, instantSearchResults, playlists,
-    newPlaylistInput, setNewPlaylistInput, handleCreatePlaylist, handleDeletePlaylist,
-    handleToggleTrackInPlaylist, hasOpenAnalyticsSheet,
-  } = state;
-  const [dossierCert, setDossierCert] = React.useState<{ cert: any; title: string; artist: string; coverUrl?: string; artworkType?: any } | null>(null);
+  const { currentTrack, isPlaying, hubTab, awardsSubView, setAwardsSubView, blindRoleFilter, setBlindRoleFilter, setCustomJuryScores, blindCriteriaDraft, setBlindCriteriaDraft, setCustomPublicVotes, setVotesUsedToday, showToast, openUserTrackSheet, openUserEntitySheet, handlePlayOrToggleSpecificTrack, allTracksFlat, blindTestDossiers, dropAwardsList, maxDailyVotes, remainingDailyVotes } = state;
+  const [dossierCert, setDossierCert] = React.useState<{
+    cert: CertificationInfo;
+    title: string;
+    artist: string;
+    coverUrl?: string;
+    artworkType?: ArtworkType;
+  } | null>(null);
   return (
     <>
                   {hubTab === 'AWARDS' && (
                     <div className="space-y-3.5 animate-fade-in">
-                      {/* Sous-Navigation des Awards : 1. Palmarès & Vote Public (+241) | 2. Jury à l'Aveugle (-14 LUFS) | 3. Registre National & QR */}
+                      {/* Sous-Navigation des Awards : 1. Palmarès & Vote Public | 2. Jury à l'Aveugle (-14 LUFS) | 3. Registre National & QR */}
                       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F2EEFF]/90 border border-[#E6DFFF] rounded-2xl p-2">
                         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                           {(
@@ -205,6 +123,8 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
 
                                 {/* Lauréat #1 */}
                                 <div
+                                  role="button"
+                                  tabIndex={0}
                                   onClick={() => {
                                     if (award.winner.trackId) {
                                       openUserTrackSheet(award.winner.trackId);
@@ -213,6 +133,19 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                         award.winner.name,
                                         award.winner.entityRole
                                       );
+                                    }
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      if (award.winner.trackId) {
+                                        openUserTrackSheet(award.winner.trackId);
+                                      } else if (award.winner.entityRole) {
+                                        openUserEntitySheet(
+                                          award.winner.name,
+                                          award.winner.entityRole
+                                        );
+                                      }
                                     }
                                   }}
                                   className="p-3 rounded-xl bg-[#FEF6E4] border border-[#F59E0B]/45 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-[#FEF6E4] transition"
@@ -250,7 +183,7 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                   </div>
                                 </div>
 
-                                {/* Nominés & Bouton Vote Public In-App (+241) */}
+                                {/* Nominés & Bouton Vote Public In-App */}
                                 <div className="space-y-1.5">
                                   {award.nominees.map((nom) => {
                                     const voteKey = `${award.id}:${nom.trackId || nom.name}`;
@@ -260,6 +193,8 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                         className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#F2EEFF]/45 border border-[#E8EBF5] text-xs"
                                       >
                                         <div
+                                          role="button"
+                                          tabIndex={0}
                                           onClick={() => {
                                             if (nom.trackId) {
                                               openUserTrackSheet(nom.trackId);
@@ -268,6 +203,19 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                                 nom.name,
                                                 nom.entityRole
                                               );
+                                            }
+                                          }}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                              e.preventDefault();
+                                              if (nom.trackId) {
+                                                openUserTrackSheet(nom.trackId);
+                                              } else if (nom.entityRole) {
+                                                openUserEntitySheet(
+                                                  nom.name,
+                                                  nom.entityRole
+                                                );
+                                              }
                                             }
                                           }}
                                           className="min-w-0 flex-1 cursor-pointer hover:text-[#B45309] transition"
@@ -579,7 +527,15 @@ export const CentralAwardsTab: React.FC<{ state: ReturnTypeUseImmersivePlayerSta
                                   return (
                                     <div
                                       key={t.id}
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => setDossierCert({ cert, title: t.title, artist: t.artist, coverUrl: t.cover, artworkType: t.artworkType })}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          setDossierCert({ cert, title: t.title, artist: t.artist, coverUrl: t.cover, artworkType: t.artworkType });
+                                        }
+                                      }}
                                       className="p-3 rounded-xl bg-[#F2EEFF] hover:bg-white/95 border border-[#DBD2FA] flex items-center justify-between gap-3 cursor-pointer transition hover:border-[#F59E0B]/45"
                                     >
                                       <div className="min-w-0 flex-1 space-y-1">

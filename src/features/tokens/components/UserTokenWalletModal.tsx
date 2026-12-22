@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Coins, CreditCard, History, ShieldCheck, Gift, Sparkles, Flame } from 'lucide-react';
+import { X, Coins, CreditCard, History, Gift, Sparkles } from 'lucide-react';
 import {
   getOrCreateUserWallet,
   getUserLedgerHistory,
@@ -64,11 +64,19 @@ export const UserTokenWalletModal: React.FC<UserTokenWalletModalProps> = ({
   return (
     <div
       key={refreshKey}
-      onClick={onClose}
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
       className="fixed inset-0 z-[170] bg-[#F2EEFF]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fade-in"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mon Portefeuille de Jetons"
         className="w-full max-w-lg rounded-2xl bg-white border border-[#DBD2FA] p-4 sm:p-5 space-y-4 shadow-2xl text-xs text-[#120A2E]"
       >
         <div className="flex items-center justify-between border-b border-[#E6DFFF] pb-3">

@@ -459,7 +459,7 @@ describe('Admin Command Center — Modération avancée, Auto-règles, Pastilles
         onOpenCameraStudio={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByText(/Donner votre avis/i));
+    fireEvent.click(screen.getByRole('button', { name: /Réagis à « Tcham 4 » sur React\./i }));
     const textarea = screen.getByRole('textbox');
     fireEvent.change(textarea, { target: { value: 'Visitez google.com vite' } });
     expect(screen.getByTestId('fil-composer-policy-warning')).toBeInTheDocument();

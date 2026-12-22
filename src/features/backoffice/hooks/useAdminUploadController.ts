@@ -99,7 +99,7 @@ export function useAdminUploadController(params: {
   const [newMusicalKey, setNewMusicalKey] = useState<string>('');
   const [newAcousticEnergy, setNewAcousticEnergy] = useState<number>(76);
   const [newGroove, setNewGroove] = useState<number>(84);
-  const [newCopyrightText, setNewCopyrightText] = useState<string>('');
+  const [newCopyrightText, _setNewCopyrightText] = useState<string>('');
   const [newAudioCodec, setNewAudioCodec] = useState<'FLAC' | 'WAV' | 'OPUS' | 'AAC'>('FLAC');
   const [newGabonTerritoryPct, setNewGabonTerritoryPct] = useState<number>(88);
   const [newCoverFileUrl, setNewCoverFileUrl] = useState<string>('');
@@ -231,7 +231,9 @@ export function useAdminUploadController(params: {
 
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const tempCtx = new AudioCtx();
       const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
 

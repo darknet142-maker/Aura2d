@@ -21,8 +21,8 @@ import type { AppNotification } from '../types/domain.types';
 import {
   DEFAULT_NOTIFICATION_PREFS,
   type NotificationPrefs,
-} from '../../features/notifications/notificationGovernance';
-import { NotificationPrefsPanel } from '../../features/notifications/NotificationPrefsPanel';
+} from '../notifications/notificationGovernance';
+import { NotificationPrefsPanel } from '../notifications/NotificationPrefsPanel';
 import { AccessibleModal } from './AccessibleModal';
 import { SUBTLE_ENTRANCE_VARIANTS } from './springMotion';
 

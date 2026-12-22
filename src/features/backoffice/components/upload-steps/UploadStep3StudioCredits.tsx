@@ -1,111 +1,16 @@
 import React from 'react';
-import {
-  Building2, Check, CheckCircle2, Disc, Edit3, Headphones, Pause,
-  Play, Shield, Sliders, Trash2, Upload,
-} from 'lucide-react';
-import { CoverArtwork } from '../../../../components/CoverArtwork';
-import { formatTime } from '../../../../shared/utils/mediaFormatters';
+import { Building2, Edit3, Headphones, Sliders } from 'lucide-react';
 import type { AdminUploadWizardProps } from './uploadWizard.types';
 import { generateStandardLyricsTemplate } from '../../services/lyrics-parser.service';
 
-export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
-  wizardStep,
-  setWizardStep,
-  isWizardStep1Valid,
-  isWizardStep2Valid,
-  isWizardStep3Valid,
-  canAccessWizardStep,
-  uploadSuccess,
-  uploadSourceType,
-  setUploadSourceType,
-  newAudioFileName,
-  handleAudioFileDrop,
-  handleLoadStudioOpusMasterPreset,
-  handleSimulateDuplicateWaveformUpload,
-  allTracksFlat,
-  newExternalUrl,
-  setNewExternalUrl,
-  isUploadingFile,
-  uploadProgress,
-  newCoverFileUrl,
-  newCoverFileName,
-  handleRemoveNewCover,
-  handleCoverFileSelect,
-  waveformVerificationReport,
-  handleCancelDuplicateUpload,
-  newIsInstrumental,
-  setNewIsInstrumental,
-  setNewIsBeatDownloadable,
-  newCategory,
-  setNewCategory,
-  newTitle,
-  setNewTitle,
-  newArtist,
-  setNewArtist,
-  inlineNewEntityField,
-  setInlineNewEntityField,
-  inlineNewEntityValue,
-  setInlineNewEntityValue,
-  entityDb,
-  handleRegisterEntityInDb,
-  newFeaturingInput,
-  setNewFeaturingInput,
-  newFeaturingSplitMode,
-  setNewFeaturingSplitMode,
-  newDurationFormatted,
-  setNewDurationFormatted,
-  newGabonTerritoryPct,
-  setNewGabonTerritoryPct,
-  newAlbum,
-  setNewAlbum,
-  newBpm,
-  setNewBpm,
-  newMusicalKey,
-  setNewMusicalKey,
-  categories,
-  customCategoryInput,
-  setCustomCategoryInput,
-  handleAddCategory,
-  newLabelName,
-  setNewLabelName,
-  newBeatmakerName,
-  setNewBeatmakerName,
-  newRecordingEngineerName,
-  setNewRecordingEngineerName,
-  newMixingEngineerName,
-  setNewMixingEngineerName,
-  newSoundEngineerName,
-  setNewSoundEngineerName,
-  newMasteringEngineerName,
-  setNewMasteringEngineerName,
-  newLyricistName,
-  setNewLyricistName,
-  newLyricsText,
-  setNewLyricsText,
-  newIsExternalLyricist,
-  setNewIsExternalLyricist,
-  newDropContentId,
-  newAudioCodec,
-  newMeasuredLufs,
-  parsedNewDuration,
-  toggleUploadDropPreview,
-  isPreviewingUploadDrop,
-  uploadPreviewTime,
-  newDropStart,
-  setNewDropStart,
-  newDropDuration,
-  setNewDropDuration,
-  newCopyrightText,
-  waveformPeaks,
-  handlePublishTrack,
-}) => {
+export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({ isWizardStep3Valid, newIsInstrumental, setNewIsInstrumental, newCategory, setNewCategory, newTitle, newArtist, entityDb, handleRegisterEntityInDb, newLabelName, setNewLabelName, newBeatmakerName, setNewBeatmakerName, newRecordingEngineerName, setNewRecordingEngineerName, newMixingEngineerName, setNewMixingEngineerName, newSoundEngineerName, setNewSoundEngineerName, newMasteringEngineerName, setNewMasteringEngineerName, newLyricistName, setNewLyricistName, newLyricsText, setNewLyricsText, newIsExternalLyricist, setNewIsExternalLyricist }) => {
   return (
 <div className="flex flex-col gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Label */}
               <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#120A2E] flex items-center gap-1.5">
+                  <label htmlFor="upload-label-input" className="text-xs font-semibold text-[#120A2E] flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#681BFF]" />
                     <span>Label Producteur *</span>
                   </label>
@@ -138,6 +43,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                   ))}
                 </select>
                 <input
+                  id="upload-label-input"
                   type="text"
                   value={newLabelName}
                   onChange={(e) => setNewLabelName(e.target.value)}
@@ -149,7 +55,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
               {/* Beatmaker */}
               <div className="bg-[#F7F4FF] border border-[#E6DFFF] rounded-xl p-3 flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#120A2E] flex items-center gap-1.5">
+                  <label htmlFor="upload-beatmaker-input" className="text-xs font-semibold text-[#120A2E] flex items-center gap-1.5">
                     <Sliders className="w-3.5 h-3.5 text-[#0D9488]" />
                     <span>Beatmaker / Compositeur *</span>
                   </label>
@@ -182,6 +88,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                   ))}
                 </select>
                 <input
+                  id="upload-beatmaker-input"
                   type="text"
                   value={newBeatmakerName}
                   onChange={(e) => setNewBeatmakerName(e.target.value)}
@@ -218,7 +125,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {!newIsInstrumental ? (
                   <div className="flex flex-col gap-1">
-                    <label className="block text-[10px] font-mono text-[#5E6582]">
+                    <label htmlFor="upload-rec-eng-input" className="block text-[10px] font-mono text-[#5E6582]">
                       1. Ingé Prise de Voix (Optionnel)
                     </label>
                     <select
@@ -240,6 +147,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                       ))}
                     </select>
                     <input
+                      id="upload-rec-eng-input"
                       type="text"
                       value={newRecordingEngineerName}
                       onChange={(e) => setNewRecordingEngineerName(e.target.value)}
@@ -259,7 +167,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                 )}
 
                 <div className="flex flex-col gap-1">
-                  <label className="block text-[10px] font-mono text-[#B45309]">
+                  <label htmlFor="upload-mix-eng-input" className="block text-[10px] font-mono text-[#B45309]">
                     2. Ingé Mixage *
                   </label>
                   <select
@@ -284,6 +192,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                     ))}
                   </select>
                   <input
+                    id="upload-mix-eng-input"
                     type="text"
                     value={newMixingEngineerName || newSoundEngineerName}
                     onChange={(e) => {
@@ -296,7 +205,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="block text-[10px] font-mono text-[#5E6582]">
+                  <label htmlFor="upload-master-eng-input" className="block text-[10px] font-mono text-[#5E6582]">
                     3. Ingé Mastering (Optionnel)
                   </label>
                   <select
@@ -318,6 +227,7 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
                     ))}
                   </select>
                   <input
+                    id="upload-master-eng-input"
                     type="text"
                     value={newMasteringEngineerName}
                     onChange={(e) => setNewMasteringEngineerName(e.target.value)}
@@ -332,10 +242,10 @@ export const UploadStep3StudioCredits: React.FC<AdminUploadWizardProps> = ({
             {!(newIsInstrumental || newCategory === 'Beats & Instrumentales') ? (
               <div className="bg-[#F7F4FF] border border-[#35CCF0]/55 rounded-xl p-3 flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#0369A1] flex items-center gap-1.5">
+                  <span className="text-xs font-semibold text-[#0369A1] flex items-center gap-1.5">
                     <Edit3 className="w-3.5 h-3.5 text-[#0284C7]" />
                     <span>Parolier / Auteur des paroles (chanson vocale) *</span>
-                  </label>
+                  </span>
                   <div className="flex items-center gap-3">
                     {newArtist.trim() && (
                       <button

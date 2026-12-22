@@ -292,7 +292,15 @@ export const TelecomCemacCompliancePanel: React.FC = () => {
           {roadmap.map((item) => (
             <div
               key={item.id}
+              role="button"
+              tabIndex={0}
               onClick={() => toggleRoadmapItem(item.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggleRoadmapItem(item.id);
+                }
+              }}
               className={`p-2.5 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-1.5 ${
                 item.completed
                   ? 'bg-emerald-500/[0.07] border-[#0D9488]/30'

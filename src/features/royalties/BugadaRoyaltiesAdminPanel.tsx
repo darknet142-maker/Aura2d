@@ -42,18 +42,7 @@ type RoyaltySubTab =
   | 'B2B_HORECA'
   | 'CONFORMITE_TELECOM';
 
-export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps> = ({
-  ledger,
-  settings,
-  closedPeriods,
-  onUpdateSettings,
-  onResetSettings,
-  onChangeHolderTaxStatus,
-  onCloseAccountingPeriod,
-  onSaveAndSyncAll,
-  tracks,
-  onTriggerDjTransition,
-}) => {
+export const BugadaRoyaltiesAdminPanel: React.FC<BugadaRoyaltiesAdminPanelProps> = ({ ledger, settings, onUpdateSettings, onResetSettings, onChangeHolderTaxStatus, onCloseAccountingPeriod, onSaveAndSyncAll, tracks, onTriggerDjTransition }) => {
   const [subTab, setSubTab] = useState<RoyaltySubTab>('REPARTITION');
   const [period] = useState<string>(() => currentAccountingPeriod());
   const [statusBanner, setStatusBanner] = useState<string | null>(null);

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * DROP (+241) — MOTEUR D'OPTIMISATION & DE COMPRESSION D'IMAGES AUTOMATIQUE
+ * DROP — MOTEUR D'OPTIMISATION & DE COMPRESSION D'IMAGES AUTOMATIQUE
  * ============================================================================
  * Standard Studio : Conversion WebP haute fidélité (Qualité 84%, Redimensionnement
  * adaptatif, réduction de 70% à 90% du poids réseau, CLS zéro et décodage asynchrone).

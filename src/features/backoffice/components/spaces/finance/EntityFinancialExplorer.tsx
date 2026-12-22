@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, User, Building2, Disc, Filter } from 'lucide-react';
+import { Search, User, Building2, Disc } from 'lucide-react';
 import { EntityPayoutCard } from './EntityPayoutCard';
 import { EntityTracksRevenueTable } from './EntityTracksRevenueTable';
 import type { Track } from '../../../../../shared/types/domain.types';

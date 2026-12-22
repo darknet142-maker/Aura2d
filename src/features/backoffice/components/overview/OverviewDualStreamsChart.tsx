@@ -1,5 +1,5 @@
 import React, { useState, useId } from 'react';
-import { Activity, ArrowUpRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Activity, ArrowUpRight } from 'lucide-react';
 import type { AdminSpaceId } from '../../types/admin-spaces.types';
 import type { Track } from '../../../../shared/types/domain.types';
 

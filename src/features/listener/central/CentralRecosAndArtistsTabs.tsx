@@ -7,22 +7,7 @@ import { SocialRecommendationsFeedView } from '../../social-feed';
 import type { ReturnTypeUseImmersivePlayerState } from '../hooks/useImmersivePlayerState';
 
 export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersivePlayerState }> = ({ state }) => {
-  const {
-    currentTrack, currentTime, isPlaying,
-    likedTrackIds, subscribedArtists,
-    trackRankMap, users, currentUser,
-    userPlan, subscriptionPass, onChangeSubscriptionPass, networkOperator,
-    onChangeNetworkOperator, lastEcgValidationMsg,
-    onToggleUserPlan, onTogglePlay, onForceStopPlay,
-    onToggleLike, onToggleSubscribeArtist,
-    hubTab, hubTeamRoleFilter, setHubTeamRoleFilter,
-    showToast, openUserTrackSheet, openUserEntitySheet, openUserListenerSheet,
-    handlePlayOrToggleSpecificTrack, allTracksFlat, decoupledStudioRankings,
-    playlists, handleCreatePlaylist, handleDeletePlaylist, handleToggleTrackInPlaylist,
-    socialFeedCtrl, openTrendStudioWithConfig,
-    onOpenSubscriptionCheckout,
-    profileDeepLink,
-  } = state;
+  const { currentTrack, isPlaying, likedTrackIds, subscribedArtists, trackRankMap, currentUser, onTogglePlay, onForceStopPlay, onToggleLike, onToggleSubscribeArtist, hubTab, hubTeamRoleFilter, setHubTeamRoleFilter, showToast, openUserTrackSheet, openUserEntitySheet, openUserListenerSheet, handlePlayOrToggleSpecificTrack, allTracksFlat, decoupledStudioRankings, playlists, handleCreatePlaylist, handleDeletePlaylist, handleToggleTrackInPlaylist, socialFeedCtrl, openTrendStudioWithConfig, onOpenSubscriptionCheckout, profileDeepLink } = state;
 
   return (
     <>
@@ -102,7 +87,15 @@ export const CentralRecosAndArtistsTabs: React.FC<{ state: ReturnTypeUseImmersiv
               .map((ent) => (
                 <div key={ent.key} className="depth-3d-parent py-1">
                   <div
+                    role="button"
+                    tabIndex={0}
                     onClick={() => openUserEntitySheet(ent.name, ent.role)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openUserEntitySheet(ent.name, ent.role);
+                      }
+                    }}
                     className="depth-3d-card relative flex items-center justify-between p-3 rounded-2xl border bg-white/95 hover:bg-[#EAE2FF] border-[#E6DFFF] text-left transition cursor-pointer select-none"
                   >
                     <div className="depth-3d-glass" />

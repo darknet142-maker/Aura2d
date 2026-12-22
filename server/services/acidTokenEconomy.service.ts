@@ -14,6 +14,8 @@ import {
   persistUserSubscriptionToSupabase,
   persistUserWalletToSupabase,
 } from './betaCloudPersistence.service.js';
+import { tryAcquireDistributedRedisLock } from './distributedState.service.js';
+import { enqueueCriticalServerlessWrite } from './serverlessWriteDrain.service.js';
 
 export interface ServerUserWallet {
   userId: string;
@@ -89,16 +91,21 @@ export async function withExclusiveLock<T>(lockKey: string, task: () => Promise<
   while (activeLocks.has(lockKey)) {
     await activeLocks.get(lockKey);
   }
-  let release!: () => void;
+  let releaseLocal!: () => void;
   const gate = new Promise<void>((resolve) => {
-    release = resolve;
+    releaseLocal = resolve;
   });
   activeLocks.set(lockKey, gate);
+  let releaseDistributed: (() => Promise<void>) | null = null;
   try {
+    releaseDistributed = await tryAcquireDistributedRedisLock(lockKey);
     return await task();
   } finally {
+    if (releaseDistributed) {
+      await releaseDistributed().catch(() => {});
+    }
     activeLocks.delete(lockKey);
-    release();
+    releaseLocal();
   }
 }
 
@@ -282,7 +289,10 @@ export function grantPaidSubscriptionAtomic(params: {
   const list = userSubscriptions.get(params.userId) ?? [];
   list.unshift(sub);
   userSubscriptions.set(params.userId, list);
-  void persistUserSubscriptionToSupabase(sub);
+  enqueueCriticalServerlessWrite(
+    'economy.grant_paid_subscription',
+    persistUserSubscriptionToSupabase(sub)
+  );
   return { ...sub };
 }
 
@@ -370,7 +380,10 @@ function appendImmutableLedger(params: {
 
   immutableLedger.push(entry);
   idempotencyMap.set(params.idempotencyKey, entry);
-  void persistTokenLedgerEntryToSupabase(entry);
+  enqueueCriticalServerlessWrite(
+    'economy.append_token_ledger',
+    persistTokenLedgerEntryToSupabase(entry)
+  );
   return { duplicate: false, entry };
 }
 
@@ -598,8 +611,27 @@ export async function completeServerSponsoredMission(params: {
         }
       }
 
+      const missionIdemKey = `mission-reward:${params.campaignId}:${params.userId}`;
+      const rpcRes = await executeAtomicTokenMutateRpc({
+        userId: params.userId,
+        deltaTokens: camp.rewardPerMission,
+        idempotencyKey: missionIdemKey,
+        reason: 'MISSION_REWARD',
+        sourceBucket: 'CAMPAIGN_BUDGET',
+        destinationBucket: 'USER_WALLET',
+        referenceNote: `Mission « ${camp.title} »`,
+      });
+      if (rpcRes && rpcRes.duplicate) {
+        missionCompletions.add(compKey);
+        return {
+          success: false,
+          alreadyRewarded: true,
+          error: 'Mission déjà accomplie et récompensée pour cet utilisateur.',
+        };
+      }
+
       const { duplicate, entry } = appendImmutableLedger({
-        idempotencyKey: `mission-reward:${params.campaignId}:${params.userId}`,
+        idempotencyKey: missionIdemKey,
         sourceBucket: 'CAMPAIGN_BUDGET',
         destinationBucket: 'USER_WALLET',
         amountTokens: camp.rewardPerMission,
@@ -631,7 +663,8 @@ export async function completeServerSponsoredMission(params: {
         lifetimeSpentTokens: 0,
         updatedAtIso: entry.timestampIso,
       };
-      wallet.availableBalanceTokens += camp.rewardPerMission;
+      wallet.availableBalanceTokens =
+        rpcRes && rpcRes.ok ? rpcRes.newBalance : wallet.availableBalanceTokens + camp.rewardPerMission;
       wallet.lifetimeEarnedTokens += camp.rewardPerMission;
       wallet.updatedAtIso = entry.timestampIso;
       userWallets.set(params.userId, wallet);

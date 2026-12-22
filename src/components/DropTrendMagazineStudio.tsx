@@ -1315,11 +1315,21 @@ export const DropTrendMagazineStudio: React.FC<DropTrendMagazineStudioProps> = (
     let chosenMime = 'video/webm;codecs=vp9,opus';
     let ext: 'mp4' | 'webm' = 'webm';
     if (typeof MediaRecorder !== 'undefined') {
-      if (MediaRecorder.isTypeSupported('video/mp4')) {
-        chosenMime = 'video/mp4';
+      const mp4Candidates = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+      ];
+      const supportedMp4 = mp4Candidates.find((m) => MediaRecorder.isTypeSupported(m));
+      if (supportedMp4) {
+        chosenMime = supportedMp4;
         ext = 'mp4';
       } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
         chosenMime = 'video/webm;codecs=vp9,opus';
+        ext = 'webm';
+      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+        chosenMime = 'video/webm;codecs=vp8,opus';
         ext = 'webm';
       } else if (MediaRecorder.isTypeSupported('video/webm')) {
         chosenMime = 'video/webm';

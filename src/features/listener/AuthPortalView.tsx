@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useShallow } from 'zustand/react/shallow';
 import { DropOfficialLogo } from '../../components/CoverArtwork';
 import type { AlbumNode } from '../../shared/types/domain.types';
 import { DropAvatar } from '../../shared/ui/DropAvatar';
@@ -215,7 +216,19 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     reactivateAccount,
     logout,
     clearError,
-  } = useAuthStore();
+  } = useAuthStore(
+    useShallow((s) => ({
+      status: s.status,
+      user: s.user,
+      effectivePlanId: s.effectivePlanId,
+      isSubmitting: s.isSubmitting,
+      errorMessage: s.errorMessage,
+      signInWithGoogle: s.signInWithGoogle,
+      reactivateAccount: s.reactivateAccount,
+      logout: s.logout,
+      clearError: s.clearError,
+    }))
+  );
   const [legalModalDocId, setLegalModalDocId] = useState<LegalDocumentId | null>(null);
 
   // Si l'utilisateur est déjà connecté, actif et a terminé son onboarding → entrée directe
@@ -257,7 +270,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       <main className="relative z-10 flex-1 w-full min-h-[100dvh] flex items-end lg:items-center justify-center lg:justify-end px-4 py-8 sm:px-8 lg:px-14 xl:px-24 overflow-y-auto">
         <RadiantAuthBackdrop />
         <header data-dark-surface="true" className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
-          <DropOfficialLogo className="h-[28px] w-auto max-w-[148px] drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]" />
+          <DropOfficialLogo className="h-[28px] w-auto max-w-[148px]" />
         </header>
 
         <motion.div
@@ -372,8 +385,8 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       <RadiantAuthBackdrop />
 
       {/* Logo DROP flottant en haut à gauche sur Desktop uniquement (jamais masqué derrière la carte mobile) */}
-      <header className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
-        <DropOfficialLogo className="h-[30px] w-auto max-w-[155px] drop-shadow-[0_6px_22px_rgba(0,0,0,0.72)]" />
+      <header data-dark-surface="true" className="hidden lg:block fixed top-8 left-10 z-30 pointer-events-none">
+        <DropOfficialLogo className="h-[30px] w-auto max-w-[155px]" />
       </header>
 
       <motion.section

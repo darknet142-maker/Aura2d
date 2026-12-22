@@ -6,6 +6,7 @@ import {
   persistPlaybackSessionToSupabase,
   persistValidatedStreamToSupabase,
 } from './betaCloudPersistence.service.js';
+import { enqueueCriticalServerlessWrite } from './serverlessWriteDrain.service.js';
 
 export type StreamCategory = 'ORGANIC_STREAM' | 'SPONSORED_STREAM';
 
@@ -138,7 +139,10 @@ export function issuePlaybackSession(params: {
 
   playbackSessions.set(sessionId, record);
   evictOldestIfNeeded(playbackSessions, MAX_SESSIONS_IN_MEMORY);
-  void persistPlaybackSessionToSupabase(record);
+  enqueueCriticalServerlessWrite(
+    'proofOfListen.issue_session',
+    persistPlaybackSessionToSupabase(record)
+  );
 
   // Met à jour la fenêtre d'activité continue (cumulée sans reset à chaque boucle)
   const activity = userContinuousPlaybackStartMs.get(params.userId);
@@ -172,7 +176,10 @@ export function recordSessionHeartbeat(params: {
   const nowMs = params.nowMs ?? Date.now();
   session.lastHeartbeatAtMs = nowMs;
   session.heartbeatCount += 1;
-  void persistPlaybackSessionToSupabase(session);
+  enqueueCriticalServerlessWrite(
+    'proofOfListen.heartbeat',
+    persistPlaybackSessionToSupabase(session)
+  );
   return { ok: true, heartbeatCount: session.heartbeatCount };
 }
 
@@ -292,7 +299,10 @@ export function validatePlaybackSession(params: {
   if (session.streamCategory === 'SPONSORED_STREAM') {
     metric.sponsoredPlays += 1;
     trackMetrics.set(session.trackId, metric);
-    void persistPlaybackSessionToSupabase(session);
+    enqueueCriticalServerlessWrite(
+      'proofOfListen.validate_sponsored_session',
+      persistPlaybackSessionToSupabase(session)
+    );
     const p = persistValidatedStreamToSupabase({
       eventId: `stream:${session.sessionId}`,
       sessionId: session.sessionId,
@@ -304,6 +314,7 @@ export function validatePlaybackSession(params: {
       durationPlayedSec: safeDuration,
       ecgWeight: 0,
     });
+    enqueueCriticalServerlessWrite('proofOfListen.validate_sponsored_stream', p);
     pendingValidatedStreamWrites.set(session.sessionId, p);
     return {
       valid: true,
@@ -318,7 +329,10 @@ export function validatePlaybackSession(params: {
   metric.ecgWeightedSum = Math.round((metric.ecgWeightedSum + planSpec.ecgWeight) * 100) / 100;
   trackMetrics.set(session.trackId, metric);
 
-  void persistPlaybackSessionToSupabase(session);
+  enqueueCriticalServerlessWrite(
+    'proofOfListen.validate_organic_session',
+    persistPlaybackSessionToSupabase(session)
+  );
   const p = persistValidatedStreamToSupabase({
     eventId: `stream:${session.sessionId}`,
     sessionId: session.sessionId,
@@ -329,6 +343,7 @@ export function validatePlaybackSession(params: {
     durationPlayedSec: safeDuration,
     ecgWeight: planSpec.ecgWeight,
   });
+  enqueueCriticalServerlessWrite('proofOfListen.validate_organic_stream', p);
   pendingValidatedStreamWrites.set(session.sessionId, p);
 
   return {

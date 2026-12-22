@@ -1,9 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import {
-  optimizeImageAuto,
-  optimizeForStorageUpload,
-} from '../imageOptimizer';
-import { broadcastLiveSync } from '../realtimeSync';
+import { optimizeImageAuto } from '../imageOptimizer';
 import type { TrackAnalysis } from '../../features/music-intelligence/types/music-analysis.types';
 
 // ============================================================================
@@ -48,9 +44,13 @@ export function purgeLegacyMockLocalStorage(): void {
     legacyKeys.forEach((key) => {
       try {
         localStorage.removeItem(key);
-      } catch {}
+      } catch {
+        // Ignore storage restrictions
+      }
     });
-  } catch {}
+  } catch {
+    // Ignore storage restrictions
+  }
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -97,11 +97,12 @@ export async function verifySupabaseHealth(): Promise<{
       message:
         'Supabase PostgreSQL + Storage (audio_files & cover_files) 100 % opérationnels et synchronisés.',
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : 'Réseau';
     return {
       connected: false,
       mode: 'LOCAL_PERSISTENT',
-      message: `Mode Hors-Ligne / Local actif (${err?.message || 'Réseau'}).`,
+      message: `Mode Hors-Ligne / Local actif (${errMsg}).`,
     };
   }
 }

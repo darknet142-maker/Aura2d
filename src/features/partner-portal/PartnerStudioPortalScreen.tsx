@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import {
   Activity,
@@ -31,20 +31,51 @@ import {
   DropTrophyCrestIcon,
   DropVerifiedBlueBadge,
 } from '../../shared/ui/PremiumIcons';
-import { PartnerAssistedUploadWorkspace } from './PartnerAssistedUploadWorkspace';
-import {
-  PartnerRealtimeAnalyticsPanel,
-  type PartnerRealtimeAnalyticsData,
-} from './PartnerRealtimeAnalyticsPanel';
-import { PartnerProNetworkHub } from './PartnerProNetworkHub';
-import { CreativeProStudioWorkspace } from './CreativeProStudioWorkspace';
-import { PartnerCollaborationMatchHub } from './PartnerCollaborationMatchHub';
-import { ProDemoCatalogManager } from './ProDemoCatalogManager';
-import { LabelRosterManager } from './LabelRosterManager';
-import { ProContractsVaultPanel } from './ProContractsVaultPanel';
-import { ProPlanUpgradePanel } from './ProPlanUpgradePanel';
-import { ProPricingTermsAndLegalManager } from './ProPricingTermsAndLegalManager';
-import { ProPublicProfileModal } from './ProPublicProfileModal';
+import type { PartnerRealtimeAnalyticsData } from './PartnerRealtimeAnalyticsPanel';
+
+const PartnerAssistedUploadWorkspace = lazy(() =>
+  import('./PartnerAssistedUploadWorkspace').then((m) => ({
+    default: m.PartnerAssistedUploadWorkspace,
+  }))
+);
+const PartnerRealtimeAnalyticsPanel = lazy(() =>
+  import('./PartnerRealtimeAnalyticsPanel').then((m) => ({
+    default: m.PartnerRealtimeAnalyticsPanel,
+  }))
+);
+const PartnerProNetworkHub = lazy(() =>
+  import('./PartnerProNetworkHub').then((m) => ({ default: m.PartnerProNetworkHub }))
+);
+const CreativeProStudioWorkspace = lazy(() =>
+  import('./CreativeProStudioWorkspace').then((m) => ({
+    default: m.CreativeProStudioWorkspace,
+  }))
+);
+const PartnerCollaborationMatchHub = lazy(() =>
+  import('./PartnerCollaborationMatchHub').then((m) => ({
+    default: m.PartnerCollaborationMatchHub,
+  }))
+);
+const ProDemoCatalogManager = lazy(() =>
+  import('./ProDemoCatalogManager').then((m) => ({ default: m.ProDemoCatalogManager }))
+);
+const LabelRosterManager = lazy(() =>
+  import('./LabelRosterManager').then((m) => ({ default: m.LabelRosterManager }))
+);
+const ProContractsVaultPanel = lazy(() =>
+  import('./ProContractsVaultPanel').then((m) => ({ default: m.ProContractsVaultPanel }))
+);
+const ProPlanUpgradePanel = lazy(() =>
+  import('./ProPlanUpgradePanel').then((m) => ({ default: m.ProPlanUpgradePanel }))
+);
+const ProPricingTermsAndLegalManager = lazy(() =>
+  import('./ProPricingTermsAndLegalManager').then((m) => ({
+    default: m.ProPricingTermsAndLegalManager,
+  }))
+);
+const ProPublicProfileModal = lazy(() =>
+  import('./ProPublicProfileModal').then((m) => ({ default: m.ProPublicProfileModal }))
+);
 import {
   PartnerLogoAvatar,
   PartnerLogoUploader,
@@ -1023,6 +1054,7 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
 
       {/* Contenu scrollable */}
       <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+        <Suspense fallback={<StudioPortalSkeleton label="Chargement du module Drop Business..." />}>
         <div className="max-w-6xl mx-auto space-y-6 pb-12">
           {portalNotice && (
             <div
@@ -1225,33 +1257,33 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
                 <button
                   type="button"
                   onClick={() => setActiveTab('SUBMIT')}
-                  className="p-4 rounded-2xl bg-gradient-to-br from-[#DE1B34]/20 to-[#0D1018] border border-[#681BFF]/35 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                  className="p-4 rounded-2xl bg-[#F7F4FF] hover:bg-[#EFEAFF] border border-[#DBD2FA] text-left space-y-1.5 cursor-pointer transition"
                 >
-                  <UploadCloud className="w-5 h-5 text-[#FF8A9A]" />
-                  <p className="text-sm font-bold text-[#3F445C]">Soumettre une nouvelle œuvre</p>
-                  <p className="text-xs text-[#3F445C]">
+                  <UploadCloud className="w-5 h-5 text-[#681BFF]" />
+                  <p className="text-sm font-bold text-[#120A2E]">Soumettre une nouvelle œuvre</p>
+                  <p className="text-xs text-[#3A3556]">
                     Uploadez votre master, réglez votre Drop et remplissez les crédits BUGADA.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('FINANCES')}
-                  className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-[#0D1018] border border-[#F59E0B]/45 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                  className="p-4 rounded-2xl bg-[#FEF6E4] hover:bg-[#FDEBC2] border border-[#F59E0B]/45 text-left space-y-1.5 cursor-pointer transition"
                 >
                   <Coins className="w-5 h-5 text-[#B45309]" />
-                  <p className="text-sm font-bold text-[#3F445C]">Suivre mes revenus &amp; retirer</p>
-                  <p className="text-xs text-[#3F445C]">
+                  <p className="text-sm font-bold text-[#120A2E]">Suivre mes revenus &amp; retirer</p>
+                  <p className="text-xs text-[#3A3556]">
                     Détail transparent par titre en FCFA + demandes Airtel Money / Moov Money.
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('CHAT')}
-                  className="p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 to-[#0D1018] border border-[#35CCF0]/55 text-left space-y-1.5 hover:brightness-110 cursor-pointer transition"
+                  className="p-4 rounded-2xl bg-[#ECFAFE] hover:bg-[#D5F5FE] border border-[#35CCF0]/55 text-left space-y-1.5 cursor-pointer transition"
                 >
                   <MessageSquare className="w-5 h-5 text-[#0369A1]" />
-                  <p className="text-sm font-bold text-[#3F445C]">Assistance directe Admin DROP</p>
-                  <p className="text-xs text-[#3F445C]">
+                  <p className="text-sm font-bold text-[#120A2E]">Assistance directe Admin DROP</p>
+                  <p className="text-xs text-[#3A3556]">
                     Discutez directement avec les administrateurs pour vos sorties ou paiements.
                   </p>
                 </button>
@@ -1922,17 +1954,22 @@ export const PartnerStudioPortalScreen: React.FC<PartnerStudioPortalScreenProps>
             </div>
           )}
         </div>
+        </Suspense>
       </main>
 
-      <ProPublicProfileModal
-        isOpen={previewOwnProfileOpen}
-        portalId={portal.id}
-        currentViewerPortalId={portal.id}
-        token={token}
-        onClose={() => setPreviewOwnProfileOpen(false)}
-        onContactPro={() => setPreviewOwnProfileOpen(false)}
-        onNotice={(msg) => setPortalNotice(msg)}
-      />
+      {previewOwnProfileOpen && (
+        <Suspense fallback={null}>
+          <ProPublicProfileModal
+            isOpen={previewOwnProfileOpen}
+            portalId={portal.id}
+            currentViewerPortalId={portal.id}
+            token={token}
+            onClose={() => setPreviewOwnProfileOpen(false)}
+            onContactPro={() => setPreviewOwnProfileOpen(false)}
+            onNotice={(msg) => setPortalNotice(msg)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

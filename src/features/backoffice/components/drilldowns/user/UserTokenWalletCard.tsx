@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, ArrowDownRight, ArrowUpRight, Shield } from 'lucide-react';
+import { Coins, Shield } from 'lucide-react';
 import { getOrCreateUserWallet } from '../../../../tokens';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 

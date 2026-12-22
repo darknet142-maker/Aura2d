@@ -43,7 +43,15 @@ export const UserListeningHistoryTable: React.FC<UserListeningHistoryTableProps>
           return (
             <div
               key={track.id}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectTrack(track.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectTrack(track.id);
+                }
+              }}
               className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F2EEFF] border border-[#E6DFFF] hover:border-[#681BFF]/45 transition cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, CheckCircle2, ShieldCheck, Clock, Coins } from 'lucide-react';
+import { Users, CheckCircle2 } from 'lucide-react';
 import type { SponsorCampaign } from '../../../../tokens';
 
 export interface CampaignParticipantsListProps {

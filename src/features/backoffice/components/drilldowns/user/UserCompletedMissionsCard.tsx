@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Coins, CheckCircle2, Clock, Building2 } from 'lucide-react';
+import { Award, Coins, Building2 } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 
 export interface UserCompletedMissionsCardProps {

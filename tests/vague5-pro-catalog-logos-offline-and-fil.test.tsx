@@ -203,7 +203,7 @@ describe('Vague 5 — Logos 512x512 WebP, Mot de passe oublié, Ciblage Pubs Pro
       window.dispatchEvent(new Event('offline'));
     });
     expect(screen.getByTestId('network-status-offline').textContent).toContain(
-      'Hors connexion • Seuls vos 2 titres téléchargés sont jouables'
+      'Seuls vos 2 titres déjà téléchargés restent lisibles hors ligne'
     );
 
     act(() => {

@@ -304,7 +304,9 @@ export const OfficialQrCodeSvg: React.FC<{
       width: size,
       margin: 1,
       color: { dark: '#080A0F', light: '#FFFFFF' },
-    }).catch(() => {});
+    }).catch((err: unknown) => {
+      console.warn('[OfficialQrCodeSvg] Échec du rendu QR Code:', err);
+    });
   }, [safeHash, size]);
 
   return (

@@ -233,10 +233,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
           <div className="flex flex-col gap-2.5">
             <div>
-              <label className="block text-[11px] text-[#5E6582] mb-1">
+              <label htmlFor="admin-banner-placement" className="block text-[11px] text-[#5E6582] mb-1">
                 Emplacement dans « Central »
               </label>
               <select
+                id="admin-banner-placement"
                 value={newBannerPlacement}
                 onChange={(e) =>
                   setNewBannerPlacement(e.target.value as AdBannerPlacement)
@@ -250,10 +251,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#5E6582] mb-1">
+              <label htmlFor="admin-banner-redirect-type" className="block text-[11px] text-[#5E6582] mb-1">
                 Action au clic sur l'image
               </label>
               <select
+                id="admin-banner-redirect-type"
                 value={newBannerRedirectType}
                 onChange={(e) =>
                   setNewBannerRedirectType(e.target.value as AdBannerRedirectType)
@@ -271,10 +273,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
           <div className="flex flex-col justify-between gap-2.5 h-full">
             {newBannerRedirectType === 'TRACK' && (
               <div>
-                <label className="block text-[11px] text-[#B45309] mb-1">
+                <label htmlFor="admin-banner-target-track" className="block text-[11px] text-[#B45309] mb-1">
                   Chanson cible au clic
                 </label>
                 <select
+                  id="admin-banner-target-track"
                   value={newBannerTargetTrackId}
                   onChange={(e) => setNewBannerTargetTrackId(e.target.value)}
                   className="w-full bg-white border border-[#F59E0B]/45 rounded-xl px-3 py-2 text-xs text-[#120A2E]"
@@ -290,10 +293,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
             {newBannerRedirectType === 'ALBUM' && (
               <div>
-                <label className="block text-[11px] text-[#0F766E] mb-1">
+                <label htmlFor="admin-banner-target-album" className="block text-[11px] text-[#0F766E] mb-1">
                   Projet / Album cible au clic
                 </label>
                 <select
+                  id="admin-banner-target-album"
                   value={newBannerTargetAlbumId}
                   onChange={(e) => setNewBannerTargetAlbumId(e.target.value)}
                   className="w-full bg-white border border-[#0D9488]/30 rounded-xl px-3 py-2 text-xs text-[#120A2E]"
@@ -309,10 +313,11 @@ export const AdminBannersManager: React.FC<AdminBannersManagerProps> = ({
 
             {newBannerRedirectType === 'EXTERNAL' && (
               <div>
-                <label className="block text-[11px] text-[#0369A1] mb-1">
+                <label htmlFor="admin-banner-external-url" className="block text-[11px] text-[#0369A1] mb-1">
                   Lien externe de destination au clic
                 </label>
                 <input
+                  id="admin-banner-external-url"
                   type="text"
                   value={newBannerExternalUrl}
                   onChange={(e) => setNewBannerExternalUrl(e.target.value)}

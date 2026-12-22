@@ -750,7 +750,7 @@ export async function createCollaborationMatchWish(params: {
     }
   }
 
-  void appendPortalDossierEvent({
+  await appendPortalDossierEvent({
     portalId: params.requesterPortal.id,
     portalName: params.requesterPortal.entityName,
     actorRole: 'PARTNER',

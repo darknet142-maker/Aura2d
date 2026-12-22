@@ -10,11 +10,12 @@
     "preview": "vite preview",
     "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\"",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src server server.ts",
+    "lint": "eslint src server api server.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:tokens": "tsx scripts/verify-token-economy-ledger.mjs",
     "transcode:catalog": "node scripts/transcode-catalog-variants.mjs",
+    "vercel:build": "vercel build",
     "check:all": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {

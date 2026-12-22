@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Coins, Plus, ShieldCheck, ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import React from 'react';
+import { Coins, ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { getOrCreateUserWallet, getLedgerHistory } from '../../../../tokens';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 
@@ -8,7 +8,7 @@ export interface AuditorTokenLedgerCardProps {
   onAdjustTokens?: (amount: number, reason: string) => void;
 }
 
-export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ user, onAdjustTokens }) => {
+export const AuditorTokenLedgerCard: React.FC<AuditorTokenLedgerCardProps> = ({ user }) => {
   const wallet = getOrCreateUserWallet(user.id);
   const allEntries = getLedgerHistory(50);
   const userEntries = allEntries.filter((e) => e.userId === user.id);

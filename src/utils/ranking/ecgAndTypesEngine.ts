@@ -1,8 +1,6 @@
 import { StudioEntityRole } from '../../components/ReusableAnalyticsSheets';
-import {
-  GabonSubscriptionPass,
-  GabonNetworkOperator,
-} from '../../services/offlineStreamTracker';
+import type { ArtworkType } from '../../shared/types/primitives.types';
+import type { GabonSubscriptionPass } from '../../services/offlineStreamTracker';
 
 export type CertificationLevel = 'NONE' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
 
@@ -257,7 +255,7 @@ export interface RankableTrack {
   artistBaselinePlays?: number; // Moyenne des 3 sorties précédentes de l'interprète
   creditHandshake?: TrackCreditHandshake;
   cover: string;
-  artworkType?: any;
+  artworkType?: ArtworkType;
 }
 
 export interface ArtisanTrackContribution {
@@ -282,7 +280,7 @@ export interface DecoupledEntityRanking {
   role: StudioEntityRole;
   category: string;
   cover: string;
-  artworkType?: any;
+  artworkType?: ArtworkType;
   tracksCount: number;
   distinctArtistsCount: number;
   distinctProjectsCount: number;
@@ -355,7 +353,7 @@ export interface DropAwardCategoryResult {
     finalHybridScore: number;
     metricDetail: string;
     cover: string;
-    artworkType?: any;
+    artworkType?: ArtworkType;
     entityRole?: StudioEntityRole;
     trackId?: string;
     certification?: CertificationInfo;
@@ -371,7 +369,7 @@ export interface DropAwardCategoryResult {
     finalHybridScore: number;
     metricDetail: string;
     cover: string;
-    artworkType?: any;
+    artworkType?: ArtworkType;
     entityRole?: StudioEntityRole;
     trackId?: string;
     publicVotesCount?: number;
@@ -404,7 +402,7 @@ export interface CommunityRecommendationItem {
   trackArtist: string;
   trackCategory: string;
   cover: string;
-  artworkType?: any;
+  artworkType?: ArtworkType;
   userId: string;
   userName: string;
   userAvatar: string;

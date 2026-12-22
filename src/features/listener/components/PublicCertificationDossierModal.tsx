@@ -1,9 +1,9 @@
 import React from 'react';
-import { X, ShieldCheck, CheckCircle2, Share2, Award, Download, Play, ExternalLink } from 'lucide-react';
+import { X, ShieldCheck, Share2, Award, Play } from 'lucide-react';
 import { motion } from 'motion/react';
 import { SPRING_DRAWER } from '../../../shared/ui/springMotion';
 import { formatCompactPlays } from '../../../components/player/playerEngineHelpers';
-import { CoverArtwork } from '../../../components/CoverArtwork';
+import { CoverArtwork, type ArtworkType } from '../../../components/CoverArtwork';
 import type { CertificationInfo } from '../../../utils/rankingEngine';
 
 export interface PublicCertificationDossierModalProps {
@@ -12,7 +12,7 @@ export interface PublicCertificationDossierModalProps {
   entityTitle?: string;
   entityArtist?: string;
   coverUrl?: string;
-  artworkType?: string;
+  artworkType?: ArtworkType;
   onClose: () => void;
   onPlayTrack?: () => void;
   onShare?: () => void;
@@ -36,11 +36,19 @@ export const PublicCertificationDossierModal: React.FC<PublicCertificationDossie
   }[cert.level] || { text: 'text-amber-300', bg: 'bg-amber-500/15 border-amber-400/40', badge: 'DISQUE D’OR' };
 
   return (
-    <div onClick={onClose} className="fixed inset-0 z-[150] bg-[#F2EEFF]/90 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+      className="fixed inset-0 z-[150] bg-[#F2EEFF]/90 backdrop-blur-xl flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
+    >
       <motion.div
         role="dialog" aria-modal="true" aria-label={`Certificat officiel : ${entityTitle}`}
         initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING_DRAWER}
-        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white border border-[#CFC4F5] p-5 sm:p-6 space-y-4 shadow-[0_24px_80px_rgba(6,8,14,0.98)] text-[#120A2E]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#E6DFFF] pb-3">
@@ -60,7 +68,7 @@ export const PublicCertificationDossierModal: React.FC<PublicCertificationDossie
 
         <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[#F7F4FF] border border-[#E6DFFF]">
           <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-[#DBD2FA] shrink-0 shadow-lg">
-            <CoverArtwork coverUrl={coverUrl} artworkType={artworkType as any} title={entityTitle} artist={entityArtist} />
+            <CoverArtwork coverUrl={coverUrl} artworkType={artworkType} title={entityTitle} artist={entityArtist} />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="text-sm sm:text-base font-extrabold text-[#4C22B8] truncate">{entityTitle}</h3>

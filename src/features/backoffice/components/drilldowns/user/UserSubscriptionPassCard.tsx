@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, ShieldCheck, CheckCircle2, Clock } from 'lucide-react';
+import { Award, CheckCircle2, Clock } from 'lucide-react';
 import type { AppUser } from '../../../../../shared/types/domain.types';
 
 export interface UserSubscriptionPassCardProps {

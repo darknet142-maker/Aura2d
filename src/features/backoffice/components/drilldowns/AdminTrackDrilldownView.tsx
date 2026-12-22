@@ -1,20 +1,13 @@
 import React from 'react';
-import {
-  Building2, Check, ChevronLeft, ChevronRight, Clock, Edit3, Headphones,
-  Heart, Layers, Mic2, Play, Repeat, Sliders, Trash2, Users, Zap,
-} from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Edit3, Headphones, Heart, Play, Repeat, Sliders, Trash2, Zap } from 'lucide-react';
 import { CoverArtwork } from '../../../../components/CoverArtwork';
 import { CertificationBadgeSvg } from '../../../../components/ReusableAnalyticsSheets';
-import { ArtistRoyaltyAndTipCard } from '../../../royalties/ArtistRoyaltyAndTipCard';
-import { getAlbumCertification, getTrackCertification } from '../../../../utils/rankingEngine';
-import type { RoyaltyLedger } from '../../../royalties/royaltyLedger';
-import type { RoyaltySettings } from '../../../economics/economicConfig';
-import type { AppUser } from '../../../../shared/types/domain.types';
+import { getTrackCertification } from '../../../../utils/rankingEngine';
 import { RankBadge } from '../../../../shared/ui/RankBadge';
 import { formatCompactCount, formatLongDuration, formatTime } from '../../../../shared/utils/mediaFormatters';
 import { ensureTrackSurgicalAnalysis, MusicMetadataCard } from '../../../music-intelligence';
 import type { EditingTrackState } from '../../backoffice.types';
-import type { SelectedTrackDetailData, SelectedArtistAnalyticsData, ConsumerAnalyticsData } from './drilldown.types';
+import type { SelectedTrackDetailData } from './drilldown.types';
 
 interface AdminTrackDrilldownProps {
   selectedTrackDetail: SelectedTrackDetailData;

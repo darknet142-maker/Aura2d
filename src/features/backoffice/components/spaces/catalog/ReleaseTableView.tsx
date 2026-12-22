@@ -53,12 +53,13 @@ export const ReleaseTableView: React.FC<ReleaseTableViewProps> = ({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p
+                      <button
+                        type="button"
                         onClick={() => onSelectTrack(track.id)}
-                        className="font-extrabold text-[#120A2E] truncate hover:text-[#681BFF] cursor-pointer"
+                        className="block max-w-full text-left font-extrabold text-[#120A2E] truncate hover:text-[#681BFF] cursor-pointer"
                       >
                         {track.title}
-                      </p>
+                      </button>
                       <p className="text-[11px] text-[#3F445C] truncate">{track.artist}</p>
                     </div>
                   </div>

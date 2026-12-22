@@ -24,6 +24,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useShallow } from 'zustand/react/shallow';
 import { DropOfficialLogo } from '../../../components/CoverArtwork';
 import {
   AVATAR_PRESETS,
@@ -178,7 +179,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
     isSubmitting,
     errorMessage,
     clearError,
-  } = useAuthStore();
+  } = useAuthStore(
+    useShallow((s) => ({
+      effectivePlanId: s.effectivePlanId,
+      checkUsernameAvailability: s.checkUsernameAvailability,
+      completeOnboarding: s.completeOnboarding,
+      isSubmitting: s.isSubmitting,
+      errorMessage: s.errorMessage,
+      clearError: s.clearError,
+    }))
+  );
   const isPremiumOrAdmin = user.role === 'ADMIN' || effectivePlanId !== 'FREE';
 
   const [preferredAudioQuality, setPreferredAudioQuality] = useState<AudioQualityChoice>(() => {

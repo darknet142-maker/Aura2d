@@ -101,11 +101,14 @@ export const ReleaseCard: React.FC<ReleaseCardProps> = ({
       <div className="p-3.5 flex flex-col gap-1.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h4
-              onClick={() => onSelectTrack(track.id)}
-              className="text-xs font-extrabold text-[#120A2E] truncate hover:text-[#681BFF] cursor-pointer transition"
-            >
-              {track.title}
+            <h4 className="text-xs font-extrabold text-[#120A2E] truncate">
+              <button
+                type="button"
+                onClick={() => onSelectTrack(track.id)}
+                className="max-w-full text-left truncate hover:text-[#681BFF] cursor-pointer transition"
+              >
+                {track.title}
+              </button>
             </h4>
             <p className="text-[11px] text-[#3F445C] truncate font-medium">{track.artist}</p>
           </div>

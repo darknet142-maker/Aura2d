@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -120,7 +121,7 @@ export function prototypePollutionGuard(req: Request, res: Response, next: NextF
   next();
 }
 
-function makeLimiter(windowMs: number, max: number, code: string) {
+function makeLimiter(windowMs: number, max: number, code: string, localInstanceScope: string) {
   const windowSec = Math.max(1, Math.round(windowMs / 1000));
   return async (req: Request, res: Response, next: NextFunction) => {
     const rawIp =
@@ -136,6 +137,7 @@ function makeLimiter(windowMs: number, max: number, code: string) {
       key: ipKey,
       windowSec,
       maxRequests: max,
+      localInstanceScope,
     });
 
     res.setHeader('RateLimit-Limit', String(max));
@@ -163,11 +165,12 @@ function makeLimiter(windowMs: number, max: number, code: string) {
 }
 
 export function createApiRateLimiters() {
+  const scope = crypto.randomUUID();
   return {
-    globalApiRateLimiter: makeLimiter(60_000, 120, 'RATE_LIMIT_API'),
-    authRateLimiter: makeLimiter(15 * 60_000, 15, 'RATE_LIMIT_AUTH'),
-    financialRateLimiter: makeLimiter(60_000, 30, 'RATE_LIMIT_FINANCIAL'),
-    uploadRateLimiter: makeLimiter(60_000, 10, 'RATE_LIMIT_UPLOAD'),
+    globalApiRateLimiter: makeLimiter(60_000, 120, 'RATE_LIMIT_API', scope),
+    authRateLimiter: makeLimiter(15 * 60_000, 15, 'RATE_LIMIT_AUTH', scope),
+    financialRateLimiter: makeLimiter(60_000, 30, 'RATE_LIMIT_FINANCIAL', scope),
+    uploadRateLimiter: makeLimiter(60_000, 10, 'RATE_LIMIT_UPLOAD', scope),
   };
 }
 

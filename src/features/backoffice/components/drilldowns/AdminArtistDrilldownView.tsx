@@ -1,20 +1,15 @@
 import React from 'react';
-import {
-  Building2, Check, ChevronLeft, ChevronRight, Clock, Edit3, Headphones,
-  Heart, Layers, Mic2, Play, Repeat, Sliders, Trash2, Users, Zap,
-} from 'lucide-react';
+import { Building2, Check, ChevronLeft, ChevronRight, Edit3, Mic2, Play, Repeat, Sliders, Users, Zap } from 'lucide-react';
 import { CoverArtwork } from '../../../../components/CoverArtwork';
 import { CertificationBadgeSvg } from '../../../../components/ReusableAnalyticsSheets';
 import { ArtistRoyaltyAndTipCard } from '../../../royalties/ArtistRoyaltyAndTipCard';
 import { getAlbumCertification, getTrackCertification } from '../../../../utils/rankingEngine';
 import type { RoyaltyLedger } from '../../../royalties/royaltyLedger';
 import type { RoyaltySettings } from '../../../economics/economicConfig';
-import type { AppUser } from '../../../../shared/types/domain.types';
 import { RankBadge } from '../../../../shared/ui/RankBadge';
 import { formatCompactCount, formatLongDuration, formatTime } from '../../../../shared/utils/mediaFormatters';
 import { ensureTrackSurgicalAnalysis } from '../../../music-intelligence';
-import type { EditingTrackState } from '../../backoffice.types';
-import type { SelectedTrackDetailData, SelectedArtistAnalyticsData, ConsumerAnalyticsData } from './drilldown.types';
+import type { SelectedArtistAnalyticsData } from './drilldown.types';
 
 interface AdminArtistDrilldownProps {
   selectedArtistAnalytics: SelectedArtistAnalyticsData;
@@ -145,7 +140,15 @@ export const AdminArtistDrilldownView: React.FC<AdminArtistDrilldownProps> = ({
             return (
               <div
                 key={t.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectTrack(t.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectTrack(t.id);
+                  }
+                }}
                 className="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white border border-[#E6DFFF] hover:border-[#681BFF]/45 cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -226,7 +229,15 @@ export const AdminArtistDrilldownView: React.FC<AdminArtistDrilldownProps> = ({
             {selectedArtistAnalytics.topListeners.map((listener, idx) => (
               <div
                 key={listener.user.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectConsumerUser(listener.user.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectConsumerUser(listener.user.id);
+                  }
+                }}
                 className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E6DFFF] hover:border-[#0D9488]/30 cursor-pointer text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">

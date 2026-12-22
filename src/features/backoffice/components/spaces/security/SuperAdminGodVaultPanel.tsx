@@ -128,7 +128,9 @@ export const SuperAdminGodVaultPanel: React.FC = () => {
       width: 150,
       margin: 1,
       color: { dark: '#F5F2EB', light: '#0D1017' },
-    }).catch(() => {});
+    }).catch((err: unknown) => {
+      console.warn('[SuperAdminGodVaultPanel] Échec du rendu QR TOTP:', err);
+    });
   }, [totpSetup]);
 
   if (!isGod) return null;

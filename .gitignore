@@ -13,3 +13,12 @@ data/
 server_storage/
 playwright-report/
 test-results/
+
+# ECC / Agent runtime, machine-local paths & GC soft-delete backups
+.agents/node_modules/
+.agents/_gc_trash/
+.agents/ecc-install-state.json
+.agents/mcp_config.json
+.agents/hooks.json
+.agents/gc_log.md
+.claude/_gc_trash/

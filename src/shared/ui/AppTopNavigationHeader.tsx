@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bell, LogIn, LogOut, Music, Shield, Volume2, Wifi, WifiOff } from 'lucide-react';
 import { motion } from 'motion/react';
-import { DropOfficialLogo } from '../../components/CoverArtwork';
+import { DropOfficialLogo } from './BrandMarks';
 import type { SyncStatusSnapshot } from '../../services/offlineStreamTracker';
 import type { Track } from '../types/domain.types';
 import { SPRING_SNAPPY, SUBTLE_ENTRANCE_VARIANTS } from './springMotion';

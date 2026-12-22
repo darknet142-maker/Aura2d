@@ -169,7 +169,7 @@ export const EQ_PRESETS: EqPreset[] = [
   },
 ];
 
-const EQ_BANDS_META = [
+const _EQ_BANDS_META = [
   { freq: '60Hz', label: 'Sub-Bass' },
   { freq: '250Hz', label: 'Graves' },
   { freq: '1kHz', label: 'Médiums' },
@@ -384,8 +384,9 @@ export const CentralAdSlideshowBanner: React.FC<{
 
       {matchingSlides.length > 1 && (
         <div
+          role="group"
+          aria-label="Sélecteur de bannières"
           className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#F2EEFF]/45 backdrop-blur-sm z-10"
-          onClick={(e) => e.stopPropagation()}
         >
           {matchingSlides.map((s, idx) => (
             <button
@@ -435,7 +436,15 @@ export const CentralAdSlideshowBanner: React.FC<{
   ) {
     return (
       <div
+        role="button"
+        tabIndex={0}
         onClick={handleSlideClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSlideClick();
+          }
+        }}
         className="w-full cursor-pointer transition-transform active:scale-[0.99]"
       >
         {bannerInner}

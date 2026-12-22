@@ -1,9 +1,9 @@
 {
   "changelog": [
-    "Mode Clair & Mode Sombre instantané accessible partout (Central, Lecteur, Options, Admin et Drop Business) avec contraste WCAG 2.2 AA vérifié",
-    "Studio React. repensé : caméra strictement cadrée dans son cadre carré 1:1 (1080×1080), contrastes corrigés et redirection directe sur le post publié sans écran noir",
-    "Séries React. assistées + passage en série en 1 clic depuis un React simple + réponses vidéo de la communauté réunies dans le même lecteur collaboratif",
-    "Harmonie du thème couleur DROP étendue à toutes les cartes, modales et fenêtres",
-    "Correctifs de sécurité et fiabilisation des flux collaboratifs"
+    "Optimisation majeure de la vitesse et allègement des écrans Admin et Drop Business sur réseaux mobiles",
+    "Compatibilité vidéo MP4 universelle (iOS Safari, Android et PC) et streaming allégé des notes vocales sur React.",
+    "Harmonie intégrale du Mode Clair et du Mode Sombre avec contrastes renforcés WCAG 2.2 AA sur les paroles, cartes et portails",
+    "Fiabilisation ACID des transactions de jetons, récompenses quotidiennes et sessions multi-appareils",
+    "Correctifs de sécurité et renforcement de la protection anti-abus des sessions"
   ]
 }

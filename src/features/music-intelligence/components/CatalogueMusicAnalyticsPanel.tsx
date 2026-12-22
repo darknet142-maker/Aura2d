@@ -120,7 +120,19 @@ export const CatalogueMusicAnalyticsPanel: React.FC<CatalogueMusicAnalyticsPanel
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {filteredRows.map(({ track, analysis }) => (
-              <div key={track.id} onClick={() => onSelectTrack(track.id)} className="p-2.5 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] flex items-center justify-between gap-2.5 cursor-pointer min-w-0">
+              <div
+                key={track.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelectTrack(track.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectTrack(track.id);
+                  }
+                }}
+                className="p-2.5 rounded-xl bg-[#F7F4FF] hover:bg-[#EAE2FF] border border-[#E6DFFF] flex items-center justify-between gap-2.5 cursor-pointer min-w-0"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-xs font-bold text-[#120A2E] truncate">{track.title}</span>

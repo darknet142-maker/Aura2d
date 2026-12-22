@@ -1,5 +1,5 @@
 /**
- * Source de vérité unique des offres d'abonnement DROP (+241).
+ * Source de vérité unique des offres d'abonnement DROP.
  * Consommée à la fois par le serveur (validation paiements, quotas hors-ligne, jetons)
  * et par le client (affichage checkout, missions, économie de données).
  * Zéro duplication de prix ni de règles entre composants.

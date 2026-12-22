@@ -104,11 +104,15 @@ export async function checkDistributedRateLimit(params: {
   key: string;
   windowSec: number;
   maxRequests: number;
+  localInstanceScope?: string;
 }): Promise<DistributedRateLimitResult> {
   const safeWindowSec = Math.max(1, Math.floor(params.windowSec));
   const safeMax = Math.max(1, Math.floor(params.maxRequests));
   const bucketSlot = Math.floor(Date.now() / (safeWindowSec * 1000));
   const fullKey = `drop:rl:${params.namespace}:${params.key}:${bucketSlot}`;
+  const localMemoryKey = params.localInstanceScope
+    ? `${params.localInstanceScope}:${fullKey}`
+    : fullKey;
 
   const redisRes = await runUpstashPipeline([
     ['INCR', fullKey],
@@ -139,10 +143,10 @@ export async function checkDistributedRateLimit(params: {
     }
   }
 
-  const prev = memoryBuckets.get(fullKey);
+  const prev = memoryBuckets.get(localMemoryKey);
   if (!prev || prev.resetAtMs <= nowMs) {
     const resetAtMs = nowMs + safeWindowSec * 1000;
-    memoryBuckets.set(fullKey, { count: 1, resetAtMs });
+    memoryBuckets.set(localMemoryKey, { count: 1, resetAtMs });
     return {
       allowed: true,
       remaining: Math.max(0, safeMax - 1),
@@ -317,4 +321,47 @@ export function resetDistributedStateForTests(): void {
   memoryBuckets.clear();
   microCacheIpBan.clear();
   microCacheRevocation.clear();
+}
+
+/**
+ * Verrou distribué atomique inter-lambdas via Upstash Redis (`SET key token NX PX ttlMs`
+ * + libération atomique `EVAL` vérifiant le propriétaire du jeton).
+ * Retourne `null` lorsque Upstash n'est pas configuré afin que le mutex local prenne le relais.
+ */
+export async function tryAcquireDistributedRedisLock(
+  lockKey: string,
+  ttlMs = 8000,
+  maxWaitMs = 2500
+): Promise<(() => Promise<void>) | null> {
+  if (!getUpstashConfig()) return null;
+  const redisKey = `drop:lock:${lockKey}`;
+  const ownerToken = crypto.randomUUID();
+  const safeTtlMs = Math.max(500, Math.floor(ttlMs));
+  const deadlineMs = Date.now() + Math.max(100, maxWaitMs);
+
+  while (Date.now() < deadlineMs) {
+    const res = await runUpstashPipeline([
+      ['SET', redisKey, ownerToken, 'NX', 'PX', safeTtlMs],
+    ]);
+    if (!res) {
+      // Upstash momentanément injoignable : repli immédiat sur verrou local + RPC SQL ACID
+      return null;
+    }
+    if (res[0]?.result === 'OK') {
+      return async () => {
+        await runUpstashPipeline([
+          [
+            'EVAL',
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+            1,
+            redisKey,
+            ownerToken,
+          ],
+        ]);
+      };
+    }
+    await new Promise<void>((r) => setTimeout(r, 35));
+  }
+
+  throw new Error(`Délai d’acquisition du verrou distribué dépassé (${lockKey}).`);
 }

@@ -83,9 +83,9 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
 
         {/* Cycle de Vie & Statut de Publication */}
         <div className="p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] space-y-2.5">
-          <label className="block text-[11px] font-bold text-[#120A2E]">
+          <span className="block text-[11px] font-bold text-[#120A2E]">
             Statut de Publication &amp; Diffusion
-          </label>
+          </span>
           <div className="grid grid-cols-4 gap-1.5 text-[11px]">
             {(
               [
@@ -126,10 +126,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
 
           {editingTrack.track.releaseStatus === 'SCHEDULED' && (
             <div className="pt-1">
-              <label className="block text-[10.5px] text-[#5E6582] mb-1">
+              <label htmlFor="track-edit-scheduled-date" className="block text-[10.5px] text-[#5E6582] mb-1">
                 Date &amp; Heure de publication programmée
               </label>
               <input
+                id="track-edit-scheduled-date"
                 type="datetime-local"
                 value={
                   editingTrack.track.scheduledPublishDate
@@ -171,16 +172,17 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
 
         {/* Annonce Sponsorisée sur le Lecteur (Cover Flow) */}
         <div className="p-3 rounded-xl bg-[#F1ECFF] border border-[#681BFF]/30 space-y-2">
-          <label className="flex items-center justify-between cursor-pointer">
+          <div className="flex items-center justify-between">
             <div>
-              <span className="text-xs font-bold text-[#BE1847] block">
+              <label htmlFor="track-edit-sponsored-toggle" className="text-xs font-bold text-[#BE1847] block cursor-pointer">
                 ✦ Annonce Sponsorisée Broadcast (Cover Flow)
-              </span>
+              </label>
               <span className="text-[10px] text-[#5E6582]">
                 Affiche une publicité au balayage sur le lecteur avec boutons masqués
               </span>
             </div>
             <input
+              id="track-edit-sponsored-toggle"
               type="checkbox"
               checked={Boolean(editingTrack.track.isSponsoredAnnouncement)}
               onChange={(e) =>
@@ -202,13 +204,14 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               }
               className="w-4 h-4 accent-[#DE1B34]"
             />
-          </label>
+          </div>
 
           {editingTrack.track.isSponsoredAnnouncement && (
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#681BFF]/20 text-[11px]">
               <div>
-                <label className="block text-[10px] text-[#5E6582] mb-1">Nom de la marque / Annonceur</label>
+                <label htmlFor="track-edit-sponsor-brand" className="block text-[10px] text-[#5E6582] mb-1">Nom de la marque / Annonceur</label>
                 <input
+                  id="track-edit-sponsor-brand"
                   type="text"
                   value={editingTrack.track.sponsoredCampaign?.brandName || ''}
                   onChange={(e) =>
@@ -231,8 +234,9 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[10px] text-[#5E6582] mb-1">Texte du Bouton CTA</label>
+                <label htmlFor="track-edit-sponsor-cta" className="block text-[10px] text-[#5E6582] mb-1">Texte du Bouton CTA</label>
                 <input
+                  id="track-edit-sponsor-cta"
                   type="text"
                   value={editingTrack.track.sponsoredCampaign?.ctaText || ''}
                   onChange={(e) =>
@@ -255,8 +259,9 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               </div>
 
               <div className="col-span-2">
-                <label className="block text-[10px] text-[#5E6582] mb-1">Message / Accroche promotionnelle</label>
+                <label htmlFor="track-edit-sponsor-tagline" className="block text-[10px] text-[#5E6582] mb-1">Message / Accroche promotionnelle</label>
                 <input
+                  id="track-edit-sponsor-tagline"
                   type="text"
                   value={editingTrack.track.sponsoredCampaign?.tagline || ''}
                   onChange={(e) =>
@@ -283,10 +288,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-title" className="block text-[11px] text-[#5E6582] mb-1">
               Titre
             </label>
             <input
+              id="track-edit-title"
               type="text"
               value={editingTrack.track.title}
               onChange={(e) =>
@@ -299,10 +305,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-artist-input" className="block text-[11px] text-[#5E6582] mb-1">
               Artiste
             </label>
             <select
+              aria-label="Sélectionner un artiste dans la base"
               value={
                 entityDb.artists.includes(editingTrack.track.artist)
                   ? editingTrack.track.artist
@@ -326,6 +333,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               ))}
             </select>
             <input
+              id="track-edit-artist-input"
               type="text"
               value={editingTrack.track.artist}
               onChange={(e) =>
@@ -338,10 +346,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#0369A1] mb-1">
+            <label htmlFor="track-edit-featuring" className="block text-[11px] text-[#0369A1] mb-1">
               Artistes en Featuring
             </label>
             <input
+              id="track-edit-featuring"
               type="text"
               value={
                 editingTrack.featuringInput !== undefined
@@ -359,10 +368,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#0369A1] mb-1">
+            <label htmlFor="track-edit-feat-split" className="block text-[11px] text-[#0369A1] mb-1">
               Partage Featuring
             </label>
             <select
+              id="track-edit-feat-split"
               value={editingTrack.track.featuringSplitMode || '70_30'}
               onChange={(e) =>
                 setEditingTrack({
@@ -380,10 +390,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-category" className="block text-[11px] text-[#5E6582] mb-1">
               Catégorie
             </label>
             <select
+              id="track-edit-category"
               value={editingTrack.track.category}
               onChange={(e) =>
                 setEditingTrack({
@@ -401,10 +412,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-duration" className="block text-[11px] text-[#5E6582] mb-1">
               Durée (MM:SS)
             </label>
             <input
+              id="track-edit-duration"
               type="text"
               value={editingTrack.durationFormatted}
               onChange={(e) =>
@@ -418,10 +430,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-[#5E6582] mb-1">
+              <label htmlFor="track-edit-drop-start" className="block text-[11px] text-[#5E6582] mb-1">
                 Début Drop (sec)
               </label>
               <input
+                id="track-edit-drop-start"
                 type="number"
                 min={0}
                 value={editingTrack.track.dropStart || 0}
@@ -436,10 +449,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] text-[#5E6582] mb-1">
+              <label htmlFor="track-edit-drop-dur" className="block text-[11px] text-[#5E6582] mb-1">
                 Durée Drop (sec)
               </label>
               <input
+                id="track-edit-drop-dur"
                 type="number"
                 min={5}
                 max={30}
@@ -456,10 +470,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             </div>
           </div>
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-label-input" className="block text-[11px] text-[#5E6582] mb-1">
               Label
             </label>
             <select
+              aria-label="Sélectionner un label dans la base"
               value={
                 entityDb.labels.includes(editingTrack.track.labelName)
                   ? editingTrack.track.labelName
@@ -483,6 +498,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               ))}
             </select>
             <input
+              id="track-edit-label-input"
               type="text"
               value={editingTrack.track.labelName}
               onChange={(e) =>
@@ -495,10 +511,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#5E6582] mb-1">
+            <label htmlFor="track-edit-beatmaker-input" className="block text-[11px] text-[#5E6582] mb-1">
               Beatmaker
             </label>
             <select
+              aria-label="Sélectionner un beatmaker dans la base"
               value={
                 entityDb.beatmakers.includes(editingTrack.track.beatmakerName)
                   ? editingTrack.track.beatmakerName
@@ -525,6 +542,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               ))}
             </select>
             <input
+              id="track-edit-beatmaker-input"
               type="text"
               value={editingTrack.track.beatmakerName}
               onChange={(e) =>
@@ -540,10 +558,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
             />
           </div>
           <div>
-            <label className="block text-[11px] text-[#B45309] mb-1">
+            <label htmlFor="track-edit-engineer-input" className="block text-[11px] text-[#B45309] mb-1">
               Ingé Mixage
             </label>
             <select
+              aria-label="Sélectionner un ingénieur mixage dans la base"
               value={
                 entityDb.engineers.includes(editingTrack.track.soundEngineerName)
                   ? editingTrack.track.soundEngineerName
@@ -571,6 +590,7 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
               ))}
             </select>
             <input
+              id="track-edit-engineer-input"
               type="text"
               value={editingTrack.track.soundEngineerName}
               onChange={(e) =>
@@ -588,10 +608,11 @@ export const TrackEditModal: React.FC<TrackEditModalProps> = ({
           </div>
           {!editingTrack.track.isInstrumental && editingTrack.track.category !== 'Beats & Instrumentales' && (
             <div>
-              <label className="block text-[11px] text-[#0369A1] mb-1">
+              <label htmlFor="track-edit-lyricist-select" className="block text-[11px] text-[#0369A1] mb-1">
                 Parolier / Auteur
               </label>
               <select
+                id="track-edit-lyricist-select"
                 value={
                   entityDb.lyricists.includes(editingTrack.track.lyricistName)
                     ? editingTrack.track.lyricistName

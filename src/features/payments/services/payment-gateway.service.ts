@@ -25,7 +25,7 @@ export function validateGabonMobileMoneyPhone(
   }
 
   // Nettoyage des espaces, tirets, parenthèses
-  let cleaned = rawPhone.replace(/[\s\-\(\)\.]/g, '');
+  let cleaned = rawPhone.replace(/[\s\-().]/g, '');
 
   // Retrait de l'indicatif international
   if (cleaned.startsWith('+241')) {

@@ -87,6 +87,15 @@ export default defineConfig(() => {
             if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/')) {
               return 'vendor-react';
             }
+            if (
+              id.includes('node_modules/react-router/') ||
+              id.includes('node_modules/@radix-ui/') ||
+              id.includes('node_modules/@tanstack/') ||
+              id.includes('node_modules/zustand/') ||
+              id.includes('node_modules/zod/')
+            ) {
+              return 'vendor-ui-state';
+            }
             if (id.includes('node_modules/motion/') || id.includes('node_modules/framer-motion/')) {
               return 'vendor-motion';
             }

@@ -119,7 +119,19 @@ export const SmartPlaylistExplorerBar: React.FC<SmartPlaylistExplorerBarProps> =
             <div className="sm:col-span-2 p-3 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] text-center text-[11px] text-[#5E6582]">Aucun titre compatible dans cette plage rythmique.</div>
           ) : (
             filtered.map(({ entry, bpm, key, energy, dj }) => (
-              <div key={entry.track.id} onClick={() => onPlayTrack(entry.albumIndex, entry.trackIndex)} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-amber-400/45 cursor-pointer">
+              <div
+                key={entry.track.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onPlayTrack(entry.albumIndex, entry.trackIndex)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onPlayTrack(entry.albumIndex, entry.trackIndex);
+                  }
+                }}
+                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#F7F4FF] border border-[#E6DFFF] hover:border-amber-400/45 cursor-pointer"
+              >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0">
                     <CoverArtwork artworkType={entry.track.artworkType} coverUrl={entry.track.cover} title={entry.track.title} artist={entry.track.artist} />
